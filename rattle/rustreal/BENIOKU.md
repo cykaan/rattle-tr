@@ -9,5 +9,5 @@ gerekmez. Kanıtlı derleme, kodun tanımsız davranışa düşmediğini ("güve
 rattle/rustreal/dene.sh    # kanıtsız derleme → testler → güvenlik kanıtı → kanıtlı testler
 ```
 
-Ön kontrol (`ikiz uyum`, cykaan/ikiz): rr_nav'da engel yok; 15 `sin`/`cos`/`atan2`/`hypot`
+Ön kontrol (`rust2rattle uyum`, cykaan/rust2rattle): rr_nav'da engel yok; 15 `sin`/`cos`/`atan2`/`hypot`
 çağrısının sonucu Rattle'da Rust'tan son basamakta ayrılabilir.
