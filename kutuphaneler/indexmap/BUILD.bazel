@@ -1,0 +1,28 @@
+# indexmap'in Rattle için küçük, güvenli karşılığı (bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "indexmap",
+    crate_features = ["std"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "indexmap_test",
+    size = "large",
+    crate = ":indexmap",
+    proved = False,
+)
+
+rattle_library(
+    name = "indexmap.kanitli",
+    const_eval = True,
+    crate_features = ["std"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)

@@ -9,4 +9,4 @@ Farkı:
 
 Doğrulama: kendi testleri geçiyor (quickcheck'le 83 + 24, `--features rattle` ile 44 + 24); `rust2rattle check`: 0 engel.
 
-Rattle: kanıtsız kütüphane derleniyor, testleri geçiyor; ripgrep'in `grep_matcher`'ı bununla Rattle'da derlenip test ediliyor. Kanıtlı hedef şimdilik yok: arama döngüleri ham işaretçiyle yürüyor, bunlar için `proofs/` altında elle kanıt gerekiyor (ya da döngüleri dilim indeksiyle yeniden yazmak).
+Rattle: `rattle` özelliğinde arama ham işaretçisiz (`src/guvenli.rs`, `src/memchr_guvenli.rs`, `src/arch/all/memchr_guvenli.rs`; Rabin-Karp dilim indeksiyle). Dışarıdan görünen arayüz aynı; yalnız `find_raw`/`rfind_raw`/`count_raw` gibi ham işaretçi alan fonksiyonlar Rattle derlemesinde yok. Yineleyicilerde `count` kısayolu yok (Rattle'daki `Iterator::count` sözleşmesini varsayılanı karşılıyor). Testler: Rust'ta 83 + 24, `rattle` özelliğiyle 31 + 18 geçiyor. ripgrep'in `grep_matcher`'ı bununla Rattle'da derlenip test ediliyor.

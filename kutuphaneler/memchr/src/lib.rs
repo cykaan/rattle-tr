@@ -216,6 +216,13 @@ mod tests;
 pub mod arch;
 mod cow;
 mod ext;
+// rattle-tr: Rattle derlemesinde ham işaretçisiz arama (`guvenli`, `memchr_guvenli.rs`).
+#[cfg(feature = "rattle")]
+mod guvenli;
+#[cfg(not(feature = "rattle"))]
+mod memchr;
+#[cfg(feature = "rattle")]
+#[path = "memchr_guvenli.rs"]
 mod memchr;
 pub mod memmem;
 #[cfg(any())] // rattle-tr: yalnız SIMD kodu kullanıyordu

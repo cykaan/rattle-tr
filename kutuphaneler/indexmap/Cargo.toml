@@ -1,0 +1,17 @@
+[package]
+# rattle-tr: indexmap'in pathfinding gibi crate'lerin kullandığı kısmı, Rattle için sıfırdan yazıldı:
+# yalnız `Vec` ve std `HashMap` (ham işaretçi, `unsafe` yok). Asıl crate: https://github.com/indexmap-rs/indexmap
+name = "indexmap"
+# Sürüm: `[patch]` ile ^2 isteyen her crate bunu alsın diye 2.x içinde en yüksek.
+version = "2.99.0"
+edition = "2021"
+license = "Apache-2.0 OR MIT"
+description = "IndexMap/IndexSet: ekleme sırasını koruyan sözlük ve küme (Rattle için küçük, güvenli karşılık)"
+
+[features]
+default = ["std"]
+std = []
+rattle = []
+
+[lib]
+path = "src/lib.rs"

@@ -1323,6 +1323,8 @@ impl PartialEq for Quat {
     }
 }
 
+// rattle-tr: ham işaretçiyle tür değiştiriyor; Rattle derlemesinde yok (kanıt elle kanıt isterdi).
+#[cfg(not(feature = "rattle"))]
 impl AsRef<[f32; 4]> for Quat {
     #[inline]
     fn as_ref(&self) -> &[f32; 4] {

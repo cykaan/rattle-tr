@@ -5,6 +5,11 @@ These routines are often used as a "fallback" implementation when the more
 specialized architecture dependent routines are unavailable.
 */
 
+#[cfg(not(feature = "rattle"))]
+pub mod memchr;
+// rattle-tr: Rattle derlemesinde ham işaretçisiz karşılığı.
+#[cfg(feature = "rattle")]
+#[path = "memchr_guvenli.rs"]
 pub mod memchr;
 pub mod packedpair;
 pub mod rabinkarp;
@@ -66,10 +71,18 @@ pub fn is_equal(x: &[u8], y: &[u8]) -> bool {
     if x.len() != y.len() {
         return false;
     }
+    // rattle-tr: Rattle derlemesinde ham işaretçisiz karşılaştırma (kanıt elle kanıt istemesin).
+    #[cfg(feature = "rattle")]
+    {
+        x == y
+    }
     // SAFETY: Our pointers are derived directly from borrowed slices which
     // uphold all of our safety guarantees except for length. We account for
     // length with the check above.
-    unsafe { is_equal_raw(x.as_ptr(), y.as_ptr(), x.len()) }
+    #[cfg(not(feature = "rattle"))]
+    unsafe {
+        is_equal_raw(x.as_ptr(), y.as_ptr(), x.len())
+    }
 }
 
 /// Compare `n` bytes at the given pointers for equality.
@@ -104,6 +117,7 @@ pub fn is_equal(x: &[u8], y: &[u8]) -> bool {
 /// for `y` and `y+n`.
 /// * The distance being in bounds must not rely on "wrapping around" the
 /// address space.
+#[cfg(not(feature = "rattle"))]
 #[inline(always)]
 pub unsafe fn is_equal_raw(
     mut x: *const u8,

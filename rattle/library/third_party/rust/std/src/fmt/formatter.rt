@@ -124,6 +124,15 @@ impl<'a, W> Formatter<'a, W> {
         self.options.has_plus
     }
 
+    /// rattle-tr: Rust'taki `Formatter::sign_minus`. Rattle'ın biçim dizgisi çözücüsü `-` bayrağını
+    /// okuyup atıyor (`template.rt`: `!self.eat("-") && ...`; Rust'ın kendi kütüphanesi de bu bayrağı
+    /// kullanmıyor), bu yüzden Rattle'da hep `false`.
+    pub fn sign_minus(&self) -> bool
+        ensures { result ≡ false }
+    {
+        false
+    }
+
     pub fn alternate(&self) -> bool
         ensures { self.now.is_plain ≡ true → result ≡ false }
     {

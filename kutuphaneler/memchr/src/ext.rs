@@ -1,4 +1,5 @@
 /// A trait for adding some helper routines to pointers.
+#[cfg(not(feature = "rattle"))] // rattle-tr: ham işaretçi; Rattle derlemesinde kullanılmıyor
 pub(crate) trait Pointer {
     /// Returns the distance, in units of `T`, between `self` and `origin`.
     ///
@@ -17,6 +18,7 @@ pub(crate) trait Pointer {
     fn as_usize(self) -> usize;
 }
 
+#[cfg(not(feature = "rattle"))] // rattle-tr: ham işaretçi; Rattle derlemesinde kullanılmıyor
 impl<T> Pointer for *const T {
     unsafe fn distance(self, origin: *const T) -> usize {
         // TODO: Replace with `ptr::sub_ptr` once stabilized.
@@ -28,6 +30,7 @@ impl<T> Pointer for *const T {
     }
 }
 
+#[cfg(not(feature = "rattle"))] // rattle-tr: ham işaretçi; Rattle derlemesinde kullanılmıyor
 impl<T> Pointer for *mut T {
     unsafe fn distance(self, origin: *mut T) -> usize {
         (self as *const T).distance(origin as *const T)

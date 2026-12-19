@@ -8,4 +8,4 @@ Doğrulama: Rustreal'in `rr-anim`, `rr-play` ve `rr-nav` testleri (177 test) bu 
 
 Not: `Cargo.toml`'daki `f64`, tam sayı türleri ve SIMD özellikleri artık çalışmaz; dosyaları silindi.
 
-Rattle: kanıtsız kütüphane derleniyor, testleri geçiyor. Kanıtlı hedef şimdilik yok: `Affine2`, `Affine3` ve `Affine3A`'nın `Deref`/`DerefMut`'ı ham işaretçiyle tür değiştiriyor; bunun için `proofs/` altında elle kanıt yazmak gerekiyor.
+Rattle: `rattle` özelliğinde `Affine2`, `Affine3` ve `Affine3A`'nın ham işaretçili `Deref`/`DerefMut`'ı kapalı (`x_axis` gibi kısayollar yerine `matrix2`/`matrix3`/`translation` alanları); vektör ve matrislerin `AsRef<[f32; N]>`/`AsMut<[f32; N]>`'si de (15 tane, aynı ham işaretçi dönüşümü; yerine `to_array()`). Böylece kanıtlı derleme elle kanıt istemiyor.

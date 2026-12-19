@@ -1,10 +1,10 @@
-# glam'in Rattle derlemesi (bkz. BENIOKU.md). Kanıtsız kütüphane ve testleri.
+# glam'in Rattle derlemesi (bkz. BENIOKU.md). Kanıtsız kütüphane ve testleri; kanıtlı kütüphane.
 
 load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 
 rattle_library(
     name = "glam",
-    crate_features = ["std", "scalar-math"],
+    crate_features = ["std", "scalar-math", "rattle"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
@@ -18,5 +18,12 @@ rattle_test(
     proved = False,
 )
 
-# Kanıtlı hedef yok: `Affine2/3/3A`nın `Deref`/`DerefMut`ı ham işaretçiyle tür değiştiriyor,
-# Rattle bunu elle kanıt (proofs/) olmadan kanıtlayamıyor. Kanıtsız kütüphane ve testleri çalışıyor.
+rattle_library(
+    name = "glam.kanitli",
+    # Sabitleri başka crate'in tiplerine dayanıyor (Rattle: "the crate's rule lacks `const_eval = True`").
+    const_eval = True,
+    crate_features = ["std", "scalar-math", "rattle"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)

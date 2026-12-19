@@ -1,0 +1,28 @@
+# rustc-hash'in Rattle derlemesi (bkz. BENIOKU.md). Kodu değişmedi.
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "rustc_hash",
+    crate_features = ["std"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "rustc_hash_test",
+    size = "large",
+    crate = ":rustc_hash",
+    proved = False,
+)
+
+rattle_library(
+    name = "rustc_hash.kanitli",
+    const_eval = True,
+    crate_features = ["std"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)

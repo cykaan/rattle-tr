@@ -53,6 +53,7 @@ Finally, aho-corasick uses Rabin-Karp for multiple pattern match in some cases:
 https://github.com/BurntSushi/aho-corasick/blob/3852632f10587db0ff72ef29e88d58bf305a0946/src/packed/rabinkarp.rs
 */
 
+#[cfg(not(feature = "rattle"))]
 use crate::ext::Pointer;
 
 /// A forward substring searcher using the Rabin-Karp algorithm.
@@ -109,6 +110,34 @@ impl Finder {
     /// for non-empty haystacks, the maximum value is `haystack.len() - 1`.
     #[inline]
     pub fn find(&self, haystack: &[u8], needle: &[u8]) -> Option<usize> {
+        // rattle-tr: Rattle derlemesinde aynı kayan özet, dilim indeksiyle.
+        #[cfg(feature = "rattle")]
+        {
+            let (hlen, nlen) = (haystack.len(), needle.len());
+            if nlen > hlen {
+                return None;
+            }
+            let mut hash = Hash::new();
+            let mut i = 0;
+            while i < nlen {
+                hash.add(haystack[i]);
+                i += 1;
+            }
+            let mut cur = 0;
+            loop {
+                if self.hash == hash
+                    && crate::arch::all::is_equal(&haystack[cur..cur + nlen], needle)
+                {
+                    return Some(cur);
+                }
+                if cur >= hlen - nlen {
+                    return None;
+                }
+                hash.roll(self, haystack[cur], haystack[cur + nlen]);
+                cur += 1;
+            }
+        }
+        #[cfg(not(feature = "rattle"))]
         unsafe {
             let hstart = haystack.as_ptr();
             let hend = hstart.add(haystack.len());
@@ -146,6 +175,7 @@ impl Finder {
     /// * The distance being in bounds must not rely on "wrapping around" the
     /// address space.
     /// * It must be the case that `start <= end`.
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     pub unsafe fn find_raw(
         &self,
@@ -207,6 +237,34 @@ impl FinderRev {
     /// for non-empty haystacks, the maximum value is `haystack.len() - 1`.
     #[inline]
     pub fn rfind(&self, haystack: &[u8], needle: &[u8]) -> Option<usize> {
+        // rattle-tr: Rattle derlemesinde aynı kayan özet, dilim indeksiyle.
+        #[cfg(feature = "rattle")]
+        {
+            let (hlen, nlen) = (haystack.len(), needle.len());
+            if nlen > hlen {
+                return None;
+            }
+            let mut cur = hlen - nlen;
+            let mut hash = Hash::new();
+            let mut i = cur + nlen;
+            while i > cur {
+                i -= 1;
+                hash.add(haystack[i]);
+            }
+            loop {
+                if self.0.hash == hash
+                    && crate::arch::all::is_equal(&haystack[cur..cur + nlen], needle)
+                {
+                    return Some(cur);
+                }
+                if cur == 0 {
+                    return None;
+                }
+                cur -= 1;
+                hash.roll(&self.0, haystack[cur + nlen], haystack[cur]);
+            }
+        }
+        #[cfg(not(feature = "rattle"))]
         unsafe {
             let hstart = haystack.as_ptr();
             let hend = hstart.add(haystack.len());
@@ -244,6 +302,7 @@ impl FinderRev {
     /// * The distance being in bounds must not rely on "wrapping around" the
     /// address space.
     /// * It must be the case that `start <= end`.
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     pub unsafe fn rfind_raw(
         &self,
@@ -296,6 +355,7 @@ impl Hash {
     /// # Safety
     ///
     /// The given pointers must be valid to read from within their range.
+    #[cfg(not(feature = "rattle"))]
     #[inline(always)]
     unsafe fn forward(mut start: *const u8, end: *const u8) -> Hash {
         let mut hash = Hash::new();
@@ -311,6 +371,7 @@ impl Hash {
     /// # Safety
     ///
     /// The given pointers must be valid to read from within their range.
+    #[cfg(not(feature = "rattle"))]
     #[inline(always)]
     unsafe fn reverse(start: *const u8, mut end: *const u8) -> Hash {
         let mut hash = Hash::new();
@@ -357,6 +418,7 @@ impl Hash {
 /// # Safety
 ///
 /// Same as `crate::arch::all::is_equal_raw`.
+#[cfg(not(feature = "rattle"))]
 #[cold]
 #[inline(never)]
 unsafe fn is_equal_raw(x: *const u8, y: *const u8, n: usize) -> bool {

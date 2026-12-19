@@ -18,5 +18,12 @@ rattle_test(
     proved = False,
 )
 
-# Kanıtlı hedef yok: arama döngüleri ham işaretçiyle yürüyor (`ptr.add`, `distance`);
-# Rattle bunları elle kanıt (proofs/) olmadan kanıtlayamıyor. Kanıtsız kütüphane ve testleri çalışıyor.
+rattle_library(
+    name = "memchr.kanitli",
+    # Sabitleri derleyicinin ürettiği yardımcılara dayanıyor (Rattle: "lacks `const_eval = True`").
+    const_eval = True,
+    crate_features = ["std", "alloc", "rattle"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)

@@ -10,6 +10,8 @@ instantiations of these generic implementations. The generic code just lets us
 write the code once (usually).
 */
 
+// rattle-tr: Rattle derlemesinde kullanılmıyor (yerine `crate::guvenli`).
+#[cfg(not(feature = "rattle"))]
 pub(crate) mod memchr;
 #[cfg(any())] // rattle-tr: yalnız SIMD (Vector) için
 pub(crate) mod packedpair;

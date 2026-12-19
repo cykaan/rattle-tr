@@ -587,7 +587,6 @@ fn check_numref_ops() {
 }
 
 #[test]
-// rattle-tr: Rattle kanıtı `for<'a>` sınırlı iç fonksiyonu henüz denetleyemiyor.
 #[cfg(not(feature = "rattle"))]
 fn check_refnum_ops() {
     fn compute<T: Copy>(x: &T, y: T) -> T
@@ -600,7 +599,6 @@ fn check_refnum_ops() {
 }
 
 #[test]
-// rattle-tr: Rattle kanıtı `for<'a>` sınırlı iç fonksiyonu henüz denetleyemiyor.
 #[cfg(not(feature = "rattle"))]
 fn check_refref_ops() {
     fn compute<T>(x: &T, y: &T) -> T
@@ -610,6 +608,31 @@ fn check_refref_ops() {
         &(&(&(&(x * y) / y) % y) + y) - y
     }
     assert_eq!(compute(&1, &2), 1)
+}
+
+// rattle-tr: Rattle kanıtı `for<'a>` sınırlı fonksiyonu henüz denetleyemiyor; Rattle derlemesinde aynı
+// işlemler somut türle, `&T: RefNum<T>` de adlı ömürle sınanır.
+#[cfg(feature = "rattle")]
+fn refnum<'a, T>(_: &'a T)
+where
+    &'a T: RefNum<T>,
+{
+}
+
+#[test]
+#[cfg(feature = "rattle")]
+fn check_refnum_ops() {
+    let x = &1i32;
+    refnum(x);
+    assert_eq!(&(&(&(&(x * 2) / 2) % 2) + 2) - 2, 1)
+}
+
+#[test]
+#[cfg(feature = "rattle")]
+fn check_refref_ops() {
+    let (x, y) = (&1i32, &2i32);
+    refnum(x);
+    assert_eq!(&(&(&(&(x * y) / y) % y) + y) - y, 1)
 }
 
 #[test]

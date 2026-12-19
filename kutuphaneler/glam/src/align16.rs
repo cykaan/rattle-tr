@@ -1,7 +1,10 @@
 #[derive(Clone, Copy, Default, PartialEq, PartialOrd)]
+#[cfg_attr(feature = "rattle", allow(dead_code))]
 #[repr(C, align(16))]
 pub(crate) struct Align16<T>(pub T);
 
+// rattle-tr: ham işaretçi veriyor; Rattle derlemesinde yok (kimse kullanmıyor, SIMD içindi).
+#[cfg(not(feature = "rattle"))]
 impl<T> Align16<T> {
     #[allow(dead_code)]
     pub fn as_ptr(&self) -> *const T {
@@ -15,6 +18,7 @@ impl<T> Align16<T> {
 }
 
 #[test]
+#[cfg(not(feature = "rattle"))]
 fn test_align16() {
     use core::{mem, ptr};
     let mut a = Align16::<f32>(1.0);

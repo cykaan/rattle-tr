@@ -29,6 +29,7 @@ pub struct Cols2<V> {
 }
 
 #[doc(hidden)]
+#[cfg_attr(feature = "rattle", allow(dead_code))]
 #[repr(C)]
 pub struct Cols3<V> {
     pub x_axis: V,
@@ -37,6 +38,7 @@ pub struct Cols3<V> {
 }
 
 #[doc(hidden)]
+#[cfg_attr(feature = "rattle", allow(dead_code))]
 #[repr(C)]
 pub struct Cols4<V> {
     pub x_axis: V,

@@ -52,6 +52,8 @@ repository = "https://github.com/bitshifter/glam-rs"
 status = "actively-developed"
 
 [features]
+# rattle-tr: Rattle derlemesi (ham işaretçili Deref kapalı).
+rattle = []
 all-types = [
     "float-types",
     "integer-types",

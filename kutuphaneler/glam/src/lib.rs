@@ -356,6 +356,8 @@ extern crate zerocopy_08 as zerocopy;
 mod macros;
 
 mod align16;
+#[cfg(test)]
+mod rattle_testleri;
 mod deref;
 mod euler;
 mod features;

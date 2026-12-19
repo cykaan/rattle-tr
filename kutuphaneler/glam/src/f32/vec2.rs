@@ -1879,6 +1879,8 @@ impl Rem<Vec2> for &f32 {
     }
 }
 
+// rattle-tr: ham işaretçiyle tür değiştiriyor; Rattle derlemesinde yok (kanıt elle kanıt isterdi).
+#[cfg(not(feature = "rattle"))]
 impl AsRef<[f32; 2]> for Vec2 {
     #[inline]
     fn as_ref(&self) -> &[f32; 2] {
@@ -1886,6 +1888,8 @@ impl AsRef<[f32; 2]> for Vec2 {
     }
 }
 
+// rattle-tr: ham işaretçiyle tür değiştiriyor; Rattle derlemesinde yok (kanıt elle kanıt isterdi).
+#[cfg(not(feature = "rattle"))]
 impl AsMut<[f32; 2]> for Vec2 {
     #[inline]
     fn as_mut(&mut self) -> &mut [f32; 2] {

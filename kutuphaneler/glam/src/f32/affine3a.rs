@@ -1,7 +1,9 @@
 // Generated from affine.rs.tera template. Edit the template, not the generated file.
 
 use crate::{Affine3, Mat3, Mat3A, Mat4, Quat, Vec3, Vec3A};
-use core::ops::{Deref, DerefMut, Mul, MulAssign};
+#[cfg(not(feature = "rattle"))]
+use core::ops::{Deref, DerefMut};
+use core::ops::{Mul, MulAssign};
 
 #[cfg(all(feature = "zerocopy-08", not(feature = "core-simd")))]
 use zerocopy_derive_08::*;
@@ -562,6 +564,9 @@ impl Default for Affine3A {
     }
 }
 
+// rattle-tr: ham işaretçiyle tür değiştiriyor; Rattle kanıtı elle kanıt ister. Rattle derlemesinde yok,
+// `x_axis`.. yerine `matrix2`/`matrix3`/`translation` alanları kullanılır.
+#[cfg(not(feature = "rattle"))]
 impl Deref for Affine3A {
     type Target = crate::deref::Cols4<Vec3A>;
     #[inline(always)]
@@ -570,6 +575,9 @@ impl Deref for Affine3A {
     }
 }
 
+// rattle-tr: ham işaretçiyle tür değiştiriyor; Rattle kanıtı elle kanıt ister. Rattle derlemesinde yok,
+// `x_axis`.. yerine `matrix2`/`matrix3`/`translation` alanları kullanılır.
+#[cfg(not(feature = "rattle"))]
 impl DerefMut for Affine3A {
     #[inline(always)]
     fn deref_mut(&mut self) -> &mut Self::Target {
