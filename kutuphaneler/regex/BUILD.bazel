@@ -1,0 +1,28 @@
+# regex'in Rattle derlemesi: regex-lite'ın `regex` adlı kopyası (bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "regex",
+    crate_features = ["std", "string", "rattle"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "regex_test",
+    size = "large",
+    crate = ":regex",
+    proved = False,
+)
+
+rattle_library(
+    name = "regex.kanitli",
+    const_eval = True,
+    crate_features = ["std", "string", "rattle"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)

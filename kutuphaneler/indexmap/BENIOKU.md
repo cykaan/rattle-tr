@@ -13,3 +13,5 @@ Sürüm 2.99.0: Cargo'da `[patch.crates-io]` ile verildiğinde `indexmap = "2.x"
 alsın diye.
 
 Doğrulama: pathfinding'in 361 testi bununla geçiyor (asıl indexmap yerine).
+
+Lisans: MIT ya da Apache-2.0 (LICENSE-MIT, LICENSE-APACHE). Kod asıl indexmap'ten kopyalanmadı; yalnız arayüzü (ad ve imzalar) onunkiyle aynı.

@@ -5,7 +5,7 @@ name = "indexmap"
 # Sürüm: `[patch]` ile ^2 isteyen her crate bunu alsın diye 2.x içinde en yüksek.
 version = "2.99.0"
 edition = "2021"
-license = "Apache-2.0 OR MIT"
+license = "MIT OR Apache-2.0"
 description = "IndexMap/IndexSet: ekleme sırasını koruyan sözlük ve küme (Rattle için küçük, güvenli karşılık)"
 
 [features]
