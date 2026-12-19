@@ -1,0 +1,47 @@
+# AnTT kanıt aracını GitHub'ın ücretsiz sunucusunda derler ve küçük bir örnek dosyayı denetler.
+name: AnTT derle
+
+on:
+  push:
+    branches: [main]
+    paths: ["antt/**", ".github/workflows/antt-derle.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: antt
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust araç zincirini kur (rust-toolchain.toml'daki sürüm)
+        run: rustup show
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: antt
+
+      - name: AnTT'yi derle
+        run: cargo build --release -p antt -p antt-core
+
+      - name: Sürümü yazdır
+        run: ./target/release/antt --version || ./target/release/antt help | head -5
+
+      - name: Örnek dosyayı denetle (docs/primer/src/Toy.antt)
+        working-directory: antt/docs/primer
+        run: ../../target/release/antt check src/Toy.antt
+
+      - name: Derlenen programı paketle
+        run: tar -czf antt-linux-x86_64.tar.gz -C target/release antt antt-core
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: antt-linux-x86_64
+          path: antt/antt-linux-x86_64.tar.gz
+          retention-days: 30
