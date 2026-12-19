@@ -1,0 +1,28 @@
+# serde_core'un Rattle derlemesi (bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "serde_core",
+    crate_features = ["std", "result", "rattle"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "serde_core_test",
+    size = "large",
+    crate = ":serde_core",
+    proved = False,
+)
+
+rattle_library(
+    name = "serde_core.kanitli",
+    const_eval = True,
+    crate_features = ["std", "result", "rattle"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)
