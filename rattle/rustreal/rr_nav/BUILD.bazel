@@ -1,0 +1,31 @@
+# Rustreal'in yürüme crate'i (rr_nav), Rattle'ın Rust lehçesinde: src/lib.rs, cykaan/rustreal-rattle'daki
+# nav/src/lib.rs'in kopyası (rustreal/dene.sh tazeler). Sözleşme yok; kanıtlı derleme "güvenli" kararı verir.
+
+load("//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Kanıtlı: tanımsız davranış olmadığını kanıtlar (taşma ve dizi dışı erişim yine durdurur).
+rattle_library(
+    name = "rr_nav",
+    deps = ["//library/std"],
+)
+
+rattle_test(
+    name = "rr_nav_test",
+    size = "large",
+    crate = ":rr_nav",
+)
+
+# Kanıtsız: yalnız derler ve testleri çalıştırır; ilk deneme için hızlı yol.
+rattle_library(
+    name = "rr_nav_kanitsiz",
+    root = "src/lib.rs",
+    proved = False,
+    deps = ["//library/std"],
+)
+
+rattle_test(
+    name = "rr_nav_kanitsiz_test",
+    size = "large",
+    crate = ":rr_nav_kanitsiz",
+    proved = False,
+)
