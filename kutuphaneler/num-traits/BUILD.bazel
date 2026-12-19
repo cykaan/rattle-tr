@@ -1,0 +1,27 @@
+# num-traits'in Rattle derlemesi (bkz. BENIOKU.md). Kanıtsız kütüphane ve testleri; kanıtlı kütüphane ve testleri.
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "num_traits",
+    crate_features = ["std", "rattle"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "num_traits_test",
+    size = "large",
+    crate = ":num_traits",
+    proved = False,
+)
+
+rattle_library(
+    name = "num_traits.kanitli",
+    crate_features = ["std", "rattle"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)

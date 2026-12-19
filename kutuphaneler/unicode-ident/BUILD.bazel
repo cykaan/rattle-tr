@@ -1,0 +1,12 @@
+# unicode-ident'in Rattle derlemesi (bkz. BENIOKU.md). Kendi testi yok; kanıtı tablo dizinlerinin sınırı için elle
+# sözleşme ister (`is_xid_start`/`is_xid_continue`), o yüzden şimdilik yalnız kanıtsız kütüphane.
+
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "unicode_ident",
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)

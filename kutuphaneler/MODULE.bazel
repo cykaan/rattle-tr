@@ -1,0 +1,11 @@
+"""rattle-tr'nin Rattle'a çevrilmiş kütüphaneleri, ayrı bir Bazel modülü. Bir proje kullanmak için:
+
+    bazel_dep(name = "rattle_kutuphaneler")
+    local_path_override(module_name = "rattle_kutuphaneler", path = "<rattle-tr>/kutuphaneler")
+
+ve `@rattle_kutuphaneler//memchr` gibi bağlanır (rust2rattle port bunu kendisi yazar). Rattle'ın kendisi
+kök projede `local_path_override` ile verilir; burada yalnız adı geçer."""
+
+module(name = "rattle_kutuphaneler")
+
+bazel_dep(name = "rattle")

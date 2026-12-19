@@ -7,3 +7,5 @@ Farkı: yalnız `f32` türleri ve SIMD'siz skaler kod kaldı (`scalar-math` vars
 Doğrulama: Rustreal'in `rr-anim`, `rr-play` ve `rr-nav` testleri (177 test) bu kopyayla da asıl glam ile de geçiyor.
 
 Not: `Cargo.toml`'daki `f64`, tam sayı türleri ve SIMD özellikleri artık çalışmaz; dosyaları silindi.
+
+Rattle: kanıtsız kütüphane derleniyor, testleri geçiyor. Kanıtlı hedef şimdilik yok: `Affine2`, `Affine3` ve `Affine3A`'nın `Deref`/`DerefMut`'ı ham işaretçiyle tür değiştiriyor; bunun için `proofs/` altında elle kanıt yazmak gerekiyor.

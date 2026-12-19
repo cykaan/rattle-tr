@@ -1,0 +1,22 @@
+# memchr'in Rattle derlemesi (bkz. BENIOKU.md). Kanıtsız kütüphane ve testleri; kanıtlı kütüphane ve testleri.
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "memchr",
+    crate_features = ["std", "alloc", "rattle"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "memchr_test",
+    size = "large",
+    crate = ":memchr",
+    proved = False,
+)
+
+# Kanıtlı hedef yok: arama döngüleri ham işaretçiyle yürüyor (`ptr.add`, `distance`);
+# Rattle bunları elle kanıt (proofs/) olmadan kanıtlayamıyor. Kanıtsız kütüphane ve testleri çalışıyor.
