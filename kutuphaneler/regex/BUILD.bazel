@@ -21,7 +21,8 @@ rattle_test(
 rattle_library(
     name = "regex.kanitli",
     const_eval = True,
-    crate_features = ["std", "string", "rattle"],
+    # Kapanışla değiştirme (`impl Replacer for F`) kanıtlı derlemede yok (bkz. src/string.rs).
+    crate_features = ["std", "string", "rattle", "rattle-kanit"],
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
     deps = ["@rattle//library/std"],

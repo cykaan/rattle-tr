@@ -9,7 +9,12 @@ adlı kopyası: `[patch.crates-io]` ile verildiğinde `regex = "1"` isteyen crat
 
 Değişenler: paket ve kütüphane adı `regex`; `std` özelliği `Regex`'i açar (regex'teki gibi); regex'in
 özellik adları (`unicode`, `perf`, ...) etkisiz olarak var; `rattle` özelliğinde önbellek havuzu
-`UnwindSafe` istemiyor (Rattle'da o otomatik değil). `rust2rattle check`: 0 engel, 0 not.
+`UnwindSafe` istemiyor (Rattle'da o otomatik değil) ve `caps[i]` / `caps["ad"]` indekslemesi yok
+(Rattle'da `Index::Output` boyutlu olmalı, `str` olamaz; yerine `caps.get(i)` / `caps.name("ad")`); yineleyicilerin `count` kısayolu yok (Rattle'daki
+`Iterator::count` sözleşmesini varsayılanı karşılıyor). Kanıtlı derlemede (`regex.kanitli`, `rattle-kanit`) kapanışla değiştirme
+(`re.replace_all(s, |caps| ..)`) yok: gizli `for<'a>`'yı Rattle'ın kanıtlayıcısı henüz karşılayamıyor.
+`rust2rattle port`, regex kullanan projelerdeki
+`caps[..]` yazımlarını kendisi `caps.get(..)`/`caps.name(..)`'a çevirir. `rust2rattle check`: 0 engel, 0 not.
 
 regex'ten farkı (regex-lite'ın kendi sınırları): `regex::bytes` ve `RegexSet` yok; Unicode sınıfları
 (`\p{...}`) yok, `\w`/`\d`/`\s` yalnız ASCII; asıl regex'ten yavaş (yalnız PikeVM).

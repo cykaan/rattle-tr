@@ -2005,6 +2005,9 @@ impl<'h> core::fmt::Debug for Captures<'h> {
 /// # Panics
 ///
 /// If there is no matching group at the given index.
+// rattle-tr: Rattle'da `Index::Output` boyutlu olmalı (`str` olamaz); Rattle derlemesinde yok,
+// yerine `caps.get(i)` / `caps.name(ad)`.
+#[cfg(not(feature = "rattle"))]
 impl<'h> core::ops::Index<usize> for Captures<'h> {
     type Output = str;
 
@@ -2033,6 +2036,9 @@ impl<'h> core::ops::Index<usize> for Captures<'h> {
 /// # Panics
 ///
 /// If there is no matching group at the given name.
+// rattle-tr: Rattle'da `Index::Output` boyutlu olmalı (`str` olamaz); Rattle derlemesinde yok,
+// yerine `caps.get(i)` / `caps.name(ad)`.
+#[cfg(not(feature = "rattle"))]
 impl<'h, 'n> core::ops::Index<&'n str> for Captures<'h> {
     type Output = str;
 
@@ -2178,6 +2184,9 @@ impl<'r, 'h> Iterator for Matches<'r, 'h> {
         self.it.next().map(|(s, e)| Match::new(self.haystack, s, e))
     }
 
+    // rattle-tr: Rattle'da `Iterator::count`'un sözleşmesi var; varsayılanı (`next` ile sayan) onu
+    // kendiliğinden karşılıyor, bu kısayol karşılamıyor.
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn count(self) -> usize {
         self.it.count()
@@ -2220,6 +2229,9 @@ impl<'r, 'h> Iterator for CaptureMatches<'r, 'h> {
         })
     }
 
+    // rattle-tr: Rattle'da `Iterator::count`'un sözleşmesi var; varsayılanı (`next` ile sayan) onu
+    // kendiliğinden karşılıyor, bu kısayol karşılamıyor.
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn count(self) -> usize {
         self.it.count()
@@ -2356,6 +2368,9 @@ impl<'r> Iterator for CaptureNames<'r> {
         self.0.size_hint()
     }
 
+    // rattle-tr: Rattle'da `Iterator::count`'un sözleşmesi var; varsayılanı (`next` ile sayan) onu
+    // kendiliğinden karşılıyor, bu kısayol karşılamıyor.
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn count(self) -> usize {
         self.0.count()
@@ -2402,6 +2417,9 @@ impl<'c, 'h> Iterator for SubCaptureMatches<'c, 'h> {
         self.it.size_hint()
     }
 
+    // rattle-tr: Rattle'da `Iterator::count`'un sözleşmesi var; varsayılanı (`next` ile sayan) onu
+    // kendiliğinden karşılıyor, bu kısayol karşılamıyor.
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn count(self) -> usize {
         self.it.count()
@@ -2542,6 +2560,10 @@ impl<'a> Replacer for &'a Cow<'a, str> {
     }
 }
 
+// rattle-tr: `&Captures<'_>` içindeki gizli `for<'a>` yüzünden Rattle'ın kanıtlayıcısı bu çağrıyı henüz
+// karşılayamıyor ("no proof can be generated yet for a call that needs a bound between lifetimes");
+// yalnız kanıtlı derlemede (`rattle-kanit`) yok. Kanıtsız Rattle derlemesinde kapanışla değiştirme çalışır.
+#[cfg(not(feature = "rattle-kanit"))]
 impl<F, T> Replacer for F
 where
     F: FnMut(&Captures<'_>) -> T,

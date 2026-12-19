@@ -63,6 +63,8 @@ std = ["string"]
 string = []
 # rattle-tr: Rattle derlemesi (bkz. src/pool.rs).
 rattle = []
+# rattle-tr: kanıtlı Rattle derlemesi: kapanışla değiştirme (`impl Replacer for F`) yok.
+rattle-kanit = ["rattle"]
 # regex'te olup burada etkisiz özellikler: `regex = { features = [...] }` isteyen crate'ler derlensin.
 unicode = []
 unicode-perl = []
