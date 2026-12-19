@@ -6,7 +6,7 @@ set -u
 cd "$(dirname "$0")/.."
 kaynak="${RUSTREAL:-../../rustreal-rattle}"
 [ -x build/rattle ] || { echo "build/rattle yok: önce derleyiciyi derleyin ya da indirin"; exit 1; }
-cp "$kaynak/nav/src/lib.rs" rustreal/rr_nav/src/lib.rs
+mkdir -p rustreal/rr_nav/src && cp "$kaynak/nav/src/lib.rs" rustreal/rr_nav/src/lib.rs
 mkdir -p rustreal/sonuc
 adim() {
   ad="$1"; shift
