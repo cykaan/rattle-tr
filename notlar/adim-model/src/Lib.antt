@@ -4,3 +4,4 @@
 -- Rattle'da "leads back" hatası veren yapı. Burada bir sınırın anlamı "n adım boyunca güvenli"
 -- diye tanımlanır; döngü, her çağrının bir adım harcamasıyla temellenir.
 pub mod Toy
+pub mod Machine

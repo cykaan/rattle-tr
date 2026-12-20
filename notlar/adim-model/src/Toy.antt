@@ -18,7 +18,7 @@ pub data Res : Type 0 where
 abbrev pub then : Res → Res → Res
 then ok r = r
 then err _ = err
-then out _ = out
+then out r = r
 
 -- impl 0: yaprak. impl 1: kendini ve yaprağı lavaboya koyar (serde Content gibi, sınırsız özyineleme).
 -- impl 2: tanımsız davranış.
@@ -58,16 +58,16 @@ Ok (suc n) false s = (t : ℕ) → Ok n true t → Safe n (put_body s t)
 
 -- ---- Sonuçlar üzerine küçük gerçekler
 
-ok_err : ok ≡ err → ⊥
+pub ok_err : ok ≡ err → ⊥
 ok_err h = absurd (cc h)
 
-out_err : out ≡ err → ⊥
+pub out_err : out ≡ err → ⊥
 out_err h = absurd (cc h)
 
-then_err : (a b : Res) → then a b ≡ err → (a ≡ err) ⊎ (b ≡ err)
+pub then_err : (a b : Res) → then a b ≡ err → (a ≡ err) ⊎ (b ≡ err)
 then_err ok b h = inr h
 then_err err b h = inl refl
-then_err out b h = absurd (out_err h)
+then_err out b h = inr h
 
 run_done : (n : ℕ) → run n done ≡ ok
 run_done zero = refl
@@ -79,7 +79,7 @@ run_done (suc n) = refl
 -- Kanıt, öğenin sınırını bir alt seviyede kendi sınırıyla besler; özyineleme n'de yapısaldır.
 pub sinks : (n s : ℕ) → Ok n false s
 sinks zero s = record {}
-sinks (suc zero) s = λ t _ h. out_err h
+sinks (suc zero) s = λ t _ h. ok_err h
 sinks (suc (suc m)) s = λ t ht h.
     elim (then_err _ _ h) [
       | inl e ↦ ht s (sinks m s) e
@@ -94,7 +94,7 @@ ser0 (suc n) = λ s _ h. ok_err (sym (run_done n) ∙ h)
 -- lavabonun ne olduğunu bilmez.
 pub ser1 : (n : ℕ) → Ok n true (suc zero)
 ser1 zero = record {}
-ser1 (suc zero) = λ s hs h. out_err h
+ser1 (suc zero) = λ s hs h. ok_err h
 ser1 (suc (suc m)) = λ s hs h.
     elim (then_err _ _ h) [
       | inl e ↦ hs (suc zero) (ser1 m) e
@@ -106,7 +106,7 @@ ser1 (suc (suc m)) = λ s hs h.
 
 -- Ana program: impl 1'i 7 numaralı lavaboya serileştirir. Hiçbir derinlikte hata vermez.
 pub main_safe : (n : ℕ) → Safe n (ser (suc zero) 7 done)
-main_safe zero = λ h. out_err h
+main_safe zero = λ h. ok_err h
 main_safe (suc m) = λ h.
     elim (then_err _ _ h) [
       | inl e ↦ ser1 (suc m) 7 (sinks m 7) e

@@ -1,0 +1,118 @@
+-- Çağrı yığınlı, adım adım bir makine; Rattle'ın uygunluk ispatındaki iş parçacığı gibi.
+--
+-- Asıl lemma (`never_crashes`): bir kod her derinlik sınırında güvenliyse (`Toy.Safe n`), makine
+-- onu sınırsız çalıştırdığında hiçbir adımda çökmez. Derinlik sınırı, yığının boyuna bağlanır.
+from Prim.Native.Nat use suc, zero, ℕ
+from AdimModel.Toy use
+    Code, Res, Safe, boom, done, err, main_safe, ok, ok_err, out, out_err, put, put_body, run, ser,
+    ser_body, step, then, then_err
+from std.List use List, [], ◌∷◌
+from std.Logic use inl, inr
+from std.Path use ap, refl, subst, ◌≡◌
+
+pub data St : Type 0 where
+  at : Code → List Code → St
+  fin : St
+  crash : St
+
+-- Bir adım: çağrı yığına devamı iter, `done` yığından alır.
+abbrev pub next : St → St
+next (at done []) = fin
+next (at done (k ∷ ks)) = at k ks
+next (at boom _) = crash
+next (at (ser t s k) ks) = at (ser_body t s) (k ∷ ks)
+next (at (put s t k) ks) = at (put_body s t) (k ∷ ks)
+next fin = fin
+next crash = crash
+
+abbrev pub iter : ℕ → St → St
+iter zero st = st
+iter (suc r) st = iter r (next st)
+
+-- ---- Sonuç gerçekleri
+
+then_keeps : (a c : Res) → c ≡ err → then a c ≡ err
+then_keeps ok c e = e
+then_keeps err c e = refl
+then_keeps out c e = e
+
+then_safe : (a c : Res) → (then a c ≡ err → ⊥) → (a ≡ err → ⊥) × (c ≡ err → ⊥)
+then_safe a c f = (λ e. f (ap (λ x. then x c) e), λ e. f (then_keeps a c e))
+
+then_err2 : (a c : Res) → then a c ≡ err → (a ≡ err → ⊥) → c ≡ err
+then_err2 ok c h _ = h
+then_err2 err c h n = absurd (n refl)
+then_err2 out c h _ = h
+
+-- ---- Daha az derinlik, daha az denetim: güvenlik aşağı iner
+
+step_mono : (r1 r2 : Code → Res) → ((x : Code) → r1 x ≡ err → r2 x ≡ err)
+    → (c : Code) → step r1 c ≡ err → step r2 c ≡ err
+
+step_mono r1 r2 m done e = absurd (ok_err e)
+step_mono r1 r2 m boom e = refl
+step_mono r1 r2 m (ser t s k) e =
+    elim (then_err _ _ e) [
+      | inl e1 ↦ ap (λ x. then x (step r2 k)) (m (ser_body t s) e1)
+      | inr e2 ↦ then_keeps _ _ (step_mono r1 r2 m k e2)
+    ]
+step_mono r1 r2 m (put s t k) e =
+    elim (then_err _ _ e) [
+      | inl e1 ↦ ap (λ x. then x (step r2 k)) (m (put_body s t) e1)
+      | inr e2 ↦ then_keeps _ _ (step_mono r1 r2 m k e2)
+    ]
+
+-- Daha derin bir sınırda görülen her hata, daha sığ sınırda da görülür.
+up : (b : ℕ) (c : Code) → run b c ≡ err → run (suc b) c ≡ err
+up zero c e = step_mono (λ _. out) (run zero) (λ x e2. absurd (out_err e2)) c e
+up (suc b) c e = step_mono (run b) (run (suc b)) (up b) c e
+
+pub down : (b : ℕ) (c : Code) → Safe (suc b) c → Safe b c
+down b c f e = f (up b c e)
+
+-- ---- Değişmez: yığındaki her çerçeve, bir üst derinlik sınırında güvenlidir
+
+abbrev pub StackSafe : ℕ → List Code → Type 0
+StackSafe _ [] = Unit {0}
+StackSafe m (k ∷ ks) = Safe m k × StackSafe (suc m) ks
+
+stack_down : (m : ℕ) (ks : List Code) → StackSafe (suc m) ks → StackSafe m ks
+stack_down m [] _ = record {}
+stack_down m (k ∷ ks) h = (down m k h.0, stack_down (suc m) ks h.1)
+
+abbrev pub Inv : ℕ → St → Type 0
+Inv b (at c ks) = Safe b c × StackSafe (suc b) ks
+Inv _ fin = Unit {0}
+Inv _ crash = ⊥
+
+-- Her adım bütçeden en çok bir harcar.
+pub preserved : (b : ℕ) (st : St) → Inv (suc b) st → Inv b (next st)
+preserved b (at done []) h = record {}
+preserved b (at done (k ∷ ks)) h =
+    (down b k (down (suc b) k h.1.0), stack_down (suc b) ks (stack_down (suc (suc b)) ks h.1.1))
+preserved b (at boom ks) h = h.0 refl
+preserved b (at (ser t s k) ks) h =
+    let parts = then_safe _ _ h.0 in
+    (parts.0, (parts.1, h.1))
+preserved b (at (put s t k) ks) h =
+    let parts = then_safe _ _ h.0 in
+    (parts.0, (parts.1, h.1))
+preserved b fin h = record {}
+preserved b crash h = h
+
+-- r adım için r'lik bütçe yeter: o adımlarda makine çökmez.
+pub not_crash : (r : ℕ) (st : St) → Inv r st → iter r st ≡ crash → ⊥
+not_crash zero st h e = subst (Inv zero) e h
+not_crash (suc r) st h e = not_crash r (next st) (preserved r st h) e
+
+-- ---- Ana lemma: her derinlikte güvenli ⇒ sınırsız çalıştırmada hiç çökmez
+pub never_crashes : (c : Code) → ((n : ℕ) → Safe n c) → (r : ℕ) → iter r (at c []) ≡ crash → ⊥
+never_crashes c all r = not_crash r (at c []) (all r, record {})
+
+-- Serde biçimli döngüyü kullanan ana program, makinede hiçbir adımda çökmez.
+pub main_never_crashes : (r : ℕ) → iter r (at (ser (suc zero) 7 done) []) ≡ crash → ⊥
+main_never_crashes = never_crashes (ser (suc zero) 7 done) main_safe
+
+-- Sağlamlık denetimi: tanımsız davranışlı impl 2 adımda gerçekten çöker.
+pub bad_crashes : iter (suc (suc zero)) (at (ser (suc (suc zero)) zero done) []) ≡ crash
+bad_crashes = refl
