@@ -1,0 +1,9 @@
+# Grafiğe girmeyenler: AnTT kaynağı, çevrilmiş kütüphaneler, yan denemeler, derleme çıktıları.
+antt/
+kutuphaneler/
+ikiz/
+x86-model/
+bazel-*/
+build/
+target/
+node_modules/
