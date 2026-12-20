@@ -490,3 +490,18 @@ a projection of `by_fuel b s (suc j)` is one `step`.
 - Yerel deneme (`notlar/yakit-sekil`, 10 tanım): adım açılımı, bildirimin seçimle aynı terim olması, bölmeli ispat kalıbı geçti.
 - Kalan (adım C): impl metotlarına ve trait metodunun kendi gövdesine yakıt hayaleti (`Binder::Any(ℕ)`), kendi sınırlarında `at_fuel`;
   ifadeler/ispat tarafında gövde ispatı `on_fuel` ile (0'da `unmet_is_never`), çağıranın yakıt seçmesi. Şimdilik impl'ler bildirime 32'de bakar.
+
+## Denetim (2026-12-20 akşam) ve adım C'nin haritası
+
+- Seviye riski kapandı: gerçek bildirim türü (Ty, Witness, B.Members, Region → Method) `at_fuel`'e sığıyor (yakit-sekil, 12 tanım);
+  TyFamily ve AnyTable da Type (𝓁 + 1). Yalnız Bound Type (𝓁 + 2), ama bağlayıcı alanı olarak kullanılmıyor.
+- Yakıt hayaleti mantıkta hazır bir yer buluyor: `Header.for_value (A : Type 0)`; `Choice` çağırana bir ℕ seçtirir,
+  `choose` onu atlar. Açıklamada `Binder::Small(word("ℕ"))` bunu üretir. Yeni mantık gerekmez.
+- Asıl iş üç crate'te eş zamanlı:
+  1. descriptions: impl metodunun ve trait metodunun kendi `Generics`'ine (yalnız `Generics::new` yolu; `generics_of` yolu almaz,
+     `picked_arguments` Small'ı kabul etmez) miras parametrelerden sonra `fuel` bağlayıcısı; kendi sınırlarında döngü metotları `at_fuel`,
+     `generic_method_at` Top'ta `fuel` değişkeni.
+  2. statements: `scope.rt`'deki slot listesi bağlayıcılarla birebir; yeni bir `Sort::Fuel` slotu aynı yere.
+  3. proof-terms: çağrıda yakıt seçimi. Bir sınır üzerinden çağrıda impl'in yakıtı, bildirimin yakıtıyla aynı terim olmalı
+     (TOP_FUEL ya da alttakinden `suc fuel-below`); gövde ispatı `on_fuel` ile.
+- Bu üçü yerelde derlenemez; her deneme bir sunucu derlemesi (~45 dk).

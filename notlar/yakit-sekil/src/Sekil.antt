@@ -5,6 +5,8 @@ from Prim.Native.Nat use ℕ, suc
 from std.Path use refl, ◌≡◌
 from RattleGenerated.Source.GenericMethods {𝓁} use
     Picked, PickedMethod, Requirement, by_fuel, at_fuel, on_fuel, unmet
+from RattleGenerated.Source.Traits {𝓁} use Bound, Method, Witness
+from RattleGenerated.Source.Types {𝓁} use Ty, Region
 
 mod _ (ser-picked-spent put-picked-spent : Picked → PickedMethod)
       (ser-picked-from put-picked-from :
@@ -52,3 +54,12 @@ mod _ (ser-picked-spent put-picked-spent : Picked → PickedMethod)
     declared_unfolds : (j : ℕ) →
         put-as-declared (suc j) ≡ put-as-declared-from j (by_fuel cycle-base cycle-step j)
     declared_unfolds j = refl
+
+  -- Gerçek bildirim türü: tip, tanık ve sınırın üyeleri üzerinden Method; at_fuel'in seviyesine sığmalı.
+  mod _ (B : Bound) where
+    abbrev RealDeclared : Type (𝓁 + 1)
+    RealDeclared = (T-type : Ty) → (T-witness : Witness) → (T : B.Members) → Region → Method
+
+    mod _ (spent : RealDeclared) (from : ℕ → cycle-families → RealDeclared) where
+      abbrev real-as-declared : ℕ → RealDeclared
+      real-as-declared = λ fuel. at_fuel cycle-base cycle-step fuel spent from
