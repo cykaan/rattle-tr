@@ -50,6 +50,8 @@ hashbrown 10).
 
 ## Windows
 
+Ayrı sohbet (Sohbet C) ve özel repo: `cykaan/rattle-windows` (görev: `GOREV.md`). Aşağısı özet.
+
 Rattle yalnız x86-64 Linux'u destekliyor ve bu bir eksik değil, tasarım: derleyicinin kanıtı x86 ile Linux'un
 biçimsel modeline dayanıyor (`rattle/logic/linux`, `docs/THREAT_MODEL.md`).
 
