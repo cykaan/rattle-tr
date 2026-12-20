@@ -80,6 +80,12 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   visible zero = emp
   visible (suc n) = exists λ (z : (i : ℕ) × Share × n ≤ i). variable M.horizons z.0 z.1 true
 
+  -- The run has taken at least this many steps: a share of a tick's name at or past n - 1. Every
+  -- step names one tick, so a share of a name says that its step has been taken.
+  unfoldable pub ticked : ℕ → Assertion
+  ticked zero = emp
+  ticked (suc n) = exists λ (z : (i : ℕ) × Share × n ≤ i). variable M.ticks z.0 z.1 tt
+
   abbrev pub reached : Milestone → Assertion
   reached (is_kept o) = gone o
   reached (is_visible n) = visible n

@@ -43,7 +43,7 @@ from RattleSpecs.Proofs.SepScript {𝓁} use
 from RattleTriples.Fold use Fold
 from RattleTriples.Leading {𝓁} use ghostly
 from RattleTriples.Memory {𝓁} use Machine
-from RattleTriples.Milestones {𝓁} use heard, mint, visible
+from RattleTriples.Milestones {𝓁} use heard, mint, ticked, visible
 from RattleTriples.Obligations use News
 from RattleTriples.Rule {𝓁} use Logic, everything
 from RattleTriples.State.Trace {𝓁} use IsAllowed
@@ -89,6 +89,14 @@ given_out {X} T blank x n i q = elim (dec_lt i n) [
           (ap {B = Piece X} (λ b. cond b (some (q, x)) none) inside.0)
       ⨾ for_each λ clash. absurd (clash.1 refl)
 ]
+
+mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
+  -- No code may know of more steps than the run has named.
+  pub ticked_within : (n t : ℕ) → ticked n ∗ supply M.ticks tt t ⊢ truth (n ≤ t)
+  unfolding ticked
+  ticked_within zero t = forget ⨾ give omega
+  ticked_within (suc n) t = for_each_beside _ _ λ z.
+      given_out M.ticks tt tt t z.0 z.1 ⨾ for_each λ less. give (omega (z.2, less))
 
 mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic⦄ ⦃B : Bodies⦄ where
   pub record Seat (me : ThreadId) : Type (𝓁 + 2) where
