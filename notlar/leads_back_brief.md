@@ -521,3 +521,19 @@ serde_core 1.0.230'da döngüler: ser tarafı `Serialize::serialize<S: Serialize
    metodu çağırır → `unmet`'i göstermek gerekir → olmaz. Gövde yalnız f=0'da boş (vacuous). Yani "0'da karşılanamaz" tabanı,
    iç içe çağıran her gövdeyi 1'de kanıtsız bırakır. Taban "kesik hal" (bugünkü) olursa bu kez gövde 0'da LEADS_BACK verir.
    Bu, adım saymanın bilinen sorunu; çözümü genelde "later" (▷) ve Löb tümevarımı — yani `by_cycle` yolu.
+
+## Uygunluk kanıtı okundu (2026-12-20 akşam): "izlenmez" kesmesi çok iş parçacığında
+
+- Kesme yeri zaten var: `Bodies.Goal` ("adequacy'nin bir iş parçacığını izlemeyi bıraktığı yer"), `Calls.antt` `aiming`/`retarget`
+  bir iş parçacığının planını hedefe "vardı" (`arrived`) diye bitirtiyor. Ama güvenlik teoremi `still_safe`/`always_safe`
+  `aimless` ister: hiçbir iş parçacığı hedefe varmamalı. İzlenmeyen bir iş parçacığı gerçek makinede çalışmaya devam eder ve
+  sahip olmadığı belleğe dokunabilir; bu yüzden "izlenmez" tek başına çok iş parçacığında güvenli değil.
+- Doğru biçim sonlu önek: her k adımı için, k'ye kadar her iş parçacığının yaptığı atlama sayısından büyük bir yakıt seçilirse
+  k'ye kadar hiçbir iş parçacığı kesilmez, `always_safe` olduğu gibi işler. k'ye kadar iş parçacığı sayısı sonlu, yani böyle bir
+  yakıt hep var. Tek iş parçacıklı oyuncaktaki argüman böylece çok iş parçacığına taşınır.
+- Ama bunun şartı: yakıtı **uygunluk kanıtı** (k'ye göre) seçmeli, programın kanıtı değil. Oysa tasarım B'de yakıt derlemede
+  sabit (32) ya da çağıranın kanıtında seçilen bir sayı. serde'de çalışma anı özyinelemesi (iç içe JSON değeri) jenerik yoldan
+  geçtikçe yakıt harcar (her seviye ~2 birim), derinlik çalışma anına bağlı; sabit bir yakıt yetmez.
+- Sonuç: yakıt her iş parçacığının iddiasının (claim/`Fold`) bir alanı olmalı ve `main` dahil yakıt-genel kanıtlanmalı; adequacy
+  her k için yeterli yakıtı seçer. Bu, mantığa adım sayısı (step-index) eklemek demek: `Fold`'un 9 yerde kurulduğu, triples ve
+  `meets_declared`'e dokunan bir değişiklik. Adım 2a notundaki "bütçe kısmi bir iddianın özelliği olmalı" bulgusuyla aynı yer.
