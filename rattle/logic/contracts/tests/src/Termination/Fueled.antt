@@ -1,0 +1,69 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Code on a budget: `spin` calls itself for good, at one less fuel each time, and stops at fuel 0.
+-- Its row at fuel n asks `fuel n`; the proof holds on any machine with a deadline.
+--
+--     fn spin() { spin(); }
+mod Fueled {𝓁} where
+from Prim.Native.Nat use ℕ
+from RattleAssertions.Assertion {𝓁} use Resources
+from RattleContracts.Crate {𝓁} use Crate, Implements, Sees, crate, declares, no_exports
+from RattleContracts.Steps {0, 𝓁} use implementing, invoking_fueled
+from RattleLanguage.Syntax use Function, Ty, call, function, seq, skip
+from RattleLanguage.Value use Callee
+from RattleMachineTests.Build use generic_fn, over
+from RattleOwnership.Atom {𝓁} use has_fuel
+from RattleOwnership.Formula {𝓁} use Row, fatom, ftrue, ◌⋆◌
+from RattleOwnership.Formula.Forms {𝓁} use ffalse
+from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Setting {𝓁} use Setting, the_base, the_declarations, the_machine
+from RattleOwnership.Values use unit_type
+from RattleSep.Script {𝓁} use refute
+from RattleSep.Statements.Known use nothing_known
+from RattleSep.Statements.Symbolic use directly
+from RattleSpecs.Contract {𝓁} use the_logic
+from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
+from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
+from RattleSpecs.Proofs.SepAssertion {𝓁} use itself
+from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from RattleTriples.Fold use partial_fold
+from std.List use [], ◌∷◌
+from std.Option use some
+from std.Path use refl, ◌≡◌
+
+abbrev spin : Function
+spin = generic_fn (over 0 []) [] Ty.unit [ Ty.unit ] λ result. seq (call result (function 9 []) []) skip
+
+abbrev spin_callee : Callee
+spin_callee = record { id = 9; generic_args = [] }
+
+abbrev spin_contract : Contract
+spin_contract = record {
+  parameters = [];
+  result = unit_type;
+  Ghost = ℕ;
+  arguments = λ _. [];
+  fold = λ _. partial_fold;
+  during = λ _. [];
+  Suits = λ _ t. t.owes ≡ [];
+  pre = λ n. fatom (has_fuel n) ⋆ ftrue;
+  post = λ _ _. ffalse;
+}
+
+pub data SpinDeclares : Callee → Row → Type (𝓁 + 1) where
+  spin_declared : SpinDeclares spin_callee (row_of spin_contract)
+
+abbrev pub spin_crate : Crate
+spin_crate = crate (record no_exports { specs = one_triple_each SpinDeclares }) [ (9, spin) ]
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (K : ℕ) (on : S.machine.deadline ≡ some K)
+    (itself_seen : Sees spin_crate.exports) where
+  pub spin_meets : Implements spin [] (row_of spin_contract)
+  spin_meets = implementing spin [] spin_contract nothing_known refl refl λ n τ t _ clear. do
+      have [ "pre" ] [ "fuel", "rest" ] itself
+      _ ←
+          invoking_fueled τ t K on directly (declares itself_seen spin_declared) (λ i. i) ftrue
+            (λ _. refl) (λ _. refl) clear refl [ "fuel", "rest" ] "_" (λ _. refl) (λ _. ⊑_static)
+            (λ _. clear) (λ _. (tt, tt)) n itself
+      refute [ "_" ] itself

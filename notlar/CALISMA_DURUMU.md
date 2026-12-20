@@ -14,6 +14,7 @@ Saatler İstanbul saati.
 - Bitti (23:00): güvenilen `calls`'a izin gerektirmeyen durma kolu (`stops`, yalnız kısmi kod).
   Çağrı kanıtları sol kolu `on_left` ile seçiyor; kendi `calls` kanıtın varsa `⨾ on_left _` ekle.
 - Bitti (00:20): `has_fuel` atomu (`fuel n`); Steps'te `by_row_counted`, `by_stopping`, `by_fuel` ve köprüler.
+- Bitti (00:35): `invoking_fueled` + uç uca test (contracts/tests Termination/Fueled: kendini çağıran kısmi fonksiyon, her yakıtta).
 - Sırada: derleyici tarafı — döngü metodu açıklamalarına yakıt satırları (`ticked (K - n)`).
 - dene42 derlemesi sürüyor; bitince `rattle-derleme-75fb57280` yedeği.
 

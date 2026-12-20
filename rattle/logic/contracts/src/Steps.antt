@@ -354,6 +354,32 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub fuel_together : (i : ℕ) (X : Formula) → fuel i ∗ mean X ⊢ mean (fatom (has_fuel i) ⋆ X)
   fuel_together i X = itself
 
+  abbrev pub below : ℕ → ℕ
+  below zero = zero
+  below (suc j) = j
+
+  -- Moves a call's fuel to the front of what it hands in.
+  pub pulled : (A B F M H : Assertion) → A ∗ B ∗ (F ∗ M) ∗ H ⊢ (F ∗ A ∗ B ∗ M) ∗ H
+  pulled A B F M H =
+      mono itself (mono itself (assoc _ _ _))
+      ⨾ mono itself (assoc' _ _ _)
+      ⨾ mono itself (mono (comm _ _) itself)
+      ⨾ mono itself (assoc _ _ _)
+      ⨾ assoc' _ _ _
+      ⨾ mono (comm _ _) itself
+      ⨾ assoc _ _ _
+      ⨾ mono itself (mono itself (assoc' _ _ _))
+      ⨾ mono itself (assoc' _ _ _)
+      ⨾ assoc' _ _ _
+
+  -- And back beside the rest, where the callee's formula has it.
+  pub fuelled : (F A B M : Assertion) → F ∗ A ∗ B ∗ M ⊢ A ∗ B ∗ F ∗ M
+  fuelled F A B M =
+      assoc' _ _ _
+      ⨾ mono (comm _ _) itself
+      ⨾ assoc _ _ _
+      ⨾ mono itself (assoc' _ _ _ ⨾ mono (comm _ _) itself ⨾ assoc _ _ _)
+
   mod _ (K : ℕ) (on : S.machine.deadline ≡ some K) where
     abbrev on_deadline : (ℕ → Assertion) → Option ℕ → Assertion
     on_deadline A o = elim o as (λ _. Assertion) [ none ↦ emp | some K ↦ A K ]
@@ -394,10 +420,6 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → may_deadlock claim.fold ≡ true
         → Invokes claim (fuel 0 ∗ P) f found c Q
     by_fuel_stop found c Q partly = by_stopping found c Q partly (first _ ⨾ fuel_spent)
-
-    abbrev pub below : ℕ → ℕ
-    below zero = zero
-    below (suc j) = j
 
     -- A call in code on a budget, by the callee's row at one less fuel: at fuel 0 the caller stops.
     -- `row i` is the callee's row at fuel i.
@@ -539,6 +561,72 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     invoking_by {x} {name} {sources} {found} {c} {target} {f} τ t resolves =
         invoking_with none target x name sources found f c τ t
           λ Δ P Q prepared. calling {Γ = ("call", P) ∷ Δ} Q [ "call" ] "call" prepared resolves
+
+    -- A call in code on a budget, at fuel n: the callee's rows at each fuel ask that fuel and the
+    -- formula `rest`. At fuel 0 the caller stops; else it calls by the row at fuel n - 1.
+    pub invoking_fueled :
+        {x : ℕ} {name : FunctionRef} {sources : List Operand} {found : List Symbolic.Typed}
+        {c : Contract} {target : CallTarget} {f : Callee} (τ : Token) (t : Thread)
+        (K : ℕ) (on : S.machine.deadline ≡ some K)
+        → Resolves X.frame.known target f
+        → Declared f (row_of c)
+        → (rows : ℕ → c.Ghost) (rest : Formula)
+        → ((i : ℕ) → c.pre (rows i) ≡ fatom (has_fuel i) ⋆ rest)
+        → ((i : ℕ) → (c.fold (rows i)).measure ≡ none)
+        → t.owes ≡ []
+        → may_deadlock X.claim.fold ≡ true
+        → (ins : List String) (out : String)
+        → ((i : ℕ) → IsCall X Γ A none target x name sources c (rows i) τ t found)
+        → ((i : ℕ) → τ.lifetime ⊑ c.during (rows i))
+        → ((i : ℕ) → c.Suits (rows i) t)
+        → ((i : ℕ) → MayCall X.claim.fold (c.fold (rows i)))
+        → (n : ℕ)
+        → taken ins (unused_by_calls Γ) ⊢ fuel n ∗ mean rest
+        → ((v : Value)
+            → After X
+                (after_call τ t out (mean (c.post (rows (below n)) v)) (others ins (unused_by_calls Γ)))
+                ((x, (c.result, v)) ∷ A)
+                s)
+        → At X Γ A (Statement.call x name sources) s
+    invoking_fueled {x} {name} {sources} {found} {c} {target} {f} τ t K on resolves declared rows rest
+          shape partial clear partly ins out e lasts suits may n pre next =
+        let Δ = others ins (unused_by_calls Γ) in
+        let around = λ (P : Assertion). alive τ ∗ on_thread t ∗ P in
+        let row : ℕ → Caller c = λ i. record {
+          picked = rows i;
+          token = τ;
+          thread = t;
+          lasts = lasts i;
+          suits = suits i;
+        } in
+        let calm : Frees X.claim.thread none (around (mean rest)) =
+          subst (λ me. Frees me none (around (mean rest))) (λ k. (e 0 k).2.1)
+            (running_is_free t (alive τ) (mean rest) clear) in
+        let Q = λ (v : Value). around (mean (c.post (rows (below n)) v)) in
+        let proof =
+          calling {Γ = ("call", fuel n ∗ around (mean rest)) ∷ Δ} Q [ "call" ] "call"
+            (λ k. (e 0 k).1) resolves
+            (by_fuel K on found declared row ⦃calm = calm⦄ partial (λ i k. (e i k).2)
+              (λ i. can_call X.claim.fold (c.fold (rows i)) (may i)) partly
+              (λ i.
+                fuelled (fuel i) (alive τ) (on_thread t) (mean rest)
+                ⨾ along (λ (φ : Formula). alive τ ∗ on_thread t ∗ mean φ) (sym (shape i))
+                ⨾ give λ k. (e i k).3)
+              n)
+            λ v. record {
+              it =
+                  (execution_laws X).weaken _ _ ((x, (c.result, v)) ∷ A, settled to_go_on s)
+                    ((assoc _ _ _) ⨾ mono itself (assoc _ _ _)) (next v).it;
+            } in
+        record {
+          it =
+              (execution_laws X).weaken _ _ (A, about (to_run (Statement.call x name sources)) s)
+                (call_parts ins Γ
+                  ⨾ mono (along (λ (P : Assertion). P) λ k. (e 0 k).0.0)
+                      (mono (along (λ (P : Assertion). P) λ k. (e 0 k).0.1) (mono pre itself))
+                  ⨾ pulled (alive τ) (on_thread t) (fuel n) (mean rest) (held Δ))
+                proof.it;
+        }
 
     -- A call of a function by its name.
     pub invoking :

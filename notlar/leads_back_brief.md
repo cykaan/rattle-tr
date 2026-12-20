@@ -806,3 +806,17 @@ kuralıyla taşınan bir tik gövdedeki çağrılara ulaşmaz. Seçenekler:
 - Derleyiciye kalan: (1) açıklamalar: döngü metodunun satırı yakıt i'de `fatom (has_fuel i) ⋆ ön koşul`;
   döngü dışı sınırlar her yakıtı versin; (2) kanıtlar: döngü çağrısında `by_fuel`, setting'in
   `HasDeadline` kanıtından K ve `on`.
+
+## Uç uca: gerçek gövde kanıtı (2026-12-21 00:35), 54/54 temiz
+
+- `contracts/src/Steps.antt` `invoking_fueled`: derleyicinin çağrılarda kullandığı `invoking_with`'in
+  yakıtlı eşi. Çağrılanın satırları `rows : ℕ → c.Ghost`, `shape : c.pre (rows i) ≡ fatom (has_fuel i) ⋆ rest`;
+  çağıranın elindeki `fuel n ∗ mean rest`; yakıt 0'da durur, değilse `rows (n-1)` ile çağırır.
+  (Yardımcılar: `below`, `pulled`, `fuelled`.)
+- Test `contracts/tests/src/Termination/Fueled.antt`: `fn spin() { spin(); }`, sözleşmesi
+  `Ghost = ℕ`, `pre n = fatom (has_fuel n) ⋆ ftrue`, kısmi. `spin_meets : Implements spin [] (row_of spin_contract)`
+  her son tarihli makinede, gerçek betik adımlarıyla (`implementing`, `have`, `invoking_fueled`, `refute`).
+- Not: aynı yakıtla çağrı da kanıtlanabilir (çağrının tiki yeter); bu sağlamlığı bozmaz, çünkü
+  güvenliği tikler (gerçek adımlar) taşır; yakıtın azalması yalnız 0'da durabilmek için gerekir.
+- Derleyiciye kalan: döngü metodunun sözleşmesine yakıt hayaleti ve `fatom (has_fuel n) ⋆` ön koşul
+  (açıklamalar/statements), döngü çağrısında `invoking_fueled` (proof-terms), setting'den K ve `on`.
