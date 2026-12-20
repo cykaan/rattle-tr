@@ -24,7 +24,7 @@ from RattleSep.Fold use Decreases
 from RattleSep.Milestones {𝓁} use free_mono
 from RattleSep.Operations.Requests {𝓁} use by_deposit, spawn_rule
 from RattleSep.Operations.SystemCalls {𝓁} use answered_then
-from RattleSep.Proofs.Fold use falls_decreases
+from RattleSep.Proofs.Fold use falls_decreases, guard_make
 from RattleSep.Proofs.Leads {𝓁} use ghostly_then, support_of
 from RattleSep.Proofs.Predicates use Yields, node_yields
 from RattleSep.Proofs.Solution use interp_calls-node
@@ -44,7 +44,7 @@ from RattleSpecs.Proofs.SepWeaken {𝓁} use claims_as_much
 from RattleSpecs.Termination use IsTerminating, Root, interp_calls, is_wait
 from RattleTrees.Proofs.Tree use root-node
 from RattleTrees.Tree use Tree, map_children, node, op, pure, ret, root, trigger, ◌⊕◌
-from RattleTriples.Fold use partial_fold
+from RattleTriples.Fold use BudgetFallsTo, partial_fold
 from RattleTriples.Leading {𝓁} use ghostly
 from RattleTriples.Measure use Measure
 from RattleTriples.Memory {𝓁} use Machine, bytes_at, obligations, running, thread_start
@@ -154,7 +154,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   -- ---- A callee whose rows are all partial
 
   mod _ (callee : Invocation)
-      (only_partial : (z : L.Ghost callee) → (L.fold callee z).measure ≡ none) where
+      (only_partial : (z : L.Ghost callee) → (L.fold callee z).measure ≡ none)
+      (unbudgeted : (z : L.Ghost callee) → (L.fold callee z).budget ≡ none) where
     no_total_call : (m : Measure) (runner : ThreadId) (Φ : Value → Assertion)
         → calls (wholly m).fold runner callee Φ ⊢ never
     no_total_call m runner Φ = for_each₁ λ z. for_each λ may. absurd (
@@ -201,7 +202,10 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     calling_is_partial z =
         trigger_rule (inr callee) (λ _. emp)
           (choosing₁ _ z (
-            choosing _ (tt, tt)
+            choosing _ (tt,
+                guard_make partly.fold (L.fold callee z) (Unit {0}) tt (λ _.
+                  subst (λ o. BudgetFallsTo partly.fold.budget o (L.fold callee z).spends)
+                    (sym (unbudgeted z)) tt))
               (free_mono 0 (alone ⨾ mono itself (for_all λ v. assuming _ _ _ forget))
                 ⨾ along (λ o. entering 0 o (meets_row 0 callee z λ _. emp))
                     (sym (only_partial z)))))

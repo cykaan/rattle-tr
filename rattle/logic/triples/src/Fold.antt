@@ -9,6 +9,7 @@ from RattleDenotation.Operations use
 from RattleLanguage.MemoryOp use map_pages, unmap_pages
 from RattleLanguage.Syntax use AbortKind, heap_overflow, user_abort
 from RattleLanguage.Target use is_report
+from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌
 from RattleTriples.Measure use Measure, ◌≺◌
 from std.Bool use Bool, cond, false, true
 from std.Logic use ◌⊎◌
@@ -25,9 +26,17 @@ pub record Fold : Type 0 where
   -- Whether code with a measure may still run for good once its thread owes nothing. Code with no
   -- measure always may.
   pub runs_on : Bool
+  -- Partial code that may reach a cycle of generic methods has a budget: each such call spends one,
+  -- and where it is spent adequacy stops following the thread. `none`: it never calls such code.
+  pub budget : Option ℕ
+  -- A call to it spends a unit of the caller's budget: a generic method of a cycle. Other calls only
+  -- may not raise the budget.
+  pub spends : Bool
 
 abbrev pub partial_fold : Fold
-partial_fold = record { may_abort = true; only = none; measure = none; runs_on = false }
+partial_fold = record {
+  may_abort = true; only = none; measure = none; runs_on = false; budget = none; spends = false;
+}
 
 abbrev pub total_fold : Measure → Fold
 total_fold m = record partial_fold { measure = some m }
@@ -97,15 +106,41 @@ FallsTo (some _) none _ _ = ⊥
 FallsTo (some m) (some n) _ false = n ≺ m
 FallsTo (some m) (some n) runs_on true = n ≺ m × (runs_on ≡ true)
 
+-- A call never raises the budget: code with none calls none with one, and a call to code that
+-- spends lowers it.
+abbrev pub BudgetFallsTo : (caller callee : Option ℕ) (spends : Bool) → Type 0
+BudgetFallsTo _ none _ = Unit {0}
+BudgetFallsTo none (some _) _ = ⊥
+BudgetFallsTo (some n) (some m) true = m < n
+BudgetFallsTo (some n) (some m) false = m ≤ n
+
+abbrev pub BudgetFalls : (caller callee : Fold) → Type 0
+BudgetFalls a b = BudgetFallsTo a.budget b.budget b.spends
+
+-- Whether code of this fold may jump: it is partial, or it may run on. Only jumps spend a budget.
+abbrev pub CanJump : Fold → Bool
+CanJump b = elim b.measure as (λ _. Bool) [ none ↦ true | some _ ↦ b.runs_on ]
+
+-- `X`, and the budget falls if the callee has one and may jump. Otherwise this is just `X`.
+abbrev pub WithBudget : (caller callee : Fold) → Type 0 → Type 0
+WithBudget a b X = elim b.budget as (λ _. Type 0) [
+  | none ↦ X
+  | some _ ↦ cond (CanJump b) (X × BudgetFalls a b) X
+]
+
 abbrev pub Falls : (caller callee : Fold) → Type 0
-Falls a b = FallsTo a.measure b.measure a.runs_on b.runs_on
+Falls a b = elim a.measure as (λ _. Type 0) [
+  | none ↦ WithBudget a b (Unit {0})
+  | some m ↦ WithBudget a b (FallsTo (some m) b.measure a.runs_on b.runs_on)
+]
 
 -- The callee does nothing that its caller may not, and its measure falls. This is transitive.
 abbrev pub MayCall : (caller callee : Fold) → Type 0
 MayCall a b = Includes a b × Falls a b
 
 abbrev pub CanFall : (caller callee : Fold) → Type 0
-CanFall a b = cond a.runs_on (Falls a b ⊎ (b.measure ≡ none)) (Falls a b)
+CanFall a b =
+    cond a.runs_on (Falls a b ⊎ WithBudget a b (b.measure ≡ none)) (Falls a b)
 
 -- What the rule for calls asks. Code that may run on can also call code with no measure.
 abbrev pub CanCall : (caller callee : Fold) → Type 0

@@ -49,6 +49,7 @@ from RattleSep.Statements.Steps {𝓁} use
     Invariant, calling, finishing, looping_freely, repeating, returning, rewriting, unchanging
 from RattleSep.Statements.Symbolic use directly
 from RattleSep.Triple {𝓁} use claim_less
+from RattleSep.Proofs.Fold use can_fall_budget, guard_make
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Ambient {𝓁} use HasGlobals
 from RattleSpecs.Contract {𝓁} use the_logic
@@ -243,7 +244,12 @@ record HoldsOn (m : Measure) : Type (𝓁 + 3) where
       → Implements h [] (row_of (settling_rival m))
 
 partial_claims_less : (m : Measure) → ClaimsLess (never_panics none) (settles m)
-partial_claims_less m = record { includes = tt; decreases = λ _ _. tt; is_total = λ never. never }
+partial_claims_less m = record {
+  includes = tt;
+  decreases = λ callee can.
+      guard_make (never_panics none) callee (Unit {0}) tt (can_fall_budget (settles m) callee can);
+  is_total = λ never. never;
+}
 
 -- `lock(); loop {}` has no such row either.
 h_is_refused : (m : Measure) → ¬ (HoldsOn m)

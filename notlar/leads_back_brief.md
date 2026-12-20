@@ -569,3 +569,19 @@ bu kalıpta. Tam `Fold` literali yalnız 5 (gerisi `record partial_fold { … }`
 
 Risk: (2) `Plans`/`Books`/`Runs` içinde `aimless`'a dayanan her lemmaya dokunur (`Calls`, `Fair`, `Limits`, `Runs`, `Books`);
 canlılık teoremleri (`Fair`, `Endless`) `aimless`'ı olduğu gibi kullanmaya devam etmeli (yakıtsız kod için).
+
+## Adım C.1 bitti (2026-12-20 akşam): yakıt `Fold`'da, bütün mantık önbelleksiz temiz
+
+- `triples/src/Fold.antt`: `budget : Option ℕ` ve `spends : Bool` (varsayılan `none`/`false`). `CanJump b` = kısmi ya da
+  `runs_on`. `WithBudget a b X` = çağrılanın yakıtı yoksa ya da atlayamıyorsa yalnız `X`, yoksa `X × BudgetFalls a b`.
+  `Falls` iki dalda da `WithBudget`; `CanFall`'un ölçüsüz yan kapısı da. `BudgetFallsTo`: harcayan çağrılana kesin `<`,
+  ötekine `≤`; yakıtsız çağıran yakıtlıyı çağıramaz. Yakıt yalnız atlamaları sayar: sonlanan toplam kod atlamaz (`total_stays`).
+- Bu biçim eski türleri değiştirmiyor: yakıtsız ya da atlamayan çağrılanda tür tam eskisi. Bu yüzden ~100 test kanıtı aynen geçti.
+- Yeni/değişen lemmalar (`sep/src/Proofs/Fold.antt`): `guard_parts/guard_budget/guard_make`, `budget_trans`, `budget_of`,
+  `jumps_back`, `can_fall_budget`, `total_stays`, `not_total_jumps`; `falls_by`, `can_jump` yakıt kanıtı alır.
+- Çağrılanın yakıtını bir fazla alan sarmalayıcılar: `Cost.costing`, `Main.one_above` (programın girişi), testte `unmeasured`
+  (`lifted`, `lifted_falls`, `lifted_within`). `Opaque.lowered` bir iddia, harcamaz olarak işaretli.
+- Anlamlı test değişiklikleri: `Specs/Totality` "kısmi kod her kısmi satırı çağırabilir" artık satırların yakıtsız olduğunu
+  varsayıyor (`unbudgeted`) — yeni kuralın gerçek sonucu.
+- Denetim: 54/54 kütüphane `0 not`, önbelleksiz (`linux/table` önceden de denetlenemiyor). Derleyici `Fold`'u elle kurmuyor.
+- Henüz yok (C.2): uygunluk kanıtında `Goal` = "yakıtı 0 olan harcayan satıra atlama" ve "main yakıt k ⇒ k adım güvenli".
