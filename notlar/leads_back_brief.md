@@ -761,3 +761,19 @@ Sağlamlık: durma kolu uygunluk kanıtında her yerde çelişki:
   `past_deadline = emp`), bu yüzden ayrı bir dal, adımı `steps_stopping`.
 - `SepWeaken`: zayıflatma `still_partial` ile kolu taşır.
 Bütün çağrı kanıtları (derleyicinin `Steps.by_row`'u dahil) sol kolu `on_left` ile seçer.
+
+## Derleyici tarafı haritası (2026-12-20 23:40): tik, formül diline girmeli
+
+Mantık tarafı tamam: tik kaynağı, sayan çağrı kuralı, izinsiz durma kolu, önek teoremi, son tarihsiz
+`linked_trace`. Derleyicinin yapması gereken: döngü metodunun yakıt n'deki satırının ön koşulunda
+`ticked (K ∸ n)` (K = son tarih) olsun; gövdede yakıtlı her çağrı sayan kural ile (`ticked s` verir,
+çağrılan `ticked (suc s)` alır), yakıt 0 gövdesinde döngü çağrıları durma kolu ile.
+
+Engel: üretilen kanıtlar ön koşulu `Formula` olarak taşır (`row_of`: `pre = fgiven … (frunning …)`,
+`Meets`: `mean (s.pre z arguments)`). `ticked` bir `Assertion`; formül dilinde karşılığı yok. Çerçeve
+kuralıyla taşınan bir tik gövdedeki çağrılara ulaşmaz. Seçenekler:
+1. `Formula`'ya `fticked` atomu (specs, güvenilen çekirdek değil) + `statements` ön koşula yazar +
+   `proof-terms` çağrı yerinde sayan kuralı ve yakıt 0'da durmayı üretir. Ayrıca açıklamalarda döngü
+   dışı sınırların her yakıtı vermesi (sabit 32 kalkar). Tahmin: mantıkta 1 gün, derleyicide (170 bin
+   satırlık üç crate) birkaç gün ve 4–8 sunucu turu (her biri derleyici için 1–6 saat).
+2. Döngü metotları kanıtsız (kabukta) kalır: köprü yolu (görev 31, bitti); serde kabukta, gerisi kanıtlı.
