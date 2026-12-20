@@ -3114,7 +3114,8 @@ macro_rules! atomic_impl {
                 where
                     D: Deserializer<'de>,
                 {
-                    Deserialize::deserialize(deserializer).map(Self::new)
+                    // rattle-tr: sözleşmeli (yıldızlı koşullu) `new` doğrudan kapanış olarak verilemez.
+                    Deserialize::deserialize(deserializer).map(|v| Self::new(v))
                 }
             }
         )*
