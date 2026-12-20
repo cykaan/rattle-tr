@@ -301,3 +301,24 @@ declarations, `antt check --no-cache`, no axiom, no hole.
 - Next, a local loop instead of servers: a hand-written AnTT crate in the style of the logic's own
   tests (`contracts/tests`, `checker/tests`) with the Serialize⇄Sink cycle and fuel, against the
   real `checker` rules, checked with local antt.
+
+## Correction (2026-12-20): what "no source" means, checked against the code and antt's docs
+
+- Still true: the prover writes no AnTT source file. `compiler/antt-facade` (Rust) takes the crate as
+  DATA: `Term` trees of surface forms (global, variable, λ, Π, let, projection, tactic) with
+  `snippet` leaves of surface text (`term.rs:105`), which antt's own elaborator reads in memory.
+  The facade has no printer for them (no Display/render); the driver keeps only checked `.oantt`.
+- Was wrong: "nothing can be edited". Two ways exist:
+  1. `antt check X.core.antt` checks CORE TEXT (`docs/core-checker.md`, "Inputs"), the format that
+     `antt print FILE.antt` writes. `antt print FILE.oantt` writes a LISTING instead (s-expressions,
+     `docs/listing.md`), which antt does not read back (tried: `Parse: expected '{' after record`);
+     the only reader of listings is a reference checker that is not published. A converter
+     listing → core text (or .oantt → core text through `antt_text::binary::read_back` and the
+     core-text printer) would make the real generated modules editable and checkable locally.
+  2. A printer for facade `Term`s (surface text) inside `antt-facade`, which needs a compiler
+     rebuild on a server.
+- The open point "a hand-written example may not match what the prover makes" is real, and the
+  converter narrows it: the experiment can import the REAL generated descriptions/specs of
+  `iki_seviye`/`dongu`, and only the new pieces (fuel, put's proof) are hand-written. It cannot
+  close it: the deliverable is the prover emitting those pieces, so a final server build stays.
+- Server and local antt read the same format (98): `antt print` of the server's files works here.
