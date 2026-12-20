@@ -11,3 +11,8 @@ okumuyor. Rattle derlemesi `rattle` özelliğiyle yapılır (BUILD.bazel bunu a�
 `dyn Expected` için `Display` (yerine `&dyn Expected` için var). Nedeni: Rattle'da boyutsuz yapılara impl
 yazılamıyor, `Box<CStr>` gibi türler yok ve `Cow` için `ToOwned::Owned` sınırı bir `Drop` impl'i istiyor.
 `PathBuf`'un `Serialize` gövdesi `Path`'inkini açıkça yazıyor (iki derlemede de; anlamı aynı).
+
+Bu kapalı impl'lerin çoğunun Rattle biçimi `src/rattle_ek.rs`'te (yalnız `rattle` özelliğinde): `&Path`, `&CStr`,
+`&OsStr`, `OsString` için yazma; `&Path` için okuma; `Cow<str>`, `Cow<[T]>`, boyutlu `Cow<T>`, `Cow<Path>`,
+`Cow<OsStr>` için yazma ve okuma. Rust'ta `rattle` özelliğiyle serde_json'dan geçen çıktıları asıl serde'ninkiyle
+aynı. Kapalı kalanlar: `Box<CStr>`, `Box<OsStr>` (Rattle'da yok) ve `dyn Expected` için `Display`.
