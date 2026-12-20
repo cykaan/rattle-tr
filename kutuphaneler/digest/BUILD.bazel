@@ -1,0 +1,21 @@
+# digest'in Rattle derlemesi (bkz. BENIOKU.md). Kriptografi zinciri: typenum → hybrid-array → crypto-common,
+# block-buffer → digest → sha2. Kanıtlı derleme henüz yok.
+
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "digest",
+    const_eval = True,
+    crate_features = [
+        "block-api",
+        "rattle",
+    ],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//block-buffer:block_buffer",
+        "//crypto-common:common",
+    ],
+)

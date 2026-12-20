@@ -1,0 +1,24 @@
+# sha2'nin Rattle derlemesi (bkz. BENIOKU.md): yazılımsal arka uç, `CtOutWrapper` yerine somut çekirdekler.
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "sha2",
+    const_eval = True,
+    crate_features = ["rattle"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//cfg-if:cfg_if",
+        "//digest",
+    ],
+)
+
+rattle_test(
+    name = "sha2_test",
+    size = "large",
+    crate = ":sha2",
+    proved = False,
+)
