@@ -1,0 +1,36 @@
+# itoa'nın Rattle derlemesi (bkz. BENIOKU.md): asıl kod yerine güvenli kod ile yazılmış `src/rattle.rs` kökü.
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "itoa",
+    proved = False,
+    root = "src/rattle.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "itoa_test",
+    size = "large",
+    crate = ":itoa",
+    proved = False,
+)
+
+rattle_library(
+    name = "itoa.kanitli",
+    const_eval = True,
+    root = "src/rattle.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "itoa_kanitli_test",
+    size = "large",
+    crate = ":itoa.kanitli",
+)

@@ -2,6 +2,7 @@
 
 //! Making a vector from copies of slices. These traits are in the prelude.
 
+use crate::borrow::CowSlice;
 use crate::vec::Vec;
 use core::convert::AsSlice;
 
@@ -106,6 +107,24 @@ impl<'a, T: Clone, S: Separator<T>> JoinSlices<S> for &'a [Vec<T>] {
         for part in rest {
             separate(&mut all, separator);
             all.extend_from_slice(part);
+        }
+        all
+    }
+}
+
+/// rattle-tr: `Vec<Cow<[T]>>` parçalarını birleştirme (shlex `Quoter::join`).
+impl<'a, 'b, T: Clone, S: Separator<T>> JoinSlices<S> for &'a [CowSlice<'b, T>] {
+    type Output = Vec<T>;
+
+    fn join(self, separator: S) -> Vec<T> {
+        let mut all = Vec::with_capacity(joined_len(self, separator_len(separator)));
+        let Some((first, rest)) = self.split_first() else {
+            return all
+        };
+        all.extend_from_slice(first.as_ref());
+        for part in rest {
+            separate(&mut all, separator);
+            all.extend_from_slice(part.as_ref());
         }
         all
     }

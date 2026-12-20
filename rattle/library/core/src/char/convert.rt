@@ -21,6 +21,24 @@ impl TryFrom<u32> for char {
     }
 }
 
+/// rattle-tr: Rust'taki `char::from(u8)` ve onun üzerinden gelen `char::try_from(u8)` (hata türü `Infallible`).
+/// Her bayt bir Unicode skaleridir (U+0000..=U+00FF).
+impl From<u8> for char {
+    #[inline]
+    fn from(byte: u8) -> char {
+        byte as char
+    }
+}
+
+impl TryFrom<u8> for char {
+    type Error = crate::convert::Infallible;
+
+    #[inline]
+    fn try_from(byte: u8) -> Result<char, crate::convert::Infallible> {
+        Ok(byte as char)
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct TryFromCharError(());
 

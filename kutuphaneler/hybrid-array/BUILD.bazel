@@ -22,3 +22,23 @@ rattle_test(
     crate = ":hybrid_array",
     proved = False,
 )
+
+# Kanıtlı derleme (tanımsız davranıştan arınmışlık).
+
+rattle_library(
+    name = "hybrid_array.kanitli",
+    const_eval = True,
+    crate_features = ["rattle"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//typenum:typenum.kanitli",
+    ],
+)
+
+rattle_test(
+    name = "hybrid_array_kanitli_test",
+    size = "large",
+    crate = ":hybrid_array.kanitli",
+)

@@ -1,0 +1,38 @@
+# scopeguard'ın Rattle derlemesi (bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "scopeguard",
+    crate_features = ["rattle", "use_std"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "scopeguard_test",
+    size = "large",
+    crate = ":scopeguard",
+    proved = False,
+)
+
+rattle_library(
+    name = "scopeguard.kanitli",
+    const_eval = True,
+    crate_features = ["rattle", "use_std"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "scopeguard_kanitli_test",
+    size = "large",
+    crate = ":scopeguard.kanitli",
+)
