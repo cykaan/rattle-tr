@@ -1,4 +1,4 @@
-# hashbrown'ın Rattle derlemesi (rust2rattle port çıktısı + iki elle satır; bkz. BENIOKU.md).
+# hashbrown: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
 
 load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 

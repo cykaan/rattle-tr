@@ -1,5 +1,5 @@
-// rattle-tr: `AllocError` yalnız `nightly` ya da `allocator-api2` kolunda var (Rattle'da ikisi de kapalı).
-#[cfg(all(test, any(feature = "nightly", feature = "allocator-api2")))]
+#[cfg(not(feature = "rattle"))] // rattle-tr: test öğesi Rattle'ın özellikleriyle derlenmiyor
+#[cfg(test)]
 pub(crate) use self::inner::AllocError;
 pub(crate) use self::inner::{Allocator, Global, do_alloc};
 

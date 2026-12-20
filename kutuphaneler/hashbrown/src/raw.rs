@@ -12,8 +12,8 @@ use core::ptr::NonNull;
 use core::slice;
 use stdalloc::alloc::handle_alloc_error;
 
-// rattle-tr: yalnız `allocator-api2`/`nightly` kolunda var; onu kullanan tek test Rattle'da kapalı.
-#[cfg(all(test, any(feature = "nightly", feature = "allocator-api2")))]
+#[cfg(not(feature = "rattle"))] // rattle-tr: test öğesi Rattle'ın özellikleriyle derlenmiyor
+#[cfg(test)]
 use crate::alloc::AllocError;
 use crate::alloc::{Allocator, Global, do_alloc};
 
