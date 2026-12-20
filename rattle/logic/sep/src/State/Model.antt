@@ -51,6 +51,7 @@ machine_wanted =
     & a_table Stake vacant
     & a_table (Unit {0}) tt
     & a_table Bool false
+    & a_table (Unit {0}) tt
 
 -- The rest of a `Machine`, which says what each field is.
 pub record RunClaims : Type (𝓁 + 1) where
@@ -86,7 +87,8 @@ mod _ ⦃R : Resources⦄ where
     running = p.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.0;
     stakes = p.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.0;
     receipts = p.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.0;
-    closing = p.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1;
+    closing = p.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.0;
+    ticks = p.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1;
     static_pointer = claims.static_pointer;
     fold = claims.fold;
     is_free = claims.is_free;

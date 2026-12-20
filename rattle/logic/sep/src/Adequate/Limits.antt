@@ -350,10 +350,10 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             ∥∥₁_prop
             λ r.
               let books = retargeted B aimless HasReturned r.0 in
-              let own = own_objective books.news books.horizon in
+              let own = own_objective books.news books.horizon books.ticks in
               ∥∥₁_map
                 (think (λ u. holds_of (books.seats u)) threads w t _ n calling Row
-                  (λ _. own_part books.news books.horizon) (λ y. holds_of (limited_seat y) calling)
+                  (λ _. own_part books.news books.horizon books.ticks) (λ y. holds_of (limited_seat y) calling)
                   own (λ _. own) found
                   (by do
                     begin [ "own", "mine" ]

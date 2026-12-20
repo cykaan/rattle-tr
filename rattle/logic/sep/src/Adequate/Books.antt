@@ -116,26 +116,31 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     pub news : News
     -- No more writes than this have been called visible.
     pub horizon : ℕ
+    -- Steps that the run has taken, as far as code may know: names below this are spent.
+    pub ticks : ℕ
 
-  abbrev pub own_part : News → (horizon : ℕ) → Assertion
-  own_part news horizon = heard news ∗ mint ∗ supply M.horizons false horizon
+  abbrev pub own_part : News → (horizon ticks : ℕ) → Assertion
+  own_part news horizon ticks =
+      heard news ∗ mint ∗ supply M.horizons false horizon ∗ supply M.ticks tt ticks
 
-  pub own_objective : (news : News) (horizon : ℕ) → Objective (own_part news horizon)
+  pub own_objective : (news : News) (horizon ticks : ℕ) → Objective (own_part news horizon ticks)
   unfolding supply
-  own_objective news horizon =
+  own_objective news horizon ticks =
       both_objective (heard_objective news)
-        (both_objective (exists_objective λ _. M.credits.objective _) (M.horizons.objective _))
+        (both_objective (exists_objective λ _. M.credits.objective _)
+          (both_objective (M.horizons.objective _) (M.ticks.objective _)))
 
   abbrev pub holds_of : {me : ThreadId} → Seat me → Thread → Assertion
   holds_of s = s.stands.holds
 
   abbrev pub Good : Books → (setbacks : ℕ) → List Thread → World → Type (𝓁 + 1)
-  Good books = Standing (own_part books.news books.horizon) λ me. holds_of (books.seats me)
+  Good books = Standing (own_part books.news books.horizon books.ticks) λ me. holds_of (books.seats me)
 
   -- Each thread's plan stays, or makes one move.
   pub record Advance (count : ℕ) (before after : Books) : Type (𝓁 + 2) where
     pub same_news : before.news ≡ after.news
     pub same_horizon : before.horizon ≡ after.horizon
+    pub same_ticks : before.ticks ≡ after.ticks
     pub follows : (u : ThreadId)
         → u < count
         → (before.seats u ≡ after.seats u) ⊎ Moved (before.seats u) (after.seats u)
@@ -159,6 +164,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     only_one books seats move others = record {
       same_news = refl;
       same_horizon = refl;
+      same_ticks = refl;
       follows = λ u _. elim (ℕ_discrete u me) [
         | yes e ↦ inr (subst (λ v. Moved (books.seats v) (seats v)) (sym e) move)
         | no differ ↦ inl (others u differ)
@@ -175,18 +181,18 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             × SameButFor books after) ∥₁
     one_thought n books thought good =
         let s = books.seats me in
-        let own = own_objective books.news books.horizon in
+        let own = own_objective books.news books.horizon books.ticks in
         ∥∥₁_map
           (think (λ u. holds_of (books.seats u)) threads w me _ n thread (Move s.stands.plan)
-            (λ _. own_part books.news books.horizon) (λ a. holds_of (reseated s a) thread) own
+            (λ _. own_part books.news books.horizon books.ticks) (λ a. holds_of (reseated s a) thread) own
             (λ _. own) found
             (by do
               begin [ "own", "mine" ]
-              have [ "own" ] [ "news", "mint", "horizon" ] itself
+              have [ "own" ] [ "news", "mint", "horizon", "ticks" ] itself
               have [ "mine" ] [ "mine" ] (thought thread)
               update [ "mine", "mint" ] [ "mint", "mine" ] (run_ghostly w n _)
               m ← obtain₁ "mine" itself
-              have [ "news", "mint", "horizon" ] [ "own" ] itself
+              have [ "news", "mint", "horizon", "ticks" ] [ "own" ] itself
               finish [ "own", "mine" ] (choosing₁ _ m itself))
             good)
           λ t.
@@ -222,13 +228,13 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             × Good after n threads w
             × (reseated s m ≡ after.seats me)) ∥₁
     hear_news n books s is m e good =
-        let own = own_objective books.news books.horizon in
+        let own = own_objective books.news books.horizon books.ticks in
         let new = override me Seat books.seats (reseated s m) in
         let move : Moved (books.seats me) (new.0 me) =
           subst (λ x. Moved x (new.0 me)) is (m, new.1) in
         ∥∥₁_map
           (think (λ u. holds_of (books.seats u)) threads w me _ n thread (Unit {𝓁 + 1})
-            (λ _. own_part books.news books.horizon) (λ _. holds_of (reseated s m) thread) own
+            (λ _. own_part books.news books.horizon books.ticks) (λ _. holds_of (reseated s m) thread) own
             (λ _. own) found
             (by do
               begin [ "own", "mine" ]
@@ -301,7 +307,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         → Stepped
             (λ u. holds_of (books.seats u))
             threads w me
-            (own_part books.news books.horizon)
+            (own_part books.news books.horizon books.ticks)
             (books.seats me).mode
             (holds_of (reseated (books.seats me) m))
             n sleeps after
@@ -314,7 +320,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         let inside = index_in_bounds threads me thread found in
         let Welcome =
           λ (o : Option (
-              Child (λ u. holds_of (books.seats u)) threads w me (own_part books.news books.horizon)
+              Child (λ u. holds_of (books.seats u)) threads w me (own_part books.news books.horizon books.ticks)
                 s.mode (holds_of (reseated s m)))).
             (seats : (u : ThreadId) → Seat u) × ((u : ThreadId)
               → u < count
@@ -322,7 +328,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             × ((later : Holding)
                 → holds_of (seats count) ≡ later count
                 → Welcomes (λ u. holds_of (books.seats u)) threads w me
-                    (own_part books.news books.horizon) s.mode (holds_of (reseated s m)) later o)
+                    (own_part books.news books.horizon books.ticks) s.mode (holds_of (reseated s m)) later o)
             × (s.mode.limit ≡ (seats count).mode.limit) in
         let wider : Welcome child = elim child as Welcome [
           | none ↦
@@ -352,6 +358,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           record {
             same_news = refl;
             same_horizon = refl;
+            same_ticks = refl;
             follows = λ u h. elim (ℕ_discrete u me) [
               | yes e ↦ inr (subst (λ x. Moved (books.seats x) (new.0 x)) (sym e) move)
               | no differ ↦ inl (wider.1 u h ∙ new.2 u differ)
@@ -376,12 +383,12 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         let next = step_of s.stands.plan ready in
         ∥∥₁_map
           (step_keeps (λ u. holds_of (books.seats u)) threads w me
-            (own_part books.news books.horizon) s.mode (holds_of (reseated s next.0)) word enters
+            (own_part books.news books.horizon books.ticks) s.mode (holds_of (reseated s next.0)) word enters
             found (next.1 thread) step left
             (elim [
               | zero ↦ forget ⨾ give (none_below_zero (missed_by step))
               | suc h ↦ for_each_beside _ _ λ z.
-                  mono itself (second _ ⨾ second _)
+                  mono itself (second _ ⨾ second _ ⨾ first _)
                   ⨾ given_out _ _ _ _ _ _
                   ⨾ for_each λ less.
                     let least = z.2 in

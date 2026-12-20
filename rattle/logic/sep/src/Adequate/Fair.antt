@@ -256,10 +256,10 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                 news = is_visible n ∷ old.news;
                 horizon = suc (horizon + n);
               } in
-              let raise : Update emp (own_part old.news old.horizon)
-                  (own_part books.news books.horizon) =
+              let raise : Update emp (own_part old.news old.horizon old.ticks)
+                  (own_part books.news books.horizon books.ticks) =
                 by do
-                  begin [ "news", "mint", "horizon" ]
+                  begin [ "news", "mint", "horizon", "ticks" ]
                   have [ "horizon" ] [ "new", "horizon" ] (
                       along (supply M.horizons false) (sym t.2)
                       ⨾ skip_names M.horizons false n horizon
@@ -267,7 +267,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                   update [ "new" ] [ "new" ] (basic (change _ _ _ true))
                   have [ "new" ] [ "new" ]
                       (choosing _ (horizon + n, whole, omega) itself ⨾ visible_less n (suc n) omega)
-                  finish [ "new", "news", "mint", "horizon" ] (assoc' _ _ _)
+                  finish [ "new", "news", "mint", "horizon", "ticks" ] (assoc' _ _ _)
               in let good = updated _ (
                   still
                     (rotate _ _ _
@@ -480,7 +480,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                       refuting
                         (noting on_ledger
                           (Finding mine (credits_at x) (sole_milestone x) books.news) books _ _ _
-                          (from_sleep on_ledger u mine books.news books.horizon w (few.0 k) x _
+                          (from_sleep on_ledger u mine books.news books.horizon books.ticks w (few.0 k) x _
                             concerns (blocked_sleeps w u thread h)
                             (second _
                               ⨾ (seat_gives w (few.0 k) books (run.threads k) u thread _
@@ -550,14 +550,14 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                     refuting
                       (think (λ t. holds_of (books.seats t)) (run.threads k) (run.world k) u _
                         (few.0 k) it.0 (Lift {0, 𝓁 + 1} (Found mine own.1 own.0 (news_at a)))
-                        (λ z. own_part (z.lower.0 ∷ books.news) books.horizon) (λ _. excuse)
-                        (own_objective books.news books.horizon)
-                        (λ z. own_objective (z.lower.0 ∷ books.news) books.horizon) it.1
+                        (λ z. own_part (z.lower.0 ∷ books.news) books.horizon books.ticks) (λ _. excuse)
+                        (own_objective books.news books.horizon books.ticks)
+                        (λ z. own_objective (z.lower.0 ∷ books.news) books.horizon books.ticks) it.1
                         (entailed (mono itself (along holding (sym here.1)))
                           ▸ (in_left _) (
                               in_left _ (
                                 on_ledger _ _ (
-                                  from_excuse u mine books.news (news_at a) books.horizon own
+                                  from_excuse u mine books.news (news_at a) books.horizon books.ticks own
                                     (P it.0) concerns))))
                         b.1.1.0)
                       λ t.

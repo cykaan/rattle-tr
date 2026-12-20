@@ -93,6 +93,9 @@ pub record Machine ⦃R : Resources⦄ : Type (𝓁 + 2) where
   pub stakes : Table Stake
   pub receipts : Table (Unit {0})
   pub closing : Table Bool
+  -- One name for each step the run has taken: names below the count are spent. Code reads from
+  -- them how many steps have passed at least, which is what lets a budgeted thread stop.
+  pub ticks : Table (Unit {0})
   -- Where the loader put each static.
   pub static_pointer : StaticId → Option Pointer
   pub system_calls : (name : String) → Option SystemCall

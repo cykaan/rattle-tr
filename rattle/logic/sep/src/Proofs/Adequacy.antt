@@ -160,14 +160,14 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     state_initial : (n : ℕ)
         → Update emp (machine_fresh M) (
             machine_state (first_world memory) n
-            ∗ (heard [] ∗ mint ∗ supply M.horizons false 0)
+            ∗ (heard [] ∗ mint ∗ supply M.horizons false 0 ∗ supply M.ticks tt 0)
             ∗ unborn 1
             ∗ endowment proved.credits)
     unfolding machine_state
     state_initial n = by do
       begin [ "bytes", "accesses", "snapshots", "blocks", "exposures", "locals", "log", "owed",
           "setbacks", "addresses", "promises", "sleeps", "waits", "retired", "credits", "horizons",
-          "running", "stakes", "receipts", "closing" ]
+          "running", "stakes", "receipts", "closing", "ticks" ]
       have [ "running" ] [ "running" ] running_initial
       update [ "stakes", "receipts", "closing", "running" ] [ "roll", "stakes", "running" ]
           roll_initial
@@ -175,7 +175,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           all_names M.credits none
           ⨾ draw_first proved.credits
           ⨾ mono (there_is (supply M.credits none) proved.credits) itself)
-      have [ "mint", "horizons" ] [ "own" ] (mono itself (all_names M.horizons false) ⨾ add_emp)
+      have [ "mint", "horizons", "ticks" ] [ "own" ]
+          (mono itself (mono (all_names M.horizons false) (all_names M.ticks tt)) ⨾ add_emp)
       update [ "bytes", "accesses", "snapshots", "blocks", "exposures", "locals", "addresses" ]
           [ "heap", "statics", "locals" ]
           (heap_initial program placement memory loaded proved.pointers)
@@ -213,6 +214,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       ];
       news = [];
       horizon = 0;
+      ticks = 0;
     }
 
     initially_good : (strict : Bool) (total : strict ≡ true → IsTotal M.fold) (n : ℕ)
@@ -232,7 +234,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                       (total e),
                   may.0)) in
         let set_up : Update emp (machine_fresh M ∗ proved.ghosts)
-            (everything w n ∗ own_part [] 0 ∗ unborn 1 ∗ call) =
+            (everything w n ∗ own_part [] 0 0 ∗ unborn 1 ∗ call) =
           by do
             begin [ "machine", "ghosts" ]
             update [ "machine" ] [ "state", "own", "unborn", "endowment" ] (state_initial n)
@@ -244,7 +246,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           (at_split _ _ _
             ⨾ mono (from_view _ (everything_objective _ _)) (
                 at_split _ _ _
-                ⨾ mono (from_view _ (own_objective [] 0)) (
+                ⨾ mono (from_view _ (own_objective [] 0 0)) (
                     at_split _ _ _
                     ⨾ mono (from_view _ (unborn_objective 1))
                         (at_mono _ (begins ⨾ give refl) ⨾ alone))))

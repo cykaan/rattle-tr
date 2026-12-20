@@ -38,3 +38,4 @@ mod _ ⦃R : Resources⦄ where
       ∗ fresh M.stakes vacant
       ∗ fresh M.receipts tt
       ∗ fresh M.closing false
+      ∗ fresh M.ticks tt

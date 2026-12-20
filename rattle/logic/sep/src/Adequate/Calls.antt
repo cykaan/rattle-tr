@@ -83,6 +83,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           record { mode = s.mode; stands = stand (retarget u s.mode _ s.stands.plan) };
       news = books.news;
       horizon = books.horizon;
+      ticks = books.ticks;
     }
 
   mod _ (B : Bodies) (aimless : (u : ThreadId) (thread : Thread) → ¬ (B.Goal u thread))
@@ -177,10 +178,10 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             ⊢ thread_rule me (books.seats me).mode O (run.thread since)
           → ¬ (Good books (few.0 since) (run.threads since) (run.world since))
       switching books O unseen ready good =
-          let own = own_objective books.news books.horizon in
+          let own = own_objective books.news books.horizon books.ticks in
           refuting
             (think (λ u. holds_of (books.seats u)) (run.threads since) (run.world since) me _
-              (few.0 since) (run.thread since) TotalRow (λ _. own_part books.news books.horizon)
+              (few.0 since) (run.thread since) TotalRow (λ _. own_part books.news books.horizon books.ticks)
               (λ y. holds_of (total_seat y) (run.thread since)) own (λ _. own) (run.found since)
               (by do
                 begin [ "own", "mine" ]

@@ -163,20 +163,20 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
               itself)))
 
   pub from_excuse :
-      (u : ThreadId) (mine : Option Obligation) (known news : News) (horizon : ℕ) (own : Patience)
+      (u : ThreadId) (mine : Option Obligation) (known news : News) (horizon ticks : ℕ) (own : Patience)
       (P : Assertion)
       → Concerns u mine
-      → Update ledger (own_part known horizon ∗ excused u own news P) (
+      → Update ledger (own_part known horizon ticks ∗ excused u own news P) (
           exists₁ λ (z : Lift {0, 𝓁 + 1} (Found mine own.1 own.0 news)).
-            own_part (z.lower.0 ∷ known) horizon ∗ excused u own news P)
-  from_excuse u mine known news horizon own P e = by do
+            own_part (z.lower.0 ∷ known) horizon ticks ∗ excused u own news P)
+  from_excuse u mine known news horizon ticks own P e = by do
     begin [ "own", "excuse" ]
-    have [ "own" ] [ "news", "mint", "horizon" ] itself
+    have [ "own" ] [ "news", "mint", "horizon", "ticks" ] itself
     x ← obtain "excuse" itself
     have [ "excuse" ] [ "paid", "owes", "next" ] itself
     update [ "paid", "owes" ] [ "paid", "owes", "found" ]
         (from_source u mine own x.milestone news x.owes e x.unheard x.allowed x.source)
     z ← obtain "found" itself
-    have [ "found", "news", "mint", "horizon" ] [ "own" ] (assoc' _ _ _)
+    have [ "found", "news", "mint", "horizon", "ticks" ] [ "own" ] (assoc' _ _ _)
     finish [ "own", "paid", "owes", "next" ]
         (choosing₁ _ (record { lower = z }) (mono itself (choosing _ x itself)))

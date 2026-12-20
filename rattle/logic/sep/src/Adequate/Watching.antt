@@ -218,9 +218,9 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             (for_each λ z. there_is (in_berth u) (some (z.0, z.1))) in
       ∥∥₁_map
         (think (λ t. holds_of (books.seats t)) threads w u _ n thread
-          (Lift {0, 𝓁 + 1} (Option Berth)) (λ _. own_part books.news books.horizon)
+          (Lift {0, 𝓁 + 1} (Option Berth)) (λ _. own_part books.news books.horizon books.ticks)
           (λ x. as_well (holds_of s thread) (in_berth u x.lower))
-          (own_objective books.news books.horizon) (λ _. own_objective books.news books.horizon)
+          (own_objective books.news books.horizon books.ticks) (λ _. own_objective books.news books.horizon books.ticks)
           found
           (entailed (
             mono itself (one_of_them _ (in_berth u) somewhere)
@@ -239,19 +239,19 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
 mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic⦄ ⦃B : Bodies⦄
     (on_ledger : (P Q : Assertion) → Update ledger P Q → Update L.world P Q) where
   pub from_sleep :
-      (u : ThreadId) (mine : Option Obligation) (news : News) (horizon : ℕ) (w : World) (n : ℕ)
+      (u : ThreadId) (mine : Option Obligation) (news : News) (horizon ticks : ℕ) (w : World) (n : ℕ)
       (x : Option Berth) (P : Assertion)
       → Concerns u mine
       → is_asleep w u ≡ true
       → P ⊢ accounted_for u (IsBound w.sleepers w.history.woken u mine news)
       → P ⊢ in_berth u x
-      → Update ledger ((machine_state w n ∗ own_part news horizon) ∗ P) (
-          ((machine_state w n ∗ own_part news horizon) ∗ P)
+      → Update ledger ((machine_state w n ∗ own_part news horizon ticks) ∗ P) (
+          ((machine_state w n ∗ own_part news horizon ticks) ∗ P)
           ∗ exists λ (z : Found mine (credits_at x) (sole_milestone x) news). reached z.0)
   unfolding machine_state
-  from_sleep u mine news horizon w n x P e sleeps why pinned = by do
+  from_sleep u mine news horizon ticks w n x P e sleeps why pinned = by do
     begin [ "all", "pool" ]
-    have [ "all" ] [ "state", "news", "mint", "horizon" ] itself
+    have [ "all" ] [ "state", "news", "mint", "horizon", "ticks" ] itself
     have [ "state" ] [ "heap", "sleep", "log" ] itself
     have [ "news" ] [ "news", "copy" ] (heard_twice news)
     update [ "sleep", "copy", "pool" ] [ "sleep", "pool", "either" ] (
@@ -260,13 +260,13 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     have [ "heap", "sleep", "log" ] [ "state" ] itself
     cases "either" itself do
       z ← obtain "either" itself
-      have [ "state", "news", "mint", "horizon" ] [ "all" ] itself
+      have [ "state", "news", "mint", "horizon", "ticks" ] [ "all" ] itself
       finish [ "all", "pool", "either" ]
           (assoc' _ _ _ ⨾ mono itself (choosing _ (is_kept z.0, owes_no_more z.0 z.1) itself))
     z ← obtain "either" itself
     cases "either" itself do
       i ← obtain "either" itself
-      have [ "state", "news", "mint", "horizon" ] [ "all" ] itself
+      have [ "state", "news", "mint", "horizon", "ticks" ] [ "all" ] itself
       finish [ "all", "pool", "either" ] (
           assoc' _ _ _
           ⨾ mono itself (
@@ -276,14 +276,14 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     let finding =
         subst (λ own. Finding mine (credits_at x) own news (is_visible 0)) (sym is_own)
           (awaits_own z.1 z.2)
-    have [ "state", "news", "mint", "horizon" ] [ "all" ] itself
+    have [ "state", "news", "mint", "horizon", "ticks" ] [ "all" ] itself
     finish [ "all", "pool", "either" ]
         (assoc' _ _ _ ⨾ mono itself (choosing _ (is_visible 0, finding) nothing_visible))
 
   -- More news, from a look at everything.
   pub noting : (Q : Milestone → Type 0) (books : Books) (n : ℕ) (threads : List Thread) (w : World)
       → (let P =
-            (machine_state w n ∗ own_part books.news books.horizon)
+            (machine_state w n ∗ own_part books.news books.horizon books.ticks)
             ∗ pool_of (length threads) (λ u. holds_of (books.seats u)) threads w in
           Update ledger P (P ∗ exists λ (z : (m : Milestone) × Q m). reached z.0))
       → Good books n threads w
@@ -291,7 +291,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   noting Q books n threads w e good =
       let pool = pool_of (length threads) (λ u. holds_of (books.seats u)) threads w in
       let Φ = λ (z : Lift {0, 𝓁 + 1} ((m : Milestone) × Q m)).
-        everything w n ∗ own_part (z.lower.0 ∷ books.news) books.horizon ∗ pool in
+        everything w n ∗ own_part (z.lower.0 ∷ books.news) books.horizon books.ticks ∗ pool in
       ∥∥₁_map
         (witness₁ Φ (
           updated _ (
