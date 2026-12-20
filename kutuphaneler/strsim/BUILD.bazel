@@ -1,0 +1,32 @@
+# strsim'in Rattle derlemesi (bkz. BENIOKU.md). Kodu değişmedi.
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "strsim",
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "strsim_test",
+    size = "large",
+    crate = ":strsim",
+    proved = False,
+)
+
+rattle_library(
+    name = "strsim.kanitli",
+    const_eval = True,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "strsim_kanitli_test",
+    size = "large",
+    crate = ":strsim.kanitli",
+)

@@ -1,0 +1,21 @@
+# toml_datetime'in Rattle derlemesi (bkz. BENIOKU.md). Kodu değişmedi.
+
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "toml_datetime",
+    crate_features = ["alloc", "std"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)
+
+rattle_library(
+    name = "toml_datetime.kanitli",
+    const_eval = True,
+    crate_features = ["alloc", "std"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)

@@ -1,0 +1,19 @@
+# equivalent'in Rattle derlemesi (bkz. BENIOKU.md). Kodu değişmedi.
+
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "equivalent",
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)
+
+rattle_library(
+    name = "equivalent.kanitli",
+    const_eval = True,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)
