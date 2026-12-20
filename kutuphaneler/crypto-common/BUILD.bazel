@@ -1,0 +1,30 @@
+# crypto-common'nin Rattle derlemesi (bkz. BENIOKU.md). Kriptografi zinciri: typenum → hybrid-array → crypto-common,
+# block-buffer → digest → sha2. Kanıtlı derleme henüz yok.
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "crypto_common",
+    const_eval = True,
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//hybrid-array:hybrid_array",
+    ],
+)
+
+# digest bu crate'i `common` adıyla kullanır (`[dependencies.common] package = "crypto-common"`); Rattle crate
+# adını hedefin adından aldığı için aynı kaynak bir de bu adla derlenir.
+rattle_library(
+    name = "common",
+    const_eval = True,
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//hybrid-array:hybrid_array",
+    ],
+)

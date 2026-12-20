@@ -1,0 +1,16 @@
+# block-buffer'nin Rattle derlemesi (bkz. BENIOKU.md). Kriptografi zinciri: typenum → hybrid-array → crypto-common,
+# block-buffer → digest → sha2. Kanıtlı derleme henüz yok.
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "block_buffer",
+    const_eval = True,
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//hybrid-array:hybrid_array",
+    ],
+)

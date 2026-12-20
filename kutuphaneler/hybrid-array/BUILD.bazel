@@ -1,0 +1,24 @@
+# hybrid-array'nin Rattle derlemesi (bkz. BENIOKU.md). Kriptografi zinciri: typenum → hybrid-array → crypto-common,
+# block-buffer → digest → sha2. Kanıtlı derleme henüz yok.
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "hybrid_array",
+    const_eval = True,
+    crate_features = ["rattle"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//typenum",
+    ],
+)
+
+rattle_test(
+    name = "hybrid_array_test",
+    size = "large",
+    crate = ":hybrid_array",
+    proved = False,
+)
