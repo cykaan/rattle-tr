@@ -7,19 +7,14 @@ Saatler İstanbul saati.
 
 Son güncelleme: 2026-12-20 23:00
 
-- **Şu an:** "saat" kaynağı. C.1 (`Fold.budget`) geri alındı (`c3c9a0a44`). Saat tesisatı yerelde hazır, gönderilmedi:
-  `Machine.ticks` tablosu (`triples/src/Memory.antt`, `sep/src/State/{Model,Fresh}.antt`), `Books.ticks` ve
-  `own_part news horizon ticks` (`sep/src/Adequate/*`, `sep/src/Proofs/Adequacy.antt`). Bütün mantık temiz.
-  Saat artık her ilerleyen adımda bir tik basıyor (`Books.tick`, `booked`); `Advance.same_ticks` kaldırıldı.
-  Güvenilen çağrı kuralı değişti (yerel commit, gönderilmedi): kısmi koda giriş sayılan bir adım (`Rule.called`).
-  Bütün mantık 54/54 temiz. `contracts`, `contracts/tests`, `contracts/universes`, `specs`, `sep` de değişti.
-  Kütüphane `.rt` dosyalarını etkilemez; derleyicinin ürettiği kanıtlar etkilenebilir (sunucuda denenecek).
-  Sıradaki: yakıt ve durma kolu (`triples/src/Rule.antt`, `sep/src/Adequate`).
-  Ayrıntı: `notlar/leads_back_brief.md`, "Adım C.2 başlangıcı".
-- **Dokunduğum dosyalar:** `rattle/logic/triples/src/Fold.antt`, `Rule.antt`, `sep/src/Proofs/Fold.antt`,
-  `sep/src/Cost.antt`, `sep/src/Proofs/Weaken.antt`, `sep/src/Adequate/*`, `statements/src/Proofs/Floors.antt`,
-  `contracts/src/{Main,Opaque}.antt`, birkaç `contracts/tests` dosyası, `notlar/adim-model/`.
-  Lütfen bunlara dokunmadan önce burada yaz.
+- **Şu an:** yakıt için "saat" (tik) kaynağı. Bitti, bütün mantık 54/54 temiz, yerel commit (gönderilmedi):
+  makine her ilerleyen adımda bir tik basar; çağrı adımı iş parçacığına tik ödünç verir; **güvenilen çağrı
+  kuralı değişti**: kısmi koda giriş sayılan bir adım (`triples/src/Rule.antt`, `called`). `Limits`/`Calls`
+  satırı artık çağrı adımından sonra seçiyor. Kütüphane `.rt` dosyalarını etkilemez; derleyicinin ürettiği
+  kanıtlar etkilenebilir (sunucuda denenecek). Sıradaki: yakıt (`fuel n := ticked (K - n)`) ve durma kolu.
+  Ayrıntı: `notlar/leads_back_brief.md` (sonraki bölümler).
+- **Dokunduğum dosyalar:** `rattle/logic/{triples,specs,sep,contracts}` (testler ve `universes` dahil),
+  `notlar/adim-model/`. Mantığa dokunacaksan önce buraya yaz.
 - **Sunucu:** Hetzner `dene42` (id 181908041, 2.29.208.182) benim derlemem; bitince ben silerim.
   `rattle-kanit` (2.29.60.66) öbür oturumun; ona dokunmuyorum.
 - **Yedek (snapshot) sözü:** `dene42` derlemesi bitince sunucudan `rattle-derleme-75fb57280` adlı yedek alınacak,
