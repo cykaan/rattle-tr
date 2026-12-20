@@ -424,3 +424,13 @@ families, `base` (each family's `given` with `unmet` for the methods that lead b
 `M-picked = λ fuel …. (by_fuel base step fuel).M`; `generic_methods` cites the other method at the
 fuel below instead of leaving it out. Open: where a bound outside the cycle gets its fuel (fixed
 top fuel D), and how an impl of a cycle's method is proved for every fuel (statements / proof-terms).
+
+## How an impl of a cycle's method gets a row at every fuel (2026-12-20)
+
+`checker/src/Generics/GenericImpls.antt`, `HasTriplesIfMet G f`: for EVERY `g : f.Generics`, a
+`Declared (callee_at f … g) (provided (bounds_at … (instance_at f g).constraints) (row_at …))`.
+So if the fuel is one of the function's generics (a ghost), "a row per fuel" is already the shape;
+nothing in the checker's structure changes. The body proof (`Calls G (calls_partially f)`) is one
+term over all `g`: at fuel 0 the givens hold `unmet` (a false fact), so the proof must be "from a
+false given, anything"; at `suc j` the givens unfold one `step` and the usual proof goes through.
+That vacuous case is the one checker lemma that may be new (look for an existing one first).
