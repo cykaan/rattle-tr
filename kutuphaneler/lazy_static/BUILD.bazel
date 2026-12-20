@@ -1,0 +1,38 @@
+# lazy_static'in Rattle derlemesi (bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "lazy_static",
+    crate_features = ["rattle"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "lazy_static_test",
+    size = "large",
+    crate = ":lazy_static",
+    proved = False,
+)
+
+rattle_library(
+    name = "lazy_static.kanitli",
+    const_eval = True,
+    crate_features = ["rattle"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "lazy_static_kanitli_test",
+    size = "large",
+    crate = ":lazy_static.kanitli",
+)
