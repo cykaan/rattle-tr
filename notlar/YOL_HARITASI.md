@@ -114,7 +114,9 @@ sabit hesaplama, kanıt üretimi) geçiyor; `union` ve boyutsuz ham işaretçi `
 
 ## Sonraki tur: elle yapılanları otomatikleştirmek (kullanıcının hedefi, 21 Ara)
 
-Hedef: bir Rust projesini elle dokunmadan Rattle'a geçirmek. Bugüne kadar elle yapılanlar ve her birinin olası kuralı:
+Hedef: bir Rust projesini elle dokunmadan Rattle'a geçirmek. İki tür elle iş var: (a) kalıp — kurala çevrilir;
+(b) platform köprüsü (getrandom, lazy_static: işi sistemin kendisine bağlanmak) — kayda bir kez yazılır, ona bağlanan
+her proje otomatik kullanır (Rust'ın std'sinin her platform için ayrı yazılması gibi). Bugüne kadar elle yapılanlar ve her birinin olası kuralı:
 
 | Elle yapılan | Kütüphane | Otomatik kural adayı |
 |---|---|---|
@@ -134,7 +136,8 @@ foldhash (hizasız okuma + `ptr::from_ref`; sabit tohumlu karmalar elle sürüml
 özellik listesiyle sınama + yalnız-test öğelerini kapatma; kayıttaki kopya artık otomatik çıktı). Kayıttaki log ve
 foldhash elle sürümleri şimdilik duruyor: otomatik çıktıları Rattle'da derlenince yerlerine geçecek (foldhash'in
 otomatik sürümü adresi tohum olarak kullanıyor ve `UnsafeCell` küresel tutuyor; Rattle'ın kanıtsız derlemesi bunu
-kabul ederse yeter). Kalan elle sürümler: scopeguard (`ManuallyDrop`/`ptr::read` → `Option` yuvası), lazy_static
+kabul ederse yeter). scopeguard da otomatik (21 Ara: `ManuallyDrop` → Rattle'da güvenli yuva; 6 test Rattle modunda geçiyor; kayıttaki
+kanıtlı elle sürüm otomatik çıktı Rattle'da kanıtlanana kadar duruyor). Kalan elle sürümler: lazy_static
 (üretece bağlı `INIT` → `OnceLock`), getrandom (kayıtta bir kez yazılan ince katman; ona bağlanan her proje
 otomatik kullanır), serde_core `Cow<T>` biçimleri, kripto zinciri düzenlemeleri.
 
