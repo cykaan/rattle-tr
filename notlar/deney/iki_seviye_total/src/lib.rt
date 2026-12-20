@@ -1,0 +1,36 @@
+#![total]
+
+//! Üç kat, döngüsüz: genel metodun sınırının genel metodu da genel sınır alır.
+pub trait Plain {
+    fn get(&self) -> u8;
+}
+
+pub trait Inner {
+    fn go<U: Plain>(&self, u: &U);
+}
+
+pub trait Sink {
+    fn put<T: Inner>(&self, it: &T);
+}
+
+pub trait Serialize {
+    fn serialize<S: Sink>(&self, sink: &S);
+}
+
+impl Plain for u8 {
+    fn get(&self) -> u8 {
+        *self
+    }
+}
+
+impl Inner for u8 {
+    fn go<U: Plain>(&self, u: &U) {
+        let _ = u.get();
+    }
+}
+
+impl Serialize for u8 {
+    fn serialize<S: Sink>(&self, sink: &S) {
+        sink.put(self)
+    }
+}

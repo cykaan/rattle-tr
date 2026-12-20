@@ -1,0 +1,78 @@
+# Research brief: "leads back" generic methods in the Rattle prover
+
+Repository: this checkout (rattle-tr, a fork of Anthropic's Rattle). Read `AGENTS.md`, then
+`skills/rattle/SKILL.md` and `skills/antt/SKILL.md` before reading `.rt` or `.antt` files:
+Rattle is a Rust-like language and AnTT is its proof assistant; neither is Rust, Lean or Agda.
+
+## The limit
+
+The prover (`rattle/compiler/proving/proof-terms`) refuses, with
+`LEADS_BACK` ("a generic method that needs one of its own bound's generic methods, which leads
+back to it"), raised in `src/callees/generic.rt` `show_by_impl` when `self.is_assumed(witness)`.
+Minimal example (`tests/unsupported/bounds/src/lib.rt`, module `leads_back`):
+
+```rust
+pub trait Serialize { fn serialize<S: Sink>(&self, sink: &S); }
+pub trait Sink { fn put<T: Serialize>(&self, it: &T); }
+impl Sink for u8 {
+    fn put<T: Serialize>(&self, it: &T) { it.serialize(self) }
+}
+```
+
+serde has exactly this shape (`Deserialize::deserialize<D: Deserializer>` and
+`Deserializer::deserialize_any<V: Visitor>`, `Visitor::visit_map<A: MapAccess>`, `MapAccess::next_value<T: Deserialize>` ...),
+so proving the serde port fails with 263 of these errors.
+
+## What we need from you
+
+We want to support this soundly, or learn precisely why it can't be done cheaply. Soundness is
+the only hard requirement: the logic (`rattle/logic`, AnTT) is the trusted base, and a wrong rule
+would let Rattle call wrong programs proved.
+
+1. Explain, citing files and lines, why the proof term for the example can't be built today:
+   what the witness for `u8: Sink` must contain (`logic/checker/src/Generics/GenericImpls.antt`
+   `HasTriplesIfMet`, `Serves`, `logic/specs/src/Bounds.antt`), and where the circularity is.
+2. Look at how the logic already justifies recursion: partial functions (`calls_partially`,
+   `triples_if_partial`), total recursion by size (`callee_in_cycle`,
+   `proof-terms/src/callees/recursion.rt`), `Floor.generic`/`depth`/`rank`
+   (`logic/descriptions/src/Calls.antt`). Is the leads-back case an instance of one of these
+   that the prover just doesn't build (a prover-only change, with no new logic rule), or does it
+   need a new rule?
+3. If a new rule is needed, propose its exact statement and an informal soundness argument
+   (e.g. step-indexing/fuel, or the same fixpoint the logic uses for declared functions), and
+   say which existing lemmas it would reuse.
+4. List the counterexamples a wrong version would admit (programs that must still be refused),
+   so we can add them as negative tests.
+
+Write your answer to `notlar/leads_back_codex.md`. Do not change any other file.
+
+## Our own findings so far (to check, not to trust)
+
+- `Constraint.generic_method_is` (`logic/descriptions/src/Function.antt`) takes the generic method's
+  own bounds as `given : … → ℕ → Constraint`, an inductive value. For `Sink::put<T: Serialize>`
+  the given bound on `T` would contain `Serialize::serialize<S: Sink>`, whose given bound on `S`
+  contains `put` again: an infinite term. So the prover leaves that constraint out
+  (`unassumed_of`), and later needs it for a type parameter (`is_assumed`) → `LEADS_BACK`.
+- `OneCall.is_allowed` (`logic/descriptions/src/Generics/GenericMethod.antt`) asks
+  `AreFirstOrder` only of total calls: semantically, a partial call may already take bounds with
+  generic methods. The first-order limit is about total code's measure, not about meaning.
+- So for partial code the missing piece looks like a recursive bound: a `Bound` defined as a
+  fixpoint over the trait graph (e.g. step-indexed, `∀ n. Bound_n`), in `descriptions`/`specs`,
+  plus the lemmas in `checker` that build it. Whether the triple's partial semantics supports
+  such an index is the key question.
+- Trust: `logic/README.md` says AnTT checks the logic with no axiom, and `checker` is outside the
+  stated logic. A wrong lemma there is rejected by AnTT, not believed. A change to `descriptions`
+  changes what a crate's theorem means, so it must keep the program theorem (`guarantees`) and
+  adequacy proofs checking.
+
+## Experiment (dene37, 2026-12-20), crates in `notlar/deney/`
+
+| Crate | Shape | Result |
+|---|---|---|
+| dongu | Serialize⇄Sink cycle | LEADS_BACK |
+| ic_ice / ic_ice_total | generic bound whose method takes a first-order bound | proved |
+| iki_seviye | three levels, generic bound inside generic bound, no cycle, partial | proved |
+| iki_seviye_total | same, `#![total]` | refused: "a call that has to end or not panic, of a generic method that is given another" |
+
+So nesting is fine for partial code, the first-order limit is a total-code limit, and only the
+cycle is refused.
