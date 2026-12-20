@@ -158,3 +158,17 @@ question: the cyclic bound is still a value inside a row's precondition; it must
 with a depth index (as in the toy), and `meets_declared` must take "for every depth" to a row
 of the jump table. Next: write that definition against the real `Bound`/`Row` types, check with
 AnTT, then extend `meets_declared`.
+
+## Step 2a done: the limit lemma (2026-12-20)
+
+`notlar/adim-model/src/Machine.antt`: a small-step machine with a call stack, like the thread
+of `sep/src/Adequate/Thread.antt`. Invariant: the running code is safe at budget b and the
+frame i below it at b+i+1; each step spends at most one unit (a call pushes, a return pops and
+regains). So "safe at every depth bound" implies "never crashes" (`never_crashes`), and the
+serde-shaped program never crashes on the machine. Depth cut-off was changed to keep checking
+the continuation (`then out r = r`), which makes `Safe` monotone in the budget (`down`).
+
+What this means for Rattle: the depth budget must be a property of a partial claim, tied to
+the length of the thread's `callers` list in adequacy. Next: design that field (`Fold` has 9
+literal constructions in the logic) and the cyclic bound by recursion on it, against the real
+`Bound`/`Row`, and see what `antt check` of the whole logic says.
