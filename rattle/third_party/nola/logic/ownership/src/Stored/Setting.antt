@@ -152,6 +152,42 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → S.interface.Weakens Index stronger s
         → ((i : Index) → Declared f (stronger i))
         → Declared f s
+    -- Impls whose bounds lead back to each other: each member has its row once its bound holds,
+    -- and each witness of a bound is a member or declared apart. Only `Declared` is a cycle here;
+    -- a call through a member is still a jump, which the link's proof of each body follows.
+    by_cycle : {f : Callee} {s : Row} (Member : Type 𝓁) (callee : Member → Callee)
+        (spec : Member → Row) (bound : Member → Bound) (start : Member)
+        → callee start ≡ f
+        → spec start ≡ s
+        → ((k : Member) → Declared (callee k) (under_bound (bound k) (spec k)))
+        → ((k : Member) → (bound k).Fact)
+        → (Outside : (k : Member) → WithName (bound k).Index → Type 𝓁)
+        → ((k : Member) (i : WithName (bound k).Index)
+          → ((m : Member) × (callee m ≡ (bound k).callee i) × (spec m ≡ (bound k).spec i))
+            ⊎ Outside k i)
+        → ((k : Member) (i : WithName (bound k).Index)
+          → Outside k i → Declared ((bound k).callee i) ((bound k).spec i))
+        → ((k : Member) → AllNeverPinned (bound k).unpins)
+        → Declared f s
+
+  -- The witnesses of a member's bound, each a member's row or declared apart.
+  pub cycle_witnesses : (Member : Type 𝓁) (callee : Member → Callee) (spec : Member → Row)
+      (bound : Member → Bound)
+      → ((k : Member) → Declared (callee k) (under_bound (bound k) (spec k)))
+      → ((k : Member) → (bound k).Fact)
+      → (Outside : (k : Member) → WithName (bound k).Index → Type 𝓁)
+      → ((k : Member) (i : WithName (bound k).Index)
+        → ((m : Member) × (callee m ≡ (bound k).callee i) × (spec m ≡ (bound k).spec i))
+          ⊎ Outside k i)
+      → ((k : Member) (i : WithName (bound k).Index)
+        → Outside k i → Declared ((bound k).callee i) ((bound k).spec i))
+      → ((k : Member) → AllNeverPinned (bound k).unpins)
+      → (k : Member) (i : WithName (bound k).Index) → Declared ((bound k).callee i) ((bound k).spec i)
+  cycle_witnesses Member callee spec bound members facts Outside links apart unpins k i =
+    elim (links k i) [
+    | inl w ↦ by_cycle Member callee spec bound w.0 w.1 w.2 members facts Outside links apart unpins
+    | inr o ↦ apart k i o
+  ]
 
   -- ---- Loans, at exactly one lifetime
 
