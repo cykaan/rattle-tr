@@ -79,3 +79,13 @@ biçimsel modeline dayanıyor (`rattle/logic/linux`, `docs/THREAT_MODEL.md`).
 2. **Windows'ta çalışan program üretmek (araştırma):** Windows çekirdek çağrılarının (dosya, iş parçacığı,
    `WaitOnAddress`) biçimsel modeli, PE dosya çıktısı ve std'nin `os::windows` katmanı. Mantıkta yeni bir model
    demek; Sohbet A'nın alanına girer ve aylar sürer. Önce 1, sonra karar.
+
+## İlk 100'ün "yakın" ve "çok engelli" 34'ü, yeni araçla (20 Ara)
+
+Köprüsüz giren 10: hashbrown, once_cell, regex-automata, aho-corasick, either, form_urlencoded, semver, slab,
+smallvec, proc-macro2 (hepsi `kutuphaneler/`'de). Elle yazılmış Rattle sürümü: log, foldhash.
+Köprü parçasıyla giren 5 (köprüler elle yazılacak): anyhow (1), clap_lex (2), serde_json (5), thiserror (1), winnow (1).
+Dilin sınırına takılanlar: crossbeam-utils (`const fn` içinde `union`), lock_api (üreteç parametresine bağlı sabit),
+quote ve heck (dilime/`str`'ye ilişkili tipli trait impl'i), itertools/getrandom/bytes (boyutsuz tipe ham işaretçi).
+İşletim sistemi bağı: parking_lot_core (futex; Rattle'ın `os::linux`'una elle bağlanmalı), parking_lot, rand (getrandom).
+Büyük: time (175), syn (12), zerocopy (26), rustls (18), http (7), generic-array (7), tracing(-core).
