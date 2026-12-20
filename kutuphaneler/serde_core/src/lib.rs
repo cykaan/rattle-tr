@@ -235,6 +235,10 @@ pub mod ser;
 #[cfg_attr(all(docsrs, if_docsrs_then_no_serde_core), path = "core/format.rs")]
 mod format;
 
+// rattle-tr: Rattle derlemesinde kapalı impl'lerin (Path, OsStr, CStr, Cow) Rattle biçimleri.
+#[cfg(feature = "rattle")]
+mod rattle_ek;
+
 #[doc(inline)]
 pub use crate::de::{Deserialize, Deserializer};
 #[doc(inline)]

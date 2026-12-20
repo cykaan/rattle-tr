@@ -34,17 +34,21 @@ Sıra: yeni anlık görüntüyle `bazel test //aho-corasick/... //regex-syntax/.
 
 ## serde'nin eksik impl'leri
 
-serde_core'da `rattle` özelliğinde kapalı olanlar ve yolu:
+Durum (20 Ara): `kutuphaneler/serde_core/src/rattle_ek.rs` — yalnız `rattle` özelliğinde derlenen Rattle biçimleri.
+Rust'ta `--features rattle` ile derleniyor (impl'ler çakışmıyor) ve serde_json ile 20 durumda (yazma + okuma,
+hata mesajları dahil) asıl serde 1.0.230 çıktısıyla birebir aynı. **Rattle'da derlenmesi yeni derleyiciyi bekliyor.**
 
-| Eksik | Neden | Yol |
-|---|---|---|
-| `Serialize/Deserialize` for `Path`, `OsStr`, `CStr` | Rattle'da boyutsuz yapıya impl yok; bunlar `RefPath<'a>`, `RefOsStr`.. biçiminde | Rattle biçimlerine yaz: `impl Serialize for RefPath<'_>` vb. (trait serde'nin, orphan kuralına uyar) |
-| `&Path` | aynı | `RefPath` impl'i karşılar; `&Path` kullanan türetmeler için port'ta eşleme |
-| `Box<CStr>`, `Box<OsStr>` | Rattle'da böyle türler yok | Rattle karşılıkları (`CString`/`OsString` ya da `Arc`/`Rc` biçimleri) için impl; yoksa kapalı kalır |
-| `Cow<T>` | `ToOwned::Owned` sınırı bir `Drop` impl'i istiyor; Rattle'ın `Cow<R, O>`'su farklı biçimde | `CowStr`, `CowSlice`, `CowPath` için ayrı impl'ler |
-| `Display for dyn Expected` | `dyn`'e impl | `&dyn Expected` için var; çağıranlar etkilenmiyor, kalabilir |
+| Asıl impl | Rattle biçimi |
+|---|---|
+| `Serialize for Path / CStr / OsStr` | `&'a Path`, `&'a CStr`, `&'a OsStr` için (Rattle'da `RefPath` …) |
+| `Serialize for OsString` | doğrudan (`as_os_str()` üzerinden) |
+| `Deserialize for &'a Path` | `Path::new` ile, ayrı ziyaretçi |
+| genel `Cow<'a, T: ?Sized + ToOwned>` (yazma + okuma) | `Cow<str>`, `Cow<[T]>`, boyutlu `Cow<T>`, `Cow<Path>`, `Cow<OsStr>` ayrı ayrı |
+| `Box<CStr>`, `Box<OsStr>` | Rattle'da bu türler yok; kapalı kalır |
+| `Display for dyn Expected` | `&dyn Expected` için var; kalır |
 
-Her biri Rust'ta değişmeden kalacak (yalnız `rattle` özelliğinde), serde_json ile Rust çıktısıyla karşılaştırılacak.
+Rattle'da çıkabilecek riskler: `match self { Cow::Borrowed(..) }` kalıbı ve `Cow<T>` ile `Cow<str>` impl'lerinin
+Rattle'ın çakışma denetiminde ayrışması (lehçe belgesine göre ayrı tipler).
 
 ## rust2rattle'ın otomatik kuralları (bugün eklendi)
 
