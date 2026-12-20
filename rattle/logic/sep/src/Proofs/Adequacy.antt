@@ -4,7 +4,7 @@
 -- Adequacy. If every function meets its contracts, and `main`'s precondition holds at the start, then
 -- every run keeps the guarantee of `Conclusion.antt`.
 mod Adequacy {𝓁} where
-from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌≤◌
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, upd, ◌∗◌, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use Update, never
 from RattleAssertions.Ghost {𝓁} use supply
@@ -40,7 +40,7 @@ from RattleSep.Adequate.Mirror {𝓁} use
     Copy, OfCopy, copy_of, copy_steps, first_copy, found_awake, made_sure, original_of
 from RattleSep.Adequate.Plans {𝓁} use arrived, stand
 from RattleSep.Adequate.Pool {𝓁} use IsFor, guarantee
-from RattleSep.Adequate.Runs {𝓁} use Safe, reach, safe_trace
+from RattleSep.Adequate.Runs {𝓁} use Safe, reach, reach_for, safe_for, safe_trace, step_count
 from RattleSep.Adequate.Seats {𝓁} use be_born, unborn, unborn_objective
 from RattleSep.Adequate.Thread {𝓁} use Bodies, Mode, called_first, claim, first_call
 from RattleSep.Assertion {𝓁} use seen_nothing
@@ -291,6 +291,26 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           (λ run starts fair quiet.
             each (record { run = run; starts = starts; fair = fair; quiet = quiet }))
           it.run it.endless it.starts it.fair it.quiet
+
+    -- With a deadline K, the run is safe for its first K steps: code that runs on a budget may stop
+    -- once it knows that the run has reached K, and none can know it before.
+    mod _ (enters : (i : Invocation) → bodies.tree i ≡ enter program i)
+        (aimless : (u : ThreadId) (thread : Thread) → ¬ (bodies.Goal u thread)) where
+      pub safe_before : (K : ℕ) → M.deadline ≡ some K
+          → {s : State} (steps : Steps program inner_start s)
+          → step_count steps < K
+          → (n : ℕ) → ∥ Safe n s ∥₁
+      safe_before K deadline {s} steps short n =
+          let (m, later) = reach_for program is_for enters aimless steps n 0 in
+          let room : UnderDeadline (0 + (step_count steps + 0)) =
+            subst (λ o. elim o as (λ _. Type 0) [
+                | none ↦ Unit {0}
+                | some k ↦ 0 + (step_count steps + 0) < k
+              ])
+              (sym deadline) (omega short) in
+          ∥∥₁_map
+            (later (first_books false not_lax, initially_good false not_lax m, refl, room))
+            (safe_for 0 n s)
 
     mod _ (enters : (i : Invocation) → bodies.tree i ≡ enter program i)
         (aimless : (u : ThreadId) (thread : Thread) → ¬ (bodies.Goal u thread))

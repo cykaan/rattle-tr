@@ -3,7 +3,7 @@
 
 -- From the pool's invariant to what every run guarantees.
 mod Runs {𝓁} where
-from Prim.Native.Nat use suc, ℕ
+from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleDenotation.Operations use Invocation
 from RattleDenotation.Program use Program, enter
@@ -28,8 +28,8 @@ from native.List use get_elem?
 from std.Bool use Bool, cond, false, true
 from std.List use List
 from std.Logic use Lift, ∥∥₁_elim, ∥∥₁_map, ∥∥₁_prop
-from std.Option use some
-from std.Path use subst, ◌∙◌, ◌≡◌
+from std.Option use none, some
+from std.Path use subst, sym, ◌∙◌, ◌≡◌
 
 mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic⦄ ⦃B : Bodies⦄ where
   -- No write has been called visible, so this covers unfair runs too.
@@ -85,3 +85,86 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         let (left, later) = reach rest after in
         (cond (sets_back M.outside step) (suc left) left,
           λ safe. ∥∥₁_elim (still_safe found step left safe) ∥∥₁_prop later)
+
+  -- ---- Runs that stay short of a deadline
+
+  pub under_less : (a b : ℕ) → a ≤ b → UnderDeadline b → UnderDeadline a
+  under_less a b le = elim M.deadline as (λ o.
+      elim o as (λ _. Type 0) [ none ↦ Unit {0} | some K ↦ b < K ]
+      → elim o as (λ _. Type 0) [ none ↦ Unit {0} | some K ↦ a < K ]) [
+    | none ↦ λ _. tt
+    | some K ↦ λ h. omega (le, h)
+  ]
+
+  -- Safe, with r more steps to go before the deadline.
+  abbrev pub SafeFor : (r n : ℕ) → State → Type (𝓁 + 2)
+  SafeFor r n (live threads w) =
+      (books : Books) × Good books n threads w × (0 ≡ books.horizon) × UnderDeadline (books.ticks + r)
+  SafeFor r n (halted how events) = Safe n (halted how events)
+
+  pub safe_for : (r n : ℕ) (state : State) → SafeFor r n state → Safe n state
+  safe_for r n (live _ _) safe = (safe.0, safe.1, safe.2)
+  safe_for r n (halted _ _) safe = safe
+
+  abbrev pub step_count : {program : Program} {a b : State} → Steps program a b → ℕ
+  step_count (no_steps _) = 0
+  step_count (first_step _ rest) = suc (step_count rest)
+
+  mod _ (program : Program) (word : IsFor program)
+      (enters : (i : Invocation) → B.tree i ≡ enter program i)
+      (aimless : (u : ThreadId) (thread : Thread) → ¬ (B.Goal u thread)) where
+    pub still_safe_for :
+        {threads : List Thread} {w : World} {me : ThreadId} {thread : Thread} {after : State}
+        (found : get_elem? threads me ≡ some thread)
+        (step : StepBy program threads w me thread after) (left r : ℕ)
+        → SafeFor (suc r) (cond (sets_back M.outside step) (suc left) left) (live threads w)
+        → ∥ SafeFor r left after ∥₁
+    still_safe_for {threads} {w} {me} {thread} {after} found step left r safe =
+        ∥∥₁_elim
+          (get_ready threads w me thread found (aimless me thread) _
+            (λ books _. Lift {0, 𝓁 + 2} ((0 ≡ books.horizon) × UnderDeadline (books.ticks + suc r)))
+            (λ _ _ _ _ move h. record {
+              lower = (h.lower.0 ∙ move.same_horizon,
+                subst (λ x. UnderDeadline (x + suc r)) move.same_ticks h.lower.1)
+            })
+            safe.0 safe.1 (record { lower = (safe.2, safe.3) }))
+          ∥∥₁_prop
+          λ got.
+            ∥∥₁_map
+              (take_step threads w me thread found word enters step left got.0
+                (under_less got.0.ticks (got.0.ticks + suc r) omega got.2.lower.1) got.3
+                (subst (λ h. NoneBelow h (missed_by step)) got.2.lower.0
+                  (none_below_zero (missed_by step)))
+                got.1)
+              (kept got.0 got.2.lower.0 got.2.lower.1 (only_sleeps step) after)
+      where
+        kept : (books : Books)
+            → 0 ≡ books.horizon
+            → UnderDeadline (books.ticks + suc r)
+            → (sleeps : Bool) (state : State)
+            → Preserved threads w me thread found books left sleeps state
+            → SafeFor r left state
+        kept books e u _ (halted _ _) h = h
+        kept books e u true (live _ _) h =
+            (books, h.lower, e, under_less (books.ticks + r) (books.ticks + suc r) omega u)
+        kept books e u false (live _ _) h =
+            (h.0, h.2, e ∙ h.1.same_horizon,
+              subst (λ x. UnderDeadline (x + r)) (sym h.5)
+                (under_less (suc books.ticks + r) (books.ticks + suc r) omega u))
+
+    -- A run of a few steps that start r + their count short of the deadline ends r short.
+    pub reach_for : {a b : State} (steps : Steps program a b) → (after r : ℕ)
+        → (n : ℕ) × (SafeFor (step_count steps + r) n a → ∥ SafeFor r after b ∥₁)
+    reach_for (no_steps _) after r =
+        (after, λ safe. let e : 0 + r ≡ r = omega in ∣ subst (λ x. SafeFor x after _) e safe ∣₁)
+    reach_for (first_step (schedules threads w me thread found step) rest) after r =
+        let (left, later) = reach_for rest after r in
+        (cond (sets_back M.outside step) (suc left) left,
+          λ safe.
+            let e : suc (step_count rest) + r ≡ suc (step_count rest + r) = omega in
+            ∥∥₁_elim
+              (still_safe_for found step left (step_count rest + r)
+                (subst
+                  (λ x. SafeFor x (cond (sets_back M.outside step) (suc left) left) (live threads w))
+                  e safe))
+              ∥∥₁_prop later)

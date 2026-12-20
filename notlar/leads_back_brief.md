@@ -693,3 +693,18 @@ Denetim: 54/54 boş önbellekle. Sıradaki: yakıt (`fuel n := ticked (K - n)`),
   (sonsuz koşu) teoremler bunu `Bodies.room`'dan alır, o da `Proved.no_deadline : M.deadline ≡ none`'dan.
 - Kalan: (1) önek teoremi: `deadline = some K` için ilk K-1 adım güvenli (Safe'e `books.ticks ≤ adım` bağı,
   `room` adım sayısından); (2) derleyici: döngü metodu satırlarına yakıt (`ticked (K - n)`), 0'da durma kolu.
+
+## C.2 önek teoremi kanıtlandı (2026-12-21 00:10), 54/54 temiz
+
+- `Proofs/Adequacy.safe_before K (M.deadline ≡ some K) steps (step_count steps < K) n : ∥ Safe n s ∥₁`:
+  son tarihli makinede K'dan az adımda ulaşılan her durum güvenli (`safe_trace` ile izi izinli). Durma kolu
+  bunu bozmaz: son tarihten önce çağrı adımında çelişki (`past_lent`).
+- Araçlar (`Adequate/Runs`): `SafeFor r n s` (r adım pay), `under_less`, `step_count`, `still_safe_for`,
+  `reach_for`. `Advance.same_ticks` (düşünceler tik değiştirmez), `Preserved` adımın `after.ticks ≡ suc` bilgisini taşır;
+  `Fair.advanced` tikleri yok sayar (kayıt eta'sı ile).
+- "Son tarih yok" artık kayıt alanı değil: sonsuz teoremlerin parametresi (`Runs`, `Fair`, `Limits`, `Calls` için
+  `room`; dışa açık `adequacy`/`total_call_returns`/`limited_call_is_within` için `M.deadline ≡ none`; `contracts` `refl`).
+- Denetim: derleyicinin ürettiği kanıtlar `RattleTriples`/`RattleContracts`'a doğrudan atıf yapmıyor; sertifika verisi
+  `checker`/`generated`/`glue` üzerinden denetleniyor, onlar temiz. Uçtan uca deneme sunucu derlemesinde.
+- Kalan: (1) `safe_before`'ı gerçek koşulara (`Real.Steps`, kopya katmanı) ve `contracts`'ın üst teoremine bağlamak;
+  (2) derleyici: döngü metotlarına yakıt satırları (`ticked (K - n)`), yakıt 0'da durma kolu.
