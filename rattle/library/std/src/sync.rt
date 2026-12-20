@@ -26,6 +26,9 @@ pub use keyed_mutex::KeyedMutex;
 pub use lazy_lock::LazyLock;
 pub use mutex::{Condvar, Leveled, Listener, Mutex, MutexGuard, MutexGuardDyn, RefMutex, Unleveled};
 pub use once::Once;
+
+/// rattle-tr: Rust'ta kullanımdan kalkmış ama hâlâ duran sabit (lazy_static kullanıyor).
+pub const ONCE_INIT: Once = Once::new();
 pub use once_lock::OnceLock;
 pub use rw_lock::{
     RefRwLock, RwLock, RwLockReadGuard, RwLockReadGuardDyn, RwLockWriteGuard, RwLockWriteGuardDyn, TryLockError,
