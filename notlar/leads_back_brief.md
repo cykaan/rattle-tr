@@ -135,3 +135,26 @@ methods were called through such a jump (partial code only), the bound would not
 inductive value in the precondition. Next: read how adequacy builds `Jump` for partial calls
 (`contracts/src/Steps.antt`, `Limits.antt`) and whether a bound's witness can be looked up the
 same way. If yes, the step index of the model is what adequacy's lookup already provides.
+
+## Step 2 reading (2026-12-20): adequacy already has guarded recursion
+
+- `sep/src/Adequate/Thread.antt`: "A callee with a measure has its proof put in place of the
+  call. Any other is a jump." `Jump = Entry` (callee, a row of `L`, the continuation);
+  `solution j = in_body j …` gives each entry's proof from the bodies' table
+  (`B.meets me j.callee j.row`).
+- `sep/src/Adequate/Plans.antt`: `Game.solution : (j : Jump) → Leads … (from j) (to j)` and
+  `IsGuarded`: "A jump lands before a step" (`Soon … (stand (and_then _ _ (G.solution j) rest))`).
+  So proofs of partial callees are unfolded lazily, one guarded step per call: this is the step
+  index of the toy model, already proved sound in adequacy (`sep/src/Adequate`, 6.2k lines).
+- Rows reach that table through `Declared` → `meets_declared`
+  (`contracts/src/Proofs/Declared.antt`), by induction on `Declared` down to interface rows.
+
+Revised scope (estimate, not counted line by line): the 200k-line figure was wrong. The pieces
+that a cyclic bound touches are the `Bound`/`Declared` definitions (`ownership`), the constraint
+description (`descriptions/src/Function.antt`, `Generics/GenericMethod.antt`), `meets_declared`,
+the checker lemmas the prover cites (`checker/src/Generics/GenericImpls.antt`), and possibly
+`sep/src/Adequate` if the cyclic bound's depth index must be tied to the jump count. Open
+question: the cyclic bound is still a value inside a row's precondition; it must be defined
+with a depth index (as in the toy), and `meets_declared` must take "for every depth" to a row
+of the jump table. Next: write that definition against the real `Bound`/`Row` types, check with
+AnTT, then extend `meets_declared`.
