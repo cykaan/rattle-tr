@@ -117,3 +117,21 @@ reference must still be resolved into a `Bound` whose spec rows contain the cycl
   checker 60.7k, descriptions 6.8k, generated 6.9k, guarantees 2.3k.
 - Tooling: AnTT builds and checks these libraries locally (checker: 26 s), so logic work can be
   iterated here; only compiler/prover changes need a build server.
+
+## Step 1 done: `notlar/adim-model` (2026-12-20)
+
+A toy language with fuel bounded by call depth; the cyclic Serialize⇄Sink bound means
+`Ok n` by structural recursion on depth; the impls are proved from the assumed bound alone,
+at every depth; main is safe at every depth; a UB impl can't get the bound. Checked with
+`antt check --no-cache`, no axiom.
+
+## Step 2 lead: partial calls already resolve proofs lazily
+
+`triples/src/Leading.antt`: `System.Jump`/`from`/`to` — "Only adequacy has these, for partial
+calls: proofs that are looked up when they are reached", used by `Leads.by_jumping` under
+`MayRepeat` (partial code only). So adequacy already justifies partial recursion by looking a
+callee's proof up when the call is reached, not by an inductive derivation. If a cyclic bound's
+methods were called through such a jump (partial code only), the bound would not need to be an
+inductive value in the precondition. Next: read how adequacy builds `Jump` for partial calls
+(`contracts/src/Steps.antt`, `Limits.antt`) and whether a bound's witness can be looked up the
+same way. If yes, the step index of the model is what adequacy's lookup already provides.
