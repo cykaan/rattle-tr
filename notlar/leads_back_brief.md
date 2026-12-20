@@ -632,3 +632,17 @@ Asıl iş tüketici tarafta: hediyeyi (`stepped`) adımı atan iş parçacığı
 `own_part`'ta (Books), iş parçacığı oyunu ise hayalet; fiziksel adım `Pool.step_by` içinde ve `X` (own_part) üzerinde
 genel. Plan: `step_by`'a "adımda X'ten iş parçacığına bir hediye" kancası (`X ⊢ X' ∗ G`), `booked`'daki tik
 basımını oraya taşımak (adı atmak yerine payını vermek).
+
+## C.2 hediye: neden "tek lemma" yetmiyor, kesin tasarım (2026-12-20 21:00)
+
+- `stepped = ∀s. ticked s -∗ ticked (suc s)` bir **kaynak** olarak verilemez: büyüsü (wand) sonra kullanılınca
+  `s ≤ t`yi denetleyecek tik arzı onun elinde değil (arz deftere ait). Hediye, arz ve iş parçacığının bildiği tik
+  **aynı anda** elde iken, adımın içinde uygulanmalı.
+- Bu yüzden kural biçimi: `meets_row = ∃s. ticked s ∗ (ticked (suc s) -∗ L.pre …) ∗ …` (çağıran bildiğini verir;
+  eski kurucular s = 0 seçer: `ticked 0 = emp`; tek yardımcı lemma).
+- Tüketici: `Thread.thread_rule` çağrı kolu `∀t. tikpart t -∗ tikgeri t ∗ O (çağrılanın kökü)`; `tikpart t` =
+  t adının tam payı ∗ `supply (suc t)`. `node_step` içinde: iş parçacığının `ticked s`'i ile tam pay + arz ⇒ s ≤ t
+  (`given_out`, tam payın dışlayıcılığı); yarım pay ⇒ `ticked (suc s)`; büyü uygulanır; s = 0 ile yeniden sarılır.
+- `Pool`: `X` sabit; adım öncesi ve sonrası ayrı olmalı (`Xb`, `Xa`): çağrı adımında `Xb ⊢ tikpart t ∗ (tikgeri t -∗ Xa)`,
+  ötekilerde `Xb ⊢ Xa`. `Books.take_step` her adım için `Xb = own_part (suc t) ∗ t adı tam`, `Xa = … ∗ ∃q. t adı q`
+  kurar; `booked` artığı atar. `Pool.step_by`'ın ~15 kolu `Xa`'ya çevrilir (mekanik ama büyük).
