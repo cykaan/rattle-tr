@@ -23,6 +23,16 @@ Son güncelleme: 2026-12-20 19:50
   C.1 yakıt değişikliği bu derlemede YOK (zaten geri alındı).
 - **Bekleyen:** saat kaynağı → uygunluk kanıtında durma (`Goal`) → derleyici tarafı → dongu/serde sunucu denemesi.
 
-## Sohbet B
+## Sohbet B — kütüphaneler, rust2rattle, rattle-ready (`kutuphaneler/`, `rattle/library`)
 
-(öbür sohbet buraya yazsın)
+Son güncelleme: 2026-12-20 20:00
+
+- **Şu an:** yeni mantıklı yedeği (`rattle-derleme-75fb57280`) bekliyorum; yol haritası `notlar/YOL_HARITASI.md`.
+- **Dokunduğum dosyalar:** `kutuphaneler/*`, `rattle/library/core/src/char/convert.rt`,
+  `rattle/library/std/src/sync.rt`, `rattle/library/third_party/rust/std/src/slice/copies.rt`.
+  Mantığa (`rattle/logic`) ve derleyiciye dokunmuyorum.
+- **Sunucu:** şu an yok. Yedek gelince ondan bir CPX42 açacağım, bitince silerim. `dene42`'ye dokunmuyorum.
+- **Dal:** `kanit-denemesi` eski mantıkla uyumlu ağaç (kripto zincirinin kanıtlı hedefleri orada); yeni yedekle
+  denemeler bitince silinebilir.
+- **Bekleyen:** yeni mantıkla yeniden sınama → kripto zinciri kanıtı (32 GB, kota boşalınca) → asıl regex →
+  serde'nin eksik impl'leri → Windows (önce WSL2 rehberi).
