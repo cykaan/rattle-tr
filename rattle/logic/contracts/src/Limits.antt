@@ -261,7 +261,7 @@ mod _ (e : Executable) (limit : Fold) (f : Callee) (arguments : List Value)
       instance abbrev setting : Setting
       setting =
           linked_setting e.platform crates (main_call e) (guarantee_for e) v.no_clash
-            (verified_consistent e v) (verified_always e v) available placement
+            (verified_consistent e v) (verified_always e v) available placement none
 
       once_loaded : (memory : Memory)
           → initial_memory (program_for e) placement ≡ done memory
@@ -271,10 +271,10 @@ mod _ (e : Executable) (limit : Fold) (f : Callee) (arguments : List Value)
           let proofs = verified_always e v in
           let facts =
             facts_on e.platform crates (main_call e) (guarantee_for e) v.no_clash consistent proofs
-              available placement in
+              available placement none in
           limited_call_is_within (program_for e) placement (main_call e)
             (linked_proof e.platform crates (main_call e) (guarantee_for e) v.no_clash consistent
-              proofs available placement)
+              proofs available placement none)
             memory loaded refl limit (call f arguments result)
             λ me z. for_each λ is. world_shift (on_invariants (
                 declared_suits ⦃S = on_home z.5⦄ limit f arguments result (facts z.5).1

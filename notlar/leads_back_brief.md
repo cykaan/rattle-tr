@@ -708,3 +708,16 @@ Denetim: 54/54 boş önbellekle. Sıradaki: yakıt (`fuel n := ticked (K - n)`),
   `checker`/`generated`/`glue` üzerinden denetleniyor, onlar temiz. Uçtan uca deneme sunucu derlemesinde.
 - Kalan: (1) `safe_before`'ı gerçek koşulara (`Real.Steps`, kopya katmanı) ve `contracts`'ın üst teoremine bağlamak;
   (2) derleyici: döngü metotlarına yakıt satırları (`ticked (K - n)`), yakıt 0'da durma kolu.
+
+## C.2 önek teoremi gerçek koşulara ve contracts'a bağlandı (2026-12-21 00:50), 54/54 temiz
+
+- `Adequacy.trace_allowed_before K (deadline ≡ some K) state steps (model_steps state steps < K)`: gerçek makine
+  koşusu (`Real.Steps`), kopya katmanıyla modele taşınır (`copied_steps`, `made_sure`); izi izinli.
+  `model_steps` = modelin adım sayısı: her gerçek adım bir, uyanan bir iş parçacığı kalkarken bir fazla ekleyebilir.
+  Gerçek adım sayısına göre üst sınır (en kötü ~karesel) kanıtlanmadı.
+- `contracts/Link`: bağlanmış makinenin son tarihi artık parametre (`deadline : Option ℕ`); bugünkü bütün kullanımlar
+  `none`. `linked_trace_before K`: son tarihli bağlanmış program için üst teorem. Program kanıtları zaten her ayarda
+  (`AlwaysProved.in_any_setting`) kurulduğu için son tarihli makinede de geçerli.
+- Derleyici için sonuç: yakıtlı (döngü metotlu) bir program son tarihsiz makinede kanıtlanamaz (yakıt 0'da durma kolu
+  `never`); onun için `AlwaysProved` "son tarihli her ayarda" diye gevşetilmeli ve üst teorem `linked_trace_before`
+  olmalı. Yakıt satırı: `fuel n := ticked (K - n)` (çağıran bildiğini verir, çağrılan bir fazlasını bilir).

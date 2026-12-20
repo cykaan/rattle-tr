@@ -3,7 +3,7 @@
 
 -- The link. It asks for each crate's theorem, and for no order, call graph or law of a type.
 mod Link {𝓁} where
-from Prim.Native.Nat use ℕ
+from Prim.Native.Nat use ℕ, ◌<◌
 from RattleAssertions.Assertion {𝓁} use Resources, emp, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use exists, given
 from RattleAssertions.Shares use whole
@@ -22,6 +22,7 @@ from RattleDenotation.Program use Program, enter
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee
 from RattleMachine.Machine use Starts, State, start
+use RattleMachine.Machine as Real
 from RattleMachine.Statics use Placement, initial_memory
 from RattleMemory.Memory use Memory
 from RattleMemory.Result use Result, done, impossible, undefined
@@ -37,7 +38,7 @@ from RattleSep.Adequate.Pool {𝓁} use guarantee
 from RattleSep.Adequate.Thread {𝓁} use claim
 from RattleSep.Conclusion use Guarantee, Guarantees, Keeps
 from RattleSep.Milestones {𝓁} use first_credits
-from RattleSep.Proofs.Adequacy {𝓁} use adequacy, first_state
+from RattleSep.Proofs.Adequacy {𝓁} use adequacy, first_state, model_steps, trace_allowed_before
 use RattleSep.Proofs.Adequacy {𝓁} as Adequacy
 from RattleSep.Proofs.Closing {𝓁} use closing
 from RattleSep.Proofs.Wanted {𝓁} use Available
@@ -61,8 +62,9 @@ from RattleTypes.Rules.Loans {𝓁} use on_ledger
 from RattleTypes.Setting {𝓁} use ghost_variable
 from std.Bool use true
 from std.List use List, [], ◌∷◌
+from RattleTriples.State.Trace {𝓁} use IsAllowed
 from std.Logic use inl, inr
-from std.Option use none, some
+from std.Option use Option, none, some
 from std.Path use ap, refl, subst, ◌≡◌
 
 -- Each static has a type and a first value of it, and there is room for them all.
@@ -162,8 +164,9 @@ mod _ (platform : Platform) (crates : List Crate) (main : Invocation) (g : Guara
 
   mod _ (no_clash : has_no_clash platform crates ≡ true) (consistent : IsConsistent g)
       (proofs : AlwaysProved) where
+    -- `deadline` is the machine's: none, or the step count before which a run on a budget is safe.
     mod _ ⦃R : Resources⦄ (available : Available all_wanted)
-        (placement : Placement platform.target) where
+        (placement : Placement platform.target) (deadline : Option ℕ) where
       abbrev run_claims : RunClaims
       run_claims = record {
         static_pointer = static_from (program_of platform crates) placement 0 (statics_in crates);
@@ -175,7 +178,7 @@ mod _ (platform : Platform) (crates : List Crate) (main : Invocation) (g : Guara
         Final = g.Final;
         joins_all = g.joins_all;
         retires_main = g.retires_main;
-        deadline = none;
+        deadline = deadline;
       }
 
       mod _ (home : Home) where
@@ -257,11 +260,28 @@ mod _ (platform : Platform) (crates : List Crate) (main : Invocation) (g : Guara
                 ⨾ unchanged;
           }
 
-      pub linked_keeps : (memory : Memory)
+      -- With a deadline K: a run that comes to fewer of adequacy's steps than K keeps to its trace,
+      -- also if code on a budget stops once it knows that the run has reached K.
+      pub linked_trace_before : (K : ℕ) → deadline ≡ some K
+          → (memory : Memory)
+          → (loaded : initial_memory (program_of platform crates) placement ≡ done memory)
+          → (state : Real.State)
+          → (steps : Real.Steps (program_of platform crates) (first_state main memory) state)
+          → model_steps (program_of platform crates) placement main linked_proof memory loaded
+              (λ _. refl) (λ _ _ h. h) state steps
+            < K
+          → ∥ IsAllowed (Real.trace_of state) ∥₁
+      linked_trace_before K on_time memory loaded =
+          trace_allowed_before (program_of platform crates) placement main linked_proof memory loaded
+            (λ _. refl) (λ _ _ h. h) K on_time
+
+      -- Every run, for good: so a machine with no deadline.
+      pub linked_keeps : deadline ≡ none
+          → (memory : Memory)
           → initial_memory (program_of platform crates) placement ≡ done memory
           → Keeps (program_of platform crates) g (first_state main memory)
-      linked_keeps memory loaded =
-          adequacy (program_of platform crates) placement main linked_proof memory loaded refl
+      linked_keeps no_deadline memory loaded =
+          adequacy (program_of platform crates) placement main linked_proof memory loaded no_deadline
 
     -- What follows in every linked setting is true, since there is one.
     pub in_some_setting : (fact : Type (𝓁 + 1))
@@ -273,8 +293,8 @@ mod _ (platform : Platform) (crates : List Crate) (main : Invocation) (g : Guara
         → fact
     in_some_setting fact loads follows =
         let it = model all_wanted in
-        follows it.0 (linked_setting ⦃R = it.0⦄ it.1 loads.somewhere.0)
-          (linked_facts ⦃R = it.0⦄ it.1 loads.somewhere.0).0 refl
+        follows it.0 (linked_setting ⦃R = it.0⦄ it.1 loads.somewhere.0 none)
+          (linked_facts ⦃R = it.0⦄ it.1 loads.somewhere.0 none).0 refl
 
     pub link : Loads (program_of platform crates) → Guarantees (program_of platform crates) main g
     link loads initial (placement, started) =
@@ -286,6 +306,6 @@ mod _ (platform : Platform) (crates : List Crate) (main : Invocation) (g : Guara
             → Keeps (program_of platform crates) g initial
         by_loading (done memory) e is_first =
             subst (Keeps (program_of platform crates) g) (ap (or_else initial) is_first)
-              (linked_keeps ⦃R = (model all_wanted).0⦄ (model all_wanted).1 placement memory e)
+              (linked_keeps ⦃R = (model all_wanted).0⦄ (model all_wanted).1 placement none refl memory e)
         by_loading undefined e _ = absurd (loads.never_fails placement e)
         by_loading impossible _ is_first = absurd (std.Option.none-ne-some initial is_first)

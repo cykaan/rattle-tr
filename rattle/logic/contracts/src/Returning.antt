@@ -53,7 +53,7 @@ from RattleSpecs.Proofs.SepScript {𝓁} use
 from RattleTriples.Fold use Fold, Includes, IsTotal
 from RattleTypes.World {𝓁} use on_invariants
 from std.List use List, [], ◌∷◌
-from std.Option use some
+from std.Option use none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (f : Callee) (arguments : List Value) (result : Concrete) where
@@ -168,7 +168,7 @@ mod _ (e : Executable) (f : Callee) (arguments : List Value) (result : Concrete)
       instance abbrev setting : Setting
       setting =
           linked_setting e.platform crates (main_call e) (guarantee_for e) v.no_clash
-            (refl, v.may_be_silent) (marked_always e v) available placement
+            (refl, v.may_be_silent) (marked_always e v) available placement none
 
       once_loaded : (memory : Memory)
           → initial_memory (program_for e) placement ≡ done memory
@@ -177,10 +177,10 @@ mod _ (e : Executable) (f : Callee) (arguments : List Value) (result : Concrete)
           let proofs = marked_always e v in
           let facts =
             facts_on e.platform crates (main_call e) (guarantee_for e) v.no_clash
-              (refl, v.may_be_silent) proofs available placement in
+              (refl, v.may_be_silent) proofs available placement none in
           total_call_returns (program_for e) placement (main_call e)
             (linked_proof e.platform crates (main_call e) (guarantee_for e) v.no_clash
-              (refl, v.may_be_silent) proofs available placement)
+              (refl, v.may_be_silent) proofs available placement none)
             memory loaded refl (call f arguments result)
             λ me z. for_each λ is. world_shift (on_invariants (
                 declared_suits ⦃S = on_home z.5⦄ f arguments result (facts z.5).1

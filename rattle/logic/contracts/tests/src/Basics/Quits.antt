@@ -213,10 +213,10 @@ cannot_forge forged =
     let placement = honest_verified.loads.somewhere.0 in
     let S =
       linked_setting honest.platform crates (main_call honest) (guarantee_for honest) refl
-        consistent proofs ⦃R = it.0⦄ it.1 placement in
+        consistent proofs ⦃R = it.0⦄ it.1 placement none in
     let facts =
       linked_facts honest.platform crates (main_call honest) (guarantee_for honest) refl consistent
-        proofs ⦃R = it.0⦄ it.1 placement in
+        proofs ⦃R = it.0⦄ it.1 placement none in
     let caller : Caller main_contract = record {
       picked = tt;
       token = record { lifetime = []; portions = λ _. entire };
