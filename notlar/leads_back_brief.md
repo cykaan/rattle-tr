@@ -384,3 +384,28 @@ declarations, `antt check --no-cache`, no axiom, no hole.
 - Check: a caller at fuel k−1 gets `u8: Sink` from `u8::put`'s rows at every fuel, which the impl
   has by the ghost; a top-level caller with T at D passes D to whatever needs D. To verify on the
   first build.
+
+## Review for easier paths (2026-12-20, before touching the compiler)
+
+- `proof-terms/README.md`, "What is unsupported": "Two traits whose generic methods call each other
+  through their bounds. An example is `serialize<S: Sink>` and `put<T: Serialize>`." Unlike most
+  lines there, it gives no workaround. Nothing in `skills/rattle` or `statements/README.md` either.
+- The cut is only for a trait's generic method (`picked.rt` `as_generic_method` → `bounded`); bounds
+  in function signatures and impl headers are unrolled to a finite depth. Fits "fixed top fuel".
+- Rattle's std avoids the shape: `Hash::hash<H: Hasher>` with a `Hasher` that has no generic method,
+  `Debug::fmt` with a concrete `Formatter`. So the easy path Rattle itself takes is API shape.
+- Paths weighed:
+  1. API shape (erase the cycle with concrete or `dyn` types, as erased-serde does): no compiler
+     change, but rewrites serde's Serializer/Deserializer/Visitor/…Access (dozens of methods, with
+     associated types that `dyn` limits in the README hit), and erased-serde itself sits on serde's
+     generic traits, so it doesn't escape. Not easier for proving serde as it is.
+  2. The bridge: done; it keeps serde unproved.
+  3. Monomorphic proofs: proves only through a program, against Rattle's per-crate proving.
+  4. Fuel in the prover: the path kept.
+- Fuel and recursive data (e.g. a `Tree` with `Box<Tree>`): fuel is spent only when an ASSUMED
+  witness's bound is passed into a nested bound; a concrete impl has rows at every fuel. So the depth
+  needed is the nesting of generic parameters through the cycle, not the data's depth: D = 32 is
+  ample by this argument (to confirm on serde).
+- The four places the change touches: `descriptions/src/generics/picked.rt` (the `*-picked` and
+  `given`), `statements/src/scope/picked.rt` (`type_of_picked_ghosts` and `picked_by_call`, which
+  must know the current fuel), and proof-terms (the split on fuel in a cyclic method's impl).
