@@ -16,7 +16,13 @@ Saatler İstanbul saati.
 - Bitti (00:20): `has_fuel` atomu (`fuel n`); Steps'te `by_row_counted`, `by_stopping`, `by_fuel` ve köprüler.
 - Bitti (00:35): `invoking_fueled` + uç uca test (contracts/tests Termination/Fueled: kendini çağıran kısmi fonksiyon, her yakıtta).
 - Sırada: derleyici tarafı — döngü metodu açıklamalarına yakıt satırları (`ticked (K - n)`).
-- dene42 derlemesi sürüyor; bitince `rattle-derleme-75fb57280` yedeği.
+- dene42 başarısız: derleme 18:27'de başladıktan birkaç dakika sonra durmuş (işlemci %1), 6 saat
+  boş bekledi, hata da bildirmedi (büyük olasılıkla rustup varsayılan sürüm yok). Yedek alınmadı,
+  sunucu silindi. `rattle-derleme-75fb57280` YEDEĞİ YOK.
+- dene44 açıldı (2026-12-21 00:40, id 181958632, IP 2.29.60.66 — eski rattle-kanit IP'si, o sunucu
+  artık yok): GitHub'daki main'i çekip derleyiciyi kurar; Rust sürümü sabit, 30 dk'da bir "nabiz"
+  mesajı. Bitince yedek adı `rattle-derleme-<commit>` olacak; Sohbet B o yedeği kullansın.
+- Not: ntfy günlük kotası bu makineden doldu (okuma çalışıyor).
 
 ## Sohbet B — kütüphaneler, rust2rattle, rattle-ready (`kutuphaneler/`, `rattle/library`)
 
