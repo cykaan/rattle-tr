@@ -24,9 +24,11 @@ from RattleSep.Triple {𝓁} use choose_rule
 from RattleSep.Triple.Closed {𝓁} use Satisfies, as_code, with_no_call
 from RattleSep.Triple.Predicates use solution
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    alone, along, applied, assoc, assoc', choosing₁, comm, first, for_each_beside₁, itself, mono,
+    alone, along, applied, assoc, assoc', assuming, choosing₁, comm, first, for_each_beside₁, itself, mono,
     ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
+from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right
+from RattleSpecs.Proofs.SepFold use is_careful
+from std.Bool use false, true
 from RattleSpecs.Proofs.SepLeads {𝓁} use Matched, image, implies, leads_from, leads_to, translate
 from RattleSpecs.Proofs.SepQuantifiers use
     choosing, for_all, for_each, for_each_beside, give, picking
@@ -147,18 +149,26 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     at_node (choose arity next) = for_all λ c. mono (picking _ c) itself ⨾ goes_on (next c)
     at_node (op (inl o) next) =
         tree_rule_weaker me less I (λ t. Next (within t k)) F goes_on (op (inl o) next)
-    at_node (op (inr i) next) = for_all λ _. for_each_beside _ _ λ _. for_each_beside₁ _ _ λ z.
-        for_each_beside _ _ λ may.
-          let h = less.is_total total in
-          let d = falls_decreases (fold_of a) (L.fold i z)
-            (total_may_call (fold_of a) (L.fold i z) h may).1 in
-          let top = total_measure (fold_of a) h in
-          mono
-              (called_measured top.0 i z _ (L.fold i z).measure
-                (subst (λ o. Decreases o (L.fold i z).measure) top.1 d))
-              itself
-          ⨾ assoc _ _ _
-          ⨾ enters ((i, z), next, may)
+    at_node (op (inr i) next) = for_all λ _. for_each_beside _ _ λ _.
+      let h = less.is_total total in
+      mono
+          (either
+            (assuming _ _ _ (for_each_beside₁ _ _ λ z. for_each_beside _ _ λ may.
+                  let d = falls_decreases (fold_of a) (L.fold i z)
+                    (total_may_call (fold_of a) (L.fold i z) h may).1 in
+                  let top = total_measure (fold_of a) h in
+                  mono
+                      (called_measured top.0 i z _ (L.fold i z).measure
+                        (subst (λ o. Decreases o (L.fold i z).measure) top.1 d))
+                      itself
+                  ⨾ assoc _ _ _
+                  ⨾ enters ((i, z), next, may)))
+            -- Total code never stops.
+            (assuming _ _ _ (for_each_beside _ _ λ partly.
+              let clash : true ≡ false = sym partly ∙ is_careful (fold_of a) h in
+              absurd (cc only clash))))
+          itself
+      ⨾ applied _
 
     inlined_step :
         (t : Code Value) → (system_of a).rule I t ∗ F ⊢ (system_of outermost).rule Next (within t k)

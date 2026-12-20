@@ -62,6 +62,7 @@ from RattleSep.State.Roll {𝓁} use first_share, as_first_share, roll_initial, 
 from RattleSep.State.Setbacks {𝓁} use setbacks_now
 from RattleSep.State.Sleep {𝓁} use sleep_initial, true_or_false
 from RattleSep.State.Trace {𝓁} use first_log, trace_begin
+from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc', at_mono, at_split, choosing₁, first, for_each₁,
     from_view, itself, mono, ◌⨾◌
@@ -248,7 +249,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         let call = calls M.fold 0 main (finishes (claim 0 M.fold)) in
         let begins : call ⊢ first_call 0 (as_main strict) M.fold
               (includes_refl M.fold, total, includes_refl M.fold) (λ _. refl) main =
-          for_each₁ λ z. for_each λ may.
+          either (for_each₁ λ z. for_each λ may.
             called_first 0 main z _ (L.fold main z).measure
             ⨾ choosing₁ _ z (
                 give (may.0,
@@ -256,7 +257,9 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                     let callee = L.fold main z in
                     total_callee M.fold callee (total_may_call M.fold callee (total e) may).1
                       (total e),
-                  may.0)) in
+                  may.0))
+            ⨾ on_left _)
+            (for_each λ _. on_right _) in
         let set_up : Update emp (machine_fresh M ∗ proved.ghosts)
             (everything w n ∗ own_part [] 0 0 ∗ unborn 1 ∗ call) =
           by do

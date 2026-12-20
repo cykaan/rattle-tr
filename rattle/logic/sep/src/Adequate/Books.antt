@@ -35,6 +35,7 @@ from RattleSep.Ghost {𝓁} use exclusive, halve, next_name
 from RattleSep.Quantifiers use learned
 from RattleSep.Proofs.Possible use is_true, still
 from RattleSep.Script {𝓁} use ◌▸◌
+from RattleSpecs.Proofs.SepDerived {𝓁} use on_left
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
     along, applied, assoc, assoc', assuming, at_mono, both_objective, choosing₁, comm, emp_objective, first,
     drop_emp, for_each₁, forget, from_view, itself, mono, second, ◌⨾◌
@@ -362,7 +363,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                   (for_each₁ λ z. for_each λ may. choosing₁ _ z (
                     row_first (length threads) c.0 z _
                     ⨾ give (includes_trans M.fold c.1 (L.fold c.0 z) c.2.0 may, not_lax,
-                      includes_trans s.mode.limit c.1 (L.fold c.0 z) c.2.2 may)))
+                      includes_trans s.mode.limit c.1 (L.fold c.0 z) c.2.2 may))
+                    ⨾ on_left _)
                   ⨾ give refl
                   ⨾ along (λ (Q : Thread → Assertion). Q (new_thread c.0)) (ap holds_of new.1 ∙ is),
                 ap (λ (x : Seat count). x.mode.limit) new.1)

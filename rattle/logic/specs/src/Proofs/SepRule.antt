@@ -273,9 +273,16 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       for_all λ may. mono (picking _ may) itself ⨾ asks_beside c name operands Φ Ψ F e
   unless_spawn_beside c (inl (reserve _)) Φ Ψ F e = e tt
   unless_spawn_beside c (inl _) Φ Ψ F e = first _
-  unless_spawn_beside c (inr invocation) Φ Ψ F e = for_each_beside₁ _ _ λ z.
-      for_each_beside _ _ λ may. choosing₁ _ z (
-        choosing _ may (called_beside c.thread (L.fold invocation z).measure invocation z Φ Ψ F e))
+  unless_spawn_beside c (inr invocation) Φ Ψ F e =
+      mono
+          (either
+            (assuming _ _ _ (for_each_beside₁ _ _ λ z.
+              for_each_beside _ _ λ may. choosing₁ _ z (
+                choosing _ may (called_beside c.thread (L.fold invocation z).measure invocation z Φ Ψ F e))
+              ⨾ on_left _))
+            (assuming _ _ _ (first _ ⨾ on_right _)))
+          itself
+      ⨾ applied _
 
   spawns_beside : (fold : Fold) (invocation : Invocation) (Φ Ψ : Bool → Assertion) (F : Assertion)
       → ((a : Bool) → Φ a ∗ F ⊢ Ψ a)

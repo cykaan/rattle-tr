@@ -262,6 +262,15 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     | some K ↦ past_tick K t
   ]
 
+  -- With room for every count of ticks, there is no deadline to be past.
+  pub no_past : ((t : ℕ) → UnderDeadline t) → past_deadline ⊢ never
+  no_past = elim M.deadline as (λ o.
+      ((t : ℕ) → elim o as (λ _. Type 0) [ none ↦ Unit {0} | some K ↦ t < K ])
+      → elim o as (λ _. Assertion) [ none ↦ never | some K ↦ ticked K ] ⊢ never) [
+    | none ↦ λ _. itself
+    | some K ↦ λ room. let e : K < K = room K in absurd (omega only (e))
+  ]
+
 mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic⦄ where
   -- One more step, known, opens the precondition.
   pub fed : (runner : ThreadId) (invocation : Invocation) (z : L.Ghost invocation) (s : ℕ)
@@ -306,9 +315,15 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   pub calls_open : (fold : Fold) (runner : ThreadId) (invocation : Invocation) (Φ : Value → Assertion)
       → calls fold runner invocation Φ ⊢ on_tick (opened_calls fold runner invocation Φ)
   calls_open fold runner invocation Φ = for_all λ t. for_all λ room. assuming _ _ _ (
-      for_each_beside₁ _ _ λ z. for_each_beside _ _ λ may.
-        called_open runner invocation z Φ t room (L.fold invocation z).measure
-        ⨾ mono itself (give may ⨾ choosing₁ _ z itself))
+      mono
+          (either
+            (assuming _ _ _ (
+              for_each_beside₁ _ _ λ z. for_each_beside _ _ λ may.
+                called_open runner invocation z Φ t room (L.fold invocation z).measure
+                ⨾ mono itself (give may ⨾ choosing₁ _ z itself)))
+            (assuming _ _ _ (for_each_beside _ _ λ _. past_lent t room ⨾ anything)))
+          itself
+      ⨾ applied _)
 
   -- The precondition, as a caller holds it before the call's step.
   abbrev pub held_pre : ThreadId → (invocation : Invocation) → L.Ghost invocation → Assertion
@@ -421,10 +436,12 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   abbrev or_halfway : (Thread → Assertion) → Thread → Assertion
   or_halfway O thread = O thread or halfway_to O thread
 
-  -- The row that the caller picked.
+  -- The row that the caller picked, or a stop past the deadline.
   abbrev pub picked : Invocation → Assertion
-  picked i = exists₁ λ (z : L.Ghost i). given (Includes M.fold (L.fold i z))
-      (held_pre me i z or past_deadline)
+  picked i =
+      (exists₁ λ (z : L.Ghost i). given (Includes M.fold (L.fold i z))
+        (held_pre me i z or past_deadline))
+      or past_deadline
 
   abbrev pub thread_rule : (Thread → Assertion) → Thread → Assertion
   thread_rule O (at_node (ret v) []) =
@@ -534,9 +551,12 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           ⨾ as_builtin f it O callers o ⦃may = may⦄ next)
   node_step f it I O callers goes enters (op (inr i) next) = for_each λ _. for_all (elim [
     | true ↦ calls_open f me i _ ⨾ on_tick_mono (enters i next ⨾ on_left _)
-    | false ↦ for_each₁ λ z. for_each λ may.
-        called_held me i z _ (L.fold i z).measure
-        ⨾ choosing₁ _ z (give (includes_trans M.fold f (L.fold i z) it.0 may.0))
+    | false ↦ either
+        (for_each₁ λ z. for_each λ may.
+          called_held me i z _ (L.fold i z).measure
+          ⨾ choosing₁ _ z (give (includes_trans M.fold f (L.fold i z) it.0 may.0))
+          ⨾ on_left _)
+        (for_each λ _. on_right _)
   ])
   node_step f it I O callers goes enters _ = anything
 
@@ -727,6 +747,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             ⨾ held_now me j.callee j.row
             ⨾ on_left _
             ⨾ choosing₁ _ j.row (give j.allowed.0)
+            ⨾ on_left _
       ])
       ⨾ along (thread_rule (at_start j)) is
 
@@ -741,9 +762,20 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       for_all (elim [
         | true ↦ for_all λ t. for_all λ room. assuming _ _ _ (
             first_open me i z Φ t room ⨾ mono itself (give refl))
-        | false ↦ first_held me i z Φ ⨾ choosing₁ _ z (give claimed)
+        | false ↦ first_held me i z Φ ⨾ choosing₁ _ z (give claimed) ⨾ on_left _
       ])
       ⨾ along (thread_rule (at_root (root (B.tree i)) (next ∷ callers) (meets_row me i z Φ))) is
+
+  -- A call that stops past the deadline: its step can't come.
+  pub steps_stopping : (i : Invocation) (next : Caller) (callers : List Caller)
+      (O : Thread → Assertion) (thread : Thread)
+      → at_root (op (inr i) next) callers past_deadline thread ⊢ thread_rule O thread
+  steps_stopping i next callers O thread = for_each λ is.
+      for_all (elim [
+        | true ↦ for_all λ t. for_all λ room. assuming _ _ _ (past_lent t room ⨾ anything)
+        | false ↦ on_right _
+      ])
+      ⨾ along (thread_rule O) is
 
   -- A new thread's first call: its step opens the row.
   pub steps_in_first : (j : Entry mode) (thread : Thread)
@@ -753,7 +785,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       for_all (elim [
         | true ↦ for_all λ t. for_all λ room. assuming _ _ _ (
             first_open me j.callee j.row j.after t room ⨾ mono itself (give refl))
-        | false ↦ first_held me j.callee j.row j.after ⨾ choosing₁ _ j.row (give j.allowed.0)
+        | false ↦
+            first_held me j.callee j.row j.after ⨾ choosing₁ _ j.row (give j.allowed.0) ⨾ on_left _
       ])
       ⨾ along (thread_rule (at_start j)) is
 
@@ -813,8 +846,15 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                   (by_way_of _ _ _ (cleaning o.lower v rest) (finishing k v))))
 
     abbrev pub first_call : Invocation → Assertion
-    first_call i = exists₁ λ (z : L.Ghost i).
-        given (Allowed mode (L.fold i z)) (first_row me i z (finishes (claim me f)))
+    first_call i =
+        (exists₁ λ (z : L.Ghost i).
+          given (Allowed mode (L.fold i z)) (first_row me i z (finishes (claim me f))))
+        or past_deadline
+
+    abbrev first_at : (i : Invocation) → Option ((z : L.Ghost i) × Allowed mode (L.fold i z))
+        → Assertion
+    first_at i none = past_deadline
+    first_at i (some c) = first_row me i c.0 (finishes (claim me f))
 
     pub thread_leads : (i : Invocation)
         → Leads me thread_system (λ thread. given (new_thread i ≡ thread) (first_call i)) λ _. never
@@ -831,11 +871,18 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           } in
           j in
         by_way_of _ _ (at_answer pure [] (finishes (claim me f)))
-          (by_cases _ _ ((z : L.Ghost i) × Allowed mode (L.fold i z))
-            (λ c. at_root (op (inr i) pure) [] (first_row me i c.0 (finishes (claim me f))))
-            (λ thread. for_each λ is. for_each₁ λ z. for_each λ it. choosing₁ _ (z, it) (give is))
-            λ c.
-              by_way_of _ _ _ (by_step _ _ (steps_in_first (first_entry c))) (solution (first_entry c)))
+          (by_cases _ _ (Option ((z : L.Ghost i) × Allowed mode (L.fold i z)))
+            (λ c. at_root (op (inr i) pure) [] (first_at i c))
+            (λ thread. for_each λ is. either
+              (for_each₁ λ z. for_each λ it. choosing₁ _ (some (z, it)) (give is))
+              (choosing₁ _ none (give is)))
+            λ c. elim c as (λ c. Leads me thread_system (at_root (op (inr i) pure) [] (first_at i c))
+                (at_answer pure [] (finishes (claim me f)))) [
+              | none ↦
+                  by_step _ _ (steps_stopping i pure [] (at_answer pure [] (finishes (claim me f))))
+              | some c ↦
+                  by_way_of _ _ _ (by_step _ _ (steps_in_first (first_entry c))) (solution (first_entry c))
+            ])
           (by_cases _ _ (Lift {0, 𝓁 + 1} (ℕ × Value))
             (λ s. at_root (ret s.lower.1) [] (finishes_in s.lower.0 (claim me f) s.lower.1))
             (λ thread. for_each λ v. for_each λ is. for_each λ k.

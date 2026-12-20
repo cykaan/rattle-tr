@@ -42,6 +42,7 @@ from RattleSep.Statements.Symbolic use
     AllTyped, Assigned, CallTarget, Resolves, a_method, by_witness, directly, local_type,
     local_value, operand_in, target_in, types_of, values_of
 from RattleSep.Triple {𝓁} use after_shift, running, trigger_rule
+from RattleSpecs.Proofs.SepDerived {𝓁} use on_left
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use Typed, the_logic
 from RattleSpecs.Forms.Picking {κ, 𝓁} use Caller, Contract, row_of
@@ -273,13 +274,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (subst (λ (p : List Concrete × ℕ). AllTyped p.0 (values_of found)) e typed) in
       trigger_rule (inr (Invocation.call f (values_of found) s.result))
         (λ v. given (HasType s.result v) (mean (s.post z v)))
-        (choosing₁ _ (s, declared, z, refl, arguments, S.home)
+        ((choosing₁ _ (s, declared, z, refl, arguments, S.home)
           (choosing _ may (
             enters claim.thread (s.claim z).fold.measure calm (
               alone
               ⨾ mono (choosing _ (ap (λ (p : List Concrete × ℕ). p.1) e) pre)
                   (for_all λ v. assuming _ _ _ (second _)))
             ⨾ called_now _ _ _ _ _)))
+          ⨾ on_left _)
 
   -- The same, when the measure falls.
   pub by_spec : {f : Callee} {s : Row} {claim : Claim} {P : Assertion} (found : List Symbolic.Typed)

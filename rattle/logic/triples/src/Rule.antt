@@ -232,11 +232,18 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       or past_deadline
   called runner (some _) invocation z Φ = meets_row runner invocation z Φ
 
-  -- The thread `runner` makes a call, by one of the callee's contracts.
+  -- Code that may run for good may also stop at a call once it knows that the run is past its
+  -- deadline, whatever it calls: it need not show that it may call it. Total code never stops.
+  abbrev pub stops : Fold → Assertion
+  stops fold = given (may_deadlock fold ≡ true) past_deadline
+
+  -- The thread `runner` makes a call, by one of the callee's contracts, or stops.
   abbrev pub calls : Fold → (runner : ThreadId) → Invocation → (Value → Assertion) → Assertion
-  calls fold runner invocation Φ = exists₁ λ (z : L.Ghost invocation).
-      given (CanCall fold (L.fold invocation z))
-        (called runner (L.fold invocation z).measure invocation z Φ)
+  calls fold runner invocation Φ =
+      (exists₁ λ (z : L.Ghost invocation).
+        given (CanCall fold (L.fold invocation z))
+          (called runner (L.fold invocation z).measure invocation z Φ))
+      or stops fold
 
   -- A new thread's first call, which may be partial under a total parent.
   abbrev pub starts : Fold → (runner : ThreadId) → Invocation → (Value → Assertion) → Assertion

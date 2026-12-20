@@ -740,3 +740,24 @@ koşu/dönüş sonuçlarını (Limits/Returning) almazlar — onlar zaten yakıt
 
 Denetlenmedi: `model_steps`'in gerçek adım sayısına göre üst sınırı (yaklaşık karesel) kanıtlı değil;
 sonuç bunu gerektirmiyor, yalnızca bir sayının var olması yetiyor.
+
+## Durma kolu çağrı izninin dışına alındı (2026-12-20 23:00)
+
+Bulgu (derleyici tasarımında): yakıt 0'daki metodun gövdesinde döngüye geri dönen sınırlar `unmet`;
+onlar üzerinden yapılan çağrı için çağrı izni (`CanCall`, satırın `z`'si) hiç kurulamaz. Durma kolu
+`called`'ın içindeydi, yani `∃z. given CanCall (...)` altında: izin olmadan durulamıyordu. Onaylı
+C planındaki biçim zaten "`calls`'ın ikinci kolu"ydu; uygulama bundan sapmıştı.
+
+Değişiklik (güvenilen `triples/src/Rule.antt`):
+`calls fold runner i Φ = (∃₁z. given CanCall (called …)) or stops fold`,
+`stops fold = given (may_deadlock fold ≡ true) past_deadline`. Toplam kod (`IsTotal` ⇒
+`may_deadlock ≡ false`) hiç duramaz; Closing (toplam çağrıları içe alan kanıt) bu yüzden etkilenmez.
+
+Sağlamlık: durma kolu uygunluk kanıtında her yerde çelişki:
+- çağrı adımında (`calls_open`, `steps_stopping`): ödünç tik ile `past_lent` (son tarihten önce);
+- adımsız (seçilmiş satır) kolda `picked`'e de `or past_deadline` eklendi; onu tüketen Limits/Calls
+  sonsuz-koşu sonuçları `room`'dan `no_past` ile çelişki çıkarır (son tarihsiz makinede);
+- ana iş parçacığının ilk çağrısı (`first_call`, `thread_leads`): son tarih 0 olabilir (orada
+  `past_deadline = emp`), bu yüzden ayrı bir dal, adımı `steps_stopping`.
+- `SepWeaken`: zayıflatma `still_partial` ile kolu taşır.
+Bütün çağrı kanıtları (derleyicinin `Steps.by_row`'u dahil) sol kolu `on_left` ile seçer.

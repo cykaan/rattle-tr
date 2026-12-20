@@ -27,6 +27,7 @@ from RattleOwnership.Values use HasType
 from RattleSep.Milestones {𝓁} use freely
 from RattleSep.Triple {𝓁} use starting, trigger_rule
 from RattleSep.Proofs.Rule {𝓁} use called_now
+from RattleSpecs.Proofs.SepDerived {𝓁} use on_left
 from RattleSpecs.Contract {𝓁} use Meets, Typed, the_logic
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
     alone, assuming, choosing₁, first, itself, mono, second, ◌⨾◌
@@ -110,11 +111,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           λ v. given (HasType s.result v) (mean (s.post z v))
   by_spec {f} {s} declared z arguments typed may calm =
       trigger_rule (inr (call f arguments s.result)) _ (
-        choosing₁ _ (s, declared, z, refl, typed, S.home)
+        (choosing₁ _ (s, declared, z, refl, typed, S.home)
           (choosing _ may (
             enters (s.claim z).thread (s.claim z).fold.measure calm
               (alone ⨾ mono (give refl) (for_all λ v. assuming _ _ _ (second _)))
-            ⨾ called_now _ _ _ _ _)))
+            ⨾ called_now _ _ _ _ _))
+          ⨾ on_left _))
 
   pub stays_clear : (me : ℕ) (X : Type 0) (P : Assertion)
       → given X (obligations me [] ∗ P) ⊢ free me (given X (obligations me [] ∗ P))

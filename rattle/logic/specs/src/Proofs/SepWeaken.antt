@@ -50,11 +50,17 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   abbrev pub wanted_claim : ThreadId → Claim
   wanted_claim me = record { thread = me; fold = weak }
 
+  still_partial : may_deadlock strong ≡ true → may_deadlock weak ≡ true
+  still_partial partly = may_diverge weak λ is_total.
+      let clash = sym partly ∙ is_careful strong (less.is_total is_total) in cc only clash
+
   calls_weaker : (me : ThreadId) (i : Invocation) (Φ : Value → Assertion)
       → calls strong me i Φ ⊢ calls weak me i Φ
   calls_weaker me i Φ =
-      for_each₁
-        λ z. for_each λ may. choosing₁ _ z (choosing _ (can_call_too (L.fold i z) less may) itself)
+      either
+        (for_each₁ λ z. for_each λ may.
+          choosing₁ _ z (choosing _ (can_call_too (L.fold i z) less may) itself) ⨾ on_left _)
+        (for_each λ partly. choosing _ (still_partial partly) itself ⨾ on_right _)
 
   starts_weaker : (me : ThreadId) (i : Invocation) (Φ Ψ : Value → Assertion)
       → ((v : Value) → Φ v ⊢ Ψ v)
@@ -69,10 +75,6 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       → acts (given_claim me) request Φ ⊢ acts (wanted_claim me) request Φ
   unfolding acts
   acts_weaker me request Φ = itself
-
-  still_partial : may_deadlock strong ≡ true → may_deadlock weak ≡ true
-  still_partial partly = may_diverge weak λ is_total.
-      let clash = sym partly ∙ is_careful strong (less.is_total is_total) in cc only clash
 
   unless_owed : (P Q : Assertion) (b : Bool) → P ⊢ Q → cond b emp P ⊢ cond b emp Q
   unless_owed P Q true e = itself

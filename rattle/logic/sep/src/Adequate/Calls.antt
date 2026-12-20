@@ -30,9 +30,11 @@ from RattleSep.Adequate.Plans {𝓁} use
 from RattleSep.Adequate.Pool {𝓁} use IsFor, think
 from RattleSep.Adequate.Runs {𝓁} use Safe, still_safe
 from RattleSep.Adequate.Thread {𝓁} use
-    Bodies, Entry, Mode, at_answer, at_root, at_start, held_row, solution, steps_in, steps_in_row,
+    Bodies, Entry, Mode, at_answer, at_root, at_start, held_row, no_past, solution, steps_in, steps_in_row,
     thread_game, thread_rule, thread_system
 from RattleSep.Adequate.Traps {𝓁} use refuting
+from RattleSpecs.Proofs.SepDerived {𝓁} use either
+from RattleSep.Derived {𝓁} use anything
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
     alone, along, assuming, choosing₁, first, for_each₁, forget, itself, mono, ◌⨾◌
 from RattleSpecs.Proofs.SepFold use includes_trans
@@ -214,7 +216,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                 z ← obtain₁ "mine" (
                     ready
                     ⨾ along (thread_rule me (books.seats me).mode O) (sym calling)
-                    ⨾ picking _ false)
+                    ⨾ picking _ false
+                    ⨾ either itself (no_past room ⨾ anything))
                 within ← obtain "mine" itself
                 finish [ "own", "mine" ] (
                     choosing₁ _ (z, within) (

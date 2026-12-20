@@ -27,7 +27,7 @@ from RattleSep.Triple {𝓁} use op_rule, trigger_rule
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
     add_emp, alone, assoc, assoc', assuming, at_later, at_mono, at_objective, choosing₁, comm,
     drop_emp, forget, itself, mono, to_view, unchanged, under, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use release
+from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, release
 from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, give, picking
 from RattleSpecs.Proofs.SepRule {𝓁} use entering_beside, no_shift, shift_beside, shift_then, shifts
 from RattleSpecs.Proofs.SepScript {𝓁} use
@@ -207,7 +207,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           alone
           ⨾ entering_beside c.thread (L.fold invocation z).measure _ _ emp
               (mono itself (for_all λ v. assuming _ _ _ drop_emp))
-          ⨾ called_now c.thread (L.fold invocation z).measure invocation z _)))
+          ⨾ called_now c.thread (L.fold invocation z).measure invocation z _))
+        ⨾ on_left _)
 
   -- A contract's precondition for the child, and a way to finish from its postcondition.
   abbrev pub child_starts : Claim → Invocation → ThreadId → Assertion

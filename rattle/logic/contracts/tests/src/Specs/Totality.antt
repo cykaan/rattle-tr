@@ -34,6 +34,7 @@ from RattleSep.Triple {𝓁} use trigger_rule
 from RattleSep.Triple.Closed {𝓁} use as_code, with_no_call
 from RattleSep.Triple.Predicates use solution
 from RattleSep.Proofs.Rule {𝓁} use called_now
+from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
     add_emp, alone, along, assuming, choosing₁, first, for_each₁, forget, itself, mono, second, ◌⨾◌
 from RattleSpecs.Proofs.SepDerived {𝓁} use either
@@ -158,9 +159,13 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       (only_partial : (z : L.Ghost callee) → (L.fold callee z).measure ≡ none) where
     no_total_call : (m : Measure) (runner : ThreadId) (Φ : Value → Assertion)
         → calls (wholly m).fold runner callee Φ ⊢ never
-    no_total_call m runner Φ = for_each₁ λ z. for_each λ may. absurd (
-        subst (Decreases (some m)) (only_partial z)
-          (falls_decreases (wholly m).fold (L.fold callee z) may.1))
+    no_total_call m runner Φ =
+        either
+          (for_each₁ λ z. for_each λ may. absurd (
+            subst (Decreases (some m)) (only_partial z)
+              (falls_decreases (wholly m).fold (L.fold callee z) may.1)))
+          -- Total code never stops.
+          (for_each λ partly. absurd (cc only partly))
 
     -- `spawn(callee)` terminates whatever the callee does, even `loop {}`.
     spawning_terminates :
@@ -206,7 +211,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
               (free_mono 0 (alone ⨾ mono itself (for_all λ v. assuming _ _ _ forget))
                 ⨾ along (λ o. entering 0 o (meets_row 0 callee z λ _. emp))
                     (sym (only_partial z))
-                ⨾ called_now 0 _ callee z _)))
+                ⨾ called_now 0 _ callee z _))
+          ⨾ on_left _)
 
     calling_is_not_total : (m : Measure) (P : Assertion)
         → Triple (wholly m) P (just (inr callee)) (λ _. emp)
