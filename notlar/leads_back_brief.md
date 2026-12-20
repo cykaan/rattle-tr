@@ -603,3 +603,19 @@ canlılık teoremleri (`Fair`, `Endless`) `aimless`'ı olduğu gibi kullanmaya d
   kadar yayılabilir. (2) Katlamada (`ClaimsLess`) bir yakıt payı taşımak. (3) yakıtı Fold'dan çıkarıp kalıcı bir
   hayalet saat kaynağı (`saat ≤ n`) yapmak: çağrı adımında `saat ≤ suc n ⊢ saat ≤ n`, durma `saat ≤ 0` ister; katlama
   kaynağı adım olmadan düşüremez, Fold kuralları eski haline döner. Deneme değişikliği `git stash`te.
+
+## C.2 saat: yapılanlar ve kalan tasarım (2026-12-20 20:20)
+
+Yapıldı (hepsi temiz): `Machine.ticks` tablosu; `Books.ticks` + `own_part news horizon ticks` (tik arzı defterde);
+her ilerleyen adım bir tik adı harcar (`Books.tick`, `booked`); `ticked n` (triples/Milestones: n-1 veya sonrası bir tik
+adının payı); `ticked_within : ticked n ∗ supply M.ticks tt t ⊢ n ≤ t` (kod atılandan fazla adım bilemez).
+
+Kalan tasarım (güvenilen kurallar, `triples/src/Rule.antt`):
+1. Bir çağrı adımında adımı atan iş parçacığı yeni basılan tikin bir payını alır: `calls` içinde
+   `ticked s -∗ ticked (suc s) -∗ …` biçiminde (uygunluk kanıtı `booked`'da harcadığı adı atmak yerine verir).
+2. Yakıt: `fuel n := ticked (K - n)`, K = `Machine`'in yeni alanı (uygunluk kanıtı önek uzunluğuna göre seçer).
+   main `fuel K = emp` ile başlar. Çağrıda yakıt adım başına en çok bir düşer (1'den gelir); katlama adım kaybetmez,
+   çünkü yakıt bir kaynak, satır alanı değil. Spawn: `ticked` paylaşılabilir (yarıya bölünür), çocuğa verilir.
+3. Durma: `calls`'a ikinci kol: `fuel 0` (= `ticked K`) ile iş parçacığı durabilir (`Goal`). `ticked_within` ⇒
+   durma ancak ≥ K ilerleyen adımdan sonra. Uygunluk: "her K için ilk K adım güvenli" (aimless yerine).
+4. Derleyici: döngü metotlarının satırlarına yakıt hayaleti, 0'da durma kolu.
