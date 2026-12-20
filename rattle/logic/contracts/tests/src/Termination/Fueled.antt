@@ -67,3 +67,52 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (K : ℕ) (on : S.machine.deadline �
             (λ _. refl) (λ _. refl) clear refl [ "fuel", "rest" ] "_" (λ _. refl) (λ _. ⊑_static)
             (λ _. clear) (λ _. (tt, tt)) n itself
       refute [ "_" ] itself
+
+-- ---- Two functions in a cycle, each with its own row:
+--
+--     fn ping() { pong(); }
+--     fn pong() { ping(); }
+
+abbrev calling_by : ℕ → Function
+calling_by id = generic_fn (over 0 []) [] Ty.unit [ Ty.unit ] λ result. seq (call result (function id []) []) skip
+
+abbrev ping_callee : Callee
+ping_callee = record { id = 10; generic_args = [] }
+
+abbrev pong_callee : Callee
+pong_callee = record { id = 11; generic_args = [] }
+
+-- A row of its own for `pong`, read the same way.
+abbrev pong_contract : Contract
+pong_contract = record spin_contract { post = λ _ _. ffalse }
+
+pub data PingDeclares : Callee → Row → Type (𝓁 + 1) where
+  ping_declared : PingDeclares ping_callee (row_of spin_contract)
+  pong_declared : PingDeclares pong_callee (row_of pong_contract)
+
+abbrev pub ping_crate : Crate
+ping_crate =
+    crate (record no_exports { specs = one_triple_each PingDeclares })
+      [ (10, calling_by 11), (11, calling_by 10) ]
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (K : ℕ) (on : S.machine.deadline ≡ some K)
+    (itself_seen : Sees ping_crate.exports) where
+  pub ping_meets : Implements (calling_by 11) [] (row_of spin_contract)
+  ping_meets = implementing (calling_by 11) [] spin_contract nothing_known refl refl λ n τ t _ clear.
+    do
+      have [ "pre" ] [ "fuel", "rest" ] itself
+      _ ←
+          invoking_fueled τ t K on directly (declares itself_seen pong_declared) (λ i. i) ftrue
+            (λ _. refl) (λ _. refl) clear refl [ "fuel", "rest" ] "_" (λ _. refl) (λ _. ⊑_static)
+            (λ _. clear) (λ _. (tt, tt)) n itself
+      refute [ "_" ] itself
+
+  pub pong_meets : Implements (calling_by 10) [] (row_of pong_contract)
+  pong_meets =
+      implementing (calling_by 10) [] pong_contract nothing_known refl refl λ n τ t _ clear. do
+        have [ "pre" ] [ "fuel", "rest" ] itself
+        _ ←
+            invoking_fueled τ t K on directly (declares itself_seen ping_declared) (λ i. i) ftrue
+              (λ _. refl) (λ _. refl) clear refl [ "fuel", "rest" ] "_" (λ _. refl)
+              (λ _. ⊑_static) (λ _. clear) (λ _. (tt, tt)) n itself
+        refute [ "_" ] itself

@@ -628,6 +628,33 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 proof.it;
         }
 
+    -- The same through a bound: a cycle's generic methods call each other this way.
+    pub invoking_method_fueled :
+        {x : ℕ} {name : FunctionRef} {sources : List Operand} {found : List Symbolic.Typed}
+        {c : Contract} {w : Concrete} {trait index : ℕ} {more : List Concrete} (τ : Token)
+        (t : Thread) (K : ℕ) (on : S.machine.deadline ≡ some K)
+        → Found (method_of S.declarations w trait index more) (row_of c)
+        → (rows : ℕ → c.Ghost) (rest : Formula)
+        → ((i : ℕ) → c.pre (rows i) ≡ fatom (has_fuel i) ⋆ rest)
+        → ((i : ℕ) → (c.fold (rows i)).measure ≡ none)
+        → t.owes ≡ []
+        → may_deadlock X.claim.fold ≡ true
+        → (ins : List String) (out : String)
+        → ((i : ℕ) → IsCall X Γ A none (a_method w trait index more) x name sources c (rows i) τ t found)
+        → ((i : ℕ) → τ.lifetime ⊑ c.during (rows i))
+        → ((i : ℕ) → c.Suits (rows i) t)
+        → ((i : ℕ) → MayCall X.claim.fold (c.fold (rows i)))
+        → (n : ℕ)
+        → taken ins (unused_by_calls Γ) ⊢ fuel n ∗ mean rest
+        → ((v : Value)
+            → After X
+                (after_call τ t out (mean (c.post (rows (below n)) v)) (others ins (unused_by_calls Γ)))
+                ((x, (c.result, v)) ∷ A)
+                s)
+        → At X Γ A (Statement.call x name sources) s
+    invoking_method_fueled τ t K on method =
+        invoking_fueled τ t K on (by_witness method.found) method.declared
+
     -- A call of a function by its name.
     pub invoking :
         {x : ℕ} {name : FunctionRef} {sources : List Operand} {found : List Symbolic.Typed}

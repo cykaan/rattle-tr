@@ -820,3 +820,6 @@ kuralıyla taşınan bir tik gövdedeki çağrılara ulaşmaz. Seçenekler:
   güvenliği tikler (gerçek adımlar) taşır; yakıtın azalması yalnız 0'da durabilmek için gerekir.
 - Derleyiciye kalan: döngü metodunun sözleşmesine yakıt hayaleti ve `fatom (has_fuel n) ⋆` ön koşul
   (açıklamalar/statements), döngü çağrısında `invoking_fueled` (proof-terms), setting'den K ve `on`.
+
+- Ek (00:15): `invoking_method_fueled` (sınır üzerinden, serde'nin yolu) ve iki fonksiyonlu döngü testi
+  (`ping` → `pong` → `ping`, iki ayrı satır, `ping_meets`/`pong_meets`); 54/54 temiz.
