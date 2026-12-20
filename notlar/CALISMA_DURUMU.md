@@ -5,16 +5,16 @@ Saatler İstanbul saati.
 
 ## Sohbet A — leads_back / yakıt (rattle-tr mantığı, `rattle/logic`)
 
-Son güncelleme: 2026-12-20 22:00
+Son güncelleme: 2026-12-20 23:00
 
 - **Şu an:** "saat" kaynağı. C.1 (`Fold.budget`) geri alındı (`c3c9a0a44`). Saat tesisatı yerelde hazır, gönderilmedi:
   `Machine.ticks` tablosu (`triples/src/Memory.antt`, `sep/src/State/{Model,Fresh}.antt`), `Books.ticks` ve
   `own_part news horizon ticks` (`sep/src/Adequate/*`, `sep/src/Proofs/Adequacy.antt`). Bütün mantık temiz.
   Saat artık her ilerleyen adımda bir tik basıyor (`Books.tick`, `booked`); `Advance.same_ticks` kaldırıldı.
-  Tik ödünç tesisatı bitti, bütün mantık temiz (yerel commit). Güvenilen çağrı kuralı (`Rule.meets_row`) değişikliği
-  `Limits`/`Calls` ek teoremleriyle çatıştı, geri alındı; seçenekler `notlar/leads_back_brief.md` sonunda (öneri B).
-  **Uyarı:** sıradaki adımda `sep/src/Adequate/{Limits,Calls}` ve `triples/src/Rule.antt` değişecek; `contracts`,
-  `checker`, `typing`, `statements` ara adımlarda kırık olabilir. Mantığa dokunacaksan önce buraya yaz.
+  Güvenilen çağrı kuralı değişti (yerel commit, gönderilmedi): kısmi koda giriş sayılan bir adım (`Rule.called`).
+  Bütün mantık 54/54 temiz. `contracts`, `contracts/tests`, `contracts/universes`, `specs`, `sep` de değişti.
+  Kütüphane `.rt` dosyalarını etkilemez; derleyicinin ürettiği kanıtlar etkilenebilir (sunucuda denenecek).
+  Sıradaki: yakıt ve durma kolu (`triples/src/Rule.antt`, `sep/src/Adequate`).
   Ayrıntı: `notlar/leads_back_brief.md`, "Adım C.2 başlangıcı".
 - **Dokunduğum dosyalar:** `rattle/logic/triples/src/Fold.antt`, `Rule.antt`, `sep/src/Proofs/Fold.antt`,
   `sep/src/Cost.antt`, `sep/src/Proofs/Weaken.antt`, `sep/src/Adequate/*`, `statements/src/Proofs/Floors.antt`,
