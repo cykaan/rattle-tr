@@ -5,12 +5,12 @@ Saatler İstanbul saati.
 
 ## Sohbet A — leads_back / yakıt (rattle-tr mantığı, `rattle/logic`)
 
-Son güncelleme: 2026-12-20 23:40
+Son güncelleme: 2026-12-21 00:10
 
-- **Şu an:** yakıt için saat ve durma. Gönderilen: tik kaynağı ve güvenilen çağrı kuralı (kısmi koda giriş
-  sayılan adım). Yerel (gönderilmedi): `Machine.deadline` ve durma kolu — son tarihi bilen kod durabilir; son
-  tarih yokken (bugünkü bütün teoremler, `contracts` `none` veriyor) bu kol hiç kullanılamaz. 54/54 temiz.
-  Sıradaki: "ilk K adım güvenli" önek teoremi, sonra derleyici tarafı (döngü metotlarına yakıt).
+- **Şu an:** yakıt için saat ve durma. Gönderilen: tik kaynağı, güvenilen çağrı kuralı (kısmi koda giriş
+  sayılan adım). Yerel (gönderilmedi): `Machine.deadline`, durma kolu, önek teoremi `safe_before` (son tarihli
+  makinede K'dan kısa koşular güvenli). Bugünkü bütün teoremler son tarihsiz makine için (`contracts` `none`, `refl`).
+  54/54 temiz. Sıradaki: önek teoremini gerçek koşulara bağlamak, sonra derleyici tarafı (döngü metotlarına yakıt).
 - **Dokunduğum dosyalar:** `rattle/logic/{triples,specs,sep,contracts}` (testler ve `universes` dahil),
   `notlar/adim-model/`. Mantığa dokunacaksan önce buraya yaz.
 - **Sunucu:** Hetzner `dene42` (id 181908041, 2.29.208.182) benim derlemem; bitince ben silerim.
