@@ -20,7 +20,7 @@ use crate::futures::{
 };
 use crate::generics::picked::{
     CYCLE_BASE, CYCLE_FAMILIES, CYCLE_STEP, describe_generic_method, describe_picked_method,
-    is_generic_method, is_in_a_cycle,
+    is_generic_method, of_a_cycle as cycle_method,
 };
 use crate::named::built_in;
 use crate::namesakes::check_dyn_names;
@@ -184,22 +184,13 @@ fn named_fields(entries: Vec<(String, Term)>) -> Box<Fields> {
     Box::new(fields)
 }
 
-/// Whether an item is a trait's generic method of a cycle, which is picked at a fuel.
+/// The trait of a generic method of a cycle (`generics::picked::of_a_cycle`).
 fn of_a_cycle<'a>(written: Written<'a>) -> Option<(FunctionRef<'a>, TraitRef<'a>)> {
-    let KindRef::Function(it) = written.item.kind() else {
-        return None;
-    };
+    let it = cycle_method(written.item)?;
     let OwnerRef::Trait(of, _) = it.owner() else {
         return None;
     };
-    if is_generic_method(written.item)
-        && is_in_a_cycle(it)
-        && defined_futures(written.item).is_empty()
-    {
-        Some((it, of))
-    } else {
-        None
-    }
+    Some((it, of))
 }
 
 /// One item, and what its description reads.
@@ -496,7 +487,7 @@ impl<'a> Described<'a> {
             types.push((name.clone(), for_any_results(written.item, ty)));
             spent.push((name.clone(), Term::global(&krate, &format!("{name}-picked-spent"))));
             let step = Term::global(&krate, &format!("{name}-picked-from"));
-            from.push((name, step.apply(variable("lower"))));
+            from.push((name, call(step, vec![variable("fuel-below"), variable("lower")])));
             first = first.or(Some(written));
         }
         let Some(written) = first else {
@@ -524,10 +515,17 @@ impl<'a> Described<'a> {
             CYCLE_STEP,
             Term::pi(
                 "_",
-                Term::global(&krate, CYCLE_FAMILIES),
-                Term::global(&krate, CYCLE_FAMILIES),
+                word("ℕ"),
+                Term::pi(
+                    "_",
+                    Term::global(&krate, CYCLE_FAMILIES),
+                    Term::global(&krate, CYCLE_FAMILIES),
+                ),
             ),
-            Term::lambda("lower", Term::Record(named_fields(from))),
+            Term::lambda(
+                "fuel-below",
+                Term::lambda("lower", Term::Record(named_fields(from))),
+            ),
         );
     }
 
@@ -541,31 +539,60 @@ impl<'a> Described<'a> {
         panics_only_if { AnttMayPanic }
     {
         let owner = owner.ok_or(Error::NoPlace)?;
-        let (ty, body) = describe_generic_method(written, function, place, owner)?;
-        self.define(written, "-as-declared", ty, body);
-
         if of_a_cycle(written).is_none() {
+            let (ty, body) = describe_generic_method(written, function, place, owner, Cycle::Top)?;
+            self.define(written, "-as-declared", ty, body);
             let (ty, body) = describe_picked_method(written, owner.item, Cycle::Top)?;
             self.define(written, "-picked", ty, body);
             return self.add_function(written, function);
         }
-        // A method of a cycle: its pick at a fuel, from the cycle's families (`add_cycles`).
+        // A method of a cycle: its declaration and its pick at a fuel, from the cycle's families
+        // (`add_cycles`). The step reads only the parts from below, so nothing contains itself.
+        let krate = library(written.item.krate());
+        let families = || Term::global(&krate, CYCLE_FAMILIES);
+        let (ty, body) = describe_generic_method(written, function, place, owner, Cycle::Spent)?;
+        self.define(written, "-as-declared-spent", ty, body);
+        let (ty, body) = describe_generic_method(written, function, place, owner, Cycle::Below)?;
+        self.define(
+            written,
+            "-as-declared-from",
+            Term::pi("fuel-below", word("ℕ"), Term::pi("lower", families(), ty)),
+            Term::lambda("fuel-below", Term::lambda("lower", body)),
+        );
+        let name = name_of(written.item.get());
+        let (ty, _) = describe_generic_method(written, function, place, owner, Cycle::Spent)?;
+        let at_fuel = call(
+            word("at_fuel"),
+            vec![
+                Term::global(&krate, CYCLE_BASE),
+                Term::global(&krate, CYCLE_STEP),
+                variable("fuel"),
+                Term::global(&krate, &format!("{name}-as-declared-spent")),
+                Term::global(&krate, &format!("{name}-as-declared-from")),
+            ],
+        );
+        self.define(
+            written,
+            "-as-declared",
+            Term::pi("fuel", word("ℕ"), ty),
+            Term::lambda("fuel", at_fuel),
+        );
+
         let (ty, body) = describe_picked_method(written, owner.item, Cycle::Spent)?;
         self.define(written, "-picked-spent", ty, body);
         let (ty, body) = describe_picked_method(written, owner.item, Cycle::Below)?;
-        let families = Term::global(&library(written.item.krate()), CYCLE_FAMILIES);
         self.define(
             written,
             "-picked-from",
-            Term::pi("lower", families, ty),
-            Term::lambda("lower", body),
+            Term::pi("fuel-below", word("ℕ"), Term::pi("lower", families(), ty)),
+            Term::lambda("fuel-below", Term::lambda("lower", body)),
         );
         let (ty, _) = describe_picked_method(written, owner.item, Cycle::Spent)?;
         let at_fuel = call(
             word("by_fuel"),
             vec![
-                Term::global(&library(written.item.krate()), CYCLE_BASE),
-                Term::global(&library(written.item.krate()), CYCLE_STEP),
+                Term::global(&krate, CYCLE_BASE),
+                Term::global(&krate, CYCLE_STEP),
                 variable("fuel"),
             ],
         );
@@ -573,7 +600,7 @@ impl<'a> Described<'a> {
             written,
             "-picked",
             Term::pi("fuel", word("ℕ"), ty),
-            Term::lambda("fuel", Term::project(at_fuel, &name_of(written.item.get()))),
+            Term::lambda("fuel", Term::project(at_fuel, &name)),
         );
         self.add_function(written, function)
     }

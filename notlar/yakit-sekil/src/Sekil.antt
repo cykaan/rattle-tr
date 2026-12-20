@@ -1,23 +1,54 @@
--- Derleyicinin bir döngü için üreteceği tanımların biçimi (claims.rt add_cycles), gerçek türlerle.
+-- Derleyicinin bir döngü için üreteceği tanımların biçimi (claims.rt add_cycles), gerçek türlerle,
+-- ve bildirimin yakıta göre bölünen ispatı.
 mod Sekil {𝓁} where
 from Prim.Native.Nat use ℕ, suc
 from std.Path use refl, ◌≡◌
-from RattleGenerated.Source.GenericMethods {𝓁} use Picked, PickedMethod, by_fuel
+from RattleGenerated.Source.GenericMethods {𝓁} use
+    Picked, PickedMethod, Requirement, by_fuel, at_fuel, on_fuel, unmet
 
 mod _ (ser-picked-spent put-picked-spent : Picked → PickedMethod)
-      (ser-picked-from put-picked-from : record { ser : Picked → PickedMethod; put : Picked → PickedMethod } → Picked → PickedMethod) where
+      (ser-picked-from put-picked-from :
+        ℕ → record { ser : Picked → PickedMethod; put : Picked → PickedMethod } → Picked → PickedMethod)
+      (ask : (Picked → PickedMethod) → Requirement) where
   abbrev cycle-families : Type (𝓁 + 1)
   cycle-families = record { ser : Picked → PickedMethod; put : Picked → PickedMethod }
 
   abbrev cycle-base : cycle-families
   cycle-base = record { ser = ser-picked-spent; put = put-picked-spent }
 
-  abbrev cycle-step : cycle-families → cycle-families
-  cycle-step = λ lower. record { ser = ser-picked-from lower; put = put-picked-from lower }
+  abbrev cycle-step : ℕ → cycle-families → cycle-families
+  cycle-step = λ fuel. λ lower. record { ser = ser-picked-from fuel lower; put = put-picked-from fuel lower }
 
   abbrev ser-picked : (fuel : ℕ) → Picked → PickedMethod
   ser-picked = λ fuel. (by_fuel cycle-base cycle-step fuel).ser
 
   -- Bir üst yakıtta ser, put'un bir alttaki seçimini görür.
-  unfolds : (j : ℕ) → ser-picked (suc j) ≡ ser-picked-from (by_fuel cycle-base cycle-step j)
+  unfolds : (j : ℕ) → ser-picked (suc j) ≡ ser-picked-from j (by_fuel cycle-base cycle-step j)
   unfolds j = refl
+
+  -- put'un bildirimi yakıt f'de T: Serialize sınırından ser'i böyle ister.
+  abbrev declared-put-asks : ℕ → Requirement
+  declared-put-asks f = at_fuel cycle-base cycle-step f unmet (λ _. λ lower. ask lower.ser)
+
+  -- put'un yakıt suc j'deki seçimi (picked-from j, lower = by_fuel j) aynı isteği taşır.
+  matches_picked : (j : ℕ) → declared-put-asks (suc j) ≡ ask (by_fuel cycle-base cycle-step j).ser
+  matches_picked j = refl
+
+  -- Gövde ispatı: yakıtta bölünür; sıfırda istek karşılanamaz, bir üstte normal ispat.
+  by_split :
+      (Holds : Requirement → Type 0) → (Holds unmet → (R : ℕ → Type 0) → R 0 ) →
+      (R : ℕ → Type 0) →
+      ((j : ℕ) → Holds (ask (by_fuel cycle-base cycle-step j).ser) → R (suc j)) →
+      (f : ℕ) → Holds (declared-put-asks f) → R f
+  by_split Holds never R above f = on_fuel {P = λ f. Holds (declared-put-asks f) → R f}
+      (λ h. never h R) above f
+
+  -- Bildirim üç parça: yakıtsız, alttakinden, yakıtla. Adım yalnız alttakinden okur, döngü olmaz.
+  mod _ (Declared : Type (𝓁 + 1)) (put-as-declared-spent : Declared)
+        (put-as-declared-from : ℕ → cycle-families → Declared) where
+    abbrev put-as-declared : ℕ → Declared
+    put-as-declared = λ fuel. at_fuel cycle-base cycle-step fuel put-as-declared-spent put-as-declared-from
+
+    declared_unfolds : (j : ℕ) →
+        put-as-declared (suc j) ≡ put-as-declared-from j (by_fuel cycle-base cycle-step j)
+    declared_unfolds j = refl

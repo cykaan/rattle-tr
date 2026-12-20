@@ -479,3 +479,14 @@ a projection of `by_fuel b s (suc j)` is one `step`.
 - Biçim yerelde gerçek türlerle denendi (`notlar/yakit-sekil`, 5 tanım geçti). Öğrenilen:
   `Type _` bu kayıt türünde seviyeyi bulamıyor, açık seviye yazıldı; derleyicinin `define`'ı her yerde açılır (abbrev gibi), deneme de öyle.
 - Kalan: ifadeler/ispat tarafında yakıt hayaleti (döngü metotlarının bildirimi ve impl'leri), 0'da `unmet_is_never`, sunucu derlemesi.
+
+## Adım B, bildirim (derlenmedi)
+
+- Bulgu: `-as-declared` adımdan okunursa döngü olur (adım → picked-from → as-declared → adım). Çözüm: bildirim de üç parça:
+  `-as-declared-spent`, `-as-declared-from fuel-below lower`, `-as-declared = λ fuel. at_fuel base step fuel spent from`.
+  Adım ve picked-from yalnız `-from`/`lower` okur.
+- Mantık: `by_fuel`'in adımı yakıtı da alır; `at_fuel` (yakıta göre spent/from) ve `on_fuel` (yakıtta bölen ispat) eklendi.
+- Tek ölçüt `generics::picked::of_a_cycle` (gelecek tanımlayan metot dışarıda).
+- Yerel deneme (`notlar/yakit-sekil`, 10 tanım): adım açılımı, bildirimin seçimle aynı terim olması, bölmeli ispat kalıbı geçti.
+- Kalan (adım C): impl metotlarına ve trait metodunun kendi gövdesine yakıt hayaleti (`Binder::Any(ℕ)`), kendi sınırlarında `at_fuel`;
+  ifadeler/ispat tarafında gövde ispatı `on_fuel` ile (0'da `unmet_is_never`), çağıranın yakıt seçmesi. Şimdilik impl'ler bildirime 32'de bakar.

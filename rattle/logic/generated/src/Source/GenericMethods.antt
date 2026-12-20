@@ -136,7 +136,20 @@ abbrev pub unmet : Requirement
 unmet _ = [ other_bound (fact_bound ⊥) ]
 
 -- A cycle's methods at a fuel: `base` at none, and each unit one more `step`, which builds them from
--- those a unit below. So no bound contains itself, and a bound at fuel `suc n` holds the others at `n`.
-abbrev pub by_fuel : {X : Type (𝓁 + 1)} → X → (X → X) → ℕ → X
+-- those a unit below, at the fuel below. So no bound contains itself, and a bound at fuel `suc n` holds
+-- the others at `n`.
+abbrev pub by_fuel : {X : Type (𝓁 + 1)} → X → (ℕ → X → X) → ℕ → X
 by_fuel base step zero = base
-by_fuel base step (suc n) = step (by_fuel base step n)
+by_fuel base step (suc n) = step n (by_fuel base step n)
+
+-- What is said of a method of a cycle at `fuel`: `spent` at none, and else `from` the fuel below and
+-- the cycle's methods there. A declaration is so, and what it asks of the others.
+abbrev pub at_fuel :
+    {X Y : Type (𝓁 + 1)} → X → (ℕ → X → X) → ℕ → Y → (ℕ → X → Y) → Y
+at_fuel base step zero spent from = spent
+at_fuel base step (suc n) spent from = from n (by_fuel base step n)
+
+-- A proof about each fuel, from one at none and one a unit above each.
+abbrev pub on_fuel {κ} : {P : ℕ → Type κ} → P zero → ((n : ℕ) → P (suc n)) → (fuel : ℕ) → P fuel
+on_fuel at_none above zero = at_none
+on_fuel at_none above (suc n) = above n

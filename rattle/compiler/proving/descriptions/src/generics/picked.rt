@@ -13,6 +13,7 @@ use super::exact_clones::{exact_names, with_equality};
 use super::{Assumed, Binder, Generics};
 use crate::clauses::Clauses;
 use crate::functions::{Method, describe_signature};
+use crate::futures::defined_futures;
 use crate::terms::{call, lets, library, list, name_of, opening, record, variable, word};
 use crate::traits::picking::has_picked_ghosts;
 use crate::traits::{declared_members, ending_with, hiding_one, no_guarantee};
@@ -44,6 +45,20 @@ pub fn is_in_a_cycle(method: FunctionRef<'_>) -> bool {
         }
     }
     false
+}
+
+/// A trait's generic method of a cycle, which is picked and declared at a fuel. One that defines a
+/// future is left as it was.
+pub fn of_a_cycle(item: ItemRef<'_>) -> Option<FunctionRef<'_>> {
+    let types::KindRef::Function(it) = item.kind() else {
+        return None;
+    };
+    let is_of_trait = matches!(it.owner(), types::OwnerRef::Trait(..));
+    if is_of_trait && is_generic_method(item) && is_in_a_cycle(it) && defined_futures(item).is_empty() {
+        Some(it)
+    } else {
+        None
+    }
 }
 
 pub fn is_generic_method(method: ItemRef<'_>) -> bool {
@@ -97,11 +112,13 @@ pub fn describe_generic_method<'a>(
     function: FunctionRef<'a>,
     member: (TraitRef<'a>, u32),
     owner: Written<'a>,
+    cycle: Cycle,
 ) -> Result<(Term, Term), Error>
     panics_only_if { AnttMayPanic }
 {
     let (of, index) = member;
     let (mut generics, clauses) = (generics_of(method)?, Clauses::new(method, function)?);
+    generics.values.cycle = cycle;
     let ghosts: Vec<&str> = declared_members(of, owner.syntax)?
         .iter()
         .map(|it| it.name)
@@ -271,11 +288,19 @@ impl<'a> Values<'a> {
             .regions
             .retain(|region| !matches!(region, Region::OfCall(_)));
         let name = format!("{}-as-declared", name_of(method.get()));
-        self.applied(
-            Term::global(&library(method.krate()), &name),
-            method,
-            &early,
-        )
+        let global = |suffix: &str| Term::global(&library(method.krate()), &format!("{name}{suffix}"));
+        let declared = match (of_a_cycle(method).is_some(), self.cycle) {
+            (false, _) => global(""),
+            (true, Cycle::Spent) => global("-spent"),
+            (true, Cycle::Below) => call(
+                global("-from"),
+                vec![variable("fuel-below"), variable("lower")],
+            ),
+            // shortcut: outside a cycle's own definitions a declaration is read at the top fuel; an
+            // impl's method should be at its own fuel ghost, once impls have one.
+            (true, Cycle::Top) => global("").apply(Term::Number(TOP_FUEL)),
+        };
+        self.applied(declared, method, &early)
     }
 
     /// What a bound asks of each generic method. `at` ends with the witness, which has this name.
@@ -292,7 +317,7 @@ impl<'a> Values<'a> {
             let method = it.item().get();
             let leads_back = matches!(bounded, Some(outer) if it.leads_to(outer));
             // A method of a cycle is cited by fuel; outside a cycle's own picks, what leads back is left out.
-            let in_cycle = is_generic_method(it.item()) && is_in_a_cycle(*it);
+            let in_cycle = of_a_cycle(it.item()).is_some();
             if in_cycle && matches!(self.cycle, Cycle::Spent) {
                 all.push(Term::lambda("_", Term::lambda("_", word("unmet"))));
                 continue;
