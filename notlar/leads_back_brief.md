@@ -208,3 +208,10 @@ and the machine theorem `never_crashes`: good at every budget ⇒ no crash at an
 facts: a result can only firm up from `out` as the budget grows (`run_le`), and each machine
 step spends at most one unit of the invariant's budget (`preserved`). Whole model: 75
 declarations, `antt check --no-cache`, no axiom, no hole.
+
+## Open items after step 3a (2026-12-20)
+
+- The heap model has one thread. Rattle's adequacy proof is multi-threaded and also carries
+  liveness promises (locks, wake-ups). Plan: allow the cyclic bound only for partial code that
+  owes nothing to anyone. Whether that is enough in the real proof is to be seen in step 3.
+- No real Rattle logic file has been changed yet; everything so far is notes and the model.
