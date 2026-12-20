@@ -275,7 +275,7 @@ mod _ (e : Executable) (limit : Fold) (f : Callee) (arguments : List Value)
           limited_call_is_within (program_for e) placement (main_call e)
             (linked_proof e.platform crates (main_call e) (guarantee_for e) v.no_clash consistent
               proofs available placement)
-            memory loaded limit (call f arguments result)
+            memory loaded refl limit (call f arguments result)
             λ me z. for_each λ is. world_shift (on_invariants (
                 declared_suits ⦃S = on_home z.5⦄ limit f arguments result (facts z.5).1
                   (is_limited.each_spec ⦃S = on_home z.5⦄

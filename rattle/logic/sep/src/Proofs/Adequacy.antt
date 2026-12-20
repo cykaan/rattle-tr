@@ -72,7 +72,7 @@ from RattleSpecs.Proofs.SepScript {𝓁} use basic, begin, by, finish, have, upd
 from RattleTrees.Tree use op, ret
 from RattleTriples.Fold use Fold, IsTotal
 from RattleTriples.Memory {𝓁} use Machine, setbacks_at_most, thread_start
-from RattleTriples.Milestones {𝓁} use heard, mint
+from RattleTriples.Milestones {𝓁} use UnderDeadline, heard, mint
 from RattleTriples.Rule {𝓁} use Logic, calls, everything, finishes, shift
 from RattleTriples.State {𝓁} use machine_state, setbacks_left
 from RattleTriples.State.Blocks {𝓁} use halves_from
@@ -130,8 +130,6 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     pub ghosts : Assertion
     pub possible : Possible (machine_fresh M ∗ ghosts)
     pub credits : ℕ
-    -- This adequacy follows every run for good, so it is for a machine with no deadline.
-    pub no_deadline : M.deadline ≡ none
     pub starts :
         ghosts ∗ endowment credits
         ⊢ upd ((L.world ∗ L.outer) ∗ shift (calls M.fold 0 main (finishes (claim 0 M.fold))))
@@ -201,8 +199,6 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       tree = enter program;
       meets = proved.meets;
       Goal = λ _ _. ⊥;
-      room = λ t. subst (λ o. elim o as (λ _. Type 0) [ none ↦ Unit {0} | some K ↦ t < K ])
-        (sym proved.no_deadline) tt;
     }
 
     abbrev as_main : (strict : Bool) → Mode
@@ -297,7 +293,13 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           it.run it.endless it.starts it.fair it.quiet
 
     mod _ (enters : (i : Invocation) → bodies.tree i ≡ enter program i)
-        (aimless : (u : ThreadId) (thread : Thread) → ¬ (bodies.Goal u thread)) where
+        (aimless : (u : ThreadId) (thread : Thread) → ¬ (bodies.Goal u thread))
+        -- These theorems follow every run for good, so they are for a machine with no deadline.
+        (no_deadline : M.deadline ≡ none) where
+      room : (t : ℕ) → UnderDeadline t
+      room t = subst (λ o. elim o as (λ _. Type 0) [ none ↦ Unit {0} | some K ↦ t < K ])
+        (sym no_deadline) tt
+
       copy_reaches :
           {state : Real.State} (steps : Real.Steps program (first_state main memory) state)
           → OfCopy (Steps program inner_start) state
@@ -307,7 +309,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
 
       safe_with : {s : State} → Steps program inner_start s → (n : ℕ) → ∥ Safe n s ∥₁
       safe_with steps n =
-          (reach program is_for enters aimless steps n).1
+          (reach program is_for enters aimless room steps n).1
             (first_books false not_lax, initially_good false not_lax _, refl)
 
       is_safe : {s : State} → Steps program inner_start s → ∥ Safe 0 s ∥₁
@@ -319,7 +321,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       call_within limit i within threads later w v t next callers before found up =
           let it = copy_reaches before in
           let sure = made_sure program M.outside it.0 it.1 it.2 in
-          call_is_within bodies aimless program is_for enters limit t next callers i within sure.0
+          call_is_within bodies aimless room program is_for enters limit t next callers i within sure.0
             (safe_with sure.1) (found_awake sure.0 t _ found up)
 
       safe_copy :
@@ -375,7 +377,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                 → get_elem? (inner_run.threads k) 0 ≡ some thread
                 → is_over lingers 0 thread ≡ false)
         main_stops total since goes_on =
-            never_strict proved.ledger_steps is_for enters inner_run inner_quiet inner_fair 0
+            never_strict proved.ledger_steps is_for enters inner_run inner_quiet inner_fair room 0
               (λ _ u thread _ _. aimless u thread) 0 (first_books true λ _. total)
               ((at_first true λ _. total).0, λ j _. none_below_zero (missed_by (inner_run.step j)))
               (at_first true λ _. total).1.lower since (λ _ k late thread. goes_on k thread late)
@@ -415,7 +417,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         main_is_there joins t is_child never_returns k thread found =
             let (since, stays) = in_the_copy t never_returns in
             none_left_behind proved.ledger_steps is_for enters (inner_run it) (inner_quiet it)
-              (inner_fair it) 0 (λ _ u x _ _. aimless u x) joins t is_child since stays
+              (inner_fair it) room 0 (λ _ u x _ _. aimless u x) joins t is_child since stays
               (first_books false not_lax) ((at_first it false not_lax).0,
                 λ j _. none_below_zero (missed_by ((inner_run it).step j)))
               k thread found omega
@@ -478,7 +480,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             let (m, found, turn, later) =
               copy_of_move program M.outside it.run (origin it).0 (origin it).1 since t _ moves in
             call_returns bodies aimless proved.ledger_steps is_for enters (inner_run it)
-              (inner_quiet it) (inner_fair it) i is_total m next callers
+              (inner_quiet it) (inner_fair it) room i is_total m next callers
               (some-injective _ _ (
                 sym found
                 ∙ ap (get_elem? ((inner_run it).threads m)) (sym turn.0)
@@ -518,20 +520,20 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       }
 
     -- `main` and the other threads may claim anything.
-    pub total_call_returns :
-        (i : Invocation) → AlwaysTotal i → CallReturns program M.outside i (first_state main memory)
-    total_call_returns i is_total =
+    pub total_call_returns : M.deadline ≡ none
+        → (i : Invocation) → AlwaysTotal i → CallReturns program M.outside i (first_state main memory)
+    total_call_returns no_deadline i is_total =
         on_fair_runs
           (λ run.
             (t : ThreadId) (since : ℕ) (next : Caller) (callers : List Caller)
             → mover (run.step since) ≡ some (t, RealThread.at_node (op (inr i) next) callers)
             → ¬ (StaysInside run t since next callers))
-          λ it. returns (λ _. refl) (λ _ _ h. h) it i is_total
+          λ it. returns (λ _. refl) (λ _ _ h. h) no_deadline it i is_total
 
-    pub limited_call_is_within : (limit : Fold) (i : Invocation)
+    pub limited_call_is_within : M.deadline ≡ none → (limit : Fold) (i : Invocation)
         → AlwaysWithin limit i
         → CallIsWithin program limit i (first_state main memory)
-    limited_call_is_within = call_within (λ _. refl) λ _ _ h. h
+    limited_call_is_within no_deadline = call_within (λ _. refl) (λ _ _ h. h) no_deadline
 
-    pub adequacy : Keeps program guarantee (first_state main memory)
-    adequacy = keeps (λ _. refl) λ _ _ h. h
+    pub adequacy : M.deadline ≡ none → Keeps program guarantee (first_state main memory)
+    adequacy no_deadline = keeps (λ _. refl) (λ _ _ h. h) no_deadline

@@ -23,6 +23,7 @@ from RattleSpecs.Proofs.SepAssertion {𝓁} use first, ◌⨾◌
 from RattleTriples.Memory {𝓁} use Machine
 from RattleTriples.Rule {𝓁} use Logic
 from RattleTriples.State.Trace {𝓁} use IsAllowed
+from RattleTriples.Milestones {𝓁} use UnderDeadline
 from native.List use get_elem?
 from std.Bool use Bool, cond, false, true
 from std.List use List
@@ -44,7 +45,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
 
   mod _ (program : Program) (word : IsFor program)
       (enters : (i : Invocation) → B.tree i ≡ enter program i)
-      (aimless : (u : ThreadId) (thread : Thread) → ¬ (B.Goal u thread)) where
+      (aimless : (u : ThreadId) (thread : Thread) → ¬ (B.Goal u thread))
+      (room : (t : ℕ) → UnderDeadline t) where
     pub still_safe :
         {threads : List Thread} {w : World} {me : ThreadId} {thread : Thread} {after : State}
         (found : get_elem? threads me ≡ some thread)
@@ -60,7 +62,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           ∥∥₁_prop
           λ r.
             ∥∥₁_map
-              (take_step threads w me thread found word enters step left r.0 (B.room r.0.ticks) r.3
+              (take_step threads w me thread found word enters step left r.0 (room r.0.ticks) r.3
                 (subst (λ h. NoneBelow h (missed_by step)) r.2.lower
                   (none_below_zero (missed_by step)))
                 r.1)

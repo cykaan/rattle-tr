@@ -149,6 +149,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   pub record Advance (count : ℕ) (before after : Books) : Type (𝓁 + 2) where
     pub same_news : before.news ≡ after.news
     pub same_horizon : before.horizon ≡ after.horizon
+    -- Thoughts take no step. A step's own count is in `Preserved`.
+    pub same_ticks : before.ticks ≡ after.ticks
     pub follows : (u : ThreadId)
         → u < count
         → (before.seats u ≡ after.seats u) ⊎ Moved (before.seats u) (after.seats u)
@@ -172,6 +174,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     only_one books seats move others = record {
       same_news = refl;
       same_horizon = refl;
+      same_ticks = refl;
       follows = λ u _. elim (ℕ_discrete u me) [
         | yes e ↦ inr (subst (λ v. Moved (books.seats v) (seats v)) (sym e) move)
         | no differ ↦ inl (others u differ)
@@ -303,10 +306,11 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         Lift {𝓁, 𝓁 + 2} (IsPermitted guarantee how events × IsAllowed events)
     Preserved books n true (live all v) = Lift {𝓁 + 1, 𝓁 + 2} (Good books n all v)
     Preserved books n false (live all v) =
-        (after : Books) × Advance (length threads) books after
+        (after : Books) × Advance (length threads) books (record after { ticks = books.ticks })
         × Good after n all v
         × Moved (books.seats me) (after.seats me)
         × ((books.seats me).mode.limit ≡ (after.seats (length threads)).mode.limit)
+        × (after.ticks ≡ suc books.ticks)
 
     booked :
         (books : Books) (room : UnderDeadline books.ticks) (m : Move (books.seats me).stands.plan)
@@ -369,6 +373,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           record {
             same_news = refl;
             same_horizon = refl;
+            same_ticks = refl;
             follows = λ u h. elim (ℕ_discrete u me) [
               | yes e ↦ inr (subst (λ x. Moved (books.seats x) (new.0 x)) (sym e) move)
               | no differ ↦ inl (wider.1 u h ∙ new.2 u differ)
@@ -377,7 +382,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           next (λ u. holds_of (new.0 u)) (λ u differ h. ap holds_of (wider.1 u h ∙ new.2 u differ))
             (ap holds_of new.1)
             (wider.2 (λ u. holds_of (new.0 u)) (ap holds_of (new.2 count omega))),
-          move, wider.3 ∙ ap (λ (x : Seat count). x.mode.limit) (new.2 count omega))
+          move, wider.3 ∙ ap (λ (x : Seat count). x.mode.limit) (new.2 count omega), refl)
 
     pub take_step : {program : Program} {after : State}
         → IsFor program

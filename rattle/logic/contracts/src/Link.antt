@@ -243,7 +243,6 @@ mod _ (platform : Platform) (crates : List Crate) (main : Invocation) (g : Guara
                     ];
             ledger_steps = λ P Q e. ghost emp (on_ledger e);
             pointers = λ _. refl;
-            no_deadline = refl;
             allows_nothing = consistent;
             ghosts = fresh_ghosts;
             possible =
@@ -261,7 +260,8 @@ mod _ (platform : Platform) (crates : List Crate) (main : Invocation) (g : Guara
       pub linked_keeps : (memory : Memory)
           → initial_memory (program_of platform crates) placement ≡ done memory
           → Keeps (program_of platform crates) g (first_state main memory)
-      linked_keeps = adequacy (program_of platform crates) placement main linked_proof
+      linked_keeps memory loaded =
+          adequacy (program_of platform crates) placement main linked_proof memory loaded refl
 
     -- What follows in every linked setting is true, since there is one.
     pub in_some_setting : (fact : Type (𝓁 + 1))

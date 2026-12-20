@@ -66,6 +66,7 @@ from RattleTriples.State {𝓁} use machine_state
 from RattleTriples.State.Book use obligation
 from RattleTriples.State.Ledger {𝓁} use ledger
 from RattleTriples.State.Sleep {𝓁} use Berth
+from RattleTriples.Milestones {𝓁} use UnderDeadline
 from native.Decide use dec_lt, ℕ_discrete
 from native.List use get_elem?, length
 from std.Bool use Bool, false, true
@@ -79,7 +80,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   -- The moments of a run.
   mod _ {program : Program} (word : IsFor program)
       (enters : (i : Invocation) → B.tree i ≡ enter program i) (run : EndlessRun program)
-      (few : GoesQuiet M.outside run) {lingers : Bool} (fair : IsFair M.outside run lingers) where
+      (few : GoesQuiet M.outside run) {lingers : Bool} (fair : IsFair M.outside run lingers)
+      (room : (t : ℕ) → UnderDeadline t) where
     abbrev pub Fits : (time : ℕ) → Books → Type (𝓁 + 1)
     Fits k books =
         Good books (few.0 k) (run.threads k) (run.world k)
@@ -111,13 +113,14 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       abbrev news_at : line.Moment → News
       news_at a = a.1.0.news
 
+      -- Only the seats and the news count here, not the ticks.
       advanced : (T : Trap line) (k j : ℕ) (a : Now k) (b : Now j)
           → count_at k ≤ count_at j
           → k ≤ j
-          → Advance (count_at k) a.0 b.0
+          → (t : ℕ) → Advance (count_at k) a.0 (record b.0 { ticks = t })
           → T.Has (k, a)
           → T.Has (j, b)
-      advanced T k j a b more late move =
+      advanced T k j a b more late t move =
           T.closed (k, a) (j, b)
             (more, λ m. subst (λ x. Tells x m) move.same_news, move.follows, late)
 
@@ -147,7 +150,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                 let fits : Fits k after =
                   (good, still_fresh k k a after.horizon omega (was.2 ∙ move.same_horizon)) in
                 (fits,
-                  advanced T k k (before, was.0, a.2) (after, fits, a.2) omega omega move was.1,
+                  advanced T k k (before, was.0, a.2) (after, fits, a.2) omega omega after.ticks move
+                    was.1,
                   was.2 ∙ move.same_horizon))
               a.0 a.1.0 (a.1, inside, refl))
             λ r. ((r.0, r.2.0, a.2), r.2.1, r.2.2, r.3)
@@ -166,7 +170,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           ∥∥₁_elim (made_ready T k a (run.who k) (run.thread k) (run.found k) inside) ∥∥₁_prop λ r.
             ∥∥₁_map
               (take_step (run.threads k) (run.world k) (run.who k) (run.thread k) (run.found k) word
-                enters (run.step k) (few.0 (suc k)) r.0.0 (B.room r.0.0.ticks) r.3 (r.0.1.1 k omega)
+                enters (run.step k) (few.0 (suc k)) r.0.0 (room r.0.0.ticks) r.3 (r.0.1.1 k omega)
                 (subst (λ n. Good r.0.0 n (run.threads k) (run.world k)) (few.1 k) r.0.1.0))
               (by_kind r.0 r.1 r.2 (only_sleeps (run.step k)))
         where
@@ -197,7 +201,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                 (kept.2, still_fresh k (suc k) b _ omega kept.1.same_horizon) in
               let c : Now (suc k) = (kept.0, fits, let late = b.2 in omega) in
               (b, c, within,
-                advanced T k (suc k) b c (threads_stay (run.step k)) omega kept.1 within,
+                advanced T k (suc k) b c (threads_stay (run.step k)) omega b.0.ticks kept.1 within,
                 e ∙ kept.1.same_horizon, λ _. kept.3)
 
       abbrev Later : Trap line → (horizon time : ℕ) → Type (𝓁 + 2)

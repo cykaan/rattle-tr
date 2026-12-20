@@ -49,6 +49,7 @@ from RattleTriples.Fold use Fold, Includes, counts_as
 from RattleTriples.Leading {𝓁} use Leads, by_cases, by_ghost, by_step, by_way_of
 from RattleTriples.Memory {𝓁} use Machine
 from RattleTriples.Rule {𝓁} use Logic, meets_row, shift
+from RattleTriples.Milestones {𝓁} use UnderDeadline
 from native.Bool use eqb
 from native.Decide use ℕ_discrete
 from native.List use get_elem?, length
@@ -112,6 +113,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
               λ it. (it.0, subst (λ f. IsWithin f thread) (sym r.2.lower) it.1)
 
   mod _ (B : Bodies) (aimless : (u : ThreadId) (thread : Thread) → ¬ (B.Goal u thread))
+      (room : (t : ℕ) → UnderDeadline t)
       (program : Program) (word : IsFor ⦃B = B⦄ program)
       (enters : (i : Invocation) → B.tree i ≡ enter program i) (limit : Fold) (t : ThreadId)
       (next : Caller) (callers : List Caller) where
@@ -172,7 +174,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           ∥∥₁_prop
           λ r.
             ∥∥₁_map
-              (take_step threads w me thread found word enters step left r.0 (B.room r.0.ticks) r.3
+              (take_step threads w me thread found word enters step left r.0 (room r.0.ticks) r.3
                 (subst (λ h. NoneBelow h (missed_by step)) r.2.lower.0
                   (none_below_zero (missed_by step)))
                 r.1)

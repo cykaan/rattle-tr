@@ -36,6 +36,7 @@ from RattleTriples.Outside use Outside
 from RattleTriples.Rule {0} use Logic
 from std.Bool use Bool, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
+from std.Option use none
 from std.Path use refl, ◌≡◌
 
 abbrev futex_if : Bool → Intrinsic → (word done n : ℕ) → Body → Body
@@ -173,7 +174,8 @@ pub lock_is_never_total :
     → let code = unfair sleeps in
       Proved code (placement code (no_scripts code)) unfair_main
       → IsOrdinary code M.outside
+      → M.deadline ≡ none
       → ¬ (AlwaysTotal locking)
-lock_is_never_total ⦃M = M⦄ sleeps proved ordinary is_total =
+lock_is_never_total ⦃M = M⦄ sleeps proved ordinary no_deadline is_total =
     lock_need_not_return sleeps M.outside ordinary
-      (total_call_returns _ _ _ proved _ (stays_in_lock sleeps).loads locking is_total)
+      (total_call_returns _ _ _ proved _ (stays_in_lock sleeps).loads no_deadline locking is_total)

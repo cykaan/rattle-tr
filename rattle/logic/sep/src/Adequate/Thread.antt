@@ -83,8 +83,6 @@ pub record Bodies ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ �
       → Triple (claim me (L.fold i z)) (L.pre me i z) (tree i) (L.post me i z)
   -- Where adequacy stops following a thread.
   pub Goal : ThreadId → Thread → Type 0
-  -- The run stays short of the deadline, if there is one, for as long as adequacy follows it.
-  pub room : (t : ℕ) → UnderDeadline t
 
 not_strict : (strict : Bool) (P : Type 0) → (strict ≡ true → P) → ¬ P → strict ≡ false
 not_strict true _ h never_so = absurd (never_so (h refl))

@@ -47,6 +47,7 @@ from RattleTriples.Leading {𝓁} use Leads, by_cases, by_ghost, by_step, by_way
 from RattleTriples.Memory {𝓁} use Machine
 from RattleTriples.Rule {𝓁} use Logic, meets_row, shift
 from RattleTriples.State.Ledger {𝓁} use ledger
+from RattleTriples.Milestones {𝓁} use UnderDeadline
 from native.List use get_elem?
 from std.Bool use false, true
 from std.List use List, [], ◌∷◌
@@ -92,14 +93,14 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       (on_ledger : (P Q : Assertion) → Update ledger P Q → Update L.world P Q) {program : Program}
       (word : IsFor ⦃B = B⦄ program) (enters : (i : Invocation) → B.tree i ≡ enter program i)
       (run : EndlessRun program) (few : GoesQuiet M.outside run)
-      (fair : IsFair M.outside run false) where
+      (fair : IsFair M.outside run false) (room : (t : ℕ) → UnderDeadline t) where
     abbrev pub SafeAt : ℕ → Type (𝓁 + 2)
     SafeAt k = Safe ⦃B = B⦄ (few.0 k) (live (run.threads k) (run.world k))
 
     always_safe : SafeAt 0 → (k : ℕ) → ∥ SafeAt k ∥₁
     always_safe begins zero = ∣ begins ∣₁
     always_safe begins (suc k) = ∥∥₁_elim (always_safe begins k) ∥∥₁_prop λ safe.
-        still_safe ⦃B = B⦄ program word enters aimless (run.found k) (run.step k) (few.0 (suc k))
+        still_safe ⦃B = B⦄ program word enters aimless room (run.found k) (run.step k) (few.0 (suc k))
           (subst (λ n. Safe ⦃B = B⦄ n (live (run.threads k) (run.world k))) (few.1 k) safe)
 
     mod _ (i : Invocation) (is_total : AlwaysTotal i) (since : ℕ) (next : Caller)
@@ -184,7 +185,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       after_the_call books unseen mode kept =
           let inside = index_in_bounds (run.threads since) me _ (run.found since) in
           let more = threads_stay (run.step since) in
-          never_strict on_ledger word enters run few fair (suc since)
+          never_strict on_ledger word enters run few fair room (suc since)
             (λ k u thread late found there.
               stays k there.1 omega
                 (ap (get_elem? (run.threads k)) (sym there.0) ∙ found ∙ ap some (sym there.2)))
@@ -229,7 +230,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
               refuting
                 (take_step (run.threads since) (run.world since) me (run.thread since)
                   (run.found since) word enters (run.step since) (few.0 (suc since)) later
-                  (B.room later.ticks)
+                  (room later.ticks)
                   (subst (λ (s : Seat me). AtStep s.stands.plan) new.1 tt)
                   (subst (λ h. NoneBelow h (missed_by (run.step since))) unseen
                     (none_below_zero (missed_by (run.step since))))
