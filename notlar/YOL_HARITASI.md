@@ -89,3 +89,14 @@ Dilin sınırına takılanlar: crossbeam-utils (`const fn` içinde `union`), loc
 quote ve heck (dilime/`str`'ye ilişkili tipli trait impl'i), itertools/getrandom/bytes (boyutsuz tipe ham işaretçi).
 İşletim sistemi bağı: parking_lot_core (futex; Rattle'ın `os::linux`'una elle bağlanmalı), parking_lot, rand (getrandom).
 Büyük: time (175), syn (12), zerocopy (26), rustls (18), http (7), generic-array (7), tracing(-core).
+
+### Dil sınırları için seçilen yol (20 Ara)
+
+Dil genişletme incelendi: derleyici ~1 milyon satır ve kendisi kanıtlı; en küçük aday (üreteç parametresine bağlı
+sabit) bile "aktarılan sabit" kavramını değiştirmeyi gerektiriyor, o da 16 dosyadan (tip denetimi, ödünç denetimi,
+sabit hesaplama, kanıt üretimi) geçiyor; `union` ve boyutsuz ham işaretçi `rattle/logic`'in bellek modeline dokunuyor.
+Şimdilik ertelendi; engel sayımı (aşağıdaki 3. adım) hangi özelliğin kaç kütüphaneyi tıkadığını gösterince yeniden bakılacak.
+1. Kısmi taşıma (`rust2rattle port --kismi`) yapıldı: itertools ve crossbeam-utils girdi (kayıtta); lock_api köprüyle giriyor.
+   getrandom ve bytes için uygun değil (çekirdek kapanıyor).
+2. Sırada: getrandom için Rattle std üstüne ince katman; sonra makroların çeviri sırasında genel açılması; sonra engel sayımı.
+
