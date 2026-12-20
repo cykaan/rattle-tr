@@ -361,3 +361,26 @@ declarations, `antt check --no-cache`, no axiom, no hole.
   rebuild after touching `picked.rt`.
 - No local checker test exercises generic-method rules (`checker/tests` has none), so a "checker
   first" experiment would mean building a whole crate's setting by hand; the prover route is shorter.
+
+## Fuel design, narrowed (2026-12-20)
+
+- Rebuild cost from `rattle/README.md`: `./bootstrap.sh build/rattle` "in about 45 minutes" on
+  12 cores / 32 GiB after editing the compiler or the logic. So no separate timing run: the first
+  real change's build measures it (CPX62 ≈ README's machine).
+- Recursion is expressible: facade `Term::Cases(Path, Fields)` is "a function by cases … may call
+  itself on" the constructor's arguments, constructors of the crate's own module. So a module-local
+  `Fuel` data type and one self-recursive definition returning a record of all of a cycle's
+  `*-picked` families carries the mutual recursion.
+- A `*-picked` is named in one place only: `picked.rt` `generic_methods` (defined in
+  `claims.rt:456`). So the fuel need not spread to every function:
+  - a bound written in a signature (`fn f<T: Serialize>`, an impl's bound) asks the cycle at a fixed
+    top fuel D (say 32);
+  - inside the cycle a generic method's pick carries the fuel as a ghost (`PickedMethod.Ghosts`
+    gets a `fuel` field), and its `given` cites the other method at the fuel below; at 0 the
+    requirement can't be met;
+  - so only the trait methods in a cycle and their impls are proved for every fuel (split: 0 is
+    vacuous). A program whose concrete type nesting through the cycle passes D is refused, never
+    accepted wrongly.
+- Check: a caller at fuel k−1 gets `u8: Sink` from `u8::put`'s rows at every fuel, which the impl
+  has by the ghost; a top-level caller with T at D passes D to whatever needs D. To verify on the
+  first build.
