@@ -102,3 +102,18 @@ coinductive/step-indexed. The `triples`/`specs` layers have no later modality, s
 change reaches the stated logic (`ownership`, `descriptions`) and the adequacy proofs, which is
 what Anthropic deliberately ruled out. The "by reference" idea above does not escape this: the
 reference must still be resolved into a `Bound` whose spec rows contain the cycle.
+
+## Why the two routes reduce to one (2026-12-20)
+
+- `under_bound b s` (`ownership/src/Formula/Forms.antt:44`) puts the bound into the row's
+  precondition. A cyclic bound therefore occurs negatively in its own meaning
+  (Serialize's rows require Sink's bound, whose rows require Serialize's bound). A greatest or
+  least fixpoint (an M-type from `std.M`, "an infinite structure") has no meaning there without a
+  contraction: the standard fix is a step-indexed model with a later modality (as in Iris).
+- So "infinite structure" needs "step-indexing", and that needs the triple's semantics
+  (`triples`, `assertions`) to count steps and every adequacy lemma above it to carry the index.
+- Sizes of the layers that sit on the triple (lines of .antt, tests excluded): triples 2.0k,
+  specs 4.8k, ownership 3.5k, contracts 14.1k, sep 47.8k, statements 17.4k, typing 29.5k,
+  checker 60.7k, descriptions 6.8k, generated 6.9k, guarantees 2.3k.
+- Tooling: AnTT builds and checks these libraries locally (checker: 26 s), so logic work can be
+  iterated here; only compiler/prover changes need a build server.
