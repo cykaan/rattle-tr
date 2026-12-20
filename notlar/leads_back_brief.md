@@ -322,3 +322,16 @@ declarations, `antt check --no-cache`, no axiom, no hole.
   `iki_seviye`/`dongu`, and only the new pieces (fuel, put's proof) are hand-written. It cannot
   close it: the deliverable is the prover emitting those pieces, so a final server build stays.
 - Server and local antt read the same format (98): `antt print` of the server's files works here.
+
+## The converter would not reach far enough (2026-12-20)
+
+- Core text files are checked by a front end of their own, standalone (`antt print --standalone`
+  writes everything a file rests on; `antt-core` takes inputs in order). A surface module cannot
+  `use` a `.core.antt` module (antt-cli: `is_surface` picks the front end by extension; core files
+  have no import lines). So converted generated modules could be re-checked with small edits, but
+  `put`'s new proof would have to be written as explicit kernel terms (the generated theorem module
+  of `iki_seviye` is 2.8 MB): not something to write by hand.
+- So the converter is dropped. What is left: (1) the checker side in AnTT surface syntax, checked
+  locally (new lemmas in `logic/checker` for fuel-indexed bounds), then (2) the prover change in
+  `compiler/proving` (`.rt`), tested by a server build. A first server step: measure how long an
+  incremental compiler rebuild takes after touching `proving/descriptions`.
