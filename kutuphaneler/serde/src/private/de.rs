@@ -1039,6 +1039,44 @@ mod content {
         }
     }
 
+    // rattle-tr: tamsayı/kayan nokta okuma kodu ayrı bir genel yardımcı fonksiyonda değil, her
+    // `Deserializer` metodunun içinde açılır. Rattle'ın kanıtlayıcısı `&visitor`'ı `&dyn Expected`
+    // yapmayı trait metodunda kanıtlıyor, kendi başına duran genel yardımcıda kanıtlayamıyor.
+    // Rust'ta üretilen kod öncekiyle aynı.
+    macro_rules! icerik_tamsayi {
+        ($self:ident, $visitor:ident, $content:expr) => {
+            match $content {
+                Content::U8(v) => $visitor.visit_u8(v),
+                Content::U16(v) => $visitor.visit_u16(v),
+                Content::U32(v) => $visitor.visit_u32(v),
+                Content::U64(v) => $visitor.visit_u64(v),
+                Content::I8(v) => $visitor.visit_i8(v),
+                Content::I16(v) => $visitor.visit_i16(v),
+                Content::I32(v) => $visitor.visit_i32(v),
+                Content::I64(v) => $visitor.visit_i64(v),
+                _ => Err($self.invalid_type(&$visitor)),
+            }
+        };
+    }
+
+    macro_rules! icerik_kesirli {
+        ($self:ident, $visitor:ident, $content:expr) => {
+            match $content {
+                Content::F32(v) => $visitor.visit_f32(v),
+                Content::F64(v) => $visitor.visit_f64(v),
+                Content::U8(v) => $visitor.visit_u8(v),
+                Content::U16(v) => $visitor.visit_u16(v),
+                Content::U32(v) => $visitor.visit_u32(v),
+                Content::U64(v) => $visitor.visit_u64(v),
+                Content::I8(v) => $visitor.visit_i8(v),
+                Content::I16(v) => $visitor.visit_i16(v),
+                Content::I32(v) => $visitor.visit_i32(v),
+                Content::I64(v) => $visitor.visit_i64(v),
+                _ => Err($self.invalid_type(&$visitor)),
+            }
+        };
+    }
+
     /// Not public API
     pub struct ContentDeserializer<'de, E> {
         content: Content<'de>,
@@ -1052,42 +1090,6 @@ mod content {
         #[cold]
         fn invalid_type(self, exp: &dyn Expected) -> E {
             de::Error::invalid_type(content_unexpected(&self.content), exp)
-        }
-
-        fn deserialize_integer<V>(self, visitor: V) -> Result<V::Value, E>
-        where
-            V: Visitor<'de>,
-        {
-            match self.content {
-                Content::U8(v) => visitor.visit_u8(v),
-                Content::U16(v) => visitor.visit_u16(v),
-                Content::U32(v) => visitor.visit_u32(v),
-                Content::U64(v) => visitor.visit_u64(v),
-                Content::I8(v) => visitor.visit_i8(v),
-                Content::I16(v) => visitor.visit_i16(v),
-                Content::I32(v) => visitor.visit_i32(v),
-                Content::I64(v) => visitor.visit_i64(v),
-                _ => Err(self.invalid_type(&visitor)),
-            }
-        }
-
-        fn deserialize_float<V>(self, visitor: V) -> Result<V::Value, E>
-        where
-            V: Visitor<'de>,
-        {
-            match self.content {
-                Content::F32(v) => visitor.visit_f32(v),
-                Content::F64(v) => visitor.visit_f64(v),
-                Content::U8(v) => visitor.visit_u8(v),
-                Content::U16(v) => visitor.visit_u16(v),
-                Content::U32(v) => visitor.visit_u32(v),
-                Content::U64(v) => visitor.visit_u64(v),
-                Content::I8(v) => visitor.visit_i8(v),
-                Content::I16(v) => visitor.visit_i16(v),
-                Content::I32(v) => visitor.visit_i32(v),
-                Content::I64(v) => visitor.visit_i64(v),
-                _ => Err(self.invalid_type(&visitor)),
-            }
         }
     }
 
@@ -1169,70 +1171,70 @@ mod content {
         where
             V: Visitor<'de>,
         {
-            self.deserialize_integer(visitor)
+            icerik_tamsayi!(self, visitor, self.content)
         }
 
         fn deserialize_i16<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
-            self.deserialize_integer(visitor)
+            icerik_tamsayi!(self, visitor, self.content)
         }
 
         fn deserialize_i32<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
-            self.deserialize_integer(visitor)
+            icerik_tamsayi!(self, visitor, self.content)
         }
 
         fn deserialize_i64<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
-            self.deserialize_integer(visitor)
+            icerik_tamsayi!(self, visitor, self.content)
         }
 
         fn deserialize_u8<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
-            self.deserialize_integer(visitor)
+            icerik_tamsayi!(self, visitor, self.content)
         }
 
         fn deserialize_u16<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
-            self.deserialize_integer(visitor)
+            icerik_tamsayi!(self, visitor, self.content)
         }
 
         fn deserialize_u32<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
-            self.deserialize_integer(visitor)
+            icerik_tamsayi!(self, visitor, self.content)
         }
 
         fn deserialize_u64<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
-            self.deserialize_integer(visitor)
+            icerik_tamsayi!(self, visitor, self.content)
         }
 
         fn deserialize_f32<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
-            self.deserialize_float(visitor)
+            icerik_kesirli!(self, visitor, self.content)
         }
 
         fn deserialize_f64<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
-            self.deserialize_float(visitor)
+            icerik_kesirli!(self, visitor, self.content)
         }
 
         fn deserialize_char<V>(self, visitor: V) -> Result<V::Value, Self::Error>
@@ -2004,42 +2006,6 @@ mod content {
         fn invalid_type(self, exp: &dyn Expected) -> E {
             de::Error::invalid_type(content_unexpected(self.content), exp)
         }
-
-        fn deserialize_integer<V>(self, visitor: V) -> Result<V::Value, E>
-        where
-            V: Visitor<'de>,
-        {
-            match *self.content {
-                Content::U8(v) => visitor.visit_u8(v),
-                Content::U16(v) => visitor.visit_u16(v),
-                Content::U32(v) => visitor.visit_u32(v),
-                Content::U64(v) => visitor.visit_u64(v),
-                Content::I8(v) => visitor.visit_i8(v),
-                Content::I16(v) => visitor.visit_i16(v),
-                Content::I32(v) => visitor.visit_i32(v),
-                Content::I64(v) => visitor.visit_i64(v),
-                _ => Err(self.invalid_type(&visitor)),
-            }
-        }
-
-        fn deserialize_float<V>(self, visitor: V) -> Result<V::Value, E>
-        where
-            V: Visitor<'de>,
-        {
-            match *self.content {
-                Content::F32(v) => visitor.visit_f32(v),
-                Content::F64(v) => visitor.visit_f64(v),
-                Content::U8(v) => visitor.visit_u8(v),
-                Content::U16(v) => visitor.visit_u16(v),
-                Content::U32(v) => visitor.visit_u32(v),
-                Content::U64(v) => visitor.visit_u64(v),
-                Content::I8(v) => visitor.visit_i8(v),
-                Content::I16(v) => visitor.visit_i16(v),
-                Content::I32(v) => visitor.visit_i32(v),
-                Content::I64(v) => visitor.visit_i64(v),
-                _ => Err(self.invalid_type(&visitor)),
-            }
-        }
     }
 
     fn visit_content_seq_ref<'a, 'de, V, E>(
@@ -2125,70 +2091,70 @@ mod content {
         where
             V: Visitor<'de>,
         {
-            self.deserialize_integer(visitor)
+            icerik_tamsayi!(self, visitor, *self.content)
         }
 
         fn deserialize_i16<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
-            self.deserialize_integer(visitor)
+            icerik_tamsayi!(self, visitor, *self.content)
         }
 
         fn deserialize_i32<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
-            self.deserialize_integer(visitor)
+            icerik_tamsayi!(self, visitor, *self.content)
         }
 
         fn deserialize_i64<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
-            self.deserialize_integer(visitor)
+            icerik_tamsayi!(self, visitor, *self.content)
         }
 
         fn deserialize_u8<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
-            self.deserialize_integer(visitor)
+            icerik_tamsayi!(self, visitor, *self.content)
         }
 
         fn deserialize_u16<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
-            self.deserialize_integer(visitor)
+            icerik_tamsayi!(self, visitor, *self.content)
         }
 
         fn deserialize_u32<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
-            self.deserialize_integer(visitor)
+            icerik_tamsayi!(self, visitor, *self.content)
         }
 
         fn deserialize_u64<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
-            self.deserialize_integer(visitor)
+            icerik_tamsayi!(self, visitor, *self.content)
         }
 
         fn deserialize_f32<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
-            self.deserialize_float(visitor)
+            icerik_kesirli!(self, visitor, *self.content)
         }
 
         fn deserialize_f64<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
             V: Visitor<'de>,
         {
-            self.deserialize_float(visitor)
+            icerik_kesirli!(self, visitor, *self.content)
         }
 
         fn deserialize_char<V>(self, visitor: V) -> Result<V::Value, Self::Error>
