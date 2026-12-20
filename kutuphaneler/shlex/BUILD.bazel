@@ -1,0 +1,38 @@
+# shlex'in Rattle derlemesi (bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "shlex",
+    crate_features = ["rattle", "std"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "shlex_test",
+    size = "large",
+    crate = ":shlex",
+    proved = False,
+)
+
+rattle_library(
+    name = "shlex.kanitli",
+    const_eval = True,
+    crate_features = ["rattle", "std"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "shlex_kanitli_test",
+    size = "large",
+    crate = ":shlex.kanitli",
+)
