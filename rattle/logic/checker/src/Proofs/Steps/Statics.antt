@@ -64,7 +64,7 @@ from RattleTyping.Entry {𝓁} use
 from RattleTyping.Givens {𝓁} use UsesStatic, by_static_use, AnySize, Givens, Uses, by_use, use_among
 from RattleTyping.Rules.Calls {𝓁} use by_return
 from RattleTyping.Values {𝓁} use valued_at
-from std.Bool use Bool, true
+from std.Bool use Bool, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift
 from std.Option use Option, none, some
@@ -90,6 +90,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         Allows = λ _ _. no_effects;
       };
       starred = none;
+      fueled = false;
     }
 
     abbrev pub LendsAt : Name → StaticId → Model → Type (𝓁 + 1)

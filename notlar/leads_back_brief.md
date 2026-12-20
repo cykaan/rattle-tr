@@ -839,3 +839,15 @@ Yani yakıtın derleyiciye giden yolu:
    `call_is_sound`'u bu yolu da taşır;
 2. derleyici: döngü metotlarının açıklamasına işaret ve çağrı sertifikasına yakıt seçimi.
 `contracts/Steps`'teki `invoking_fueled` ve testleri bu kalıbın kanıtı olarak kalıyor.
+
+## 1. aşama başladı (2026-12-21 00:45): `Callable.fueled`, 54/54 temiz
+
+- `descriptions/src/Callable.antt`: `Callable.fueled : Bool` (döngünün genel metodu, bütçeyle çalışır).
+  Derleyicinin kurucuları (`callable`, `callable_in`, `family_callable`) `false`; başka bir tanımdan
+  türeyen kayıtlar (`restated`, `CalledLike`, `stated_as`) kaynağınkini taşır; işaretçi/nesne/tablo
+  kurguları `false`.
+- Bütçe sorusu: mevcut `Budget` yalnız toplam kodun (döngüde boyut ölçüsü) işi; yakıt yalnız kısmi
+  çağrıda (`wanted.is_total = false`) devreye girecek, çakışmaz.
+- Sıradaki tasarım kararı: `triple_of`'un `× Unit` yuvasına yakıt. Ön koşul yakıtı yalnız
+  `fueled ∧ ¬is_total` iken alır; bugünkü (yakıtsız) çağrı yolu `call_with_models` bunu bir
+  "yakıtsız" kanıtıyla (`c.fueled ≡ false` ya da toplam) geçmeli, yakıtlı yol `invoking_fueled` kalıbıyla.

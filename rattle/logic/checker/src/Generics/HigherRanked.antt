@@ -107,6 +107,7 @@ stated_as c {Ghost} stated = record {
   Ghost = Ghost;
   stated = stated;
   starred = none;
+  fueled = c.fueled;
 }
 
 -- A call picks only the first `own` lifetimes, and `fix` sets the others.

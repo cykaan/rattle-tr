@@ -31,6 +31,7 @@ from RattleTyping.Rules.Vectors {𝓁} use
     IsSimd, by_lane_op, concrete_as, decode_as, name_as, on_models
 from RattleTyping.Rules.Vectors.Lanes {𝓁} use LaneOp, Packing, lane_code, lane_meaning
 from native.List use get_or
+from std.Bool use false
 from std.List use List, [], map, ◌∷◌
 from std.Logic use Lift
 from std.Option use none, some
@@ -65,6 +66,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           Allows = λ _ _. no_effects;
         };
         starred = none;
+        fueled = false;
       }
 
   mod _ (G : Givens) (slices : HasSlices) (count : ℕ) (V : Mir.Ty → ℕ → Name)

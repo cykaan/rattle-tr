@@ -211,6 +211,7 @@ operating operands T Gives = record {
     Allows = λ _ _. no_effects;
   };
   starred = none;
+  fueled = false;
 }
 
 abbrev pub first_name : Name → Name

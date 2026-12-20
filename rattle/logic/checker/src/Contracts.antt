@@ -93,6 +93,7 @@ method_in _ = (non_null_type, 0, 0,
       Ghost = Lift {0, 𝓁} ⊥;
       stated = λ never. absurd never.lower;
       starred = none;
+      fueled = false;
     })
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where

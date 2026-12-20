@@ -182,6 +182,7 @@ pointing_at T mark code pick = record {
     Allows = λ _ _. no_effects;
   };
   starred = none;
+  fueled = false;
 }
 
 -- The lifetimes that a pointer binds, where only its parameters' MIR types are read.

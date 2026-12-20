@@ -239,6 +239,7 @@ making_table it = record {
     Allows = λ _ _. no_effects;
   };
   starred = none;
+  fueled = false;
 }
 
 abbrev pub table_info : (witness : Mir.GenericArg) → Scheme → CalleeInfo

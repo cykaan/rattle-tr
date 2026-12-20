@@ -95,6 +95,7 @@ CalledLike c d = c ≡ record {
   Ghost = c.Ghost;
   stated = c.stated;
   starred = none;
+  fueled = c.fueled;
 }
 
 -- The weakening from the code's rows, each at its own `during`, to one of d's.
@@ -164,6 +165,7 @@ restated c d pick = record {
         Allows = it.Allows;
       };
   starred = picked_stars pick c.starred;
+  fueled = c.fueled;
 }
 
 abbrev pub FollowsAt : (c d : Callable) → (d.Ghost → c.Ghost) → d.Ghost → ThisCall → Type 𝓁

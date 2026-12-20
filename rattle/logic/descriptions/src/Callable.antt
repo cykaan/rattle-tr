@@ -21,7 +21,7 @@ from RattleOwnership.Source {𝓁} use SourceType
 from RattleSpecs.Forms.Header {𝓁, 𝓁} use Header, contract_at
 from RattleSpecs.Forms.Picking {𝓁, 𝓁} use row_of
 from RattleSpecs.Tables use AreCovered
-from std.Bool use true
+from std.Bool use Bool, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -66,6 +66,8 @@ pub record Callable : Type (𝓁 + 1) where
   pub Ghost : Type 𝓁
   pub stated : Ghost → Stated
   pub starred : Option (Starred Ghost)
+  -- A generic method of a cycle, which runs on a budget: its partial rows ask `fuel`.
+  pub fueled : Bool
 
 abbrev pub names_of : List SourceType → Name
 names_of [] = nothing
@@ -108,6 +110,7 @@ callable receiver lifetime_count outlives parameters result Ghost written = reco
         Allows = λ this. on_models types Effects (it.allows this) this.ends;
       };
   starred = none;
+  fueled = false;
 }
 
 abbrev pub and_starred : {Ghost : Type 𝓁} → Option (Starred Ghost) → Starred Ghost → Starred Ghost
