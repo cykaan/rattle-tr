@@ -45,6 +45,7 @@ from RattleSep.Statements.Control {𝓁} use past_reserve
 from RattleSep.Statements.Known use nothing_known
 from RattleSep.Statements.Steps {𝓁} use branching, returning
 from RattleSep.Triple {𝓁} use op_rule, pure_rule
+from RattleSep.Proofs.Rule {𝓁} use called_now
 from RattleSpecs.Contract {𝓁} use Meets, frunning, the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Caller, Contract, row_of
@@ -170,6 +171,10 @@ calls_rightly ⦃R⦄ ⦃S⦄ exports z _ _ = from_each λ _.
           S.home)
         (enters z.thread.id none (running_is_free z.thread _ _ z.suits)
             (alone ⨾ mono (give refl ⨾ give refl) (for_all λ v. assuming _ _ _ (second _)))
+          ⨾ called_now z.thread.id none (Invocation.call (plainly 1) [ Value.bool true ] (int_type u8))
+              (row_of (pick_contract partial_fold), declares exports (pick_declared partial_fold), caller,
+                refl, (bool_typed true, tt), S.home)
+              after
           ⨾ give (includes_refl partial_fold, tt)))
       (op_rule (inr (Invocation.call (plainly 1) [ Value.bool true ] (int_type u8))) (λ v. pure v)
         after λ v. pure_rule v after)

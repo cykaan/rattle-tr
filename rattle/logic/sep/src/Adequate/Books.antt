@@ -26,7 +26,8 @@ from RattleSep.Adequate.Pool {𝓁} use
     Child, Holding, IsFor, Standing, Stepped, Welcomes, guarantee, is_at, seat, step_keeps, think
 from RattleSep.Adequate.Seats {𝓁} use take_one
 from RattleSep.Adequate.Thread {𝓁} use
-    Allowed, Bodies, Mode, given_out, handed_back, is_guarded, lent, thread_game, thread_leads
+    Allowed, Bodies, Mode, given_out, handed_back, is_guarded, lent, row_first, thread_game,
+    thread_leads
 from RattleSep.Conclusion use IsPermitted
 from RattleSep.Derived {𝓁} use anything
 from RattleSep.Milestones {𝓁} use heard_objective, heard_twice
@@ -351,7 +352,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
               (new.0, λ u h. new.2 u omega,
                 λ later is.
                   (for_each₁ λ z. for_each λ may. choosing₁ _ z (
-                    give (includes_trans M.fold c.1 (L.fold c.0 z) c.2.0 may, not_lax,
+                    row_first (length threads) c.0 z _
+                    ⨾ give (includes_trans M.fold c.1 (L.fold c.0 z) c.2.0 may, not_lax,
                       includes_trans s.mode.limit c.1 (L.fold c.0 z) c.2.2 may)))
                   ⨾ give refl
                   ⨾ along (λ (Q : Thread → Assertion). Q (new_thread c.0)) (ap holds_of new.1 ∙ is),

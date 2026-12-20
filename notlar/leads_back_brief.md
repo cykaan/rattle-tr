@@ -664,3 +664,19 @@ onlardan türetilemez.
 Seçenekler: (B) yeniden oturtmayı adımdan sonraya, çağrılanın köküne taşımak (orada `L.pre` açık); hipotezler
 değişmez, yalnız `Limits`/`Calls` yeniden düzenlenir. (A) yalnız yakıtlı satırları kilitlemek (satıra bayrak),
 öbürleri eski biçimde; `Limits`/`Calls` kilitli satırlar için ek hipotez ister. Öneri: B.
+
+## C.2 B yolu bitti: güvenilen çağrı kuralı tik sayar, bütün mantık temiz (2026-12-20 23:00)
+
+Güvenilen kural (`triples/src/Rule.antt`): `calls` artık `called runner m i z Φ`. Ölçüsüz (kısmi, atlayan) çağrılan:
+`∃s. ticked s ∗ free (counted_row s)`, `counted_row s = (ticked (suc s) -∗ L.pre) ∗ (∀v. post -∗ Φ v)`: çağıran
+bildiğini verir, çağrılanın ön koşulu bir adım fazlasını bilir. Ölçülü (toplam) çağrılan: eski `meets_row`. Neden:
+`Closing` toplam kodun çağrılarını gövdeye gömer (fiziksel adım yok), tik orada sağlam olmazdı; toplam kod ölçüsüz
+koda çağrı yapamadığı için orada `called_measured` ile hiç tik yok.
+Uygunluk: çağrı adımı ödünç tikle ön koşulu açar (`called_open`, `calls_open`, `opened_calls`); yeni iş parçacığının
+ilk çağrısı (`first_row`, `steps_in_first`) da sayılan bir adım. `picked` artık kilitli ön koşul (`held_pre`).
+B: `Limits.switching` ve `Calls.switching` satırı adımdan önce değil, adım ön koşulu açtıktan sonra çağrılanın
+kökünde seçer (`steps_in_row` + `repick`: hayalet adımda `within`/`is_total`, sonra satıra göre `by_cases` →
+`solution`). Hipotezler (`AlwaysWithin`, `AlwaysTotal`) ve onları üreten `contracts` kanıtları değişmedi.
+Kurucular: `called_now` (sep/Proofs/Rule) — eski biçim + `ticked 0 = emp`; `contracts` Steps/RunsMain,
+universes Library, testler EventLoop/Host/Totality; specs `called_beside`/`after_beside`.
+Denetim: 54/54 boş önbellekle. Sıradaki: yakıt (`fuel n := ticked (K - n)`), durma kolu, "her K için ilk K adım".

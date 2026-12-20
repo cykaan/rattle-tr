@@ -33,6 +33,7 @@ from RattleSep.Proofs.Totality {𝓁} use
 from RattleSep.Triple {𝓁} use trigger_rule
 from RattleSep.Triple.Closed {𝓁} use as_code, with_no_call
 from RattleSep.Triple.Predicates use solution
+from RattleSep.Proofs.Rule {𝓁} use called_now
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
     add_emp, alone, along, assuming, choosing₁, first, for_each₁, forget, itself, mono, second, ◌⨾◌
 from RattleSpecs.Proofs.SepDerived {𝓁} use either
@@ -204,7 +205,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             choosing _ (tt, tt)
               (free_mono 0 (alone ⨾ mono itself (for_all λ v. assuming _ _ _ forget))
                 ⨾ along (λ o. entering 0 o (meets_row 0 callee z λ _. emp))
-                    (sym (only_partial z)))))
+                    (sym (only_partial z))
+                ⨾ called_now 0 _ callee z _)))
 
     calling_is_not_total : (m : Measure) (P : Assertion)
         → Triple (wholly m) P (just (inr callee)) (λ _. emp)

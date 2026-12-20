@@ -6,9 +6,9 @@
 mod SepRule {𝓁} where
 from Prim.Native.Nat use ℕ, ◌<◌
 from Prim.Native.String use String
-from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌at◌, ◌∗◌, ◌⊢◌
+from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌-∗◌, ◌at◌, ◌∗◌, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use Update
-from RattleAssertions.Quantifiers use truth
+from RattleAssertions.Quantifiers use for_any, truth
 from RattleAssertions.Views use no_accesses, ⊆_trans, ◌⊆◌
 from RattleDenotation.Operations use
     Invocation, Request, RequestAnswer, on_world, reserve, spawn, system_call
@@ -32,7 +32,7 @@ from RattleTriples.Measure use Measure
 from RattleTriples.Memory {𝓁} use Machine
 from RattleTriples.Outside use ExitsAs
 from RattleTriples.Rule {𝓁} use
-    Answer, CallStart, Claim, Logic, Operation, acts, after_request, afterwards, asks, beforehand,
+    Answer, CallStart, Claim, called, Logic, Operation, acts, after_request, afterwards, asks, beforehand,
     call_starts, entering, everything, fresh_replies, once_allowed, operation_rule, performs, shift,
     spawns, unless_spawn
 from std.Bool use Bool, cond, false, true
@@ -233,6 +233,30 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   entering_beside me none P Q F e = free_beside me P F e
   entering_beside me (some _) P Q F e = e
 
+  -- What the callee returns to, framed by F.
+  pub after_beside : {X : Type 0} (W : Assertion) (post Φ Ψ : X → Assertion) (F : Assertion)
+      → ((v : X) → Φ v ∗ F ⊢ Ψ v)
+      → (W ∗ for_any λ v. post v -∗ Φ v) ∗ F ⊢ W ∗ for_any λ v. post v -∗ Ψ v
+  after_beside W post Φ Ψ F e =
+      assoc _ _ _
+      ⨾ mono itself (
+          for_all λ v. assuming _ _ _ (
+            mono (comm _ _ ⨾ mono itself (picking _ v)) itself
+            ⨾ assoc _ _ _
+            ⨾ mono itself (applied _)
+            ⨾ comm _ _
+            ⨾ e v))
+
+  pub called_beside : (me : ThreadId) (callee : Option Measure) (invocation : Invocation)
+      (z : L.Ghost invocation) (Φ Ψ : Value → Assertion) (F : Assertion)
+      → ((v : Value) → Φ v ∗ F ⊢ Ψ v)
+      → called me callee invocation z Φ ∗ F ⊢ called me callee invocation z Ψ
+  called_beside me none invocation z Φ Ψ F e = for_each_beside _ _ λ s.
+      assoc _ _ _
+      ⨾ mono itself (free_beside me _ F (after_beside _ _ _ _ F e))
+      ⨾ choosing _ s itself
+  called_beside me (some _) invocation z Φ Ψ F e = after_beside _ _ _ _ F e
+
   pub unless_spawn_beside : (c : Claim) (o : Operation) (Φ Ψ : Answer o → Assertion) (F : Assertion)
       → ((a : Answer o) → Φ a ∗ F ⊢ Ψ a)
       → unless_spawn c o Φ ∗ F ⊢ unless_spawn c o Ψ
@@ -243,16 +267,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   unless_spawn_beside c (inl _) Φ Ψ F e = first _
   unless_spawn_beside c (inr invocation) Φ Ψ F e = for_each_beside₁ _ _ λ z.
       for_each_beside _ _ λ may. choosing₁ _ z (
-        choosing _ may (
-          entering_beside c.thread (L.fold invocation z).measure _ _ F (
-            assoc _ _ _
-            ⨾ mono itself (
-                for_all λ v. assuming _ _ _ (
-                  mono (comm _ _ ⨾ mono itself (picking _ v)) itself
-                  ⨾ assoc _ _ _
-                  ⨾ mono itself (applied _)
-                  ⨾ comm _ _
-                  ⨾ e v)))))
+        choosing _ may (called_beside c.thread (L.fold invocation z).measure invocation z Φ Ψ F e))
 
   spawns_beside : (fold : Fold) (invocation : Invocation) (Φ Ψ : Bool → Assertion) (F : Assertion)
       → ((a : Bool) → Φ a ∗ F ⊢ Ψ a)

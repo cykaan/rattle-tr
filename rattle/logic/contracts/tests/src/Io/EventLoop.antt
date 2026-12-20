@@ -24,6 +24,7 @@ from RattleOwnership.Values use HasType, unit_type
 from RattleSep.Places.Typing use unit_typed
 from RattleSep.Proofs.Fold use can_fall
 from RattleSep.Triple {𝓁} use choose_rule, loop_post, loop_rule, op_rule, pure_rule
+from RattleSep.Proofs.Rule {𝓁} use called_now
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use Meets, frunning, the_logic
 from RattleSpecs.Forms.Picking {0, 𝓁} use Caller, row_of
@@ -91,6 +92,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (fold : Fold) (I : Formula) where
                 alone
                 ⨾ mono (give refl ⨾ give refl)
                     (for_all λ v. assuming _ _ _ (second _ ⨾ for_each λ _. itself)))
+              ⨾ called_now _ _ _ _ _
               ⨾ give (includes_refl fold, can_fall (unmeasured fold) fold tt)))
           (op_rule (inr (Invocation.call f [] unit_type)) (λ _. pure (inl tt)) (λ _. kept)
             λ _. strengthen (choosing _ (tt, tt, refl) itself) (pure_rule (inl tt) after_turn))

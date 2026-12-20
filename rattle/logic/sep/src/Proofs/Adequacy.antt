@@ -42,7 +42,7 @@ from RattleSep.Adequate.Plans {𝓁} use arrived, stand
 from RattleSep.Adequate.Pool {𝓁} use IsFor, guarantee
 from RattleSep.Adequate.Runs {𝓁} use Safe, reach, safe_trace
 from RattleSep.Adequate.Seats {𝓁} use be_born, unborn, unborn_objective
-from RattleSep.Adequate.Thread {𝓁} use Bodies, Mode, claim, first_call
+from RattleSep.Adequate.Thread {𝓁} use Bodies, Mode, called_first, claim, first_call
 from RattleSep.Assertion {𝓁} use seen_nothing
 from RattleSep.Conclusion use
     CallIsWithin, CallReturns, FairQuietRun, GoesQuiet, Keeps, MainHasReturned, StaysInside,
@@ -225,7 +225,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         let begins : call ⊢ first_call 0 (as_main strict) M.fold
               (includes_refl M.fold, total, includes_refl M.fold) (λ _. refl) main =
           for_each₁ λ z. for_each λ may.
-            entered 0 (L.fold main z).measure
+            called_first 0 main z _ (L.fold main z).measure
             ⨾ choosing₁ _ z (
                 give (may.0,
                   λ e.

@@ -4,18 +4,25 @@
 -- Every rule can be framed and weakened.
 mod Rule {𝓁} where
 from Prim.Native.Nat use ℕ
-from RattleAssertions.Assertion {𝓁} use Assertion, Objective, Resources, emp, ◌⊢◌
+from RattleDenotation.Operations use Invocation
+from RattleLanguage.Value use Value
+from RattleAssertions.Quantifiers use exists
+from RattleSpecs.Proofs.SepQuantifiers use choosing
+from RattleTriples.Milestones {𝓁} use ticked
+from RattleAssertions.Assertion {𝓁} use Assertion, Objective, Resources, emp, ◌-∗◌, ◌∗◌, ◌⊢◌
 from RattleLanguage.Types use Declarations
 from RattleMachine.World use World
 from RattleMemory.Memory use ThreadId
-from RattleSep.Milestones {𝓁} use freed
+from RattleSep.Milestones {𝓁} use free_mono, freed
 from RattleSep.State.Interpretation {𝓁} use state_objective
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, both_objective, first, itself, ◌⨾◌
+from RattleSpecs.Proofs.SepAssertion {𝓁} use
+    add_emp, alone, assuming, both_objective, first, itself, mono, ◌⨾◌
 from RattleSpecs.Proofs.SepRule {𝓁} use allowed_beside, operation_beside
 from RattleTriples.Measure use Measure
 from RattleTriples.Memory {𝓁} use Machine
 from RattleTriples.Rule {𝓁} use
-    Answer, Claim, Logic, Operation, entering, everything, once_allowed, operation_rule
+    Answer, Claim, Logic, Operation, called, entering, everything, meets_row, once_allowed,
+    operation_rule
 from std.Option use Option, none, some
 
 mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic⦄ where
@@ -27,6 +34,15 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   pub entered : {P : Assertion} (me : ThreadId) (callee : Option Measure) → entering me callee P ⊢ P
   entered me none = freed me
   entered me (some _) = itself
+
+  -- A call that counts no steps: what the caller knew is `ticked 0`, `emp`.
+  pub called_now : (me : ThreadId) (callee : Option Measure) (invocation : Invocation)
+      (z : L.Ghost invocation) (Φ : Value → Assertion)
+      → entering me callee (meets_row me invocation z Φ) ⊢ called me callee invocation z Φ
+  unfolding ticked
+  called_now me none invocation z Φ =
+      free_mono me (mono (assuming _ _ _ (first _)) itself) ⨾ add_emp ⨾ choosing _ 0 itself
+  called_now me (some _) invocation z Φ = itself
 
   pub allowed_mono : (c : Claim) (o : Operation) (Φ Ψ : Answer o → Assertion)
       → ((a : Answer o) → Φ a ⊢ Ψ a)

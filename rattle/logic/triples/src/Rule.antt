@@ -34,7 +34,7 @@ from RattleTriples.Fold use Allows, CanCall, Fold, Includes, MayAbort, counts_as
 from RattleTriples.Measure use Measure
 from RattleTriples.Memory {𝓁} use
     Machine, Sleep, all_joined, enrolled, has_stake, obligations, thread_start, vacant
-from RattleTriples.Milestones {𝓁} use free, may_end, visible
+from RattleTriples.Milestones {𝓁} use free, may_end, ticked, visible
 from RattleTriples.Outside use ExitsAs, is_setback, with_result
 from RattleTriples.State {𝓁} use machine_state
 from RattleTriples.State.Sleep {𝓁} use ticket
@@ -203,6 +203,14 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   performs c request Φ =
       beforehand c request (acts c request λ answer. afterwards c request (Φ answer))
 
+  -- A row once the caller has handed in what it knows of the run's steps, s: the call is a step, so
+  -- the precondition may count one more.
+  abbrev pub counted_row :
+      ThreadId → (invocation : Invocation) → L.Ghost invocation → ℕ → (Value → Assertion) → Assertion
+  counted_row runner invocation z s Φ =
+      (ticked (suc s) -∗ L.pre runner invocation z)
+      ∗ for_any λ v. L.post runner invocation z v -∗ Φ v
+
   abbrev pub meets_row :
       ThreadId → (invocation : Invocation) → L.Ghost invocation → (Value → Assertion) → Assertion
   meets_row runner invocation z Φ =
@@ -213,11 +221,20 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   entering runner none P = free runner P
   entering _ (some _) P = P
 
+  -- A call into code with no measure is a step that its callee may count: the caller hands in what it knows of the run's steps (`ticked 0`,
+  -- `emp`, if nothing), and the callee's precondition may know of one more. Total code is never
+  -- entered by a step of its own that it could count, so its calls are as they were.
+  abbrev pub called : ThreadId → (callee : Option Measure) → (invocation : Invocation)
+      → L.Ghost invocation → (Value → Assertion) → Assertion
+  called runner none invocation z Φ = exists λ (s : ℕ).
+      ticked s ∗ free runner (counted_row runner invocation z s Φ)
+  called runner (some _) invocation z Φ = meets_row runner invocation z Φ
+
   -- The thread `runner` makes a call, by one of the callee's contracts.
   abbrev pub calls : Fold → (runner : ThreadId) → Invocation → (Value → Assertion) → Assertion
   calls fold runner invocation Φ = exists₁ λ (z : L.Ghost invocation).
       given (CanCall fold (L.fold invocation z))
-        (entering runner (L.fold invocation z).measure (meets_row runner invocation z Φ))
+        (called runner (L.fold invocation z).measure invocation z Φ)
 
   -- A new thread's first call, which may be partial under a total parent.
   abbrev pub starts : Fold → (runner : ThreadId) → Invocation → (Value → Assertion) → Assertion

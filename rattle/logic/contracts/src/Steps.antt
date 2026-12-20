@@ -28,6 +28,7 @@ from RattleOwnership.Tokens use Token
 from RattleOwnership.Values use HasType
 from RattleSep.Milestones {𝓁} use free_mono, freely
 from RattleSep.Proofs.Fold use can_call
+from RattleSep.Proofs.Rule {𝓁} use called_now
 from RattleSep.Script {𝓁} use in_left
 from RattleSep.Statements.Control {𝓁} use
     Activation, Position, Stack, about, before_body, executing, execution_laws, in_function, lifted,
@@ -277,7 +278,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             enters claim.thread (s.claim z).fold.measure calm (
               alone
               ⨾ mono (choosing _ (ap (λ (p : List Concrete × ℕ). p.1) e) pre)
-                  (for_all λ v. assuming _ _ _ (second _))))))
+                  (for_all λ v. assuming _ _ _ (second _)))
+            ⨾ called_now _ _ _ _ _)))
 
   -- The same, when the measure falls.
   pub by_spec : {f : Callee} {s : Row} {claim : Claim} {P : Assertion} (found : List Symbolic.Typed)

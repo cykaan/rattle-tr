@@ -32,6 +32,7 @@ from RattleOwnership.Stored.World {𝓁} use world, ◌⇛◌
 from RattleOwnership.Tokens use entire
 from RattleOwnership.Values use HasType
 from RattleSep.Adequate.Pool {𝓁} use guarantee
+from RattleSep.Proofs.Rule {𝓁} use called_now
 from RattleSep.Adequate.Thread {𝓁} use claim
 from RattleSep.Conclusion use Guarantee
 from RattleSep.Operations.Ledger.Joining {𝓁} use enroll_retired, farewell_at
@@ -189,7 +190,8 @@ mod _ (e : Executable) ⦃R : Resources⦄ ⦃S : Setting⦄ where
                           result_typed ← obtain "post" itself
                           have [ "post" ] [ "_", "thread", "post" ] itself
                           have [ "started", "post" ] [ "post" ] (adding_started e.started _)
-                          exact [ "thread", "post" ] (at_first.ends v result_typed))))))
+                          exact [ "thread", "post" ] (at_first.ends v result_typed))))
+            ⨾ called_now _ _ _ _ _))
 
     main_starts : (home : Home) (n : ℕ) (retires : Bool)
         → S.machine.retires_main ≡ retires

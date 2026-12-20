@@ -42,7 +42,7 @@ from RattleTriples.Fold use CanCall, Fold, IsTotal
 from RattleTriples.Leading {𝓁} use Leads, System, by_cases
 from RattleTriples.Measure use Measure, ◌≺◌
 from RattleTriples.Memory {𝓁} use Machine
-from RattleTriples.Rule {𝓁} use Claim, Code, Logic
+from RattleTriples.Rule {𝓁} use Claim, Code, Logic, called, meets_row
 from RattleTriples.Triple {𝓁} use Triple, at_return, at_tree, tree_rule, tree_system
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -122,7 +122,16 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   abbrev after_call : Active → (next : Value → Code Value) → Trees → Assertion
   after_call c next I = for_any λ v. post_of c v -∗ I (next v)
 
-  mod _ (a : Active) (less : ClaimsLess (fold_of outermost) (fold_of a)) (k : Value → Code Value)
+  -- Total code calls only measured code, whose calls are as they were: no step to count.
+  called_measured : (top : Measure) (i : Invocation) (z : L.Ghost i) (Φ : Value → Assertion)
+      (m : Option Measure)
+      → Decreases (some top) m
+      → called me m i z Φ ⊢ meets_row me i z Φ
+  called_measured top i z Φ none d = absurd d
+  called_measured top i z Φ (some _) d = itself
+
+  mod _ (a : Active) (less : ClaimsLess (fold_of outermost) (fold_of a))
+      (total : IsTotal (fold_of outermost)) (k : Value → Code Value)
       (F : Assertion) (I Next : Trees) (goes_on : (t : Code Value) → I t ∗ F ⊢ Next (within t k))
       (enters : (c : Calling (fold_of a))
         → L.pre me c.0.0 c.0.1 ∗ after_call c.0 c.1 I ∗ F
@@ -140,7 +149,16 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         tree_rule_weaker me less I (λ t. Next (within t k)) F goes_on (op (inl o) next)
     at_node (op (inr i) next) = for_all λ _. for_each_beside _ _ λ _. for_each_beside₁ _ _ λ z.
         for_each_beside _ _ λ may.
-          mono (entered me (L.fold i z).measure) itself ⨾ assoc _ _ _ ⨾ enters ((i, z), next, may)
+          let h = less.is_total total in
+          let d = falls_decreases (fold_of a) (L.fold i z)
+            (total_may_call (fold_of a) (L.fold i z) h may).1 in
+          let top = total_measure (fold_of a) h in
+          mono
+              (called_measured top.0 i z _ (L.fold i z).measure
+                (subst (λ o. Decreases o (L.fold i z).measure) top.1 d))
+              itself
+          ⨾ assoc _ _ _
+          ⨾ enters ((i, z), next, may)
 
     inlined_step :
         (t : Code Value) → (system_of a).rule I t ∗ F ⊢ (system_of outermost).rule Next (within t k)
@@ -186,7 +204,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
               comm _ _
               ⨾ for_each_beside _ _ λ is.
                 comm _ _
-                ⨾ inlined_step a less k F I Next (λ x. into I x ⨾ on_left _)
+                ⨾ inlined_step a less total k F I Next (λ x. into I x ⨾ on_left _)
                     (λ c. choosing₁ _ c (give refl) ⨾ on_right _) t
                 ⨾ along ((system_of outermost).rule Next) is;
           rest = leads_either (implies _ _ λ u. itself) (

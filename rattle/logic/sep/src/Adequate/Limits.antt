@@ -31,21 +31,24 @@ from RattleSep.Adequate.Mirror {𝓁} use
 from RattleSep.Adequate.Plans {𝓁} use and_then, arrived, moved, stand, step_of
 from RattleSep.Adequate.Pool {𝓁} use IsFor, think
 from RattleSep.Adequate.Runs {𝓁} use Safe
-from RattleSep.Adequate.Thread {𝓁} use Bodies, Entry, Mode, solution, steps_in, thread_rule
+from RattleSep.Adequate.Thread {𝓁} use
+    Bodies, Entry, Mode, at_answer, at_root, at_start, held_row, solution, steps_in, steps_in_row,
+    thread_rule, thread_system
 from RattleSep.Conclusion use AreWithin, IsInside, IsWithin, Throughout, heirs_after, heirs_along
 use RattleSep.Conclusion as Claimed
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    alone, along, assuming, choosing₁, forget, itself, mono, ◌⨾◌
+    alone, along, assuming, choosing₁, first, for_each₁, forget, itself, mono, ◌⨾◌
 from RattleSpecs.Proofs.SepFold use allowed_within, includes_trans
 from RattleSpecs.Proofs.SepObtaining use obtain
 from RattleSpecs.Proofs.SepQuantifiers use for_all, for_each, give, picking
-from RattleSpecs.Proofs.SepRule {𝓁} use run_shift
+from RattleSpecs.Proofs.SepLeads {𝓁} use shift_ghostly
+from RattleSpecs.Proofs.SepRule {𝓁} use run_shift, shift_mono
 from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, obtain₁, update, ◌>>=◌, ◌>>◌
 from RattleTrees.Tree use op, root
 from RattleTriples.Fold use Fold, Includes, counts_as
-from RattleTriples.Leading {𝓁} use by_step
+from RattleTriples.Leading {𝓁} use Leads, by_cases, by_ghost, by_step, by_way_of
 from RattleTriples.Memory {𝓁} use Machine
-from RattleTriples.Rule {𝓁} use Logic, shift
+from RattleTriples.Rule {𝓁} use Logic, meets_row, shift
 from native.Bool use eqb
 from native.Decide use ℕ_discrete
 from native.List use get_elem?, length
@@ -326,12 +329,34 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         after = λ _. emp;
       }
 
-      abbrev limited_seat : Row → Seat t
-      limited_seat y = record {
+      -- The row that the thread holds as it is about to call.
+      abbrev Picked : Type (𝓁 + 1)
+      Picked = (z : L.Ghost i) × Includes M.fold (L.fold i z)
+
+      abbrev opened : Picked → Thread → Assertion
+      opened p = at_root t limited (root (B.tree i)) (next ∷ callers) (meets_row t i p.0 λ _. emp)
+
+      -- Once the call's step has opened the row, the thread takes one within the limit.
+      repick : (p : Picked) → Leads t (thread_system t limited) (opened p) (at_answer t limited next callers λ _. emp)
+      repick p =
+          by_way_of _ _ (λ u. exists₁ λ (row : Row). at_start t limited (entry row) u)
+            (by_ghost _ _ λ u. for_each λ is.
+                first _
+                ⨾ within t p.0
+                ⨾ shift_mono (
+                    for_each₁ λ y. for_each λ fits.
+                      choosing₁ _ (y, fits.0, includes_trans M.fold (L.fold i p.0) (L.fold i y) p.1 fits.1)
+                        (alone ⨾ mono itself (for_all λ _. assuming _ _ _ forget) ⨾ give is))
+                ⨾ shift_ghostly _)
+            (by_cases _ _ Row (λ row. at_start t limited (entry row)) (λ u. itself)
+              λ row. solution t limited (entry row))
+
+      abbrev limited_seat : Picked → Seat t
+      limited_seat p = record {
         mode = limited;
         stands = stand (
-            and_then _ _ (by_step _ _ (steps_in t limited (entry y))) (
-              and_then _ _ (solution t limited (entry y))
+            and_then _ _ (by_step _ _ (steps_in_row t limited i p.0 next callers (λ _. emp) p.1)) (
+              and_then _ _ (repick p)
                 (arrived _ λ s. for_each λ v. for_each λ is. forget ⨾ give (refl, v, is))));
       }
 
@@ -352,7 +377,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
               let books = retargeted B aimless HasReturned r.0 in
               let own = own_objective books.news books.horizon books.ticks in
               ∥∥₁_map
-                (think (λ u. holds_of (books.seats u)) threads w t _ n calling Row
+                (think (λ u. holds_of (books.seats u)) threads w t _ n calling Picked
                   (λ _. own_part books.news books.horizon books.ticks) (λ y. holds_of (limited_seat y) calling)
                   own (λ _. own) found
                   (by do
@@ -361,16 +386,13 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                         obtain₁ "mine"
                           ((step_of (r.0.seats t).stands.plan r.3).1 calling ⨾ picking _ false)
                     claimed ← obtain "mine" itself
-                    have [ "mine" ] [ "mine" ] (within t z)
-                    update [ "mine" ] [ "mine" ] (run_shift _ _ _)
-                    y ← obtain₁ "mine" itself
-                    fits ← obtain "mine" itself
-                    let row : Row =
-                        (y, fits.0, includes_trans M.fold (L.fold i z) (L.fold i y) claimed fits.1)
                     finish [ "own", "mine" ] (
-                        choosing₁ _ row (
+                        choosing₁ _ (z, claimed) (
                           mono itself (
-                            alone ⨾ mono itself (for_all λ _. assuming _ _ _ forget) ⨾ give refl))))
+                            alone
+                            ⨾ mono itself (for_all λ _. assuming _ _ _ forget)
+                            ⨾ held_row t i z _
+                            ⨾ give refl))))
                   r.1)
                 λ it.
                   let new = override t Seat books.seats (limited_seat it.0) in

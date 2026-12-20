@@ -19,6 +19,7 @@ from RattleSep.Milestones {𝓁} use nothing_visible
 from RattleSep.Obtaining use learn
 from RattleSep.Operations.Ledger.Joining {𝓁} use enroll
 from RattleSep.Proofs.Fold use may_abort_allows
+from RattleSep.Proofs.Rule {𝓁} use called_now
 from RattleSep.Quantifiers use for_all_facts
 from RattleSep.Rule {𝓁} use replies
 from RattleSep.Script {𝓁} use in_left, in_right, without_world
@@ -205,7 +206,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         choosing _ may (
           alone
           ⨾ entering_beside c.thread (L.fold invocation z).measure _ _ emp
-              (mono itself (for_all λ v. assuming _ _ _ drop_emp)))))
+              (mono itself (for_all λ v. assuming _ _ _ drop_emp))
+          ⨾ called_now c.thread (L.fold invocation z).measure invocation z _)))
 
   -- A contract's precondition for the child, and a way to finish from its postcondition.
   abbrev pub child_starts : Claim → Invocation → ThreadId → Assertion
