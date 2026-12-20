@@ -3074,6 +3074,7 @@ mod test_set {
         assert!([1].iter().eq(set.iter()));
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     #[should_panic]
     fn some_invalid_equivalent() {

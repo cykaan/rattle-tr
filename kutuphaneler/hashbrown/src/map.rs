@@ -5833,6 +5833,7 @@ mod test_map {
         assert_eq!(map[&2], 1);
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     #[should_panic]
     fn test_index_nonexistent() {
@@ -6405,6 +6406,7 @@ mod test_map {
         assert_eq!(ys, [Some((&"bar".to_owned(), &mut 10)), None]);
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     #[should_panic = "duplicate keys found"]
     fn test_get_disjoint_mut_duplicate() {
@@ -6414,6 +6416,7 @@ mod test_map {
         let _xs = map.get_disjoint_mut(["foo", "foo"]);
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     #[should_panic = "panic in drop"]
     fn test_clone_from_double_drop() {
@@ -6456,6 +6459,7 @@ mod test_map {
         map2.clone_from(&map1);
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     #[should_panic = "panic in clone"]
     fn test_clone_from_memory_leaks() {
@@ -6716,6 +6720,7 @@ mod test_map {
         DISARMED, DISARMED, DISARMED, DISARMED, DISARMED, DISARMED, DISARMED, DISARMED,
     ];
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     #[should_panic = "panic in clone"]
     fn test_clone_memory_leaks_and_double_drop_one() {
@@ -6742,6 +6747,7 @@ mod test_map {
         }
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     #[should_panic = "panic in drop"]
     fn test_clone_memory_leaks_and_double_drop_two() {

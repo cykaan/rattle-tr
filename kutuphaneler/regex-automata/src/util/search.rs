@@ -1957,6 +1957,7 @@ impl core::fmt::Display for MatchError {
 mod tests {
     use super::*;
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     #[should_panic(expected = "overflowed usize")]
     fn span_offset_overflow_panics() {

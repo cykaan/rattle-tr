@@ -483,6 +483,7 @@ mod insert_many_panic {
         }
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     fn panic_early_at_start() {
         let mut vec: SmallVec<[PanicOnDoubleDrop; 0]> =
@@ -499,6 +500,7 @@ mod insert_many_panic {
         assert!(result.is_err());
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     fn panic_early_in_middle() {
         let mut vec: SmallVec<[PanicOnDoubleDrop; 0]> =
@@ -515,6 +517,7 @@ mod insert_many_panic {
         assert!(result.is_err());
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     fn panic_early_at_end() {
         let mut vec: SmallVec<[PanicOnDoubleDrop; 0]> =
@@ -531,6 +534,7 @@ mod insert_many_panic {
         assert!(result.is_err());
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     fn panic_late_at_start() {
         let mut vec: SmallVec<[PanicOnDoubleDrop; 0]> =
@@ -547,6 +551,7 @@ mod insert_many_panic {
         assert!(result.is_err());
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     fn panic_late_at_end() {
         let mut vec: SmallVec<[PanicOnDoubleDrop; 0]> =
@@ -574,6 +579,7 @@ fn test_invalid_grow() {
     assert_eq!(v.len(), 8);
 }
 
+#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
 #[test]
 #[should_panic]
 fn drain_overflow() {
@@ -610,6 +616,7 @@ fn test_extend_from_slice() {
     );
 }
 
+#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
 #[test]
 #[should_panic]
 fn test_drop_panic_smallvec() {
@@ -933,6 +940,7 @@ fn test_retain() {
     assert_eq!(Rc::strong_count(&one), 1);
 }
 
+#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
 #[test]
 fn test_retain_panic_preserves_unprocessed_tail() {
     use std::{
@@ -1246,6 +1254,7 @@ fn drain_filter() {
     assert_eq!(b, SmallVec::<[u8; 2]>::from_slice(&[3u8, 6]));
 }
 
+#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
 #[cfg(feature = "drain_filter")]
 #[test]
 fn drain_filter_boxed_inline_heap_and_panic_unwind() {
@@ -1337,6 +1346,7 @@ fn max_dont_panic() {
     sv.truncate(usize::MAX);
 }
 
+#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
 #[test]
 #[should_panic]
 fn max_remove() {
@@ -1344,6 +1354,7 @@ fn max_remove() {
     sv.remove(usize::MAX);
 }
 
+#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
 #[test]
 #[should_panic]
 fn max_swap_remove() {
@@ -1351,6 +1362,7 @@ fn max_swap_remove() {
     sv.swap_remove(usize::MAX);
 }
 
+#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
 #[test]
 #[should_panic]
 fn test_insert_out_of_bounds() {

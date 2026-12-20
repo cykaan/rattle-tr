@@ -912,6 +912,7 @@ mod tests {
         assert_eq!(nread, 8);
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     #[should_panic]
     fn bad_label_interior_nul() {
@@ -925,6 +926,7 @@ mod tests {
         write_label(&"z".repeat(255), &mut [0; 1024]).unwrap();
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     #[should_panic]
     fn bad_label_too_long() {
