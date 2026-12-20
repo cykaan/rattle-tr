@@ -98,5 +98,18 @@ sabit hesaplama, kanıt üretimi) geçiyor; `union` ve boyutsuz ham işaretçi `
 Şimdilik ertelendi; engel sayımı (aşağıdaki 3. adım) hangi özelliğin kaç kütüphaneyi tıkadığını gösterince yeniden bakılacak.
 1. Kısmi taşıma (`rust2rattle port --kismi`) yapıldı: itertools ve crossbeam-utils girdi (kayıtta); lock_api köprüyle giriyor.
    getrandom ve bytes için uygun değil (çekirdek kapanıyor).
-2. Sırada: getrandom için Rattle std üstüne ince katman; sonra makroların çeviri sırasında genel açılması; sonra engel sayımı.
+2. getrandom için ince katman yapıldı (`kutuphaneler/getrandom`, Rattle kökü `src/rattle_lib.rs`).
+
+### Sıradaki işler (kullanıcıyla kararlaştırılan sıra, 20 Ara)
+
+1. **chacha20 zinciri** (şimdi): rand 0.10'u açmak için chacha20 (+ `cipher`, `inout` gerekirse) — SIMD kolları yerine
+   yazılımla yazılmış yol (sha2'deki gibi).
+2. **Makroların çeviri sırasında genel açılması**: derive/proc makroları Rust derleyicisinin açılmış çıktısıyla
+   (`cargo expand` gibi) port anında düz koda çevirmek; bugün yalnız thiserror ve serde türetmeleri açılıyor.
+3. **Engel sayımı**: ilk 100'deki engelleri türe göre saymak; hangi dil özelliği kaç kütüphaneyi tıkıyor.
+4. **Dil genişletme denemesi (sınırlı)**: sayım gerekçe verirse en küçük özellik (üreteç parametresine bağlı
+   sabit) — en fazla ~1 hafta / ~15 derleme turu; önce diğer sohbetle sunucu ve derleyici planı konuşulur.
+   Tahmini sunucu maliyeti ~€10–25 (CCX33 ≈ €0,19/saat); asıl bedel zaman ve Anthropic sürümleriyle birleştirme yükü.
+5. Köprü parçaları elle yazılacaklar: anyhow (1), clap_lex (2), serde_json (5), thiserror (1), winnow (1), lock_api.
+6. Yeni anlık görüntü gelince: bütün yeni kütüphaneleri ve `Box<OsStr>`/`Box<CStr>`'yi Rattle'da derleme/kanıt.
 
