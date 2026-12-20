@@ -112,6 +112,9 @@ pub record Machine ⦃R : Resources⦄ : Type (𝓁 + 2) where
   pub joins_all : Bool
   -- Whether the ledger has every share from the start, so that `main` has none.
   pub retires_main : Bool
+  -- With one, code that knows that the run has taken this many steps may stop: adequacy then covers
+  -- only the steps before it. Code that runs on a budget needs one.
+  pub deadline : Option ℕ
 
 -- The program claims nothing that such code could break.
 pub record Granted ⦃R : Resources⦄ ⦃M : Machine⦄ (p : Permissions) : Type 𝓁 where

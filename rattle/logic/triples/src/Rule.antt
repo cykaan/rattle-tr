@@ -34,7 +34,7 @@ from RattleTriples.Fold use Allows, CanCall, Fold, Includes, MayAbort, counts_as
 from RattleTriples.Measure use Measure
 from RattleTriples.Memory {𝓁} use
     Machine, Sleep, all_joined, enrolled, has_stake, obligations, thread_start, vacant
-from RattleTriples.Milestones {𝓁} use free, may_end, ticked, visible
+from RattleTriples.Milestones {𝓁} use free, may_end, past_deadline, ticked, visible
 from RattleTriples.Outside use ExitsAs, is_setback, with_result
 from RattleTriples.State {𝓁} use machine_state
 from RattleTriples.State.Sleep {𝓁} use ticket
@@ -222,12 +222,14 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   entering _ (some _) P = P
 
   -- A call into code with no measure is a step that its callee may count: the caller hands in what it knows of the run's steps (`ticked 0`,
-  -- `emp`, if nothing), and the callee's precondition may know of one more. Total code is never
-  -- entered by a step of its own that it could count, so its calls are as they were.
+  -- `emp`, if nothing), and the callee's precondition may know of one more. Or, past the deadline,
+  -- the thread stops here. Total code is never entered by a step of its own that it could count, so
+  -- its calls are as they were.
   abbrev pub called : ThreadId → (callee : Option Measure) → (invocation : Invocation)
       → L.Ghost invocation → (Value → Assertion) → Assertion
-  called runner none invocation z Φ = exists λ (s : ℕ).
-      ticked s ∗ free runner (counted_row runner invocation z s Φ)
+  called runner none invocation z Φ =
+      (exists λ (s : ℕ). ticked s ∗ free runner (counted_row runner invocation z s Φ))
+      or past_deadline
   called runner (some _) invocation z Φ = meets_row runner invocation z Φ
 
   -- The thread `runner` makes a call, by one of the callee's contracts.

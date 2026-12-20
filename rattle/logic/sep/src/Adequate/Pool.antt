@@ -9,7 +9,7 @@ from RattleAssertions.Assertion {𝓁} use
     Assertion, Objective, Resources, emp, exists₁, seen, upd, ◌-∗◌, ◌at◌, ◌∗◌, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use Update, never
 from RattleAssertions.Ghost {𝓁} use each_below
-from RattleAssertions.Quantifiers use exists, for_any, truth
+from RattleAssertions.Quantifiers use exists, for_any, given, truth
 from RattleAssertions.Views use no_accesses, ◌⊆◌
 from RattleDenotation.Operations use
     Invocation, Request, RequestAnswer, Room, abort, on_world, reserve, system_call
@@ -64,7 +64,7 @@ from RattleSpecs.Proofs.SepStateRoll {𝓁} use enrolled_objective
 from RattleTrees.Tree use fault, op, pure, ret, root
 from RattleTriples.Fold use Fold
 from RattleTriples.Memory {𝓁} use Machine, all_joined, enrolled, has_stake, thread_start, vacant
-from RattleTriples.Milestones {𝓁} use visible
+from RattleTriples.Milestones {𝓁} use UnderDeadline, visible
 from RattleTriples.Obligations use is_visible
 from RattleTriples.Outside use ExitsAs, is_setback
 from RattleTriples.Rule {𝓁} use
@@ -368,9 +368,10 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       Welcomes later (some c) = child_starts c ⊢ later (length threads) (new_thread c.0)
 
       -- After the step the ledger part may have changed: a call's step hands the thread a tick.
-      mod _ (Xa : Assertion) (lend : X ⊢ exists λ (t : ℕ). lent t ∗ (handed_back t -∗ Xa)) where
+      mod _ (Xa : Assertion)
+          (lend : X ⊢ exists λ (t : ℕ). given (UnderDeadline t) (lent t ∗ (handed_back t -∗ Xa))) where
         moves_on : X ⊢ Xa
-        moves_on = lend ⨾ for_each λ t. mono (lent_back t) itself ⨾ comm _ _ ⨾ applied _
+        moves_on = lend ⨾ for_each λ t. for_each λ _. mono (lent_back t) itself ⨾ comm _ _ ⨾ applied _
 
         -- Only a call's step lends its thread a tick.
         abbrev after_step : {program : Program} {before after : RealThread}
@@ -406,13 +407,14 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           from [ "here", "own", "unborn", "others" ]
           have [ "own" ] [ "loan" ] lend
           t ← obtain "loan" itself
+          room ← obtain "loan" itself
           have [ "loan" ] [ "lent", "owed" ] itself
           have [ "lent" ] [ "lent" ] (to_view V (lent_objective t))
           have [ "here", "lent" ] [ "here", "back" ] (
               at_join _ _ _
               ⨾ at_mono _ (
                   assoc _ _ _
-                  ⨾ mono itself (mono (picking _ t) itself ⨾ applied _ ⨾ comm _ _)
+                  ⨾ mono itself (mono (picking _ t ⨾ picking _ room) itself ⨾ applied _ ⨾ comm _ _)
                   ⨾ assoc' _ _ _)
               ⨾ at_split _ _ _
               ⨾ mono itself (from_view V (handed_back_objective t)))

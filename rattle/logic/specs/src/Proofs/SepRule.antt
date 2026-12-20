@@ -8,6 +8,7 @@ from Prim.Native.Nat use ℕ, ◌<◌
 from Prim.Native.String use String
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌-∗◌, ◌at◌, ◌∗◌, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use Update
+from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right
 from RattleAssertions.Quantifiers use for_any, truth
 from RattleAssertions.Views use no_accesses, ⊆_trans, ◌⊆◌
 from RattleDenotation.Operations use
@@ -251,10 +252,17 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       (z : L.Ghost invocation) (Φ Ψ : Value → Assertion) (F : Assertion)
       → ((v : Value) → Φ v ∗ F ⊢ Ψ v)
       → called me callee invocation z Φ ∗ F ⊢ called me callee invocation z Ψ
-  called_beside me none invocation z Φ Ψ F e = for_each_beside _ _ λ s.
-      assoc _ _ _
-      ⨾ mono itself (free_beside me _ F (after_beside _ _ _ _ F e))
-      ⨾ choosing _ s itself
+  called_beside me none invocation z Φ Ψ F e =
+      mono
+          (either
+            (assuming _ _ _ (for_each_beside _ _ λ s.
+              assoc _ _ _
+              ⨾ mono itself (free_beside me _ F (after_beside _ _ _ _ F e))
+              ⨾ choosing _ s itself
+              ⨾ on_left _))
+            (assuming _ _ _ (first _ ⨾ on_right _)))
+          itself
+      ⨾ applied _
   called_beside me (some _) invocation z Φ Ψ F e = after_beside _ _ _ _ F e
 
   pub unless_spawn_beside : (c : Claim) (o : Operation) (Φ Ψ : Answer o → Assertion) (F : Assertion)

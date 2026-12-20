@@ -86,6 +86,14 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   ticked zero = emp
   ticked (suc n) = exists λ (z : (i : ℕ) × Share × n ≤ i). variable M.ticks z.0 z.1 tt
 
+  -- Code that knows that the run has reached the deadline may stop. With no deadline, it never may.
+  abbrev pub past_deadline : Assertion
+  past_deadline = elim M.deadline as (λ _. Assertion) [ none ↦ never | some K ↦ ticked K ]
+
+  -- The run has taken fewer steps than the deadline, if there is one.
+  abbrev pub UnderDeadline : ℕ → Type 0
+  UnderDeadline t = elim M.deadline as (λ _. Type 0) [ none ↦ Unit {0} | some K ↦ t < K ]
+
   abbrev pub reached : Milestone → Assertion
   reached (is_kept o) = gone o
   reached (is_visible n) = visible n

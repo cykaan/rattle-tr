@@ -680,3 +680,16 @@ kökünde seçer (`steps_in_row` + `repick`: hayalet adımda `within`/`is_total`
 Kurucular: `called_now` (sep/Proofs/Rule) — eski biçim + `ticked 0 = emp`; `contracts` Steps/RunsMain,
 universes Library, testler EventLoop/Host/Totality; specs `called_beside`/`after_beside`.
 Denetim: 54/54 boş önbellekle. Sıradaki: yakıt (`fuel n := ticked (K - n)`), durma kolu, "her K için ilk K adım".
+
+## C.2 durma kolu (2026-12-20 23:40), bütün mantık temiz
+
+- `Machine.deadline : Option ℕ` (RunClaims'te de; `contracts/Link` şimdilik `none`).
+- `past_deadline` = son tarih yoksa `never`, `some K` ise `ticked K`. `UnderDeadline t` = yoksa Unit, varsa `t < K`.
+- Güvenilen kural: kısmi koda çağrı `called none = (∃s. ticked s ∗ free (counted_row s)) or past_deadline`:
+  son tarihi bilen kod satır yerine durabilir. Yeni iş parçacığının ilk çağrısı (`first_row`) da aynı.
+- Uygunluk: çağrı adımının ödüncü `UnderDeadline t` taşır (`on_tick`, Pool `lend`); `past_tick`/`past_lent`:
+  son tarihten önce `ticked K ∗ lent t ⊢ never`. Yani durma kolu, son tarihe gelmeden hiç kullanılamaz; Limits/Calls
+  ek varsayım istemeden ele alır. `take_step`/`booked`/`lends` `UnderDeadline books.ticks` ister; bugünkü
+  (sonsuz koşu) teoremler bunu `Bodies.room`'dan alır, o da `Proved.no_deadline : M.deadline ≡ none`'dan.
+- Kalan: (1) önek teoremi: `deadline = some K` için ilk K-1 adım güvenli (Safe'e `books.ticks ≤ adım` bağı,
+  `room` adım sayısından); (2) derleyici: döngü metodu satırlarına yakıt (`ticked (K - n)`), 0'da durma kolu.

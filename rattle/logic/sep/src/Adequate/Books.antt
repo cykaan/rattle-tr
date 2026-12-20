@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Assertion, Objective, Resources, ◌-∗◌, ◌∗◌, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use Update, never
 from RattleAssertions.Ghost {𝓁} use Table, named, supply, variable
-from RattleAssertions.Quantifiers use exists, truth
+from RattleAssertions.Quantifiers use exists, given, truth
 from RattleAssertions.Shares use Piece, Share, half, whole
 from RattleDenotation.Operations use Invocation
 from RattleDenotation.Program use Program, enter
@@ -46,7 +46,7 @@ from RattleSpecs.Proofs.SepScript {𝓁} use
 from RattleTriples.Fold use Fold
 from RattleTriples.Leading {𝓁} use ghostly
 from RattleTriples.Memory {𝓁} use Machine
-from RattleTriples.Milestones {𝓁} use heard, mint, ticked, visible
+from RattleTriples.Milestones {𝓁} use UnderDeadline, heard, mint, ticked, visible
 from RattleTriples.Obligations use News
 from RattleTriples.Rule {𝓁} use Logic, everything
 from RattleTriples.State.Trace {𝓁} use IsAllowed
@@ -128,12 +128,15 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
 
   -- The ledger lends a step the next tick's name, and is whole again once it has some of it back.
   pub lends : (news : News) (horizon ticks : ℕ)
+      → UnderDeadline ticks
       → own_part news horizon ticks
-        ⊢ exists λ (t : ℕ). lent t ∗ (handed_back t -∗ own_part news horizon (suc ticks))
-  lends news horizon ticks =
+        ⊢ exists λ (t : ℕ).
+            given (UnderDeadline t) (lent t ∗ (handed_back t -∗ own_part news horizon (suc ticks)))
+  lends news horizon ticks room =
       mono itself (mono itself (mono itself (next_name M.ticks tt ticks)))
       ⨾ mono itself (assoc' _ _ _) ⨾ assoc' _ _ _ ⨾ comm _ _
       ⨾ mono itself (assuming _ _ _ (mono itself (second _) ⨾ assoc _ _ _ ⨾ mono itself (assoc _ _ _)))
+      ⨾ give room
       ⨾ choosing _ ticks itself
 
   abbrev pub holds_of : {me : ThreadId} → Seat me → Thread → Assertion
@@ -306,7 +309,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         × ((books.seats me).mode.limit ≡ (after.seats (length threads)).mode.limit)
 
     booked :
-        (books : Books) (m : Move (books.seats me).stands.plan) (n : ℕ) (sleeps : Bool)
+        (books : Books) (room : UnderDeadline books.ticks) (m : Move (books.seats me).stands.plan)
+        (n : ℕ) (sleeps : Bool)
         (after : State)
         → Stepped
             (λ u. holds_of (books.seats u))
@@ -315,12 +319,12 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             (books.seats me).mode
             (holds_of (reseated (books.seats me) m))
             (own_part books.news books.horizon (suc books.ticks))
-            (lends books.news books.horizon books.ticks)
+            (lends books.news books.horizon books.ticks room)
             n sleeps after
         → Preserved books n sleeps after
-    booked books m n _ (halted _ _) h = h
-    booked books m n true (live _ _) h = h
-    booked books m n false (live all v) (child, next) =
+    booked books room m n _ (halted _ _) h = h
+    booked books room m n true (live _ _) h = h
+    booked books room m n false (live all v) (child, next) =
         let s = books.seats me in
         let count = length threads in
         let inside = index_in_bounds threads me thread found in
@@ -379,12 +383,13 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         → IsFor program
         → ((i : Invocation) → B.tree i ≡ enter program i)
         → (step : StepBy program threads w me thread after) (left : ℕ) (books : Books)
+        → UnderDeadline books.ticks
         → AtStep (books.seats me).stands.plan
         → NoneBelow books.horizon (missed_by step)
         → Good books (cond (sets_back M.outside step) (suc left) left) threads w
         → ∥ Preserved books left (only_sleeps step) after ∥₁
     unfolding visible
-    take_step {after} word enters step left books ready fresh good =
+    take_step {after} word enters step left books room ready fresh good =
         let s = books.seats me in
         let next = step_of s.stands.plan ready in
         ∥∥₁_map
@@ -392,7 +397,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             (own_part books.news books.horizon books.ticks)
             s.mode (holds_of (reseated s next.0))
             (own_part books.news books.horizon (suc books.ticks))
-            (lends books.news books.horizon books.ticks)
+            (lends books.news books.horizon books.ticks room)
             word enters
             found (next.1 thread) step left
             (elim [
@@ -405,4 +410,4 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                     give (none_below (suc h) books.horizon (missed_by step) omega fresh)
             ])
             good)
-          (booked books next.0 left (only_sleeps step) after)
+          (booked books room next.0 left (only_sleeps step) after)

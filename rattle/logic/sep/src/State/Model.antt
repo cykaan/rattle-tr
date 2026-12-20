@@ -64,6 +64,7 @@ pub record RunClaims : Type (𝓁 + 1) where
   pub Final : Ending → List Exchange → Type 𝓁
   pub joins_all : Bool
   pub retires_main : Bool
+  pub deadline : Option ℕ
 
 mod _ ⦃R : Resources⦄ where
   abbrev pub machine_of : Provided machine_wanted → RunClaims → Machine
@@ -98,6 +99,7 @@ mod _ ⦃R : Resources⦄ where
     Final = claims.Final;
     joins_all = claims.joins_all;
     retires_main = claims.retires_main;
+    deadline = claims.deadline;
   }
 
   pub machine_of_fresh : (p : Provided machine_wanted) (claims : RunClaims)

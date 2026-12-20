@@ -166,7 +166,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           ∥∥₁_elim (made_ready T k a (run.who k) (run.thread k) (run.found k) inside) ∥∥₁_prop λ r.
             ∥∥₁_map
               (take_step (run.threads k) (run.world k) (run.who k) (run.thread k) (run.found k) word
-                enters (run.step k) (few.0 (suc k)) r.0.0 r.3 (r.0.1.1 k omega)
+                enters (run.step k) (few.0 (suc k)) r.0.0 (B.room r.0.0.ticks) r.3 (r.0.1.1 k omega)
                 (subst (λ n. Good r.0.0 n (run.threads k) (run.world k)) (few.1 k) r.0.1.0))
               (by_kind r.0 r.1 r.2 (only_sleeps (run.step k)))
         where

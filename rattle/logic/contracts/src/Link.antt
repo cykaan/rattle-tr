@@ -62,7 +62,7 @@ from RattleTypes.Setting {𝓁} use ghost_variable
 from std.Bool use true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
-from std.Option use some
+from std.Option use none, some
 from std.Path use ap, refl, subst, ◌≡◌
 
 -- Each static has a type and a first value of it, and there is room for them all.
@@ -175,6 +175,7 @@ mod _ (platform : Platform) (crates : List Crate) (main : Invocation) (g : Guara
         Final = g.Final;
         joins_all = g.joins_all;
         retires_main = g.retires_main;
+        deadline = none;
       }
 
       mod _ (home : Home) where
@@ -242,6 +243,7 @@ mod _ (platform : Platform) (crates : List Crate) (main : Invocation) (g : Guara
                     ];
             ledger_steps = λ P Q e. ghost emp (on_ledger e);
             pointers = λ _. refl;
+            no_deadline = refl;
             allows_nothing = consistent;
             ghosts = fresh_ghosts;
             possible =

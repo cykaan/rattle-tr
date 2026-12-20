@@ -172,7 +172,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           ∥∥₁_prop
           λ r.
             ∥∥₁_map
-              (take_step threads w me thread found word enters step left r.0 r.3
+              (take_step threads w me thread found word enters step left r.0 (B.room r.0.ticks) r.3
                 (subst (λ h. NoneBelow h (missed_by step)) r.2.lower.0
                   (none_below_zero (missed_by step)))
                 r.1)

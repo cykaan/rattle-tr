@@ -14,6 +14,7 @@ from RattleLanguage.Types use Declarations
 from RattleMachine.World use World
 from RattleMemory.Memory use ThreadId
 from RattleSep.Milestones {𝓁} use free_mono, freed
+from RattleSpecs.Proofs.SepDerived {𝓁} use on_left
 from RattleSep.State.Interpretation {𝓁} use state_objective
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
     add_emp, alone, assuming, both_objective, first, itself, mono, ◌⨾◌
@@ -41,7 +42,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       → entering me callee (meets_row me invocation z Φ) ⊢ called me callee invocation z Φ
   unfolding ticked
   called_now me none invocation z Φ =
-      free_mono me (mono (assuming _ _ _ (first _)) itself) ⨾ add_emp ⨾ choosing _ 0 itself
+      free_mono me (mono (assuming _ _ _ (first _)) itself) ⨾ add_emp ⨾ choosing _ 0 itself ⨾ on_left _
   called_now me (some _) invocation z Φ = itself
 
   pub allowed_mono : (c : Claim) (o : Operation) (Φ Ψ : Answer o → Assertion)

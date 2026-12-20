@@ -130,6 +130,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     pub ghosts : Assertion
     pub possible : Possible (machine_fresh M ∗ ghosts)
     pub credits : ℕ
+    -- This adequacy follows every run for good, so it is for a machine with no deadline.
+    pub no_deadline : M.deadline ≡ none
     pub starts :
         ghosts ∗ endowment credits
         ⊢ upd ((L.world ∗ L.outer) ∗ shift (calls M.fold 0 main (finishes (claim 0 M.fold))))
@@ -195,7 +197,13 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           itself
 
     instance abbrev bodies : Bodies
-    bodies = record { tree = enter program; meets = proved.meets; Goal = λ _ _. ⊥ }
+    bodies = record {
+      tree = enter program;
+      meets = proved.meets;
+      Goal = λ _ _. ⊥;
+      room = λ t. subst (λ o. elim o as (λ _. Type 0) [ none ↦ Unit {0} | some K ↦ t < K ])
+        (sym proved.no_deadline) tt;
+    }
 
     abbrev as_main : (strict : Bool) → Mode
     as_main strict = record { strict = strict; limit = M.fold }
