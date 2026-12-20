@@ -1,0 +1,49 @@
+# rand: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
+rattle_library(
+    name = "rand",
+    const_eval = True,
+    crate_features = ["rattle", "alloc", "getrandom", "std", "std_rng", "sys_rng", "thread_rng"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//chacha20:chacha20",
+        "//getrandom:getrandom",
+        "//rand_core:rand_core",
+    ],
+)
+
+rattle_test(
+    name = "rand_test",
+    size = "large",
+    crate = ":rand",
+    proved = False,
+)
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
+rattle_library(
+    name = "rand.kanitli",
+    const_eval = True,
+    crate_features = ["rattle", "alloc", "getrandom", "std", "std_rng", "sys_rng", "thread_rng"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//chacha20:chacha20.kanitli",
+        "//getrandom:getrandom.kanitli",
+        "//rand_core:rand_core.kanitli",
+    ],
+)
+
+rattle_test(
+    name = "rand_kanitli_test",
+    size = "large",
+    crate = ":rand.kanitli",
+)

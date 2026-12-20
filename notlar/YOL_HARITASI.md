@@ -102,8 +102,7 @@ sabit hesaplama, kanıt üretimi) geçiyor; `union` ve boyutsuz ham işaretçi `
 
 ### Sıradaki işler (kullanıcıyla kararlaştırılan sıra, 20 Ara)
 
-1. **chacha20 zinciri** (şimdi): rand 0.10'u açmak için chacha20 (+ `cipher`, `inout` gerekirse) — SIMD kolları yerine
-   yazılımla yazılmış yol (sha2'deki gibi).
+1. ~~chacha20 zinciri~~ — yapıldı (21 Ara): chacha20 (`rng`, yazılım yolu) ve rand köprüsüz girdi (kayıtta).
 2. **Makroların çeviri sırasında genel açılması**: derive/proc makroları Rust derleyicisinin açılmış çıktısıyla
    (`cargo expand` gibi) port anında düz koda çevirmek; bugün yalnız thiserror ve serde türetmeleri açılıyor.
 3. **Engel sayımı**: ilk 100'deki engelleri türe göre saymak; hangi dil özelliği kaç kütüphaneyi tıkıyor.
@@ -112,4 +111,24 @@ sabit hesaplama, kanıt üretimi) geçiyor; `union` ve boyutsuz ham işaretçi `
    Tahmini sunucu maliyeti ~€10–25 (CCX33 ≈ €0,19/saat); asıl bedel zaman ve Anthropic sürümleriyle birleştirme yükü.
 5. Köprü parçaları elle yazılacaklar: anyhow (1), clap_lex (2), serde_json (5), thiserror (1), winnow (1), lock_api.
 6. Yeni anlık görüntü gelince: bütün yeni kütüphaneleri ve `Box<OsStr>`/`Box<CStr>`'yi Rattle'da derleme/kanıt.
+
+## Sonraki tur: elle yapılanları otomatikleştirmek (kullanıcının hedefi, 21 Ara)
+
+Hedef: bir Rust projesini elle dokunmadan Rattle'a geçirmek. Bugüne kadar elle yapılanlar ve her birinin olası kuralı:
+
+| Elle yapılan | Kütüphane | Otomatik kural adayı |
+|---|---|---|
+| `static mut` küresel → `OnceLock` | log | "tek kez yazılan küresel" kalıbı (`static mut X` + durum bayrağı) → `OnceLock` |
+| Adres/`UnsafeCell` ile küresel tohum → `OnceLock` + `RandomState` | foldhash | aynı kalıp; adresi sayıya çevirme → bilinen entropi kaynağı |
+| Ham işaretçiyle 8 bayt okuma → dilim + `from_ne_bytes` | foldhash `load` | `ptr.add(o).cast::<uN>().read_unaligned()` kalıbı → güvenli okuma |
+| Ham `asm!` sistem çağrısı → Rattle std `os::linux` | getrandom | bilinen sistem çağrıları tablosu (getrandom, futex …) → std sarmalayıcısı, ayrı Rattle kökü |
+| `ManuallyDrop`/`ptr::read` → `Option` yuvası | scopeguard | "drop'ta bir kez taşınan değer" kalıbı |
+| `from_utf8_unchecked` → denetimli | shlex, percent-encoding | yapıldı (rust2rattle `utf8_checked`) |
+| Üreteç parametresine bağlı sabit → `OnceLock` modülü | lazy_static | sabit `INIT` kalıbı → tembel başlatma |
+| Test amaçlı içe aktarmanın koşulu | hashbrown `AllocError` | kısmi taşımanın derleyici-hatası döngüsü testlere de (yapıldı) |
+| Path/OsStr/CStr/Cow impl'leri | serde_core `rattle_ek` | yapıldı kısmen (`impl .. for &OsStr` ikizi); `Cow<T>` biçimleri için kural |
+| typenum, digest, sha2 düzenlemeleri | kripto zinciri | sabit-üreteç / `CtOutWrapper` kalıpları incelenecek |
+
+Sıra önerisi: önce en çok tekrar edecek kalıplar (küresel `static mut` → `OnceLock`, ham okuma → güvenli okuma,
+bilinen sistem çağrıları tablosu), her biri elle yapılmış sürümle karşılaştırılarak sınanır (aynı testler).
 
