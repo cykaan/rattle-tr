@@ -90,3 +90,15 @@ needs no new semantic principle, only a new `Constraint` form whose `bound_at` i
 fact. Check: (a) what fixpoint justifies `Declared` for mutually recursive functions; (b) whether
 `Declarations` holds enough of a trait's generic method (its own bounds) to state the fact;
 (c) total code: the measure (`Floor.generic`) must still decrease, so keep this partial-only.
+
+## Finding: the limit is a stated design choice
+
+`logic/ownership/src/Stored/Setting.antt`, `Declared` (the table of rows): "A generic function has
+its row once its bounds hold. This is inductive, so no impl can get a bound from itself."
+Functions recurse through `by_interface` (rows the crate declares); generic rows only come
+`by_bound`, inductively. A Serialize⇄Sink cycle needs a bound whose rows mention, through
+`under_bound`, a bound of the same shape: an infinite `Bound`, or a `Declared` that is
+coinductive/step-indexed. The `triples`/`specs` layers have no later modality, so either way the
+change reaches the stated logic (`ownership`, `descriptions`) and the adequacy proofs, which is
+what Anthropic deliberately ruled out. The "by reference" idea above does not escape this: the
+reference must still be resolved into a `Bound` whose spec rows contain the cycle.
