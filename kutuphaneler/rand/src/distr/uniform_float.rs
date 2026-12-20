@@ -373,6 +373,7 @@ mod tests {
         );
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     #[should_panic]
     fn test_float_overflow_single() {

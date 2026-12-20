@@ -7,9 +7,9 @@ use core::{mem::MaybeUninit, ptr, slice};
 /// been initialized.
 #[inline(always)]
 pub unsafe fn slice_assume_init_mut<T>(slice: &mut [MaybeUninit<T>]) -> &mut [T] {
-    let ptr = ptr::from_mut(slice) as *mut [T];
+    
     // SAFETY: `MaybeUninit<T>` is guaranteed to be layout-compatible with `T`.
-    unsafe { &mut *ptr }
+    unsafe { core::slice::from_raw_parts_mut((slice).as_mut_ptr().cast::<T>(), (slice).len()) }
 }
 
 #[inline]
@@ -20,9 +20,9 @@ pub fn uninit_slice_fill_zero(slice: &mut [MaybeUninit<u8>]) -> &mut [u8] {
 
 #[inline(always)]
 pub fn slice_as_uninit<T>(slice: &[T]) -> &[MaybeUninit<T>] {
-    let ptr = ptr::from_ref(slice) as *const [MaybeUninit<T>];
+    
     // SAFETY: `MaybeUninit<T>` is guaranteed to be layout-compatible with `T`.
-    unsafe { &*ptr }
+    unsafe { core::slice::from_raw_parts((slice).as_ptr().cast::<MaybeUninit < T >>(), (slice).len()) }
 }
 
 /// View an mutable initialized array as potentially-uninitialized.
@@ -31,9 +31,9 @@ pub fn slice_as_uninit<T>(slice: &[T]) -> &[MaybeUninit<T>] {
 /// `slice`, which would be undefined behavior.
 #[inline(always)]
 pub unsafe fn slice_as_uninit_mut<T>(slice: &mut [T]) -> &mut [MaybeUninit<T>] {
-    let ptr = ptr::from_mut(slice) as *mut [MaybeUninit<T>];
+    
     // SAFETY: `MaybeUninit<T>` is guaranteed to be layout-compatible with `T`.
-    unsafe { &mut *ptr }
+    unsafe { core::slice::from_raw_parts_mut((slice).as_mut_ptr().cast::<MaybeUninit < T >>(), (slice).len()) }
 }
 
 /// Default implementation of `inner_u32` on top of `fill_uninit`

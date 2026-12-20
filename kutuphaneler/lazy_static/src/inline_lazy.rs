@@ -19,8 +19,15 @@ pub use self::std::sync::ONCE_INIT;
 pub struct Lazy<T: Sync>(Cell<MaybeUninit<T>>, Once);
 
 impl<T: Sync> Lazy<T> {
+    #[cfg(not(feature = "rattle"))]
     #[allow(deprecated)]
     pub const INIT: Self = Lazy(Cell::new(MaybeUninit::uninit()), ONCE_INIT);
+    // rattle-tr: Rattle tip parametresine bağlı sabiti kabul etmiyor; aynı değer `const fn` ile (rust2rattle).
+    #[doc(hidden)]
+    #[allow(non_snake_case)]
+    # [allow (deprecated)] pub const fn __r2r_INIT() -> Self {
+        Lazy (Cell :: new (MaybeUninit :: uninit ()) , ONCE_INIT)
+    }
 
     #[inline(always)]
     pub fn get<F>(&'static self, f: F) -> &T
@@ -43,6 +50,6 @@ unsafe impl<T: Sync> Sync for Lazy<T> {}
 #[doc(hidden)]
 macro_rules! __lazy_static_create {
     ($NAME:ident, $T:ty) => {
-        static $NAME: $crate::lazy::Lazy<$T> = $crate::lazy::Lazy::INIT;
+        static $NAME: $crate::lazy::Lazy<$T> = $crate::lazy::Lazy::__r2r_INIT();
     };
 }

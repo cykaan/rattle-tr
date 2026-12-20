@@ -37,7 +37,6 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/rust-lang-nursery/lazy-static.rs"
 
 [features]
-# rattle-tr: Rattle derlemesi.
 rattle = []
 spin_no_std = ["spin"]
 

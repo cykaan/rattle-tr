@@ -202,7 +202,7 @@ impl<'de> Deserialize<'de> for LevelFilter {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "rattle")))] // rattle-tr: Rattle'da olmayan test bağımlılığı
 mod tests {
     use crate::{Level, LevelFilter};
     use serde_test::{assert_de_tokens, assert_de_tokens_error, assert_tokens, Token};

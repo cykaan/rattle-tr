@@ -8,6 +8,7 @@ compile_error!("`linux_raw` backend can be enabled only for Linux/Android target
 #[path = "../utils/sanitizer.rs"]
 mod utils;
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
 #[allow(non_upper_case_globals)]
 unsafe fn getrandom_syscall(buf: *mut u8, buflen: usize, flags: u32) -> isize {
     let r0;
@@ -140,6 +141,12 @@ unsafe fn getrandom_syscall(buf: *mut u8, buflen: usize, flags: u32) -> isize {
     }
 
     r0
+}
+// rattle-tr: Rattle'da `asm!` yok; aynı sistem çağrısı std'nin sarmalayıcısıyla (rust2rattle).
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+# [allow (non_upper_case_globals)]
+ unsafe fn getrandom_syscall (buf : * mut u8 , buflen : usize , flags : u32) -> isize {
+    if (buflen) as usize == 0 { 0 as _ } else { unsafe { ::__r2r_std::os::linux::getrandom(::core::slice::from_raw_parts_mut((buf) as *mut u8, (buflen) as usize), (flags) as u32) as _ } }
 }
 
 #[inline]

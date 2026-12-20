@@ -499,6 +499,7 @@ mod test {
         }
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     #[should_panic]
     #[allow(clippy::reversed_empty_ranges)]
@@ -507,6 +508,7 @@ mod test {
         r.random_range(5..-2);
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     #[should_panic]
     #[allow(clippy::reversed_empty_ranges)]

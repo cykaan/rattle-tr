@@ -12,16 +12,14 @@
 #![cfg_attr(getrandom_backend = "efi_rng", feature(uefi_std))]
 #![cfg_attr(getrandom_backend = "extern_impl", allow(incomplete_features))]
 #![cfg_attr(getrandom_backend = "extern_impl", feature(extern_item_impls))]
+// rust2rattle: kilitli küreseller için std (Rattle derlemesi; crate'in kendi `std` adıyla çakışmasın diye ayrı ad).
+#[cfg(feature = "rattle")]
+extern crate std as __r2r_std;
 
 #[macro_use]
 extern crate cfg_if;
 
 use core::mem::MaybeUninit;
-
-// rattle-tr: Rattle sürümünün Rust'ta sınanması (bkz. rattle_lib.rs).
-#[cfg(feature = "rattle-dene")]
-#[path = "rattle_lib.rs"]
-pub mod rattle_dene;
 
 mod backends;
 mod error;

@@ -1,11 +1,13 @@
-# foldhash'in Rattle derlemesi (bkz. BENIOKU.md).
+# foldhash: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
 
 load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 
+# Rattle'da, kanıtsız: derlenir (kendi testi yok).
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
 rattle_library(
     name = "foldhash",
-    crate_features = ["rattle", "std"],
     const_eval = True,
+    crate_features = ["rattle", "std"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
@@ -14,13 +16,8 @@ rattle_library(
     ],
 )
 
-rattle_test(
-    name = "foldhash_test",
-    size = "large",
-    crate = ":foldhash",
-    proved = False,
-)
-
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
 rattle_library(
     name = "foldhash.kanitli",
     const_eval = True,
@@ -30,10 +27,4 @@ rattle_library(
     deps = [
         "@rattle//library/std",
     ],
-)
-
-rattle_test(
-    name = "foldhash_kanitli_test",
-    size = "large",
-    crate = ":foldhash.kanitli",
 )

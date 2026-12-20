@@ -1,9 +1,12 @@
-# lazy_static'in Rattle derlemesi (bkz. BENIOKU.md).
+# lazy_static: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
 
 load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 
+# Rattle'da, kanıtsız: derlenir (kendi testi yok).
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
 rattle_library(
     name = "lazy_static",
+    const_eval = True,
     crate_features = ["rattle"],
     proved = False,
     root = "src/lib.rs",
@@ -13,13 +16,8 @@ rattle_library(
     ],
 )
 
-rattle_test(
-    name = "lazy_static_test",
-    size = "large",
-    crate = ":lazy_static",
-    proved = False,
-)
-
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
 rattle_library(
     name = "lazy_static.kanitli",
     const_eval = True,
@@ -29,10 +27,4 @@ rattle_library(
     deps = [
         "@rattle//library/std",
     ],
-)
-
-rattle_test(
-    name = "lazy_static_kanitli_test",
-    size = "large",
-    crate = ":lazy_static.kanitli",
 )

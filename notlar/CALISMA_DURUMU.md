@@ -31,7 +31,7 @@ Saatler İstanbul saati.
 
 ## Sohbet B — kütüphaneler, rust2rattle, rattle-ready (`kutuphaneler/`, `rattle/library`)
 
-Son güncelleme: 2026-12-20 (akşam)
+Son güncelleme: 2026-12-21
 
 - **Yeni:** gerçek regex zinciri `kutuphaneler/` altında (aho-corasick, regex-syntax, regex-automata, regex 1.13.2),
   hepsi köprüsüz; eski regex-lite kopyası `kutuphaneler/regex-lite`. Yalnız `.rt`/BUILD — derleyiciyi etkilemez.
@@ -39,7 +39,8 @@ Son güncelleme: 2026-12-20 (akşam)
   (e5c49dc31 üstü; aa058e9ef içeriği doğrulandı). Eski uçtan gönderim yok. Yeni iki kurala (sunucu ayar dosyası
   depoya girmez; takılan sunucu günlükleri kurtarılmadan silinmez) uyacağım.
 - **Şu an:** dene44'ün yedeğini (`rattle-derleme-<commit>`) bekliyorum; o zamana kadar rust2rattle'ı
-  otomatikleştiriyorum (elle geçirilen log, foldhash, hashbrown, scopeguard artık otomatik). Yol haritası
+  otomatikleştiriyorum. 21 Ara: kayıtta elle yazılmış kütüphane kalmadı (log, foldhash, scopeguard, lazy_static,
+  getrandom otomatik çıktılarla değişti; anyhow köprüsüz eklendi). Yalnız `kutuphaneler/` değişti. Yol haritası
   `notlar/YOL_HARITASI.md`.
 - **Dokunduğum dosyalar:** `kutuphaneler/*`, `rattle/library/core/src/char/convert.rt`,
   `rattle/library/std/src/sync.rt`, `rattle/library/third_party/rust/std/src/slice/copies.rt`,

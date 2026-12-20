@@ -84,7 +84,7 @@ biçimsel modeline dayanıyor (`rattle/logic/linux`, `docs/THREAT_MODEL.md`).
 
 Köprüsüz giren 10: hashbrown, once_cell, regex-automata, aho-corasick, either, form_urlencoded, semver, slab,
 smallvec, proc-macro2 (hepsi `kutuphaneler/`'de). Elle yazılmış Rattle sürümü: log, foldhash.
-Köprü parçasıyla giren 5 (köprüler elle yazılacak): anyhow (1), clap_lex (2), serde_json (5), thiserror (1), winnow (1).
+Köprü parçasıyla giren 5 (köprüler otomatik kurala çevrilecek; 21 Ara itibarıyla anyhow köprüsüz giriyor): anyhow (1), clap_lex (2), serde_json (5), thiserror (1), winnow (1).
 Dilin sınırına takılanlar: crossbeam-utils (`const fn` içinde `union`), lock_api (üreteç parametresine bağlı sabit),
 quote ve heck (dilime/`str`'ye ilişkili tipli trait impl'i), itertools/getrandom/bytes (boyutsuz tipe ham işaretçi).
 İşletim sistemi bağı: parking_lot_core (futex; Rattle'ın `os::linux`'una elle bağlanmalı), parking_lot, rand (getrandom).
@@ -98,7 +98,7 @@ sabit hesaplama, kanıt üretimi) geçiyor; `union` ve boyutsuz ham işaretçi `
 Şimdilik ertelendi; engel sayımı (aşağıdaki 3. adım) hangi özelliğin kaç kütüphaneyi tıkadığını gösterince yeniden bakılacak.
 1. Kısmi taşıma (`rust2rattle port --kismi`) yapıldı: itertools ve crossbeam-utils girdi (kayıtta); lock_api köprüyle giriyor.
    getrandom ve bytes için uygun değil (çekirdek kapanıyor).
-2. getrandom için ince katman yapıldı (`kutuphaneler/getrandom`, Rattle kökü `src/rattle_lib.rs`).
+2. ~~getrandom için ince katman~~ — elle katman kaldırıldı (21 Ara): getrandom artık otomatik (aşağıya bakın).
 
 ### Sıradaki işler (kullanıcıyla kararlaştırılan sıra, 20 Ara)
 
@@ -109,37 +109,36 @@ sabit hesaplama, kanıt üretimi) geçiyor; `union` ve boyutsuz ham işaretçi `
 4. **Dil genişletme denemesi (sınırlı)**: sayım gerekçe verirse en küçük özellik (üreteç parametresine bağlı
    sabit) — en fazla ~1 hafta / ~15 derleme turu; önce diğer sohbetle sunucu ve derleyici planı konuşulur.
    Tahmini sunucu maliyeti ~€10–25 (CCX33 ≈ €0,19/saat); asıl bedel zaman ve Anthropic sürümleriyle birleştirme yükü.
-5. Köprü parçaları elle yazılacaklar: anyhow (1), clap_lex (2), serde_json (5), thiserror (1), winnow (1), lock_api.
+5. Köprü parçaları kurala çevrilecek (elle yazılmayacak): clap_lex (2), serde_json (6), thiserror (1), winnow (1), lock_api. anyhow artık köprüsüz.
 6. Yeni anlık görüntü gelince: bütün yeni kütüphaneleri ve `Box<OsStr>`/`Box<CStr>`'yi Rattle'da derleme/kanıt.
 
 ## Sonraki tur: elle yapılanları otomatikleştirmek (kullanıcının hedefi, 21 Ara)
 
-Hedef: bir Rust projesini elle dokunmadan Rattle'a geçirmek. İki tür elle iş var: (a) kalıp — kurala çevrilir;
-(b) platform köprüsü (getrandom, lazy_static: işi sistemin kendisine bağlanmak) — kayda bir kez yazılır, ona bağlanan
-her proje otomatik kullanır (Rust'ın std'sinin her platform için ayrı yazılması gibi). Bugüne kadar elle yapılanlar ve her birinin olası kuralı:
+Hedef: bir Rust projesini elle dokunmadan Rattle'a geçirmek. Kural (kullanıcı, 21 Ara): **elle yazılan kütüphane
+olmayacak** — platforma bağlanan kütüphaneler (getrandom, lazy_static) dahil her şey otomatik kurala çevrilir.
+Bugüne kadar elle yapılanlar ve her birinin kuralı:
 
 | Elle yapılan | Kütüphane | Otomatik kural adayı |
 |---|---|---|
 | `static mut` küresel → `OnceLock` | log | "tek kez yazılan küresel" kalıbı (`static mut X` + durum bayrağı) → `OnceLock` |
 | Adres/`UnsafeCell` ile küresel tohum → `OnceLock` + `RandomState` | foldhash | aynı kalıp; adresi sayıya çevirme → bilinen entropi kaynağı |
 | Ham işaretçiyle 8 bayt okuma → dilim + `from_ne_bytes` | foldhash `load` | `ptr.add(o).cast::<uN>().read_unaligned()` kalıbı → güvenli okuma |
-| Ham `asm!` sistem çağrısı → Rattle std `os::linux` | getrandom | bilinen sistem çağrıları tablosu (getrandom, futex …) → std sarmalayıcısı, ayrı Rattle kökü |
+| Ham `asm!` sistem çağrısı → Rattle std `os::linux` | getrandom | yapıldı (`sistem`: `__NR_<ad>` + yazmaçlar → std'nin açık sarmalayıcısı; işaretçi+uzunluk → dilim) |
 | `ManuallyDrop`/`ptr::read` → `Option` yuvası | scopeguard | "drop'ta bir kez taşınan değer" kalıbı |
 | `from_utf8_unchecked` → denetimli | shlex, percent-encoding | yapıldı (rust2rattle `utf8_checked`) |
-| Üreteç parametresine bağlı sabit → `OnceLock` modülü | lazy_static | sabit `INIT` kalıbı → tembel başlatma |
+| Üreteç parametresine bağlı sabit → `OnceLock` modülü | lazy_static | yapıldı (`sabit`: `const INIT` → `const fn __r2r_INIT()`, makro gövdeleri dahil) |
 | Test amaçlı içe aktarmanın koşulu | hashbrown `AllocError` | kısmi taşımanın derleyici-hatası döngüsü testlere de (yapıldı) |
 | Path/OsStr/CStr/Cow impl'leri | serde_core `rattle_ek` | yapıldı kısmen (`impl .. for &OsStr` ikizi); `Cow<T>` biçimleri için kural |
 | typenum, digest, sha2 düzenlemeleri | kripto zinciri | sabit-üreteç / `CtOutWrapper` kalıpları incelenecek |
 
-**Durum (21 Ara):** otomatik hâle gelenler — log (`static mut` → Rattle'da `Mutex`; elle sürümle aynı 58 test),
-foldhash (hizasız okuma + `ptr::from_ref`; sabit tohumlu karmalar elle sürümle birebir aynı), hashbrown (Rattle
-özellik listesiyle sınama + yalnız-test öğelerini kapatma; kayıttaki kopya artık otomatik çıktı). Kayıttaki log ve
-foldhash elle sürümleri şimdilik duruyor: otomatik çıktıları Rattle'da derlenince yerlerine geçecek (foldhash'in
-otomatik sürümü adresi tohum olarak kullanıyor ve `UnsafeCell` küresel tutuyor; Rattle'ın kanıtsız derlemesi bunu
-kabul ederse yeter). scopeguard da otomatik (21 Ara: `ManuallyDrop` → Rattle'da güvenli yuva; 6 test Rattle modunda geçiyor; kayıttaki
-kanıtlı elle sürüm otomatik çıktı Rattle'da kanıtlanana kadar duruyor). Kalan elle sürümler: lazy_static
-(üretece bağlı `INIT` → `OnceLock`), getrandom (kayıtta bir kez yazılan ince katman; ona bağlanan her proje
-otomatik kullanır), serde_core `Cow<T>` biçimleri, kripto zinciri düzenlemeleri.
+**Durum (21 Ara):** kayıtta elle yazılmış kütüphane kalmadı. log, foldhash, scopeguard, lazy_static ve getrandom'ın
+elle sürümleri otomatik çıktılarla değiştirildi; hashbrown ve rand zaten otomatikti. Rust'ta iki yolda sınandı:
+log 59 test, lazy_static 9, getrandom 20 (Rattle özellikleriyle), rand 14 (Rattle modu). getrandom için eklenen
+kurallar: Rattle'ın `cfg` tablosunun birebir kopyası (bilinmeyen `cfg` kapalı), `target_env`'in Rattle'ınkine
+sabitlenmesi (Rust da Rattle'ın seçeceği `linux_raw` arka ucunu derler), kapalı modülün yalnız ondan bildirilen alt
+modüllerinin de kapanması, `asm!` sistem çağrısının std sarmalayıcısına çevrilmesi (Rust denetimleri `--cfg r2r_rustc`
+ile asıl `asm!`'i görür). Rattle'da derleme/kanıt yeni anlık görüntüyü bekliyor. Kalan elle iş: serde_core `Cow<T>`
+biçimleri ve kripto zinciri düzenlemeleri — bunlar da kurala çevrilecek.
 
 Sıra önerisi (ilk hâli): önce en çok tekrar edecek kalıplar (küresel `static mut` → `OnceLock`, ham okuma → güvenli okuma,
 bilinen sistem çağrıları tablosu), her biri elle yapılmış sürümle karşılaştırılarak sınanır (aynı testler).

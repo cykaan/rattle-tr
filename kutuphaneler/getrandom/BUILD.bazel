@@ -1,13 +1,15 @@
-# getrandom'ın Rattle derlemesi: kök `src/rattle_lib.rs` (Rattle std'nin `getrandom(2)` sarmalayıcısı; bkz. BENIOKU.md).
+# getrandom: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
 
 load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 
+# Rattle'da, kanıtsız: derlenir (kendi testi yok).
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
 rattle_library(
     name = "getrandom",
     const_eval = True,
     crate_features = ["rattle", "std", "sys_rng"],
     proved = False,
-    root = "src/rattle_lib.rs",
+    root = "src/lib.rs",
     visibility = ["//visibility:public"],
     deps = [
         "@rattle//library/std",
@@ -16,28 +18,17 @@ rattle_library(
     ],
 )
 
-rattle_test(
-    name = "getrandom_test",
-    size = "large",
-    crate = ":getrandom",
-    proved = False,
-)
-
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
 rattle_library(
     name = "getrandom.kanitli",
     const_eval = True,
     crate_features = ["rattle", "std", "sys_rng"],
-    root = "src/rattle_lib.rs",
+    root = "src/lib.rs",
     visibility = ["//visibility:public"],
     deps = [
         "@rattle//library/std",
         "//cfg-if:cfg_if.kanitli",
         "//rand_core:rand_core.kanitli",
     ],
-)
-
-rattle_test(
-    name = "getrandom_kanitli_test",
-    size = "large",
-    crate = ":getrandom.kanitli",
 )

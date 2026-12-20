@@ -42,8 +42,7 @@ features = [
 ]
 
 [features]
-# rattle-tr: Rattle derlemesi (küresel kaydedici `static mut` yerine `OnceLock`; std ister).
-rattle = ["std"]
+rattle = []
 alloc = []
 kv = []
 kv_serde = [

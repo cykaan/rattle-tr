@@ -357,6 +357,28 @@
 #![warn(missing_docs)]
 #![deny(missing_debug_implementations, unconditional_recursion)]
 #![cfg_attr(all(not(feature = "std"), not(test)), no_std)]
+// rust2rattle: kilitli küreseller için std (Rattle derlemesi; crate'in kendi `std` adıyla çakışmasın diye ayrı ad).
+#[cfg(feature = "rattle")]
+extern crate std as __r2r_std;
+
+#[cfg(not(feature = "rattle"))]
+static mut LOGGER: &dyn Log = &NopLogger;
+// rattle-tr: Rattle'da `static mut` yok; aynı değer kilitli bir küreselde (rust2rattle).
+#[cfg(feature = "rattle")]
+static LOGGER__R2R: ::__r2r_std::sync::Mutex<& dyn Log> = ::__r2r_std::sync::Mutex::new(& NopLogger);
+#[cfg(not(feature = "rattle"))]
+macro_rules! __r2r_logger {
+    () => {
+        crate::LOGGER
+    };
+}
+#[cfg(feature = "rattle")]
+macro_rules! __r2r_logger {
+    () => {
+        (*crate::LOGGER__R2R.lock().unwrap())
+    };
+}
+
 
 #[cfg(any(
     all(feature = "max_level_off", feature = "max_level_error"),
@@ -408,9 +430,7 @@ use std::cfg;
 #[cfg(feature = "std")]
 use std::error;
 use std::str::FromStr;
-use std::{cmp, fmt};
-#[cfg(not(feature = "rattle"))]
-use std::mem;
+use std::{cmp, fmt, mem};
 
 #[macro_use]
 mod macros;
@@ -454,21 +474,14 @@ unsafe impl Sync for AtomicUsize {}
 
 // The LOGGER static holds a pointer to the global logger. It is protected by
 // the STATE static which determines whether LOGGER has been initialized yet.
-// rattle-tr: Rattle'da `static mut` yok; Rattle derlemesinde kaydedici `rattle_kayit`taki `OnceLock`ta.
-#[cfg(not(feature = "rattle"))]
-static mut LOGGER: &dyn Log = &NopLogger;
 
-#[cfg(not(feature = "rattle"))]
 static STATE: AtomicUsize = AtomicUsize::new(0);
 
 // There are three different states that we care about: the logger's
 // uninitialized, the logger's initializing (set_logger's been called but
 // LOGGER hasn't actually been set yet), or the logger's active.
-#[cfg(not(feature = "rattle"))]
 const UNINITIALIZED: usize = 0;
-#[cfg(not(feature = "rattle"))]
 const INITIALIZING: usize = 1;
-#[cfg(not(feature = "rattle"))]
 const INITIALIZED: usize = 2;
 
 static MAX_LOG_LEVEL_FILTER: AtomicUsize = AtomicUsize::new(0);
@@ -1442,18 +1455,7 @@ pub fn max_level() -> LevelFilter {
     // Since `MAX_LOG_LEVEL_FILTER` is private, the only time it's set
     // is by `set_max_level` above, i.e. by casting a `LevelFilter` to `usize`.
     // So any usize stored in `MAX_LOG_LEVEL_FILTER` is a valid discriminant.
-    #[cfg(not(feature = "rattle"))]
-    return unsafe { mem::transmute(MAX_LOG_LEVEL_FILTER.load(Ordering::Relaxed)) };
-    // rattle-tr: `transmute` yerine aynı eşleme (yalnız `set_max_level` yazar, değer hep geçerli).
-    #[cfg(feature = "rattle")]
-    return match MAX_LOG_LEVEL_FILTER.load(Ordering::Relaxed) {
-        0 => LevelFilter::Off,
-        1 => LevelFilter::Error,
-        2 => LevelFilter::Warn,
-        3 => LevelFilter::Info,
-        4 => LevelFilter::Debug,
-        _ => LevelFilter::Trace,
-    };
+    unsafe { mem::transmute(MAX_LOG_LEVEL_FILTER.load(Ordering::Relaxed)) }
 }
 
 /// Sets the global logger to a `Box<Log>`.
@@ -1532,7 +1534,7 @@ pub fn set_logger(logger: &'static dyn Log) -> Result<(), SetLoggerError> {
     set_logger_inner(|| logger)
 }
 
-#[cfg(all(target_has_atomic = "ptr", not(feature = "rattle")))]
+#[cfg(target_has_atomic = "ptr")]
 fn set_logger_inner<F>(make_logger: F) -> Result<(), SetLoggerError>
 where
     F: FnOnce() -> &'static dyn Log,
@@ -1545,7 +1547,7 @@ where
     ) {
         Ok(UNINITIALIZED) => {
             unsafe {
-                LOGGER = make_logger();
+                __r2r_logger!() = make_logger();
             }
             STATE.store(INITIALIZED, Ordering::Release);
             Ok(())
@@ -1579,11 +1581,10 @@ where
 /// (including all logging macros).
 ///
 /// [`set_logger`]: fn.set_logger.html
-#[cfg(not(feature = "rattle"))]
 pub unsafe fn set_logger_racy(logger: &'static dyn Log) -> Result<(), SetLoggerError> {
     match STATE.load(Ordering::Acquire) {
         UNINITIALIZED => {
-            LOGGER = logger;
+            __r2r_logger!() = logger;
             STATE.store(INITIALIZED, Ordering::Release);
             Ok(())
         }
@@ -1593,12 +1594,6 @@ pub unsafe fn set_logger_racy(logger: &'static dyn Log) -> Result<(), SetLoggerE
         }
         _ => Err(SetLoggerError(())),
     }
-}
-
-/// rattle-tr: Rattle sürümü; `set_logger` ile aynı (yarışsız).
-#[cfg(feature = "rattle")]
-pub unsafe fn set_logger_racy(logger: &'static dyn Log) -> Result<(), SetLoggerError> {
-    rattle_kayit::set_logger_inner(|| logger)
 }
 
 /// The type returned by [`set_logger`] if [`set_logger`] has already been called.
@@ -1638,7 +1633,6 @@ impl error::Error for ParseLevelError {}
 /// Returns a reference to the logger.
 ///
 /// If a logger has not been set, a no-op implementation is returned.
-#[cfg(not(feature = "rattle"))]
 pub fn logger() -> &'static dyn Log {
     // Acquire memory ordering guarantees that current thread would see any
     // memory writes that happened before store of the value
@@ -1652,25 +1646,13 @@ pub fn logger() -> &'static dyn Log {
         static NOP: NopLogger = NopLogger;
         &NOP
     } else {
-        unsafe { LOGGER }
+        unsafe { __r2r_logger!() }
     }
-}
-
-/// rattle-tr: Rattle sürümü; kaydedici `OnceLock`tan okunur.
-#[cfg(feature = "rattle")]
-pub fn logger() -> &'static dyn Log {
-    rattle_kayit::logger()
 }
 
 // WARNING: this is not part of the crate's public API and is subject to change at any time
 #[doc(hidden)]
 pub mod __private_api;
-
-// rattle-tr: küresel kaydedicinin Rattle sürümü (`static mut` yerine `OnceLock`).
-#[cfg(feature = "rattle")]
-mod rattle_kayit;
-#[cfg(feature = "rattle")]
-use rattle_kayit::set_logger_inner;
 
 /// The statically resolved maximum log level.
 ///

@@ -20,9 +20,9 @@ const NOT_AVAILABLE: NonNull<c_void> = unsafe { NonNull::new_unchecked(usize::MA
 #[inline(never)]
 fn init() -> NonNull<c_void> {
     // Use static linking to `libc::getrandom` on MUSL targets and `dlsym` everywhere else
-    #[cfg(not(target_env = "musl"))]
+    #[cfg(not(any()))]
     let raw_ptr = unsafe { libc::dlsym(libc::RTLD_DEFAULT, c"getrandom".as_ptr()) };
-    #[cfg(target_env = "musl")]
+    #[cfg(any())]
     let raw_ptr = {
         let fptr: GetRandomFn = libc::getrandom;
         unsafe { transmute::<GetRandomFn, *mut c_void>(fptr) }

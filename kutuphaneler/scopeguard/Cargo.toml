@@ -39,7 +39,6 @@ repository = "https://github.com/bluss/scopeguard"
 no-dev-version = true
 
 [features]
-# rattle-tr: Rattle derlemesi.
 rattle = []
 default = ["use_std"]
 use_std = []

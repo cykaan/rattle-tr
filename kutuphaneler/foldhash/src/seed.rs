@@ -24,12 +24,8 @@ pub(crate) fn gen_per_hasher_seed() -> u64 {
     // different threads have different seeds, with as side benefit that
     // stack address randomization gives us further non-determinism.
     let mut per_hasher_seed = 0;
-    #[cfg(not(feature = "rattle"))]
-    {
-        let stack_ptr = core::ptr::addr_of!(per_hasher_seed) as u64;
-        per_hasher_seed = stack_ptr;
-    }
-    // rattle-tr: Rattle'da adres sayıya çevrilmez; iş parçacığının sayacı ve küresel rastgele tohum yeter.
+    let stack_ptr = core::ptr::addr_of!(per_hasher_seed) as u64;
+    per_hasher_seed = stack_ptr;
 
     // If we have the standard library available we use a thread-local
     // state to ensure RandomStates are different with high probability,
@@ -135,7 +131,7 @@ impl SharedSeed {
     }
 }
 
-#[cfg(all(target_has_atomic = "8", not(feature = "rattle")))]
+#[cfg(target_has_atomic = "8")]
 mod global {
     use super::*;
     use core::cell::UnsafeCell;
@@ -149,9 +145,9 @@ mod global {
         // place. This is a whole lot better than nothing, at near zero cost with
         // no dependencies.
         let mut seed = 0;
-        let stack_ptr = &seed as *const _;
+        let stack_ptr = core::ptr::from_ref(& seed);
         let func_ptr = generate_global_seed;
-        let static_ptr = &GLOBAL_SEED_STORAGE as *const _;
+        let static_ptr = core::ptr::from_ref(& GLOBAL_SEED_STORAGE);
         seed = mix(seed, stack_ptr as usize as u64);
         seed = mix(seed, func_ptr as usize as u64);
         seed = mix(seed, static_ptr as usize as u64);
@@ -170,7 +166,7 @@ mod global {
                 seed = mix(seed, duration.as_secs());
             }
 
-            let box_ptr = &*Box::new(0u8) as *const _;
+            let box_ptr = core::ptr::from_ref(& * Box :: new (0u8));
             seed = mix(seed, box_ptr as usize as u64);
         }
 
@@ -262,7 +258,7 @@ mod global {
     }
 }
 
-#[cfg(all(not(target_has_atomic = "8"), not(feature = "rattle")))]
+#[cfg(not(target_has_atomic = "8"))]
 mod global {
     use super::*;
 
@@ -278,50 +274,6 @@ mod global {
         #[inline(always)]
         pub fn get(self) -> &'static SharedSeed {
             &super::FIXED_GLOBAL_SEED
-        }
-    }
-}
-
-// rattle-tr: küresel tohumun Rattle sürümü. Asıl sürüm onu adres ve saatten üretip `UnsafeCell`'de elle
-// kilitleyerek tutuyor; burada tohum std'nin `RandomState`'inden (Linux'un rastgeleliği) ve saatten gelir,
-// bir kez üretilip `OnceLock`'ta tutulur. Dışa görünen arayüz aynı.
-#[cfg(feature = "rattle")]
-mod global {
-    use super::*;
-    use std::collections::hash_map::RandomState;
-    use std::hash::{BuildHasher, Hasher};
-    use std::sync::OnceLock;
-
-    static GLOBAL_SEED: OnceLock<SharedSeed> = OnceLock::new();
-
-    fn generate_global_seed() -> SharedSeed {
-        let mix = |seed: u64, x: u64| folded_multiply(seed ^ x, ARBITRARY5);
-        let mut seed = RandomState::new().build_hasher().finish();
-        if let Ok(duration) = std::time::UNIX_EPOCH.elapsed() {
-            seed = mix(seed, duration.subsec_nanos() as u64);
-            seed = mix(seed, duration.as_secs());
-        }
-        SharedSeed::from_u64(seed)
-    }
-
-    /// An object representing an initialized global seed.
-    #[derive(Copy, Clone, Debug)]
-    pub struct GlobalSeed {
-        _no_accidental_unsafe_init: (),
-    }
-
-    impl GlobalSeed {
-        #[inline(always)]
-        pub fn new() -> Self {
-            GLOBAL_SEED.get_or_init(generate_global_seed);
-            Self {
-                _no_accidental_unsafe_init: (),
-            }
-        }
-
-        #[inline(always)]
-        pub fn get(self) -> &'static SharedSeed {
-            GLOBAL_SEED.get_or_init(generate_global_seed)
         }
     }
 }

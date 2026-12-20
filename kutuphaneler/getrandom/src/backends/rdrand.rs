@@ -5,17 +5,18 @@ use core::mem::{MaybeUninit, size_of};
 #[cfg(not(any(target_arch = "x86_64", target_arch = "x86")))]
 compile_error!("`rdrand` backend can be enabled only for x86 and x86-64 targets!");
 
-cfg_if! {
-    if #[cfg(target_arch = "x86_64")] {
+        #[cfg(target_arch = "x86_64")]
         use core::arch::x86_64 as arch;
+        #[cfg(target_arch = "x86_64")]
         use arch::_rdrand64_step as rdrand_step;
+        #[cfg(target_arch = "x86_64")]
         type Word = u64;
-    } else if #[cfg(target_arch = "x86")] {
+        #[cfg(all(target_arch = "x86", not(any(target_arch = "x86_64"))))]
         use core::arch::x86 as arch;
+        #[cfg(all(target_arch = "x86", not(any(target_arch = "x86_64"))))]
         use arch::_rdrand32_step as rdrand_step;
+        #[cfg(all(target_arch = "x86", not(any(target_arch = "x86_64"))))]
         type Word = u32;
-    }
-}
 
 // Recommendation from "Intel® Digital Random Number Generator (DRNG) Software
 // Implementation Guide" - Section 5.2.1 and "Intel® 64 and IA-32 Architectures
@@ -44,7 +45,7 @@ fn rdrand() -> Option<Word> {
 }
 
 // "rdrand" target feature requires "+rdrand" flag, see https://github.com/rust-lang/rust/issues/49653.
-#[cfg(all(target_env = "sgx", not(target_feature = "rdrand")))]
+#[cfg(all(any(), not(target_feature = "rdrand")))]
 compile_error!(
     "SGX targets require 'rdrand' target feature. Enable by using -C target-feature=+rdrand."
 );

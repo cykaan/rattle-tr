@@ -3,29 +3,29 @@ extern crate std;
 
 use core::fmt;
 
-cfg_if::cfg_if!(
-    if #[cfg(target_os = "uefi")] {
         // See the UEFI spec for more information:
         // https://uefi.org/specs/UEFI/2.10/Apx_D_Status_Codes.html
 
+        #[cfg(target_os = "uefi")]
         /// Raw error code.
         ///
         /// This alias mirrors unstable [`std::io::RawOsError`].
         ///
         /// [`std::io::RawOsError`]: https://doc.rust-lang.org/std/io/type.RawOsError.html
         pub type RawOsError = usize;
+        #[cfg(target_os = "uefi")]
         type NonZeroRawOsError = core::num::NonZeroUsize;
+        #[cfg(target_os = "uefi")]
         const UEFI_ERROR_FLAG: RawOsError = 1 << (RawOsError::BITS - 1);
-    } else {
+        #[cfg(not(any(target_os = "uefi")))]
         /// Raw error code.
         ///
         /// This alias mirrors unstable [`std::io::RawOsError`].
         ///
         /// [`std::io::RawOsError`]: https://doc.rust-lang.org/std/io/type.RawOsError.html
         pub type RawOsError = i32;
+        #[cfg(not(any(target_os = "uefi")))]
         type NonZeroRawOsError = core::num::NonZeroI32;
-    }
-);
 
 /// A small and `no_std` compatible error type
 ///
@@ -191,12 +191,12 @@ impl Error {
 
             #[cfg(any(
                 getrandom_backend = "rdrand",
-                all(target_arch = "x86_64", any(target_os = "motor", target_env = "sgx")),
+                all(target_arch = "x86_64", any(target_os = "motor", any())),
             ))]
             Error::FAILED_RDRAND => "RDRAND: failed multiple times: CPU issue likely",
             #[cfg(any(
                 getrandom_backend = "rdrand",
-                all(target_arch = "x86_64", any(target_os = "motor", target_env = "sgx")),
+                all(target_arch = "x86_64", any(target_os = "motor", any())),
             ))]
             Error::NO_RDRAND => "RDRAND: instruction not supported",
 
@@ -250,14 +250,14 @@ impl Error {
     /// RDRAND instruction failed due to a hardware issue.
     #[cfg(any(
         getrandom_backend = "rdrand",
-        all(target_arch = "x86_64", any(target_os = "motor", target_env = "sgx")),
+        all(target_arch = "x86_64", any(target_os = "motor", any())),
     ))]
     pub(crate) const FAILED_RDRAND: Error = Self::new_internal(14);
 
     /// RDRAND instruction unsupported on this target.
     #[cfg(any(
         getrandom_backend = "rdrand",
-        all(target_arch = "x86_64", any(target_os = "motor", target_env = "sgx")),
+        all(target_arch = "x86_64", any(target_os = "motor", any())),
     ))]
     pub(crate) const NO_RDRAND: Error = Self::new_internal(15);
 

@@ -12,7 +12,14 @@ use self::spin::Once;
 pub struct Lazy<T: Sync>(Once<T>);
 
 impl<T: Sync> Lazy<T> {
+    #[cfg(not(feature = "rattle"))]
     pub const INIT: Self = Lazy(Once::INIT);
+    // rattle-tr: Rattle tip parametresine bağlı sabiti kabul etmiyor; aynı değer `const fn` ile (rust2rattle).
+    #[doc(hidden)]
+    #[allow(non_snake_case)]
+    pub const fn __r2r_INIT() -> Self {
+        Lazy (Once :: INIT)
+    }
 
     #[inline(always)]
     pub fn get<F>(&'static self, builder: F) -> &T
@@ -27,6 +34,6 @@ impl<T: Sync> Lazy<T> {
 #[doc(hidden)]
 macro_rules! __lazy_static_create {
     ($NAME:ident, $T:ty) => {
-        static $NAME: $crate::lazy::Lazy<$T> = $crate::lazy::Lazy::INIT;
+        static $NAME: $crate::lazy::Lazy<$T> = $crate::lazy::Lazy::__r2r_INIT();
     };
 }

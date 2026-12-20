@@ -53,10 +53,7 @@ pre-build = [
 ]
 
 [features]
-# rattle-tr: Rattle derlemesi Bazel'de `src/rattle_lib.rs` kökünden yapılır (bkz. BENIOKU.md).
 rattle = []
-# rattle-tr: Rattle kökünü Rust'ta `rattle_dene` alt modülü olarak sınar.
-rattle-dene = ["std", "sys_rng"]
 std = []
 sys_rng = ["dep:rand_core"]
 wasm_js = [
@@ -169,3 +166,8 @@ check-cfg = [
     'cfg(target_os, values("motor"))',
     'cfg(target_os, values("qnx"))',
 ]
+
+[package.metadata.rust2rattle]
+build_rs = "pinned"
+
+# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.

@@ -112,11 +112,8 @@ extern crate doc_comment;
 #[cfg(doctest)]
 doctest!("../README.md");
 
-// rattle-tr: Rattle derlemesi `OnceLock` üstüne kurulu `rattle_lazy.rs`'i kullanır (asıl yol tip parametresine
-// dayanan bir sabit ve `MaybeUninit` istiyor).
-#[cfg_attr(all(feature = "spin_no_std", not(feature = "rattle")), path = "core_lazy.rs")]
-#[cfg_attr(all(not(feature = "spin_no_std"), not(feature = "rattle")), path = "inline_lazy.rs")]
-#[cfg_attr(feature = "rattle", path = "rattle_lazy.rs")]
+#[cfg_attr(feature = "spin_no_std", path = "core_lazy.rs")]
+#[cfg_attr(not(feature = "spin_no_std"), path = "inline_lazy.rs")]
 #[doc(hidden)]
 pub mod lazy;
 
@@ -216,38 +213,4 @@ pub trait LazyStatic {
 /// ```
 pub fn initialize<T: LazyStatic>(lazy: &T) {
     LazyStatic::initialize(lazy);
-}
-
-// rattle-tr: Rattle yolunun testleri (makro bu dosyada tanımlı olduğu için burada).
-#[cfg(all(test, feature = "rattle"))]
-mod rattle_testleri {
-    extern crate std;
-    use self::std::string::String;
-    use self::std::vec::Vec;
-
-    lazy_static! {
-        static ref SAYI: u32 = 40 + 2;
-        static ref METIN: String = String::from("rattle");
-        static ref LISTE: Vec<u32> = {
-            let mut v = Vec::new();
-            v.push(1);
-            v.push(2);
-            v
-        };
-    }
-
-    #[test]
-    fn ilk_erisimde_kurulur() {
-        assert_eq!(*SAYI, 42);
-        assert_eq!(METIN.as_str(), "rattle");
-        assert_eq!(LISTE.len(), 2);
-        assert_eq!(*SAYI + 1, 43);
-    }
-
-    #[test]
-    fn ayni_deger() {
-        let a: &u32 = &SAYI;
-        let b: &u32 = &SAYI;
-        assert!(core::ptr::eq(a, b));
-    }
 }

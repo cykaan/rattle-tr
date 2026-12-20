@@ -188,37 +188,63 @@
 //! upgrade policy, where in a later 1.x version, we will raise the minimum
 //! required Rust version.
 
-#[cfg(not(any(test, feature = "use_std")))]
-extern crate core as std;
-
-use std::fmt;
-use std::marker::PhantomData;
+// rust2rattle: Rattle'da `ManuallyDrop` + `ptr::read` yerine güvenli yuva (aynı davranış: içerik kendiliğinden
+// atılmaz; `ptr::read(&*x)` değeri yuvadan çıkarır). Rust'ta asıl `ManuallyDrop` ve `ptr::read`.
+// Her Rust sürümünde (2015 dahil) aynı yol: `::__r2r_core`.
+extern crate core as __r2r_core;
 #[cfg(not(feature = "rattle"))]
-use std::mem::ManuallyDrop;
-// rattle-tr: Rattle'da `ManuallyDrop` + `ptr::read` için elle kanıt gerekiyor; aynı işi `Option` taşıyan güvenli
-// bir yuva yapar. Alan erişimleri (`&*self.value`) aynı kalır, yalnız `into_inner` ve `drop` ayrı yazılır.
+macro_rules! __r2r_md_read {
+    ($e:expr) => {
+        ::__r2r_core::ptr::read(&*$e)
+    };
+}
 #[cfg(feature = "rattle")]
-use self::yuva::Yuva as ManuallyDrop;
-
+macro_rules! __r2r_md_read {
+    ($e:expr) => {
+        crate::__r2r_md::read_out(&mut $e)
+    };
+}
 #[cfg(feature = "rattle")]
-mod yuva {
-    use std::ops::{Deref, DerefMut};
+#[doc(hidden)]
+#[allow(dead_code)]
+pub(crate) mod __r2r_md {
+    use ::__r2r_core::ops::{Deref, DerefMut};
 
-    pub struct Yuva<T>(Option<T>);
+    /// `core::mem::ManuallyDrop`'un güvenli karşılığı.
+    pub struct ManuallyDrop<T>(Option<T>);
 
-    impl<T> Yuva<T> {
+    impl<T> ManuallyDrop<T> {
         #[inline]
-        pub fn new(value: T) -> Yuva<T> {
-            Yuva(Some(value))
+        pub const fn new(value: T) -> ManuallyDrop<T> {
+            ManuallyDrop(Some(value))
         }
 
         #[inline]
-        pub fn take(&mut self) -> Option<T> {
-            self.0.take()
+        pub fn into_inner(slot: ManuallyDrop<T>) -> T {
+            let mut slot = slot;
+            read_out(&mut slot)
+        }
+
+        #[inline]
+        pub unsafe fn take(slot: &mut ManuallyDrop<T>) -> T {
+            read_out(slot)
+        }
+
+        #[inline]
+        pub unsafe fn drop(slot: &mut ManuallyDrop<T>) {
+            ::__r2r_core::mem::drop(slot.0.take());
         }
     }
 
-    impl<T> Deref for Yuva<T> {
+    impl<T> Drop for ManuallyDrop<T> {
+        fn drop(&mut self) {
+            if let Some(value) = self.0.take() {
+                ::__r2r_core::mem::forget(value);
+            }
+        }
+    }
+
+    impl<T> Deref for ManuallyDrop<T> {
         type Target = T;
 
         fn deref(&self) -> &T {
@@ -229,7 +255,7 @@ mod yuva {
         }
     }
 
-    impl<T> DerefMut for Yuva<T> {
+    impl<T> DerefMut for ManuallyDrop<T> {
         fn deref_mut(&mut self) -> &mut T {
             match &mut self.0 {
                 Some(value) => value,
@@ -237,9 +263,34 @@ mod yuva {
             }
         }
     }
+
+    impl<T: Clone> Clone for ManuallyDrop<T> {
+        fn clone(&self) -> Self {
+            ManuallyDrop(self.0.clone())
+        }
+    }
+
+    /// `ptr::read(&*x)`: değer yuvadan çıkar (yuva bir daha okunmaz; asıl kodda da öyle).
+    #[inline]
+    pub fn read_out<T>(slot: &mut ManuallyDrop<T>) -> T {
+        match slot.0.take() {
+            Some(value) => value,
+            None => unreachable!(),
+        }
+    }
 }
-use std::ops::{Deref, DerefMut};
+
+
+#[cfg(not(any(test, feature = "use_std")))]
+extern crate core as std;
+
+use std::fmt;
+use std::marker::PhantomData;
 #[cfg(not(feature = "rattle"))]
+use std::mem::ManuallyDrop;
+#[cfg(feature = "rattle")]
+use crate::__r2r_md::ManuallyDrop;
+use std::ops::{Deref, DerefMut};
 use std::ptr;
 
 /// Controls in which cases the associated code should be run
@@ -398,26 +449,13 @@ where
     ///     }
     /// }
     /// ```
-    #[cfg(feature = "rattle")]
-    #[inline]
-    pub fn into_inner(guard: Self) -> T {
-        let mut guard = guard;
-        let value = guard.value.take();
-        drop(guard.dropfn.take());
-        match value {
-            Some(value) => value,
-            None => unreachable!(),
-        }
-    }
-
-    #[cfg(not(feature = "rattle"))]
     #[inline]
     pub fn into_inner(guard: Self) -> T {
         // Cannot move out of `Drop`-implementing types,
         // so `ptr::read` the value and forget the guard.
         let mut guard = ManuallyDrop::new(guard);
         unsafe {
-            let value = ptr::read(&*guard.value);
+            let value = __r2r_md_read!(guard . value);
             // Drop the closure after `value` has been read, so that if the
             // closure's `drop` function panics, unwinding still tries to drop
             // `value`.
@@ -490,8 +528,6 @@ where
 // ScopeGuard can be Sync even if F isn't because the closure is
 // not accessible from references.
 // The guard does not store any instance of S, so it is also irrelevant.
-// rattle-tr: Rattle'da bu `unsafe impl` için elle kanıt gerekiyor; Rattle derlemesinde kapalı.
-#[cfg(not(feature = "rattle"))]
 unsafe impl<T, F, S> Sync for ScopeGuard<T, F, S>
 where
     T: Sync,
@@ -527,20 +563,10 @@ where
     F: FnOnce(T),
     S: Strategy,
 {
-    #[cfg(feature = "rattle")]
-    fn drop(&mut self) {
-        if let (Some(value), Some(dropfn)) = (self.value.take(), self.dropfn.take()) {
-            if S::should_run() {
-                dropfn(value);
-            }
-        }
-    }
-
-    #[cfg(not(feature = "rattle"))]
     fn drop(&mut self) {
         // This is OK because the fields are `ManuallyDrop`s
         // which will not be dropped by the compiler.
-        let (value, dropfn) = unsafe { (ptr::read(&*self.value), ptr::read(&*self.dropfn)) };
+        let (value, dropfn) = unsafe { (__r2r_md_read!(self . value), __r2r_md_read!(self . dropfn)) };
         if S::should_run() {
             dropfn(value);
         }
@@ -585,8 +611,8 @@ mod tests {
         assert_eq!(drops.get(), 1);
     }
 
-    // rattle-tr: Rattle'da panik programı bitirir, geri sarma yok; bu test panikten sonra devam etmeyi sınıyor.
-    #[cfg(all(feature = "use_std", not(feature = "rattle")))]
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
+    #[cfg(feature = "use_std")]
     #[test]
     fn test_defer_success_2() {
         let drops = Cell::new(0);
@@ -597,8 +623,8 @@ mod tests {
         assert_eq!(drops.get(), 0);
     }
 
-    // rattle-tr: Rattle'da panik programı bitirir, geri sarma yok; bu test panikten sonra devam etmeyi sınıyor.
-    #[cfg(all(feature = "use_std", not(feature = "rattle")))]
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
+    #[cfg(feature = "use_std")]
     #[test]
     fn test_defer_unwind_1() {
         let drops = Cell::new(0);

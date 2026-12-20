@@ -2,8 +2,8 @@
 use crate::Error;
 use core::{mem::MaybeUninit, ptr::copy_nonoverlapping};
 
-#[cfg(not(target_env = "p2"))]
-#[cfg(not(target_env = "p3"))]
+#[cfg(not(any()))]
+#[cfg(not(any()))]
 compile_error!("Unknown version of WASI (only previews 1, 2 and 3 are supported)");
 
 // Use manual bindings instead of `wasip2/3` crates to prevent Cargo.lock bloat.
@@ -15,12 +15,12 @@ compile_error!("Unknown version of WASI (only previews 1, 2 and 3 are supported)
 //
 // See https://github.com/rust-random/getrandom/pull/828 for more information.
 #[cfg_attr(
-    target_env = "p2",
+    any(),
     link(wasm_import_module = "wasi:random/random@0.2.0")
 )]
-// TODO(MSRV-1.92): Use `target_env = "p3"`
+// TODO(MSRV-1.92): Use `any()`
 #[cfg_attr(
-    not(target_env = "p2"),
+    not(any()),
     link(wasm_import_module = "wasi:random/random@0.3.0")
 )]
 unsafe extern "C" {

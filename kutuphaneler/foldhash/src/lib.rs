@@ -267,15 +267,7 @@ unsafe fn load(bytes: &[u8], offset: usize) -> u64 {
     // In most (but not all) cases this unsafe code is not necessary to avoid
     // the bounds checks in the below code, but the register allocation became
     // worse if I replaced those calls which could be replaced with safe code.
-    #[cfg(not(feature = "rattle"))]
-    return unsafe { bytes.as_ptr().add(offset).cast::<u64>().read_unaligned() };
-    // rattle-tr: ham işaretçi okuması yerine aynı baytların denetimli okuması (x86-64'te aynı değer).
-    #[cfg(feature = "rattle")]
-    return {
-        let mut word = [0u8; 8];
-        word.copy_from_slice(&bytes[offset..offset + 8]);
-        u64::from_ne_bytes(word)
-    };
+    unsafe { crate::__r2r_oku::u64_ne(&(bytes)[..], offset) }
 }
 
 /// Hashes strings > 16 bytes.
@@ -355,4 +347,25 @@ unsafe fn hash_bytes_long(mut v: &[u8], accumulator: u64, seeds: &[u64; 6]) -> u
         }
     }
     s0 ^ s1
+}
+
+// rust2rattle: ham işaretçiyle hizasız okumalar. Rust'ta aynı okuma; Rattle derlemesinde sınırı denetlenen
+// dilim okuması (aynı baytlar, aynı değer).
+#[doc(hidden)]
+#[allow(dead_code, unused_unsafe, clippy::all)]
+pub(crate) mod __r2r_oku {
+    #[cfg(not(feature = "rattle"))]
+    #[inline(always)]
+    pub(crate) unsafe fn u64_ne(bytes: &[u8], at: usize) -> u64 {
+        unsafe { bytes.as_ptr().add(at).cast::<u64>().read_unaligned() }
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline(always)]
+    pub(crate) unsafe fn u64_ne(bytes: &[u8], at: usize) -> u64 {
+        let mut word = [0u8; 8];
+        word.copy_from_slice(&bytes[at..at + 8]);
+        u64::from_ne_bytes(word)
+    }
+
 }

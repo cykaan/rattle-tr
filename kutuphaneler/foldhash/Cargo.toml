@@ -41,8 +41,7 @@ license = "Zlib"
 repository = "https://github.com/orlp/foldhash"
 
 [features]
-# rattle-tr: Rattle derlemesi (adres yerine std'nin RandomState'i, UnsafeCell yerine OnceLock, güvenli okuma; std ister).
-rattle = ["std"]
+rattle = []
 default = ["std"]
 nightly = []
 std = []
