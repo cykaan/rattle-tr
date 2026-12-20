@@ -21,3 +21,22 @@ rattle_test(
     crate = ":typenum",
     proved = False,
 )
+
+# Kanıtlı derleme (tanımsız davranıştan arınmışlık).
+
+rattle_library(
+    name = "typenum.kanitli",
+    const_eval = True,
+    crate_features = ["rattle", "const-generics"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "typenum_kanitli_test",
+    size = "large",
+    crate = ":typenum.kanitli",
+)

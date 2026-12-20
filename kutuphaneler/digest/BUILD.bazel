@@ -19,3 +19,18 @@ rattle_library(
         "//crypto-common:common",
     ],
 )
+
+# Kanıtlı derleme (tanımsız davranıştan arınmışlık).
+
+rattle_library(
+    name = "digest.kanitli",
+    const_eval = True,
+    crate_features = ["block-api", "rattle"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//block-buffer:block_buffer.kanitli",
+        "//crypto-common:common.kanitli",
+    ],
+)

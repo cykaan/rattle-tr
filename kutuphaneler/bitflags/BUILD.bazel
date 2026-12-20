@@ -1,0 +1,36 @@
+# bitflags'in Rattle derlemesi (bkz. BENIOKU.md). Kütüphane kodu değişmedi; testlerden Çince adlı bayrak türü çıkarıldı.
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "bitflags",
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "bitflags_test",
+    size = "large",
+    crate = ":bitflags",
+    proved = False,
+)
+
+rattle_library(
+    name = "bitflags.kanitli",
+    const_eval = True,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "bitflags_kanitli_test",
+    size = "large",
+    crate = ":bitflags.kanitli",
+)

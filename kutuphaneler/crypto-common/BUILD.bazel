@@ -28,3 +28,27 @@ rattle_library(
         "//hybrid-array:hybrid_array",
     ],
 )
+
+# Kanıtlı derleme (tanımsız davranıştan arınmışlık).
+
+rattle_library(
+    name = "crypto_common.kanitli",
+    const_eval = True,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//hybrid-array:hybrid_array.kanitli",
+    ],
+)
+
+rattle_library(
+    name = "common.kanitli",
+    const_eval = True,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//hybrid-array:hybrid_array.kanitli",
+    ],
+)
