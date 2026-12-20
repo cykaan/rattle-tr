@@ -245,3 +245,18 @@ declarations, `antt check --no-cache`, no axiom, no hole.
 - Not checked yet: that the prover builds a trait method's `Ghosts` in a way that can take the
   extra fuel, and that `count`/`given` with `min` pass `checker`'s rules. Next: a hand-written
   AnTT proof of the `dongu` crate's shape with this encoding, against the real `checker`.
+
+## Fuel route, where it must go (2026-12-20, user: "try both", keep `by_cycle` for now)
+
+- The prover's AnTT describes a bound with `generated/src/Source/GenericMethods.antt`:
+  `generic_method witness trait index binds at`, with `at picked : PickedMethod` holding
+  `Ghosts : Type 0`, `given : Ghosts → List Requirement` and `meeting asked witness members`
+  for an inner trait bound. In the cycle, Serialize's `Asked` and Sink's `Asked` cite each other,
+  so the fuel goes on the `Asked` definitions (`ser_asked : ℕ → …`, `sink_asked : ℕ → …`) and
+  as a ghost of the impl method that has the bound (so `u8::put` has a row per fuel).
+- Precedent in the logic's own tests: `contracts/tests/src/Types/Traits/Library.antt`, `Show`
+  with a `depth` ghost and `show<W: Sink>` recurring at `Indent<W>` with the depth falling
+  (`show_dyn_declared` at `suc depth`). Same idea, but its inner bound is first-order.
+- To write the hand proof against the real `checker`, a real generated file is needed: build
+  `notlar/deney/iki_seviye` (nested, proved) on a CPX42 and keep its generated `.antt` and proof,
+  then edit them locally into the `dongu` cycle with fuel and check with local AnTT.
