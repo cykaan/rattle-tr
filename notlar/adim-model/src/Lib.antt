@@ -5,3 +5,4 @@
 -- diye tanımlanır; döngü, her çağrının bir adım harcamasıyla temellenir.
 pub mod Toy
 pub mod Machine
+pub mod Heap

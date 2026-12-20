@@ -1,0 +1,228 @@
+-- Belleği olan model: bütçe bitince iş parçacığı izlenmez (Rattle'daki `Bodies.Goal` gibi).
+--
+-- Bir bellek hücresi var. Sözleşme: çağrıdan önce ve sonra hücre 0. Lavabo, çağrıdan dönünce
+-- hücreyi denetler (`chk 0`), yani serileştiricinin sözüne güvenir; impl 2 sözü bozar.
+from Prim.Native.Nat use suc, zero, ℕ
+from native.Bool use eqb
+from std.Bool use Bool, cond, false, true
+from std.List use List, [], ◌∷◌
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+pub data Code : Type 0 where
+  done : Code
+  boom : Code
+  setc : ℕ → Code → Code
+  chk : ℕ → Code → Code
+  ser : (t s : ℕ) → Code → Code
+  put : (s t : ℕ) → Code → Code
+
+pub data Out : Type 0 where
+  ok : ℕ → Out
+  err : Out
+  out : Out
+
+abbrev pub bind : Out → (ℕ → Out) → Out
+bind (ok h) f = f h
+bind err _ = err
+bind out _ = out
+
+abbrev pub ser_body : ℕ → ℕ → Code
+ser_body zero _ = done
+ser_body (suc zero) s = setc 5 (setc zero (put s (suc zero) (put s zero done)))
+ser_body (suc (suc _)) _ = setc 3 done
+
+abbrev pub put_body : ℕ → ℕ → Code
+put_body s t = ser t s (chk zero done)
+
+abbrev pub step : (Code → ℕ → Out) → Code → ℕ → Out
+step _ done h = ok h
+step _ boom _ = err
+step r (setc v k) _ = step r k v
+step r (chk v k) h = cond (eqb h v) (step r k h) err
+step r (ser t s k) h = bind (r (ser_body t s) h) (λ h2. step r k h2)
+step r (put s t k) h = bind (r (put_body s t) h) (λ h2. step r k h2)
+
+-- Bütçe çağrı derinliğini sınırlar; aşılınca sonuç `out`: buradan sonrası izlenmez.
+abbrev pub run : ℕ → Code → ℕ → Out
+run zero = step λ _ _. out
+run (suc n) = step (run n)
+
+-- Bir dönüşün sözleşmesi: hata yok, dönerse hücre 0.
+abbrev pub Good : Out → Type 0
+Good (ok h) = h ≡ 0
+Good err = ⊥
+Good out = Unit {0}
+
+-- ---- Döngüsel sınırın bütçe üzerinde özyinelemeli anlamı
+
+abbrev pub Ok : ℕ → Bool → ℕ → Type 0
+Ok zero _ _ = Unit {0}
+Ok (suc n) true t = (s : ℕ) → Ok n false s → Good (run n (ser_body t s) 0)
+Ok (suc n) false s = (t : ℕ) → Ok n true t → Good (run n (put_body s t) 0)
+
+-- Bir sonucun ardından iyi bir devam: sözleşmeye güvenerek ilerlemek.
+after_good : (K : ℕ → Out) → Good (K 0) → (o : Out) → Good o → Good (bind o K)
+after_good K k0 (ok h) g = subst (λ x. Good (K x)) (sym g) k0
+after_good K k0 err g = absurd g
+after_good K k0 out g = record {}
+
+pub run_done : (n h : ℕ) → run n done h ≡ ok h
+run_done zero h = refl
+run_done (suc n) h = refl
+
+pub sinks : (n s : ℕ) → Ok n false s
+sinks zero s = record {}
+sinks (suc zero) s = λ t _. record {}
+sinks (suc (suc m)) s = λ t ht.
+    after_good (λ h2. step (run m) (chk zero done) h2) refl (run m (ser_body t s) 0) (ht s (sinks m s))
+
+pub ser0 : (n : ℕ) → Ok n true zero
+ser0 zero = record {}
+ser0 (suc n) = λ s _. subst Good (sym (run_done n 0)) refl
+
+pub ser1 : (n : ℕ) → Ok n true (suc zero)
+ser1 zero = record {}
+ser1 (suc zero) = λ s hs. record {}
+ser1 (suc (suc m)) = λ s hs.
+    after_good (λ h2. step (run m) (put s zero done) h2)
+      (after_good (λ h3. ok h3) refl (run m (put_body s zero) 0) (hs zero (ser0 m)))
+      (run m (put_body s (suc zero)) 0) (hs (suc zero) (ser1 m))
+
+pub main_good : (n : ℕ) → Good (run n (ser (suc zero) 7 done) 0)
+main_good zero = record {}
+main_good (suc m) =
+    after_good (λ h2. ok h2) refl (run m (ser_body (suc zero) 7) 0) (ser1 (suc m) 7 (sinks m 7))
+
+-- impl 2 sözü bozar: sınırı kanıtlanamaz.
+pub bad_not_ok : Ok (suc (suc zero)) true (suc (suc zero)) → ⊥
+bad_not_ok o = absurd (cc (o zero (sinks (suc zero) zero)))
+
+-- ---- Yığınlı, bellekli makine
+
+pub data St : Type 0 where
+  at : Code → List Code → ℕ → St
+  fin : St
+  crash : St
+
+abbrev pub next : St → St
+next (at done [] _) = fin
+next (at done (k ∷ ks) h) = at k ks h
+next (at boom _ _) = crash
+next (at (setc v k) ks _) = at k ks v
+next (at (chk v k) ks h) = cond (eqb h v) (at k ks h) crash
+next (at (ser t s k) ks h) = at (ser_body t s) (k ∷ ks) h
+next (at (put s t k) ks h) = at (put_body s t) (k ∷ ks) h
+next fin = fin
+next crash = crash
+
+abbrev pub iter : ℕ → St → St
+iter zero st = st
+iter (suc r) st = iter r (next st)
+
+-- Yığının geri kalanı: her çerçeve bir üst bütçeyle sürer.
+abbrev pub pop : ℕ → List Code → ℕ → Out
+pop _ [] h = ok h
+pop m (k ∷ ks) h = bind (run m k h) (pop (suc m) ks)
+
+-- ---- Bütçe büyüdükçe sonuç yalnız `out`tan kesinleşir
+
+abbrev pub Le : Out → Out → Type 0
+Le out _ = Unit {0}
+Le (ok h) o = o ≡ ok h
+Le err o = o ≡ err
+
+bind_le : (o1 o2 : Out) (K1 K2 : ℕ → Out) → Le o1 o2 → ((h : ℕ) → Le (K1 h) (K2 h))
+    → Le (bind o1 K1) (bind o2 K2)
+bind_le (ok h) o2 K1 K2 e k = subst (λ o. Le (K1 h) (bind o K2)) (sym e) (k h)
+bind_le err o2 K1 K2 e k = ap (λ o. bind o K2) e
+bind_le out o2 K1 K2 e k = record {}
+
+cond_le : (x : Bool) (A B : Out) → Le A B → Le (cond x A err) (cond x B err)
+cond_le true A B l = l
+cond_le false A B l = refl
+
+step_le : (r1 r2 : Code → ℕ → Out) → ((x : Code) (h : ℕ) → Le (r1 x h) (r2 x h))
+    → (c : Code) (h : ℕ) → Le (step r1 c h) (step r2 c h)
+step_le r1 r2 m done h = refl
+step_le r1 r2 m boom h = refl
+step_le r1 r2 m (setc v k) h = step_le r1 r2 m k v
+step_le r1 r2 m (chk v k) h = cond_le (eqb h v) _ _ (step_le r1 r2 m k h)
+step_le r1 r2 m (ser t s k) h =
+    bind_le _ _ _ _ (m (ser_body t s) h) (λ h2. step_le r1 r2 m k h2)
+step_le r1 r2 m (put s t k) h =
+    bind_le _ _ _ _ (m (put_body s t) h) (λ h2. step_le r1 r2 m k h2)
+
+run_le : (b : ℕ) (c : Code) (h : ℕ) → Le (run b c h) (run (suc b) c h)
+run_le zero c h = step_le (λ _ _. out) (run zero) (λ _ _. record {}) c h
+run_le (suc b) c h = step_le (run b) (run (suc b)) (run_le b) c h
+
+pop_le : (m : ℕ) (ks : List Code) (h : ℕ) → Le (pop m ks h) (pop (suc m) ks h)
+pop_le m [] h = refl
+pop_le m (k ∷ ks) h = bind_le _ _ _ _ (run_le m k h) (pop_le (suc m) ks)
+
+-- ---- Değişmez: kodun bu bütçeyle, ardından yığının hata vermemesi
+
+abbrev pub Rest : ℕ → Code → List Code → ℕ → Out
+Rest b c ks h = bind (run b c h) (pop (suc b) ks)
+
+abbrev pub Inv : ℕ → St → Type 0
+Inv b (at c ks h) = Rest b c ks h ≡ err → ⊥
+Inv _ fin = Unit {0}
+Inv _ crash = ⊥
+
+le_err : (x y : Out) → Le x y → x ≡ err → y ≡ err
+le_err x y l e = subst (λ o. Le o y) e l
+
+down : (b : ℕ) (c : Code) (ks : List Code) (h : ℕ) → Inv (suc b) (at c ks h) → Inv b (at c ks h)
+down b c ks h f e = f (le_err _ _ (bind_le _ _ _ _ (run_le b c h) (pop_le (suc b) ks)) e)
+
+bind_assoc : (o : Out) (K : ℕ → Out) (P : ℕ → Out) → bind (bind o K) P ≡ bind o (λ h. bind (K h) P)
+bind_assoc (ok h) K P = refl
+bind_assoc err K P = refl
+bind_assoc out K P = refl
+
+chk_pres : (b : ℕ) (x : Bool) (k : Code) (ks : List Code) (h : ℕ)
+    → (bind (cond x (run (suc b) k h) err) (pop (suc (suc b)) ks) ≡ err → ⊥)
+    → Inv b (cond x (at k ks h) crash)
+chk_pres b true k ks h f = down b k ks h f
+chk_pres b false k ks h f = f refl
+
+-- Her adım bütçeden en çok bir harcar.
+pub preserved : (b : ℕ) (st : St) → Inv (suc b) st → Inv b (next st)
+preserved b (at done [] h) f = record {}
+preserved b (at done (k ∷ ks) h) f = down b k ks h (down (suc b) k ks h f)
+preserved b (at boom ks h) f = f refl
+preserved b (at (setc v k) ks h) f = down b k ks v f
+preserved b (at (chk v k) ks h) f = chk_pres b (eqb h v) k ks h f
+preserved b (at (ser t s k) ks h) f = λ e.
+    f (bind_assoc (run b (ser_body t s) h) (λ h2. run (suc b) k h2) (pop (suc (suc b)) ks) ∙ e)
+preserved b (at (put s t k) ks h) f = λ e.
+    f (bind_assoc (run b (put_body s t) h) (λ h2. run (suc b) k h2) (pop (suc (suc b)) ks) ∙ e)
+preserved b fin f = record {}
+preserved b crash f = f
+
+pub not_crash : (r : ℕ) (st : St) → Inv r st → iter r st ≡ crash → ⊥
+not_crash zero st f e = subst (Inv zero) e f
+not_crash (suc r) st f e = not_crash r (next st) (preserved r st f) e
+
+bind_ok : (o : Out) → bind o (λ h. ok h) ≡ o
+bind_ok (ok h) = refl
+bind_ok err = refl
+bind_ok out = refl
+
+-- ---- Ana teorem: her bütçede hata vermeyen kod, makinede hiçbir adımda çökmez
+pub never_crashes : (c : Code) → ((n : ℕ) → run n c 0 ≡ err → ⊥)
+    → (r : ℕ) → iter r (at c [] 0) ≡ crash → ⊥
+never_crashes c all r = not_crash r (at c [] 0) (λ e. all r (sym (bind_ok (run r c 0)) ∙ e))
+
+good_not_err : (o : Out) → Good o → o ≡ err → ⊥
+good_not_err o g e = subst Good e g
+
+-- Serde biçimli döngüyü kullanan ana program hiçbir adımda çökmez.
+pub main_never_crashes : (r : ℕ) → iter r (at (ser (suc zero) 7 done) [] 0) ≡ crash → ⊥
+main_never_crashes =
+    never_crashes (ser (suc zero) 7 done) (λ n. good_not_err _ (main_good n))
+
+-- Sağlamlık denetimi: impl 2'yi serileştiren lavabo, sözü bozulunca gerçekten çöker.
+pub bad_crashes : iter 5 (at (put zero (suc (suc zero)) done) [] 0) ≡ crash
+bad_crashes = refl

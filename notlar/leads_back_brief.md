@@ -196,3 +196,15 @@ literal constructions in the logic) and the cyclic bound by recursion on it, aga
 Next check before touching Rattle: toy v3 with a heap cell, contracts with pre/post on it, a
 step-counted budget whose exhaustion stops the run (`then out _ = out`), the cyclic bound by
 recursion on the budget, and the machine lemma "good at every budget ⇒ never crashes".
+
+## Step 3a done: heap model with "stop following" (2026-12-20)
+
+`notlar/adim-model/src/Heap.antt`: one memory cell; contracts "cell is 0 before and after"; the
+sink checks the cell after the call (trusts the serializer's post); the budget cuts a run off
+(`bind out _ = out`), i.e. the thread is no longer followed. Proved: the cyclic impls at every
+budget from the assumed bound only; the serde-shaped main is good at every budget; impl 2
+(breaks the post) can't get the bound, and a sink calling it really crashes on the machine;
+and the machine theorem `never_crashes`: good at every budget ⇒ no crash at any step. The key
+facts: a result can only firm up from `out` as the budget grows (`run_le`), and each machine
+step spends at most one unit of the invariant's budget (`preserved`). Whole model: 75
+declarations, `antt check --no-cache`, no axiom, no hole.
