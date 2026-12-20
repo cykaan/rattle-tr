@@ -823,3 +823,19 @@ kuralıyla taşınan bir tik gövdedeki çağrılara ulaşmaz. Seçenekler:
 
 - Ek (00:15): `invoking_method_fueled` (sınır üzerinden, serde'nin yolu) ve iki fonksiyonlu döngü testi
   (`ping` → `pong` → `ping`, iki ayrı satır, `ping_meets`/`pong_meets`); 54/54 temiz.
+
+## Derleyicinin gerçek çağrı yolu (2026-12-21 00:25)
+
+Derleyici `contracts/Steps`'in betik adımlarını doğrudan kullanmıyor; kanıtı sertifika verisi olarak
+üretir, `checker` denetler (`checker/src/Proofs/Steps/Calls.antt` `call_is_sound`, `laws_of`). Çağrının
+mantığı `typing/src/Rules/Calls/Callees.antt` `call_with_models`: çağrılanın açıklaması (`Callable`)
+`statements/src/Proofs/Callable.antt` `triple_of c wanted floor` ile sözleşmeye döner (ön koşul
+`fpre = fpassed ⋆ fobservation Requires ⋆ starred`), çağrı `calling_with … (by_row …)` ile yapılır.
+Toplam kod için zaten bir bütçe var (`G.budget`, `floor_at`, `reach.height`).
+Yani yakıtın derleyiciye giden yolu:
+1. mantık (yerelde denetlenir): `Callable`'a "yakıtlı" işareti; `triple_of` yakıtlı çağrılanın
+   hayaletine yakıt ve ön koşuluna `fatom (has_fuel n) ⋆` ekler; `call_with_models`'in yakıtlı eşi
+   `by_row` yerine `by_row_counted`/`by_stopping` (`invoking_fueled`'in gösterdiği kalıp); `checker`'ın
+   `call_is_sound`'u bu yolu da taşır;
+2. derleyici: döngü metotlarının açıklamasına işaret ve çağrı sertifikasına yakıt seçimi.
+`contracts/Steps`'teki `invoking_fueled` ve testleri bu kalıbın kanıtı olarak kalıyor.
