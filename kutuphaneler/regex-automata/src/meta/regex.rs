@@ -3812,7 +3812,7 @@ impl Builder {
     }
 }
 
-#[cfg(all(test, not(feature = "rattle")))] // rattle-tr: test bağımlılığı Rattle'da yok
+#[cfg(all(test, not(feature = "rattle")))] // rattle-tr: Rattle'da olmayan test bağımlılığı
 mod tests {
     use super::*;
 

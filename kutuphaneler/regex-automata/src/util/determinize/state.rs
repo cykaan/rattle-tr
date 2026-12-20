@@ -796,7 +796,7 @@ fn write_u32(dst: &mut Vec<u8>, n: u32) {
     NE::write_u32(n, &mut dst[start..]);
 }
 
-#[cfg(all(test, not(feature = "rattle")))] // rattle-tr: test bağımlılığı Rattle'da yok
+#[cfg(all(test, not(feature = "rattle")))] // rattle-tr: Rattle'da olmayan test bağımlılığı
 mod tests {
     use alloc::vec;
 

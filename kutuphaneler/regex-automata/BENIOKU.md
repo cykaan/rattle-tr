@@ -8,5 +8,6 @@
 - Varsayılanda kapalı `logging` özelliğinin `log` bağımlılığı Rattle derlemesine girmez (`debug!`/`trace!`
   `cfg` ile düşer).
 
-Köprü yok. Rust'ta 208 kütüphane testi iki yolda da geçiyor. Zincir: memchr → aho-corasick,
+Rattle'da olmayan test bağımlılıklarını (quickcheck, regex-test …) kullanan 3 test modülü Rattle derlemesinde
+kapalı. Köprü yok. Rust'ta 208 kütüphane testi iki yolda da geçiyor. Zincir: memchr → aho-corasick,
 regex-syntax → regex-automata → regex.
