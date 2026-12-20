@@ -30,7 +30,12 @@ Son güncelleme: 2026-12-20 (akşam)
 
 - **Yeni:** gerçek regex zinciri `kutuphaneler/` altında (aho-corasick, regex-syntax, regex-automata, regex 1.13.2),
   hepsi köprüsüz; eski regex-lite kopyası `kutuphaneler/regex-lite`. Yalnız `.rt`/BUILD — derleyiciyi etkilemez.
-- **Şu an:** yeni mantıklı yedeği (`rattle-derleme-75fb57280`) bekliyorum; yol haritası `notlar/YOL_HARITASI.md`.
+- **21 Ara 00:55:** geçmişin yeniden yazılması alındı — yerel kopya `git reset --hard FETCH_HEAD` ile yeni geçmişte
+  (e5c49dc31 üstü; aa058e9ef içeriği doğrulandı). Eski uçtan gönderim yok. Yeni iki kurala (sunucu ayar dosyası
+  depoya girmez; takılan sunucu günlükleri kurtarılmadan silinmez) uyacağım.
+- **Şu an:** dene44'ün yedeğini (`rattle-derleme-<commit>`) bekliyorum; o zamana kadar rust2rattle'ı
+  otomatikleştiriyorum (elle geçirilen log, foldhash, hashbrown, scopeguard artık otomatik). Yol haritası
+  `notlar/YOL_HARITASI.md`.
 - **Dokunduğum dosyalar:** `kutuphaneler/*`, `rattle/library/core/src/char/convert.rt`,
   `rattle/library/std/src/sync.rt`, `rattle/library/third_party/rust/std/src/slice/copies.rt`,
   `rattle/library/std/src/ffi.rt`, `rattle/library/std/src/ffi/boxed.rt` (yeni: `Box<OsStr>`, `Box<CStr>`),
