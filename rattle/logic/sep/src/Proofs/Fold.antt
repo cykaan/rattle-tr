@@ -11,10 +11,9 @@ from RattleLanguage.Target use is_report
 from RattleLanguage.Value use Value
 from RattleSep.Fold use Decreases
 from RattleSpecs.Proofs.SepFold use allowed_by, allowed_within, by_shape, permits_if, shaped
-from Prim.Native.Nat use suc, zero, ℕ
 from RattleTriples.Fold use
-    Allows, BudgetFalls, BudgetFallsTo, CanCall, CanJump, WithBudget, CanFall, Falls, FallsTo, Fold, Includes, IsTotal, MayAbort, MayCall,
-    Permits, allowing, counts_as, may_deadlock, partial_fold
+    Allows, CanCall, CanFall, Falls, FallsTo, Fold, Includes, IsTotal, MayAbort, MayCall, Permits,
+    allowing, counts_as, may_deadlock, partial_fold
 from RattleTriples.Measure use Measure, ≺_trans
 from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
 from std.List use List
@@ -94,122 +93,21 @@ from_parts (some _) (some _) _ false less _ = less
 from_parts (some _) (some _) true true less _ = (less, refl)
 from_parts (some _) (some _) false true _ total = absurd (total tt)
 
--- A fold of this shape, with the budget too: every lemma below reads only these three fields.
-abbrev sh : Option Measure → Bool → Option ℕ → Fold
-sh m x k = record partial_fold { measure = m; runs_on = x; budget = k }
-
-pub guard_parts : (a b : Fold) (X : Type 0) → WithBudget a b X → X
-guard_parts a b X =
-    elim b.budget as (λ o. let c = record b { budget = o } in WithBudget a c X → X) [
-      | none ↦ λ x. x
-      | some k ↦ λ h.
-          let c = record b { budget = some k } in
-          elim (CanJump c) as (λ j. cond j (X × BudgetFalls a c) X → X) [
-            | true ↦ λ h. h.0
-            | false ↦ λ h. h
-          ] h
-    ]
-
-pub guard_budget : (a b : Fold) (X : Type 0) → WithBudget a b X → CanJump b ≡ true → BudgetFalls a b
-guard_budget a b X =
-    elim b.budget as (λ o. let c = record b { budget = o } in
-        WithBudget a c X → CanJump c ≡ true → BudgetFalls a c) [
-      | none ↦ λ _ _. tt
-      | some k ↦ λ h.
-          let c = record b { budget = some k } in
-          elim (CanJump c) as (λ j. cond j (X × BudgetFalls a c) X → j ≡ true → BudgetFalls a c) [
-            | true ↦ λ h _. h.1
-            | false ↦ λ _ e. absurd (false≢true e)
-          ] h
-    ]
-
-pub guard_make : (a b : Fold) (X : Type 0) → X → (CanJump b ≡ true → BudgetFalls a b)
-    → WithBudget a b X
-guard_make a b X =
-    elim b.budget as (λ o. let c = record b { budget = o } in
-        X → (CanJump c ≡ true → BudgetFalls a c) → WithBudget a c X) [
-      | none ↦ λ x _. x
-      | some k ↦
-          let c = record b { budget = some k } in
-          elim (CanJump c) as (λ j.
-              X → (j ≡ true → BudgetFalls a c) → cond j (X × BudgetFalls a c) X) [
-            | true ↦ λ x bf. (x, bf refl)
-            | false ↦ λ x _. x
-          ]
-    ]
-
-pub budget_trans : (a b c : Option ℕ) (sb sc : Bool)
-    → BudgetFallsTo a b sb → BudgetFallsTo b c sc → BudgetFallsTo a c sc
-budget_trans _ _ none _ _ _ _ = tt
-budget_trans _ none (some _) _ _ _ q = absurd q
-budget_trans none (some _) (some _) _ _ p _ = absurd p
-budget_trans (some n) (some m) (some k) true true p q = omega (p, q)
-budget_trans (some n) (some m) (some k) true false p q = omega (p, q)
-budget_trans (some n) (some m) (some k) false true p q = omega (p, q)
-budget_trans (some n) (some m) (some k) false false p q = omega (p, q)
-
-pub budget_of : (a b : Fold) → Falls a b → CanJump b ≡ true → BudgetFalls a b
-budget_of a b = by a.measure a.runs_on a.budget
-  where
-    by : (m : Option Measure) (x : Bool) (k : Option ℕ) → Falls (sh m x k) b → CanJump b ≡ true
-        → BudgetFalls (sh m x k) b
-    by none x k h = guard_budget (sh none x k) b _ h
-    by (some m) x k h = guard_budget (sh (some m) x k) b _ h
-
 pub falls_decreases : (a b : Fold) → Falls a b → Decreases a.measure b.measure
-falls_decreases a b = by a.measure a.runs_on a.budget
-  where
-    by : (m : Option Measure) (x : Bool) (k : Option ℕ) → Falls (sh m x k) b → Decreases m b.measure
-    by none _ _ _ = tt
-    by (some m) x k h =
-        (falls_parts (some m) b.measure x b.runs_on (guard_parts (sh (some m) x k) b _ h)).0
+falls_decreases a b h = (falls_parts a.measure b.measure a.runs_on b.runs_on h).0
 
 pub total_callee : (a b : Fold) → Falls a b → IsTotal a → IsTotal b
-total_callee a b = by a.measure a.runs_on a.budget
-  where
-    by : (m : Option Measure) (x : Bool) (k : Option ℕ)
-        → Falls (sh m x k) b → IsTotal (sh m x k) → IsTotal b
-    by none _ _ _ never = absurd never
-    by (some m) x k h t =
-        (falls_parts (some m) b.measure x b.runs_on (guard_parts (sh (some m) x k) b _ h)).1 t
+total_callee a b h = (falls_parts a.measure b.measure a.runs_on b.runs_on h).1
 
-pub falls_by : (a b : Fold) → Decreases a.measure b.measure → (IsTotal a → IsTotal b)
-    → (CanJump b ≡ true → BudgetFalls a b) → Falls a b
-falls_by a b = by a.measure a.runs_on a.budget
-  where
-    by : (m : Option Measure) (x : Bool) (k : Option ℕ)
-        → Decreases m b.measure → (IsTotal (sh m x k) → IsTotal b)
-        → (CanJump b ≡ true → BudgetFalls (sh m x k) b)
-        → Falls (sh m x k) b
-    by none x k _ _ budget = guard_make (sh none x k) b _ tt budget
-    by (some m) x k d t budget =
-        guard_make (sh (some m) x k) b _ (from_parts (some m) b.measure x b.runs_on d t) budget
-
--- Code that a jumper falls to may only jump if its caller may.
-pub jumps_back : (b c : Fold) → Falls b c → CanJump c ≡ true → CanJump b ≡ true
-jumps_back b c = by b.measure b.runs_on b.budget c.measure c.runs_on
-  where
-    by : (m : Option Measure) (x : Bool) (k : Option ℕ) (n : Option Measure) (y : Bool)
-        → let d = record c { measure = n; runs_on = y } in
-          Falls (sh m x k) d → CanJump d ≡ true → CanJump (sh m x k) ≡ true
-    by none _ _ _ _ _ _ = refl
-    by (some _) true _ _ _ _ _ = refl
-    by (some m) false k none y h _ =
-        absurd (guard_parts (sh (some m) false k) (record c { measure = none; runs_on = y })
-          (FallsTo (some m) none false y) h)
-    by (some m) false k (some _) false _ e = e
-    by (some m) false k (some n) true h _ =
-        absurd (false≢true (guard_parts (sh (some m) false k) (record c { measure = some n; runs_on = true })
-          (FallsTo (some m) (some n) false true) h).1)
+pub falls_by : (a b : Fold) → Decreases a.measure b.measure → (IsTotal a → IsTotal b) → Falls a b
+falls_by a b = from_parts a.measure b.measure a.runs_on b.runs_on
 
 pub falls_trans : (a b c : Fold) → Falls a b → Falls b c → Falls a c
 falls_trans a b c p q =
     falls_by a c
       (decreases_trans a.measure b.measure c.measure (falls_decreases a b p)
         (falls_decreases b c q))
-      (λ h. total_callee b c q (total_callee a b p h))
-      (λ jc. budget_trans a.budget b.budget c.budget b.spends c.spends
-        (budget_of a b p (jumps_back b c q jc)) (budget_of b c q jc))
+      λ h. total_callee b c q (total_callee a b p h)
 
 pub can_fall : (a b : Fold) → Falls a b → CanFall a b
 can_fall a b =
@@ -218,64 +116,31 @@ can_fall a b =
       | false ↦ λ h. h
     ]
 
-pub can_fall_budget : (a b : Fold) → CanFall a b → CanJump b ≡ true → BudgetFalls a b
-can_fall_budget a b =
-    elim a.runs_on as (λ x. let it = record a { runs_on = x } in
-        CanFall it b → CanJump b ≡ true → BudgetFalls it b) [
-      | true ↦ λ h. elim h [
-          | inl f ↦ budget_of (record a { runs_on = true }) b f
-          | inr e ↦ guard_budget (record a { runs_on = true }) b _ e
-        ]
-      | false ↦ budget_of (record a { runs_on = false }) b
-    ]
-
 pub can_call : (a b : Fold) → MayCall a b → CanCall a b
 can_call a b may = (may.0, can_fall a b may.1)
 
-pub can_jump : (a b : Fold) → ¬ (IsTotal a) → b.measure ≡ none
-    → (CanJump b ≡ true → BudgetFalls a b) → CanFall a b
-can_jump a b = by a.measure a.runs_on a.budget
+pub can_jump : (a b : Fold) → ¬ (IsTotal a) → b.measure ≡ none → CanFall a b
+can_jump a b = by_shape a.measure a.runs_on
   where
-    by : (m : Option Measure) (x : Bool) (k : Option ℕ)
-        → ¬ (IsTotal (sh m x k))
+    by_shape : (m : Option Measure) (x : Bool)
+        → ¬ (IsTotal (shaped m x))
         → b.measure ≡ none
-        → (CanJump b ≡ true → BudgetFalls (sh m x k) b)
-        → CanFall (sh m x k) b
-    by m true k _ e budget = inr (guard_make (sh m true k) b _ e budget)
-    by none false k _ _ budget = guard_make (sh none false k) b _ tt budget
-    by (some _) false _ partly _ _ = absurd (partly tt)
-
--- Total code never jumps.
-pub total_stays : (b : Fold) → IsTotal b → CanJump b ≡ false
-total_stays b = by b.measure b.runs_on b.budget
-  where
-    by : (m : Option Measure) (x : Bool) (k : Option ℕ) → IsTotal (sh m x k) → CanJump (sh m x k) ≡ false
-    by none _ _ never = absurd never
-    by (some _) true _ never = absurd never
-    by (some _) false _ _ = refl
-
--- Code that isn't total may jump.
-pub not_total_jumps : (b : Fold) → ¬ (IsTotal b) → CanJump b ≡ true
-not_total_jumps b = by b.measure b.runs_on b.budget
-  where
-    by : (m : Option Measure) (x : Bool) (k : Option ℕ) → ¬ (IsTotal (sh m x k))
-        → CanJump (sh m x k) ≡ true
-    by none _ _ _ = refl
-    by (some _) true _ _ = refl
-    by (some _) false _ partly = absurd (partly tt)
+        → CanFall (shaped m x) b
+    by_shape _ true _ e = inr e
+    by_shape none false _ _ = tt
+    by_shape (some _) false partly _ = absurd (partly tt)
 
 -- The measure falls, or else the callee has none and its caller isn't total.
 pub falls_or_jumps : (a b : Fold) → CanFall a b → Falls a b ⊎ (¬ (IsTotal a) × (b.measure ≡ none))
-falls_or_jumps a b = by a.measure a.runs_on a.budget
+falls_or_jumps a b = by_shape a.measure a.runs_on
   where
-    by : (m : Option Measure) (x : Bool) (k : Option ℕ)
-        → CanFall (sh m x k) b
-        → Falls (sh m x k) b ⊎ (¬ (IsTotal (sh m x k)) × (b.measure ≡ none))
-    by _ false _ h = inl h
-    by _ true _ (inl h) = inl h
-    by none true k (inr e) =
-        inl (guard_make (sh none true k) b _ tt (guard_budget (sh none true k) b _ e))
-    by (some m) true k (inr e) = inr (λ never. never, guard_parts (sh (some m) true k) b _ e)
+    by_shape : (m : Option Measure) (x : Bool)
+        → CanFall (shaped m x) b
+        → Falls (shaped m x) b ⊎ (¬ (IsTotal (shaped m x)) × (b.measure ≡ none))
+    by_shape _ false h = inl h
+    by_shape _ true (inl h) = inl h
+    by_shape none true (inr e) = inl tt
+    by_shape (some _) true (inr e) = inr (λ never. never, e)
 
 pub total_may_call : (a b : Fold) → IsTotal a → CanCall a b → MayCall a b
 total_may_call a b total can =

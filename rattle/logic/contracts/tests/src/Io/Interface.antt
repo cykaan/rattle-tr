@@ -26,7 +26,6 @@ from RattleSep.Statements.Scalars use usize_type
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSep.Cost use lifted
 from RattleTriples.Fold use Fold, partial_fold
 from native.List use length
 from std.Bool use false, true
@@ -97,9 +96,8 @@ callback_contract fold I = record {
   post = λ _ _. I;
 }
 
--- The loop that calls back: no measure, and a unit of budget more if the callback spends.
 abbrev pub unmeasured : Fold → Fold
-unmeasured fold = record fold { measure = none; budget = lifted fold.budget fold.spends; spends = false }
+unmeasured fold = record fold { measure = none }
 
 abbrev pub run_loop_contract : Fold → Formula → Contract
 run_loop_contract fold I = record {

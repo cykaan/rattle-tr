@@ -472,7 +472,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         refl
 
   pub solution : (j : Entry mode) → Leads me thread_system (at_start j) (at_end j)
-  solution j = in_body j (returns (L.fold j.callee j.row) j.allowed)
+  solution j = in_body j (returns _ j.allowed)
 
   abbrev pub thread_game : Game me
   thread_game = record { system = thread_system; solution = solution; Goal = B.Goal me }

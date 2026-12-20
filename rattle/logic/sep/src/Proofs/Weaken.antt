@@ -3,8 +3,7 @@
 
 -- The rules of one fold imply those of every fold that claims less.
 mod Weaken {𝓁} where
-from RattleSep.Proofs.Fold use
-    budget_of, budget_trans, can_fall, can_fall_budget, can_jump, not_total_jumps, falls_or_jumps, falls_trans, total_callee
+from RattleSep.Proofs.Fold use can_fall, can_jump, falls_or_jumps, falls_trans, total_callee
 from RattleSpecs.Proofs.SepFold use includes_trans
 from RattleSpecs.Weakening {𝓁} use ClaimsLess
 from RattleTriples.Fold use Fold, MayCall
@@ -23,8 +22,6 @@ callee_claims_more a b may = record {
   decreases = λ c can. elim (falls_or_jumps b c can) [
     | inl falls ↦ can_fall a c (falls_trans a b c may.1 falls)
     | inr h ↦ can_jump a c (λ total. h.0 (total_callee a b may.1 total)) h.1
-        (λ jc. budget_trans a.budget b.budget c.budget b.spends c.spends
-          (budget_of a b may.1 (not_total_jumps b h.0)) (can_fall_budget b c can jc))
   ];
   is_total = total_callee a b may.1;
 }

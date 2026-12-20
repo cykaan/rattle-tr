@@ -22,8 +22,7 @@ from RattleOwnership.Stored.Setting {𝓁} use Declared
 from RattleOwnership.Tokens use Token
 from RattleOwnership.Values use HasType, unit_type
 from RattleSep.Places.Typing use unit_typed
-from RattleSep.Cost use lifted_falls
-from RattleSep.Proofs.Fold use can_fall, guard_make
+from RattleSep.Proofs.Fold use can_fall
 from RattleSep.Triple {𝓁} use choose_rule, loop_post, loop_rule, op_rule, pure_rule
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use Meets, frunning, the_logic
@@ -92,9 +91,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (fold : Fold) (I : Formula) where
                 alone
                 ⨾ mono (give refl ⨾ give refl)
                     (for_all λ v. assuming _ _ _ (second _ ⨾ for_each λ _. itself)))
-              ⨾ give (includes_refl fold, can_fall (unmeasured fold) fold
-                  (guard_make (unmeasured fold) fold (Unit {0}) tt
-                    (λ _. lifted_falls fold.budget fold.spends)))))
+              ⨾ give (includes_refl fold, can_fall (unmeasured fold) fold tt)))
           (op_rule (inr (Invocation.call f [] unit_type)) (λ _. pure (inl tt)) (λ _. kept)
             λ _. strengthen (choosing _ (tt, tt, refl) itself) (pure_rule (inl tt) after_turn))
 

@@ -21,8 +21,7 @@ from RattleOwnership.Proofs.Lifetime use ⊑_trans
 from RattleOwnership.Stage use IsAlive, Suffices, Within, everything
 from RattleSep.Fold use Decreases, settling_fold
 from RattleSep.Measure use as_deep, greatest_depth, no_deeper_trans
-from RattleSep.Proofs.Fold use
-    budget_of, can_fall, can_fall_budget, can_jump, guard_make, falls_by, falls_decreases, falls_or_jumps
+from RattleSep.Proofs.Fold use can_fall, can_jump, falls_by, falls_decreases, falls_or_jumps
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Forms.Needs use Offers, OwesLittle
 from RattleSpecs.Proofs.SepFold use includes_trans
@@ -360,7 +359,7 @@ mod _ (fold : Fold) (own low : Floor) where
       let callee = allowing may partial_fold in
       (includes_trans fold (allowing may (total_fold (full_measure own))) callee less.includes
           (same_limit may (total_fold (full_measure own)) partial_fold),
-        can_jump fold callee (λ total. false≢true (is_wanted total)) refl (λ _. tt))
+        can_jump fold callee (λ total. false≢true (is_wanted total)) refl)
 
   pub can_call_settling : (may : Builtin → Bool)
       → let wanted : Wanted = record { is_total = true; may = may } in
@@ -376,7 +375,7 @@ mod _ (fold : Fold) (own low : Floor) where
             (settling_fold (full_measure (deepened low)))),
         elim (falls_or_jumps fold ends (less.decreases ends lower.1)) [
           | inl falls ↦ can_fall fold callee (
-              falls_by fold callee (falls_decreases fold ends falls) (λ total. absurd (partly total)) (λ _. tt))
+              falls_by fold callee (falls_decreases fold ends falls) λ total. absurd (partly total))
           | inr h ↦ absurd let clash = h.1 in cc only clash
         ])
 
@@ -389,9 +388,7 @@ total_claims_more (record { is_total = true; may = may }) floor _ =
     claims_as_much (allowing may (total_fold (full_measure floor)))
 total_claims_more (record { is_total = false; may = may }) floor _ = record {
   includes = same_limit may partial_fold (total_fold (full_measure floor));
-  decreases = λ c can.
-      guard_make (allowing may partial_fold) c (Unit {0}) tt
-        (can_fall_budget (allowing may (total_fold (full_measure floor))) c can);
+  decreases = λ _ _. tt;
   is_total = λ _. tt;
 }
 
@@ -441,8 +438,7 @@ settling_claims_less wanted floor =
               | some _ ↦ at_any_depth floor.depth
             ])
               (falls_decreases ends callee h))
-            (λ never. absurd never)
-            (budget_of ends callee h));
+            λ never. absurd never);
       is_total = λ never. absurd never;
     }
 

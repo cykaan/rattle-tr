@@ -6,14 +6,11 @@
 -- Its interface has an unknown function from its callees' measure to its own. So a client learns
 -- "it ends if they do", and nothing about the calls in its body.
 from RattleSep.Fold use Decreases
-from Prim.Native.Nat use suc, ℕ
-from RattleSep.Proofs.Fold use budget_of, falls_by, guard_make, falls_decreases, falls_trans, total_callee
+from RattleSep.Proofs.Fold use falls_by, falls_decreases, falls_trans, total_callee
 from RattleSpecs.Proofs.SepFold use includes_refl, includes_trans
-from RattleTriples.Fold use BudgetFallsTo, CanJump, Falls, Fold, Includes, IsTotal, MayCall
+from RattleTriples.Fold use Falls, Fold, Includes, IsTotal, MayCall
 from RattleTriples.Measure use Cost, Measure, above, first_below, ≺_trans, ◌≺◌
-from std.Bool use Bool, false, true
 from std.Option use Option, none, some
-from std.Path use refl, ◌∙◌, ◌≡◌
 
 abbrev pub raised : Cost → Option Measure → Option Measure
 raised cost (some m) = some (cost m)
@@ -24,43 +21,9 @@ pub record Affords (cost : Cost) (own callee : Fold) : Type 0 where
   pub includes : Includes own callee
   pub decreases : Falls own (record callee { measure = raised cost callee.measure })
 
--- The budget that a call to code with this one needs: a unit more if the call spends.
-abbrev pub lifted : Option ℕ → Bool → Option ℕ
-lifted none _ = none
-lifted (some k) true = some (suc k)
-lifted (some k) false = some k
-
-pub lifted_falls : (k : Option ℕ) (spends : Bool) → BudgetFallsTo (lifted k spends) k spends
-lifted_falls none _ = tt
-lifted_falls (some k) true = omega
-lifted_falls (some k) false = omega
-
--- Raising a measure doesn't change whether the code may jump.
-pub same_jump : (c1 c2 : Cost) (f : Fold)
-    → CanJump (record f { measure = raised c1 f.measure })
-      ≡ CanJump (record f { measure = raised c2 f.measure })
-same_jump c1 c2 f =
-    elim f.measure as (λ o.
-        CanJump (record f { measure = raised c1 o }) ≡ CanJump (record f { measure = raised c2 o })) [
-      | none ↦ refl
-      | some _ ↦ refl
-    ]
-
--- A caller that may call the callee may call a helper that calls it.
-pub lifted_within : (a k : Option ℕ) (spends : Bool)
-    → BudgetFallsTo a k spends → BudgetFallsTo a (lifted k spends) false
-lifted_within _ none _ _ = tt
-lifted_within none (some _) _ h = absurd h
-lifted_within (some n) (some m) true h = omega h
-lifted_within (some n) (some m) false h = h
-
 -- The strongest such claim.
 abbrev pub costing : Cost → Fold → Fold
-costing cost callee = record callee {
-  measure = raised (λ m. above (cost m)) callee.measure;
-  budget = lifted callee.budget callee.spends;
-  spends = false;
-}
+costing cost callee = record callee { measure = raised (λ m. above (cost m)) callee.measure }
 
 pub affordable : (cost : Cost) (callee : Fold) → Affords cost (costing cost callee) callee
 affordable cost callee = record {
@@ -70,14 +33,10 @@ affordable cost callee = record {
         let it = record callee { measure = o } in
         Falls (costing cost it) (record it { measure = raised cost o }) in
       elim callee.measure as falls [
-        | none ↦
-            guard_make (costing cost (record callee { measure = none }))
-              (record callee { measure = raised cost none }) (Unit {0}) tt
-              (λ _. lifted_falls callee.budget callee.spends)
+        | none ↦ tt
         | some m ↦
-            falls_by (costing cost (record callee { measure = some m }))
-              (record callee { measure = some (cost m) }) first_below (λ h. h)
-              (λ _. lifted_falls callee.budget callee.spends)
+            falls_by (record callee { measure = some (above (cost m)) })
+              (record callee { measure = some (cost m) }) first_below λ h. h
       ];
 }
 
@@ -114,21 +73,15 @@ affords_less {outer} {own} {callee} inner less h = record {
       falls_by own (record callee { measure = raised inner callee.measure })
         (decreases_by outer inner less own.measure callee.measure
           (falls_decreases own high h.decreases))
-        (λ total.
+        λ total.
           (raised_total inner callee).0
-            ((raised_total outer callee).1 (total_callee own high h.decreases total)))
-        (λ j. budget_of own high h.decreases (same_jump outer inner callee ∙ j));
+            ((raised_total outer callee).1 (total_callee own high h.decreases total));
 }
 
 pub may_call_helper : {cost : Cost} {own callee : Fold}
     → Affords (λ m. above (cost m)) own callee
     → MayCall own (costing cost callee)
-may_call_helper {cost} {own} {callee} h =
-    let high = record callee { measure = raised (λ m. above (cost m)) callee.measure } in
-    (h.includes,
-      falls_by own (costing cost callee) (falls_decreases own high h.decreases)
-        (λ total. total_callee own high h.decreases total)
-        (λ j. lifted_within own.budget callee.budget callee.spends (budget_of own high h.decreases j)))
+may_call_helper h = (h.includes, h.decreases)
 
 -- or the callee itself.
 pub may_call_directly : {own callee : Fold} → Affords (λ m. m) own callee → MayCall own callee

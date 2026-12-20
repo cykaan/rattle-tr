@@ -43,7 +43,7 @@ from RattleOwnership.Values use or_else
 from RattleSep.Adequate.Pool {𝓁} use guarantee
 from RattleSep.Adequate.Thread {𝓁} use claim
 from RattleSep.Conclusion use Guarantee, Guarantees
-from RattleSep.Cost use lifted, raised
+from RattleSep.Cost use raised
 from RattleSep.Milestones {𝓁} use first_credits
 from RattleSep.Operations.Ledger.Joining {𝓁} use farewell_at
 from RattleSep.Outside use Exchange, calls_of, only_calls
@@ -145,13 +145,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   adding_started (some _) _ = itself
 
 -- The fold of `main`'s caller.
--- Whoever calls `main`: its measure is above, and it has a unit of budget more if `main` spends.
 abbrev pub one_above : Fold → Fold
-one_above fold = record fold {
-  measure = raised above fold.measure;
-  budget = lifted fold.budget fold.spends;
-  spends = false;
-}
+one_above fold = record fold { measure = raised above fold.measure }
 
 mod _ (e : Executable) where
   abbrev pub program_for : Program

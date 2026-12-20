@@ -73,7 +73,7 @@ from RattleSep.Operations.Requests {𝓁} use spawn_rule, world_shift
 from RattleSep.Places.Fields {𝓁} use fields_points, points_fields
 from RattleSep.Places.Laws {𝓁} use points_place, points_room
 from RattleSep.Places.Typing use bool_typed, int_typed, place_raw_pointer, unit_typed
-from RattleSep.Proofs.Fold use falls_by, falls_decreases, total_stays
+from RattleSep.Proofs.Fold use falls_by, falls_decreases
 from RattleSep.Script {𝓁} use both_twice
 from RattleSep.State.Roll {𝓁} use running_halve, running_rejoin
 from RattleSep.Statements.Accesses {𝓁} use loading, releasing, reserving, storing
@@ -122,10 +122,10 @@ from RattleTypes.Setting {𝓁} use lender
 from RattleTypes.Word {𝓁} use is_unset
 from RattleTypes.World {𝓁} use on_invariants
 from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true
+from std.Bool use Bool, cond, false
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
-from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+from std.Path use ap, refl, subst, sym, ◌≡◌
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ ⦃A : HasAtomics⦄
     (this : Sees join_own_exports) where
@@ -172,8 +172,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ ⦃A : HasAtomi
                     closures
                     (falls_decreases (costing (λ m. m) closures) closures
                       (may_call_directly (affordable (λ m. m) closures)).1)
-                    (λ _. total)
-                    (λ j. absurd (false≢true (sym (total_stays closures total) ∙ j))))
+                    λ _. total)
                 itself
           have [ "thread" ] [ "ambient", "debts" ] itself
           addressing refl z.is_place
