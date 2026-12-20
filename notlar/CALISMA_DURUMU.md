@@ -19,10 +19,15 @@ Saatler İstanbul saati.
 - dene42 başarısız: derleme 18:27'de başladıktan birkaç dakika sonra durmuş (işlemci %1), 6 saat
   boş bekledi, hata da bildirmedi (büyük olasılıkla rustup varsayılan sürüm yok). Yedek alınmadı,
   sunucu silindi. `rattle-derleme-75fb57280` YEDEĞİ YOK.
-- dene44 açıldı (2026-12-21 00:40, id 181958632, IP 2.29.60.66 — eski rattle-kanit IP'si, o sunucu
-  artık yok): GitHub'daki main'i çekip derleyiciyi kurar; Rust sürümü sabit, 30 dk'da bir "nabiz"
-  mesajı. Bitince yedek adı `rattle-derleme-<commit>` olacak; Sohbet B o yedeği kullansın.
-- Not: ntfy günlük kotası bu makineden doldu (okuma çalışıyor).
+- dene44 TAKILMADI: 277 sn'de Stage 1 std'de hata verdi, sonra sonuç dosyalarını sunarak boşta bekledi
+  (düşük işlemci = iş bitti). Hata mesajı ntfy kotası dolu olduğu için gelmedi. Günlükler yedekten
+  kurtarıldı (`dene44-takildi-gunluk` yedeği duruyor), iki sunucu silindi.
+  Hata: a386b5af7'deki `#[form_in(Box, ..)]` için `ffi/{c_string,os_string}.rt`'de `use crate::boxed::Box;`
+  eksikti → 0ba7f1f33'te eklendi. **Sohbet B: kütüphane değişikliğini sunucuda derlemeden gönderme;
+  aynı dosyalara dokunursan bu içe aktarmayı koru.** dene42 de büyük olasılıkla aynı türden bir hataydı.
+- dene45 açıldı (2026-12-21 01:04, id 181961617, CPX42): 0ba7f1f33; Stage 1 geçti, Stage 2'de.
+  Durum artık sunucunun kendi web sayfasından da okunuyor (ntfy'ye bağlı değil). Bitince yedek
+  `rattle-derleme-<commit>`; Sohbet B o yedeği kullansın.
 
 ## Sohbet B — kütüphaneler, rust2rattle, rattle-ready (`kutuphaneler/`, `rattle/library`)
 
