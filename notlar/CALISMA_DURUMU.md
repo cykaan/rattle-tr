@@ -5,16 +5,16 @@ Saatler İstanbul saati.
 
 ## Sohbet A — leads_back / yakıt (rattle-tr mantığı, `rattle/logic`)
 
-Son güncelleme: 2026-12-20 20:45
+Son güncelleme: 2026-12-20 22:00
 
 - **Şu an:** "saat" kaynağı. C.1 (`Fold.budget`) geri alındı (`c3c9a0a44`). Saat tesisatı yerelde hazır, gönderilmedi:
   `Machine.ticks` tablosu (`triples/src/Memory.antt`, `sep/src/State/{Model,Fresh}.antt`), `Books.ticks` ve
   `own_part news horizon ticks` (`sep/src/Adequate/*`, `sep/src/Proofs/Adequacy.antt`). Bütün mantık temiz.
   Saat artık her ilerleyen adımda bir tik basıyor (`Books.tick`, `booked`); `Advance.same_ticks` kaldırıldı.
-  `ticked n` tanımlı (`triples/src/Milestones.antt`), `ticked_within` kanıtlı. Güvenilen çağrı kuralı denemesi
-  ölçüldü ve geri alındı (~20 kök yer, çoğu `contracts`/`contracts/tests`). Sıradaki: `Pool.step_by`'a adım hediyesi
-  kancası, sonra `Rule.meets_row`. **Uyarı:** bu değişiklik girince `contracts`, `checker`, `typing`, `statements`
-  geçici olarak kırık olabilir; o kütüphanelerin `rattle/logic` kısmına dokunacaksan önce buraya yaz.
+  Tik ödünç tesisatı bitti, bütün mantık temiz (yerel commit). Güvenilen çağrı kuralı (`Rule.meets_row`) değişikliği
+  `Limits`/`Calls` ek teoremleriyle çatıştı, geri alındı; seçenekler `notlar/leads_back_brief.md` sonunda (öneri B).
+  **Uyarı:** sıradaki adımda `sep/src/Adequate/{Limits,Calls}` ve `triples/src/Rule.antt` değişecek; `contracts`,
+  `checker`, `typing`, `statements` ara adımlarda kırık olabilir. Mantığa dokunacaksan önce buraya yaz.
   Ayrıntı: `notlar/leads_back_brief.md`, "Adım C.2 başlangıcı".
 - **Dokunduğum dosyalar:** `rattle/logic/triples/src/Fold.antt`, `Rule.antt`, `sep/src/Proofs/Fold.antt`,
   `sep/src/Cost.antt`, `sep/src/Proofs/Weaken.antt`, `sep/src/Adequate/*`, `statements/src/Proofs/Floors.antt`,
@@ -35,8 +35,7 @@ Son güncelleme: 2026-12-20 20:45
 Son güncelleme: 2026-12-20 (akşam)
 
 - **Yeni:** gerçek regex zinciri `kutuphaneler/` altında (aho-corasick, regex-syntax, regex-automata, regex 1.13.2),
-  hepsi köprüsüz; eski regex-lite kopyası `kutuphaneler/regex-lite`. Ayrıca `serde_core/src/rattle_ek.rs`
-  (Path/OsStr/CStr/Cow impl'leri) ve `kutuphaneler/log` (Rattle sürümü). Hepsi kütüphane — derleyiciyi etkilemez.
+  hepsi köprüsüz; eski regex-lite kopyası `kutuphaneler/regex-lite`. Yalnız `.rt`/BUILD — derleyiciyi etkilemez.
 - **Şu an:** yeni mantıklı yedeği (`rattle-derleme-75fb57280`) bekliyorum; yol haritası `notlar/YOL_HARITASI.md`.
 - **Dokunduğum dosyalar:** `kutuphaneler/*`, `rattle/library/core/src/char/convert.rt`,
   `rattle/library/std/src/sync.rt`, `rattle/library/third_party/rust/std/src/slice/copies.rt`.
