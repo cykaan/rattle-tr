@@ -1,0 +1,378 @@
+--@ antt-checked 98
+--@ seal 7a10759f21a4c9852c099537afdf12ae489d23955bab019bd6613a7519acd905
+--@ kernel antt-checked-98/0.0.0/src-1cdaee743c7e0d3e0b822a8d11d51727b2d718601d1ad90746df933e35073cc1.bid-a50cdbd38d0714417a14c265d3ae7b8b3b07f72a
+--@ module Rattle-dongu-descriptions
+--@ library Rattle-dongu-descriptions
+--@ source sha256:46e6ff63f2d77fa1b09a3948db163257452fdb4d7357c142bbea5c8d9d1c70d8
+--@ content sha256:3015c3e8ed9c147a2cc75287afcee3ea08707392f85648940ba1ba8076aaf75c
+--@ exports sha256:402e77df1f1a1a294a0cb89cf071b1e2ce9995d352a4e3cb0c3060e93c02c050 sha256:402e77df1f1a1a294a0cb89cf071b1e2ce9995d352a4e3cb0c3060e93c02c050
+--@ shows 3971
+--@ import Rattle-dongu-contracts - -
+--@ import Rattle-dongu-specs - -
+--@ import Rattle-dongu-types - -
+--@ import RattleGenerated.Prelude sha256:9c9168f19c339b3c325990434b082f23bc002ab6827c4d76376dd4d70d6976bb -
+--@ import RattleGenerated.Source - -
+--@ import RattleLanguage.Syntax - -
+--@ saw RattleDescriptions.Calls - -
+--@ saw RattleDescriptions.Function - -
+--@ saw RattleDescriptions.Generics.Picked - -
+--@ saw RattleDescriptions.Mode - -
+--@ saw RattleDescriptions.Reader - -
+--@ saw RattleGenerated.Logic - -
+--@ saw RattleGenerated.Logic.Conditions - -
+--@ saw RattleGenerated.Logic.Members - -
+--@ saw RattleGenerated.Source.Code - -
+--@ saw RattleGenerated.Source.Functions - -
+--@ saw RattleGenerated.Source.GenericMethods - -
+--@ saw RattleGenerated.Source.Generics - -
+--@ saw RattleGenerated.Source.Traits - -
+--@ saw RattleGenerated.Source.Types - -
+--@ saw RattleOwnership.Ends - -
+--@ saw RattleOwnership.Formula.Forms - -
+--@ saw RattleOwnership.Name - -
+--@ saw RattleSpecs.ThisTarget - -
+--@ saw std.Bool - -
+--@ saw std.List.Defs - -
+--@ saw std.Option - -
+--@ saw std.Path - -
+--@ stands 9 11
+--@ stands 9 11 12
+--@ reaches Prim Rattle-dongu-contracts Rattle-dongu-types RattleAssertions RattleContracts RattleDenotation RattleDescriptions RattleGenerated RattleGlue RattleGuarantees RattleIeee RattleIntegers RattleLanguage RattleLinuxInputs RattleLinuxSignatures RattleMachine RattleMemory RattleOwnership RattleSep RattleSpecs RattleStatements RattleTrees RattleTriples RattleTypeCheck RattleTypes collections native seplogic std
+--@ imports-written Rattle-dongu-contracts Rattle-dongu-specs Rattle-dongu-types RattleGenerated.Prelude RattleGenerated.Source RattleLanguage.Syntax
+--@ declarations 13
+--@ limits steps 50000000 bytes 8589934592 nodes 536870912
+--@ natives 
+--@ walked Rattle-dongu-contracts 2147483648 2147483648 n Rattle-dongu-specs 2147483649 2147483649 n Rattle-dongu-types 2147483650 2147483650 n RattleGenerated.Prelude 2147483651 2147483651 n RattleGenerated.Source 2147483652 2147483652 n RattleLanguage.Syntax 2147483653 2147483653 n
+--@ paths 
+--@ unused 
+--@ warnings []
+--@ handles 4294967295 4294967295 4294967295 4294967295 4294967295 4294967295 4294967295 4294967295 4294967295 4294967295 4294967295 4294967295 4294967295 1350282209 1350282209 2681277100 2681277100 1935383436 1935383436 4059219461 4059219461 1216288546 1216288546 4171414831 4171414831 1578195004 1578195004 4126551893 4126551893 255667090 255667090 4146502717 4146502717 4064460990 4064460990 3696018600 3696018600 2130591678 2130591678
+--@ holes []
+--@ axioms []
+--@ rests-on []
+--@ notes []
+--@ reads complete 278 15972
+--@ items 13
+--@ directory 3572
+--@ head xxh64:03be02ba92ce6d70
+--@ interface {"derived":[],"exports":[{"fixity":null,"global":6,"pub":true,"spelling":"Serialize","unfoldable":true},{"fixity":null,"global":9,"pub":true,"spelling":"Serialize-at-ghosts","unfoldable":true},{"fixity":null,"global":8,"pub":true,"spelling":"Serialize-defaults","unfoldable":true},{"fixity":null,"global":5,"pub":true,"spelling":"Serialize-self-members","unfoldable":true},{"fixity":null,"global":11,"pub":true,"spelling":"Serialize-serialize-as-declared","unfoldable":true},{"fixity":null,"global":12,"pub":true,"spelling":"Serialize-serialize-picked","unfoldable":true},{"fixity":null,"global":1,"pub":true,"spelling":"Sink","unfoldable":true},{"fixity":null,"global":3,"pub":true,"spelling":"Sink-at-ghosts","unfoldable":true},{"fixity":null,"global":2,"pub":true,"spelling":"Sink-defaults","unfoldable":true},{"fixity":null,"global":7,"pub":true,"spelling":"Sink-put-as-declared","unfoldable":true},{"fixity":null,"global":10,"pub":true,"spelling":"Sink-put-picked","unfoldable":true},{"fixity":null,"global":0,"pub":true,"spelling":"Sink-self-members","unfoldable":true},{"fixity":null,"global":4,"pub":true,"spelling":"impl-Sink-for-u8","unfoldable":true}],"globals":[{"axiom":false,"determined":[null,null],"kernel":{"def":"Rattle-dongu-descriptions.Sink-self-members"},"kind":"def","levels":["𝓁"],"module":[[4294967295,1,0],[1073741824,0,1]],"name":"Sink-self-members","pattern":false,"private":false,"scope_name":"Sink-self-members","set":[],"span":[13],"telescope":[{"instance":"this_target"},null],"unfoldable":false},{"axiom":false,"determined":[null,null],"kernel":{"def":"Rattle-dongu-descriptions.Sink"},"kind":"def","levels":["𝓁"],"module":[[4294967295,1,0],[1073741824,0,1]],"name":"Sink","pattern":false,"private":false,"scope_name":"Sink","set":[],"span":[15],"telescope":[{"instance":"this_target"},null],"unfoldable":false},{"axiom":false,"determined":[null,null],"kernel":{"def":"Rattle-dongu-descriptions.Sink-defaults"},"kind":"def","levels":["𝓁"],"module":[[4294967295,1,0],[1073741824,0,1]],"name":"Sink-defaults","pattern":false,"private":false,"scope_name":"Sink-defaults","set":[],"span":[17],"telescope":[{"instance":"this_target"},null],"unfoldable":false},{"axiom":false,"determined":[null,null],"kernel":{"def":"Rattle-dongu-descriptions.Sink-at-ghosts"},"kind":"def","levels":["𝓁"],"module":[[4294967295,1,0],[1073741824,0,1]],"name":"Sink-at-ghosts","pattern":false,"private":false,"scope_name":"Sink-at-ghosts","set":[],"span":[19],"telescope":[{"instance":"this_target"},null],"unfoldable":false},{"axiom":false,"determined":[null],"kernel":{"def":"Rattle-dongu-descriptions.impl-Sink-for-u8"},"kind":"def","levels":["𝓁"],"module":[[4294967295,1,0],[1073741824,0,1]],"name":"impl-Sink-for-u8","pattern":false,"private":false,"scope_name":"impl-Sink-for-u8","set":[],"span":[21],"telescope":[{"instance":"this_target"}],"unfoldable":false},{"axiom":false,"determined":[null,null],"kernel":{"def":"Rattle-dongu-descriptions.Serialize-self-members"},"kind":"def","levels":["𝓁"],"module":[[4294967295,1,0],[1073741824,0,1]],"name":"Serialize-self-members","pattern":false,"private":false,"scope_name":"Serialize-self-members","set":[],"span":[23],"telescope":[{"instance":"this_target"},null],"unfoldable":false},{"axiom":false,"determined":[null,null],"kernel":{"def":"Rattle-dongu-descriptions.Serialize"},"kind":"def","levels":["𝓁"],"module":[[4294967295,1,0],[1073741824,0,1]],"name":"Serialize","pattern":false,"private":false,"scope_name":"Serialize","set":[],"span":[25],"telescope":[{"instance":"this_target"},null],"unfoldable":false},{"axiom":false,"determined":[null,null],"kernel":{"def":"Rattle-dongu-descriptions.Sink-put-as-declared"},"kind":"def","levels":["𝓁"],"module":[[4294967295,1,0],[1073741824,0,1]],"name":"Sink-put-as-declared","pattern":false,"private":false,"scope_name":"Sink-put-as-declared","set":[],"span":[27],"telescope":[{"instance":"this_target"},null],"unfoldable":false},{"axiom":false,"determined":[null,null],"kernel":{"def":"Rattle-dongu-descriptions.Serialize-defaults"},"kind":"def","levels":["𝓁"],"module":[[4294967295,1,0],[1073741824,0,1]],"name":"Serialize-defaults","pattern":false,"private":false,"scope_name":"Serialize-defaults","set":[],"span":[29],"telescope":[{"instance":"this_target"},null],"unfoldable":false},{"axiom":false,"determined":[null,null],"kernel":{"def":"Rattle-dongu-descriptions.Serialize-at-ghosts"},"kind":"def","levels":["𝓁"],"module":[[4294967295,1,0],[1073741824,0,1]],"name":"Serialize-at-ghosts","pattern":false,"private":false,"scope_name":"Serialize-at-ghosts","set":[],"span":[31],"telescope":[{"instance":"this_target"},null],"unfoldable":false},{"axiom":false,"determined":[null,null],"kernel":{"def":"Rattle-dongu-descriptions.Sink-put-picked"},"kind":"def","levels":["𝓁"],"module":[[4294967295,1,0],[1073741824,0,1]],"name":"Sink-put-picked","pattern":false,"private":false,"scope_name":"Sink-put-picked","set":[],"span":[33],"telescope":[{"instance":"this_target"},null],"unfoldable":false},{"axiom":false,"determined":[null,null],"kernel":{"def":"Rattle-dongu-descriptions.Serialize-serialize-as-declared"},"kind":"def","levels":["𝓁"],"module":[[4294967295,1,0],[1073741824,0,1]],"name":"Serialize-serialize-as-declared","pattern":false,"private":false,"scope_name":"Serialize-serialize-as-declared","set":[],"span":[35],"telescope":[{"instance":"this_target"},null],"unfoldable":false},{"axiom":false,"determined":[null,null],"kernel":{"def":"Rattle-dongu-descriptions.Serialize-serialize-picked"},"kind":"def","levels":["𝓁"],"module":[[4294967295,1,0],[1073741824,0,1]],"name":"Serialize-serialize-picked","pattern":false,"private":false,"scope_name":"Serialize-serialize-picked","set":[],"span":[37],"telescope":[{"instance":"this_target"},null],"unfoldable":false}],"modules":[],"takes":1,"uses":[]}
+--@ digest xxh64:5a8e96a9c6c4aa9d
+--@ body 30707
+"Rattle-dongu-descriptions.Sink-self-members" {𝓁} : (Pi this_target (record "RattleSpecs.ThisTarget.ThisTarget") (Pi Self-type (record "RattleGenerated.Source.Types.Ty" 𝓁) (let Self (Type 0) (. Self-type Value) (Type 𝓁 + 1))))
+"Rattle-dongu-descriptions.Sink-self-members" = (lam this_target (lam Self-type (let Self (Type 0) (. Self-type Value) (let Self-decode (Pi _ (def "RattleOwnership.Ends.Ends") ((def "RattleDescriptions.Reader.Reader") (. Self-type Value))) ((def "RattleGenerated.Source.Types.decoder_of" 𝓁) Self-type) (Sg (put-total_if (data "RattleGenerated.Logic.Conditions.IfMarked" 𝓁)) (put-allows (data "RattleGenerated.Logic.Conditions.IfMarked" 𝓁)) (is-large (def "RattleGenerated.Logic.Members.Large" 𝓁)))))))
+
+"Rattle-dongu-descriptions.Sink" {𝓁} : (Pi this_target (record "RattleSpecs.ThisTarget.ThisTarget") (Pi Self-type (record "RattleGenerated.Source.Types.Ty" 𝓁) (let Self (Type 0) (. Self-type Value) (record "RattleGenerated.Source.Traits.Bound" 𝓁))))
+"Rattle-dongu-descriptions.Sink" = (lam this_target (lam Self-type (let Self (Type 0) (. Self-type Value) (let Self-decode (Pi _ (def "RattleOwnership.Ends.Ends") ((def "RattleDescriptions.Reader.Reader") (. Self-type Value))) ((def "RattleGenerated.Source.Types.decoder_of" 𝓁) Self-type) (rec (trait (lit nat [fd 11 e5 3c f4 ac d8 7c])) (parts ((((def "RattleGenerated.Logic.cons" 0) (Sg (0 (data "Prim.Native.Nat.ℕ")) (1 (def "RattleGenerated.Source.Traits.Witness" 𝓁)))) (rec (0 (lit nat [])) (1 ((def "RattleGenerated.Source.Traits.mir_of" 𝓁) Self-type)))) ((def "RattleGenerated.Logic.nil" 0) (Sg (0 (data "Prim.Native.Nat.ℕ")) (1 (def "RattleGenerated.Source.Traits.Witness" 𝓁)))))) (Members (((((((def "RattleGenerated.Source.Traits.standing_for" 𝓁) (((def "Rattle-dongu-descriptions.Sink-self-members" 𝓁) this_target) Self-type)) ((record "Rattle-dongu-contracts.Sink-Members" 𝓁) Self)) (lam these-members (rec (put-total_if (. these-members put-total_if)) (put-allows (. these-members put-allows)) (is-large (def "RattleGenerated.Logic.Members.large" 𝓁))))) (lam these-members (rec (put-total_if (. these-members put-total_if)) (put-allows (. these-members put-allows)) (is-large (def "RattleGenerated.Logic.Members.large" 𝓁))))) (lam unnamed-variable (((def "std.Path.refl" 𝓁 + 1) (((def "Rattle-dongu-descriptions.Sink-self-members" 𝓁) this_target) Self-type)) (rec (put-total_if (. unnamed-variable put-total_if)) (put-allows (. unnamed-variable put-allows)) (is-large (def "RattleGenerated.Logic.Members.large" 𝓁)))))) (lam unnamed-variable (((def "std.Path.refl" 𝓁 + 1) ((record "Rattle-dongu-contracts.Sink-Members" 𝓁) (. Self-type Value))) (rec (put-total_if (. unnamed-variable put-total_if)) (put-allows (. unnamed-variable put-allows)) (is-large (def "RattleGenerated.Logic.Members.large" 𝓁))))))) (constants (lam Self-Sink ((def "RattleGenerated.Logic.nil" 𝓁 + 1) (record "RattleGenerated.Source.Traits.TraitConstant" 𝓁)))) (methods (lam Self-Sink ((((def "RattleGenerated.Logic.cons" 𝓁 + 1) (record "RattleGenerated.Source.Traits.Method" 𝓁)) (((def "RattleGenerated.Source.GenericMethods.counted_as" 𝓁) (. Self-Sink put-total_if)) (. Self-Sink put-allows))) ((def "RattleGenerated.Logic.nil" 𝓁 + 1) (record "RattleGenerated.Source.Traits.Method" 𝓁))))) (indexes ((def "RattleGenerated.Logic.nil" 0) (data "Prim.Native.Nat.ℕ"))) (counted ((((def "RattleGenerated.Logic.cons" 0) (data "Prim.Native.Nat.ℕ")) (lit nat [])) ((def "RattleGenerated.Logic.nil" 0) (data "Prim.Native.Nat.ℕ")))) (has_slot (con "std.Bool.Bool"."std.Bool.false")))))))
+
+"Rattle-dongu-descriptions.Sink-defaults" {𝓁} : (Pi this_target (record "RattleSpecs.ThisTarget.ThisTarget") (Pi Self-type (record "RattleGenerated.Source.Types.Ty" 𝓁) (let Self (Type 0) (. Self-type Value) ((data "std.Option.Option" 𝓁 + 1) (. (((def "Rattle-dongu-descriptions.Sink" 𝓁) this_target) Self-type) Members)))))
+"Rattle-dongu-descriptions.Sink-defaults" = (lam this_target (lam Self-type (let Self (Type 0) (. Self-type Value) (let Self-decode (Pi _ (def "RattleOwnership.Ends.Ends") ((def "RattleDescriptions.Reader.Reader") (. Self-type Value))) ((def "RattleGenerated.Source.Types.decoder_of" 𝓁) Self-type) (con "std.Option.Option"."std.Option.some" (rec (put-total_if (def "RattleGenerated.Logic.Conditions.not_marked" 𝓁)) (put-allows (def "RattleGenerated.Logic.Conditions.not_marked" 𝓁)) (is-large (def "RattleGenerated.Logic.Members.large" 𝓁))))))))
+
+"Rattle-dongu-descriptions.Sink-at-ghosts" {𝓁} : (Pi this_target (record "RattleSpecs.ThisTarget.ThisTarget") (Pi Self-type (record "RattleGenerated.Source.Types.Ty" 𝓁) (let Self (Type 0) (. Self-type Value) (Pi this-predicate (record "RattleOwnership.Name.SmallPredicate" 𝓁) (Pi unnamed-variable (Sg (to-ask (((def "RattleGenerated.Logic.Conditions.Asking" 𝓁) ((((def "RattleGenerated.Logic.cons" 1) ((data "std.List.Defs.List" 1) (Type 0))) ((def "RattleGenerated.Logic.nil" 1) (Type 0))) ((def "RattleGenerated.Logic.nil" 1) ((data "std.List.Defs.List" 1) (Type 0))))) this-predicate))) (. (((def "Rattle-dongu-descriptions.Sink" 𝓁) this_target) Self-type) Members))))))
+"Rattle-dongu-descriptions.Sink-at-ghosts" = (lam this_target (lam Self-type (let Self (Type 0) (. Self-type Value) (let Self-decode (Pi _ (def "RattleOwnership.Ends.Ends") ((def "RattleDescriptions.Reader.Reader") (. Self-type Value))) ((def "RattleGenerated.Source.Types.decoder_of" 𝓁) Self-type) (lam this-predicate (lam these-members (let these-conditions ((def "RattleGenerated.Logic.Conditions.Conditions" 𝓁) ((((def "RattleGenerated.Logic.cons" 1) ((data "std.List.Defs.List" 1) (Type 0))) ((def "RattleGenerated.Logic.nil" 1) (Type 0))) ((def "RattleGenerated.Logic.nil" 1) ((data "std.List.Defs.List" 1) (Type 0))))) ((((def "RattleGenerated.Logic.Conditions.conditions_in" 𝓁) ((((def "RattleGenerated.Logic.cons" 1) ((data "std.List.Defs.List" 1) (Type 0))) ((def "RattleGenerated.Logic.nil" 1) (Type 0))) ((def "RattleGenerated.Logic.nil" 1) ((data "std.List.Defs.List" 1) (Type 0))))) this-predicate) (. these-members to-ask)) (let these-members1 (((def "RattleGenerated.Source.Code.IfGiven" 𝓁) (. (((def "Rattle-dongu-descriptions.Sink" 𝓁) this_target) Self-type) Members)) (((def "Rattle-dongu-descriptions.Sink-defaults" 𝓁) this_target) Self-type)) (((def "RattleGenerated.Source.Code.given" 𝓁) (. (((def "Rattle-dongu-descriptions.Sink" 𝓁) this_target) Self-type) Members)) (((def "Rattle-dongu-descriptions.Sink-defaults" 𝓁) this_target) Self-type)) (rec (put-total_if (def "RattleGenerated.Logic.Conditions.not_marked" 𝓁)) (put-allows ((def "RattleGenerated.Logic.Conditions.only_doing" 𝓁) (. (. these-conditions 0) 1))) (is-large (def "RattleGenerated.Logic.Members.large" 𝓁)))))))))))
+
+"Rattle-dongu-descriptions.impl-Sink-for-u8" {𝓁} : (Pi this_target (record "RattleSpecs.ThisTarget.ThisTarget") (. (((def "Rattle-dongu-descriptions.Sink" 𝓁) this_target) ((def "RattleGenerated.Source.Types.unsigned" 𝓁) (con "RattleLanguage.Syntax.IntTy"."RattleLanguage.Syntax.u8"))) Members))
+"Rattle-dongu-descriptions.impl-Sink-for-u8" = (lam this_target (let Self (Type 0) (. ((def "RattleGenerated.Source.Types.unsigned" 𝓁) (con "RattleLanguage.Syntax.IntTy"."RattleLanguage.Syntax.u8")) Value) (rec (put-total_if (def "RattleGenerated.Logic.Conditions.not_marked" 𝓁)) (put-allows (def "RattleGenerated.Logic.Conditions.not_marked" 𝓁)) (is-large (def "RattleGenerated.Logic.Members.large" 𝓁)))))
+
+"Rattle-dongu-descriptions.Serialize-self-members" {𝓁} : (Pi this_target (record "RattleSpecs.ThisTarget.ThisTarget") (Pi Self-type (record "RattleGenerated.Source.Types.Ty" 𝓁) (let Self (Type 0) (. Self-type Value) (Type 𝓁 + 1))))
+"Rattle-dongu-descriptions.Serialize-self-members" = (lam this_target (lam Self-type (let Self (Type 0) (. Self-type Value) (let Self-decode (Pi _ (def "RattleOwnership.Ends.Ends") ((def "RattleDescriptions.Reader.Reader") (. Self-type Value))) ((def "RattleGenerated.Source.Types.decoder_of" 𝓁) Self-type) (Sg (serialize-total_if (data "RattleGenerated.Logic.Conditions.IfMarked" 𝓁)) (serialize-allows (data "RattleGenerated.Logic.Conditions.IfMarked" 𝓁)) (is-large (def "RattleGenerated.Logic.Members.Large" 𝓁)))))))
+
+"Rattle-dongu-descriptions.Serialize" {𝓁} : (Pi this_target (record "RattleSpecs.ThisTarget.ThisTarget") (Pi Self-type (record "RattleGenerated.Source.Types.Ty" 𝓁) (let Self (Type 0) (. Self-type Value) (record "RattleGenerated.Source.Traits.Bound" 𝓁))))
+"Rattle-dongu-descriptions.Serialize" = (lam this_target (lam Self-type (let Self (Type 0) (. Self-type Value) (let Self-decode (Pi _ (def "RattleOwnership.Ends.Ends") ((def "RattleDescriptions.Reader.Reader") (. Self-type Value))) ((def "RattleGenerated.Source.Types.decoder_of" 𝓁) Self-type) (rec (trait (lit nat [1c 92 7d 72 24 b2 2d c4])) (parts ((((def "RattleGenerated.Logic.cons" 0) (Sg (0 (data "Prim.Native.Nat.ℕ")) (1 (def "RattleGenerated.Source.Traits.Witness" 𝓁)))) (rec (0 (lit nat [])) (1 ((def "RattleGenerated.Source.Traits.mir_of" 𝓁) Self-type)))) ((def "RattleGenerated.Logic.nil" 0) (Sg (0 (data "Prim.Native.Nat.ℕ")) (1 (def "RattleGenerated.Source.Traits.Witness" 𝓁)))))) (Members (((((((def "RattleGenerated.Source.Traits.standing_for" 𝓁) (((def "Rattle-dongu-descriptions.Serialize-self-members" 𝓁) this_target) Self-type)) ((record "Rattle-dongu-contracts.Serialize-Members" 𝓁) Self)) (lam these-members (rec (serialize-total_if (. these-members serialize-total_if)) (serialize-allows (. these-members serialize-allows)) (is-large (def "RattleGenerated.Logic.Members.large" 𝓁))))) (lam these-members (rec (serialize-total_if (. these-members serialize-total_if)) (serialize-allows (. these-members serialize-allows)) (is-large (def "RattleGenerated.Logic.Members.large" 𝓁))))) (lam unnamed-variable (((def "std.Path.refl" 𝓁 + 1) (((def "Rattle-dongu-descriptions.Serialize-self-members" 𝓁) this_target) Self-type)) (rec (serialize-total_if (. unnamed-variable serialize-total_if)) (serialize-allows (. unnamed-variable serialize-allows)) (is-large (def "RattleGenerated.Logic.Members.large" 𝓁)))))) (lam unnamed-variable (((def "std.Path.refl" 𝓁 + 1) ((record "Rattle-dongu-contracts.Serialize-Members" 𝓁) (. Self-type Value))) (rec (serialize-total_if (. unnamed-variable serialize-total_if)) (serialize-allows (. unnamed-variable serialize-allows)) (is-large (def "RattleGenerated.Logic.Members.large" 𝓁))))))) (constants (lam Self-Serialize ((def "RattleGenerated.Logic.nil" 𝓁 + 1) (record "RattleGenerated.Source.Traits.TraitConstant" 𝓁)))) (methods (lam Self-Serialize ((((def "RattleGenerated.Logic.cons" 𝓁 + 1) (record "RattleGenerated.Source.Traits.Method" 𝓁)) (((def "RattleGenerated.Source.GenericMethods.counted_as" 𝓁) (. Self-Serialize serialize-total_if)) (. Self-Serialize serialize-allows))) ((def "RattleGenerated.Logic.nil" 𝓁 + 1) (record "RattleGenerated.Source.Traits.Method" 𝓁))))) (indexes ((def "RattleGenerated.Logic.nil" 0) (data "Prim.Native.Nat.ℕ"))) (counted ((((def "RattleGenerated.Logic.cons" 0) (data "Prim.Native.Nat.ℕ")) (lit nat [])) ((def "RattleGenerated.Logic.nil" 0) (data "Prim.Native.Nat.ℕ")))) (has_slot (con "std.Bool.Bool"."std.Bool.false")))))))
+
+"Rattle-dongu-descriptions.Sink-put-as-declared" {𝓁} : (Pi this_target (record "RattleSpecs.ThisTarget.ThisTarget") (Pi Self-type (record "RattleGenerated.Source.Types.Ty" 𝓁) (let Self (Type 0) (. Self-type Value) (Pi Self-Sink-witness (def "RattleGenerated.Source.Traits.Witness" 𝓁) (Pi Self-Sink (. (((def "Rattle-dongu-descriptions.Sink" 𝓁) this_target) Self-type) Members) (Pi T-type (record "RattleGenerated.Source.Types.Ty" 𝓁) (let T (Type 0) (. T-type Value) (Pi T-Serialize-witness (def "RattleGenerated.Source.Traits.Witness" 𝓁) (Pi T-Serialize (. (((def "Rattle-dongu-descriptions.Serialize" 𝓁) this_target) T-type) Members) (record "RattleGenerated.Source.Traits.Method" 𝓁))))))))))
+"Rattle-dongu-descriptions.Sink-put-as-declared" = (lam this_target (lam Self-type (let Self (Type 0) (. Self-type Value) (let Self-decode (Pi _ (def "RattleOwnership.Ends.Ends") ((def "RattleDescriptions.Reader.Reader") (. Self-type Value))) ((def "RattleGenerated.Source.Types.decoder_of" 𝓁) Self-type) (lam Self-Sink-witness (lam Self-Sink (lam T-type (let T (Type 0) (. T-type Value) (let T-decode (Pi _ (def "RattleOwnership.Ends.Ends") ((def "RattleDescriptions.Reader.Reader") (. T-type Value))) ((def "RattleGenerated.Source.Types.decoder_of" 𝓁) T-type) (lam T-Serialize-witness (lam T-Serialize (((((def "RattleGenerated.Source.GenericMethods.as_marked" 𝓁) (. Self-Sink put-total_if)) (. Self-Sink put-allows)) ((((def "RattleGenerated.Logic.cons" 𝓁 + 1) ((data "std.List.Defs.List" 𝓁 + 1) (record "RattleGenerated.Source.Traits.Method" 𝓁))) (((def "RattleGenerated.Source.Traits.marked_methods" 𝓁) (((def "Rattle-dongu-descriptions.Serialize" 𝓁) this_target) T-type)) T-Serialize)) ((def "RattleGenerated.Logic.nil" 𝓁 + 1) ((data "std.List.Defs.List" 𝓁 + 1) (record "RattleGenerated.Source.Traits.Method" 𝓁))))) (rec (signature (rec (receiver (con "RattleDescriptions.Calls.Receiver"."RattleDescriptions.Calls.as_a_value")) (lifetime_count (lit nat [02])) (outlives ((def "RattleGenerated.Logic.nil" 0) (Sg (0 (def "RattleGenerated.Source.Types.Region" 𝓁)) (1 (def "RattleGenerated.Source.Types.Region" 𝓁))))) (parameters ((((def "RattleGenerated.Logic.cons" 𝓁 + 1) (record "RattleGenerated.Source.Types.Ty" 𝓁)) (((def "RattleGenerated.Source.Types.shared" 𝓁) ((def "RattleGenerated.Source.Types.of_call" 𝓁) (lit nat []))) Self-type)) ((((def "RattleGenerated.Logic.cons" 𝓁 + 1) (record "RattleGenerated.Source.Types.Ty" 𝓁)) (((def "RattleGenerated.Source.Types.shared" 𝓁) ((def "RattleGenerated.Source.Types.of_call" 𝓁) (lit nat [01]))) T-type)) ((def "RattleGenerated.Logic.nil" 𝓁 + 1) (record "RattleGenerated.Source.Types.Ty" 𝓁))))) (result (def "RattleGenerated.Source.Types.unit" 𝓁)))) (triple (let T-Serialize1 (def "RattleGenerated.Logic.Members.Large" 𝓁) (def "RattleGenerated.Logic.Members.large" 𝓁) (rec (Ghosts (def "RattleOwnership.Formula.Forms.Trivial" 𝓁)) (requires (lam these-ghosts (lam this-call (lam self (lam it (def "RattleOwnership.Formula.Forms.Trivial" 𝓁)))))) (ensures (lam these-ghosts (lam this-call (lam self (lam it (lam result (def "RattleOwnership.Formula.Forms.Trivial" 𝓁)))))))))) (without_ghosts (con "std.Option.Option"."std.Option.none")) (starred (con "std.Option.Option"."std.Option.none")) (demanded (con "std.Option.Option"."std.Option.none")) (total_if (lam unnamed-variable (lam unnamed-variable1 (lam unnamed-variable2 (def "RattleOwnership.Formula.Forms.Never" 𝓁))))) (allows (lam unnamed-variable (lam unnamed-variable1 (lam unnamed-variable2 (def "RattleDescriptions.Mode.any_effects" 𝓁))))))))))))))))))
+
+"Rattle-dongu-descriptions.Serialize-defaults" {𝓁} : (Pi this_target (record "RattleSpecs.ThisTarget.ThisTarget") (Pi Self-type (record "RattleGenerated.Source.Types.Ty" 𝓁) (let Self (Type 0) (. Self-type Value) ((data "std.Option.Option" 𝓁 + 1) (. (((def "Rattle-dongu-descriptions.Serialize" 𝓁) this_target) Self-type) Members)))))
+"Rattle-dongu-descriptions.Serialize-defaults" = (lam this_target (lam Self-type (let Self (Type 0) (. Self-type Value) (let Self-decode (Pi _ (def "RattleOwnership.Ends.Ends") ((def "RattleDescriptions.Reader.Reader") (. Self-type Value))) ((def "RattleGenerated.Source.Types.decoder_of" 𝓁) Self-type) (con "std.Option.Option"."std.Option.some" (rec (serialize-total_if (def "RattleGenerated.Logic.Conditions.not_marked" 𝓁)) (serialize-allows (def "RattleGenerated.Logic.Conditions.not_marked" 𝓁)) (is-large (def "RattleGenerated.Logic.Members.large" 𝓁))))))))
+
+"Rattle-dongu-descriptions.Serialize-at-ghosts" {𝓁} : (Pi this_target (record "RattleSpecs.ThisTarget.ThisTarget") (Pi Self-type (record "RattleGenerated.Source.Types.Ty" 𝓁) (let Self (Type 0) (. Self-type Value) (Pi this-predicate (record "RattleOwnership.Name.SmallPredicate" 𝓁) (Pi unnamed-variable (Sg (to-ask (((def "RattleGenerated.Logic.Conditions.Asking" 𝓁) ((((def "RattleGenerated.Logic.cons" 1) ((data "std.List.Defs.List" 1) (Type 0))) ((def "RattleGenerated.Logic.nil" 1) (Type 0))) ((def "RattleGenerated.Logic.nil" 1) ((data "std.List.Defs.List" 1) (Type 0))))) this-predicate))) (. (((def "Rattle-dongu-descriptions.Serialize" 𝓁) this_target) Self-type) Members))))))
+"Rattle-dongu-descriptions.Serialize-at-ghosts" = (lam this_target (lam Self-type (let Self (Type 0) (. Self-type Value) (let Self-decode (Pi _ (def "RattleOwnership.Ends.Ends") ((def "RattleDescriptions.Reader.Reader") (. Self-type Value))) ((def "RattleGenerated.Source.Types.decoder_of" 𝓁) Self-type) (lam this-predicate (lam these-members (let these-conditions ((def "RattleGenerated.Logic.Conditions.Conditions" 𝓁) ((((def "RattleGenerated.Logic.cons" 1) ((data "std.List.Defs.List" 1) (Type 0))) ((def "RattleGenerated.Logic.nil" 1) (Type 0))) ((def "RattleGenerated.Logic.nil" 1) ((data "std.List.Defs.List" 1) (Type 0))))) ((((def "RattleGenerated.Logic.Conditions.conditions_in" 𝓁) ((((def "RattleGenerated.Logic.cons" 1) ((data "std.List.Defs.List" 1) (Type 0))) ((def "RattleGenerated.Logic.nil" 1) (Type 0))) ((def "RattleGenerated.Logic.nil" 1) ((data "std.List.Defs.List" 1) (Type 0))))) this-predicate) (. these-members to-ask)) (let these-members1 (((def "RattleGenerated.Source.Code.IfGiven" 𝓁) (. (((def "Rattle-dongu-descriptions.Serialize" 𝓁) this_target) Self-type) Members)) (((def "Rattle-dongu-descriptions.Serialize-defaults" 𝓁) this_target) Self-type)) (((def "RattleGenerated.Source.Code.given" 𝓁) (. (((def "Rattle-dongu-descriptions.Serialize" 𝓁) this_target) Self-type) Members)) (((def "Rattle-dongu-descriptions.Serialize-defaults" 𝓁) this_target) Self-type)) (rec (serialize-total_if (def "RattleGenerated.Logic.Conditions.not_marked" 𝓁)) (serialize-allows ((def "RattleGenerated.Logic.Conditions.only_doing" 𝓁) (. (. these-conditions 0) 1))) (is-large (def "RattleGenerated.Logic.Members.large" 𝓁)))))))))))
+
+"Rattle-dongu-descriptions.Sink-put-picked" {𝓁} : (Pi this_target (record "RattleSpecs.ThisTarget.ThisTarget") (Pi Self-type (record "RattleGenerated.Source.Types.Ty" 𝓁) (let Self (Type 0) (. Self-type Value) (Pi Self-Sink-witness (def "RattleGenerated.Source.Traits.Witness" 𝓁) (Pi Self-Sink (. (((def "Rattle-dongu-descriptions.Sink" 𝓁) this_target) Self-type) Members) (Pi unnamed-variable (record "RattleDescriptions.Generics.Picked.Picked" 𝓁) (record "RattleGenerated.Source.GenericMethods.PickedMethod" 𝓁)))))))
+"Rattle-dongu-descriptions.Sink-put-picked" = (lam this_target (lam Self-type (let Self (Type 0) (. Self-type Value) (let Self-decode (Pi _ (def "RattleOwnership.Ends.Ends") ((def "RattleDescriptions.Reader.Reader") (. Self-type Value))) ((def "RattleGenerated.Source.Types.decoder_of" 𝓁) Self-type) (lam Self-Sink-witness (lam Self-Sink (lam this-picked (let T-type (record "RattleGenerated.Source.Types.Ty" 𝓁) (((def "RattleGenerated.Source.GenericMethods.picked_type" 𝓁) this-picked) (lit nat [])) (let T-Serialize-witness (def "RattleGenerated.Source.Traits.Witness" 𝓁) (((def "RattleGenerated.Source.GenericMethods.picked_witness" 𝓁) this-picked) (lit nat [])) (rec (passed ((((def "RattleGenerated.Logic.cons" 0) (def "RattleGenerated.Source.Traits.Witness" 𝓁)) ((def "RattleGenerated.Source.Traits.mir_of" 𝓁) T-type)) ((((def "RattleGenerated.Logic.cons" 0) (def "RattleGenerated.Source.Traits.Witness" 𝓁)) T-Serialize-witness) ((def "RattleGenerated.Logic.nil" 0) (def "RattleGenerated.Source.Traits.Witness" 𝓁))))) (outlives ((def "RattleGenerated.Logic.nil" 0) (Sg (0 (def "RattleGenerated.Source.Types.Region" 𝓁)) (1 (def "RattleGenerated.Source.Types.Region" 𝓁))))) (Ghosts (Sg (of-bound-0 ((((def "RattleDescriptions.Generics.Picked.DataAndLaws" 𝓁) (Sg (to-ask (((def "RattleGenerated.Logic.Conditions.Asking" 𝓁) ((((def "RattleGenerated.Logic.cons" 1) ((data "std.List.Defs.List" 1) (Type 0))) ((def "RattleGenerated.Logic.nil" 1) (Type 0))) ((def "RattleGenerated.Logic.nil" 1) ((data "std.List.Defs.List" 1) (Type 0))))) ((. this-picked conditions) (lit nat [])))))) (. (((def "Rattle-dongu-descriptions.Serialize" 𝓁) this_target) T-type) Members)) ((((def "Rattle-dongu-descriptions.Serialize-at-ghosts" 𝓁) this_target) T-type) ((. this-picked conditions) (lit nat []))))) (is-small (def "RattleGenerated.Prelude.⊤")))) (given (lam these-ghosts (let T-Serialize (. (((def "Rattle-dongu-descriptions.Serialize" 𝓁) this_target) T-type) Members) (((((def "Rattle-dongu-descriptions.Serialize-at-ghosts" 𝓁) this_target) T-type) ((. this-picked conditions) (lit nat []))) (. these-ghosts of-bound-0)) ((((def "RattleGenerated.Logic.cons" 𝓁 + 1) (def "RattleGenerated.Source.GenericMethods.Requirement" 𝓁)) ((((def "RattleGenerated.Source.GenericMethods.meeting" 𝓁) (rec (bound (((def "Rattle-dongu-descriptions.Serialize" 𝓁) this_target) T-type)) (binds (lit nat [])) (arguments (lit nat [])) (implied ((def "RattleGenerated.Logic.nil" 0) (Sg (0 (data "Prim.Native.Nat.ℕ")) (1 ((data "std.List.Defs.List" 0) (Sg (0 (def "RattleGenerated.Source.Types.Region" 𝓁)) (1 (def "RattleGenerated.Source.Types.Region" 𝓁)))))))) (also ((def "RattleGenerated.Logic.nil" 0) (data "RattleGenerated.Source.Traits.Also" 𝓁))))) T-Serialize-witness) T-Serialize)) ((((def "RattleGenerated.Logic.cons" 𝓁 + 1) (Pi _ (record "RattleGenerated.Source.Types.Context" 𝓁) ((data "std.List.Defs.List" 𝓁 + 1) (data "RattleDescriptions.Function.Constraint" 𝓁)))) ((def "RattleGenerated.Source.Generics.being_live" 𝓁) T-type)) ((def "RattleGenerated.Logic.nil" 𝓁 + 1) (Pi _ (record "RattleGenerated.Source.Types.Context" 𝓁) ((data "std.List.Defs.List" 𝓁 + 1) (data "RattleDescriptions.Function.Constraint" 𝓁))))))))) (method (lam these-ghosts (let T-Serialize (. (((def "Rattle-dongu-descriptions.Serialize" 𝓁) this_target) T-type) Members) (((((def "Rattle-dongu-descriptions.Serialize-at-ghosts" 𝓁) this_target) T-type) ((. this-picked conditions) (lit nat []))) (. these-ghosts of-bound-0)) ((((((((def "Rattle-dongu-descriptions.Sink-put-as-declared" 𝓁) this_target) Self-type) Self-Sink-witness) Self-Sink) T-type) T-Serialize-witness) T-Serialize))))))))))))))
+
+"Rattle-dongu-descriptions.Serialize-serialize-as-declared" {𝓁} : (Pi this_target (record "RattleSpecs.ThisTarget.ThisTarget") (Pi Self-type (record "RattleGenerated.Source.Types.Ty" 𝓁) (let Self (Type 0) (. Self-type Value) (Pi Self-Serialize-witness (def "RattleGenerated.Source.Traits.Witness" 𝓁) (Pi Self-Serialize (. (((def "Rattle-dongu-descriptions.Serialize" 𝓁) this_target) Self-type) Members) (Pi S-type (record "RattleGenerated.Source.Types.Ty" 𝓁) (let S (Type 0) (. S-type Value) (Pi S-Sink-witness (def "RattleGenerated.Source.Traits.Witness" 𝓁) (Pi S-Sink (. (((def "Rattle-dongu-descriptions.Sink" 𝓁) this_target) S-type) Members) (record "RattleGenerated.Source.Traits.Method" 𝓁))))))))))
+"Rattle-dongu-descriptions.Serialize-serialize-as-declared" = (lam this_target (lam Self-type (let Self (Type 0) (. Self-type Value) (let Self-decode (Pi _ (def "RattleOwnership.Ends.Ends") ((def "RattleDescriptions.Reader.Reader") (. Self-type Value))) ((def "RattleGenerated.Source.Types.decoder_of" 𝓁) Self-type) (lam Self-Serialize-witness (lam Self-Serialize (lam S-type (let S (Type 0) (. S-type Value) (let S-decode (Pi _ (def "RattleOwnership.Ends.Ends") ((def "RattleDescriptions.Reader.Reader") (. S-type Value))) ((def "RattleGenerated.Source.Types.decoder_of" 𝓁) S-type) (lam S-Sink-witness (lam S-Sink (((((def "RattleGenerated.Source.GenericMethods.as_marked" 𝓁) (. Self-Serialize serialize-total_if)) (. Self-Serialize serialize-allows)) ((((def "RattleGenerated.Logic.cons" 𝓁 + 1) ((data "std.List.Defs.List" 𝓁 + 1) (record "RattleGenerated.Source.Traits.Method" 𝓁))) (((def "RattleGenerated.Source.Traits.marked_methods" 𝓁) (((def "Rattle-dongu-descriptions.Sink" 𝓁) this_target) S-type)) S-Sink)) ((def "RattleGenerated.Logic.nil" 𝓁 + 1) ((data "std.List.Defs.List" 𝓁 + 1) (record "RattleGenerated.Source.Traits.Method" 𝓁))))) (rec (signature (rec (receiver (con "RattleDescriptions.Calls.Receiver"."RattleDescriptions.Calls.as_a_value")) (lifetime_count (lit nat [02])) (outlives ((def "RattleGenerated.Logic.nil" 0) (Sg (0 (def "RattleGenerated.Source.Types.Region" 𝓁)) (1 (def "RattleGenerated.Source.Types.Region" 𝓁))))) (parameters ((((def "RattleGenerated.Logic.cons" 𝓁 + 1) (record "RattleGenerated.Source.Types.Ty" 𝓁)) (((def "RattleGenerated.Source.Types.shared" 𝓁) ((def "RattleGenerated.Source.Types.of_call" 𝓁) (lit nat []))) Self-type)) ((((def "RattleGenerated.Logic.cons" 𝓁 + 1) (record "RattleGenerated.Source.Types.Ty" 𝓁)) (((def "RattleGenerated.Source.Types.shared" 𝓁) ((def "RattleGenerated.Source.Types.of_call" 𝓁) (lit nat [01]))) S-type)) ((def "RattleGenerated.Logic.nil" 𝓁 + 1) (record "RattleGenerated.Source.Types.Ty" 𝓁))))) (result (def "RattleGenerated.Source.Types.unit" 𝓁)))) (triple (let S-Sink1 (def "RattleGenerated.Logic.Members.Large" 𝓁) (def "RattleGenerated.Logic.Members.large" 𝓁) (rec (Ghosts (def "RattleOwnership.Formula.Forms.Trivial" 𝓁)) (requires (lam these-ghosts (lam this-call (lam self (lam sink (def "RattleOwnership.Formula.Forms.Trivial" 𝓁)))))) (ensures (lam these-ghosts (lam this-call (lam self (lam sink (lam result (def "RattleOwnership.Formula.Forms.Trivial" 𝓁)))))))))) (without_ghosts (con "std.Option.Option"."std.Option.none")) (starred (con "std.Option.Option"."std.Option.none")) (demanded (con "std.Option.Option"."std.Option.none")) (total_if (lam unnamed-variable (lam unnamed-variable1 (lam unnamed-variable2 (def "RattleOwnership.Formula.Forms.Never" 𝓁))))) (allows (lam unnamed-variable (lam unnamed-variable1 (lam unnamed-variable2 (def "RattleDescriptions.Mode.any_effects" 𝓁))))))))))))))))))
+
+"Rattle-dongu-descriptions.Serialize-serialize-picked" {𝓁} : (Pi this_target (record "RattleSpecs.ThisTarget.ThisTarget") (Pi Self-type (record "RattleGenerated.Source.Types.Ty" 𝓁) (let Self (Type 0) (. Self-type Value) (Pi Self-Serialize-witness (def "RattleGenerated.Source.Traits.Witness" 𝓁) (Pi Self-Serialize (. (((def "Rattle-dongu-descriptions.Serialize" 𝓁) this_target) Self-type) Members) (Pi unnamed-variable (record "RattleDescriptions.Generics.Picked.Picked" 𝓁) (record "RattleGenerated.Source.GenericMethods.PickedMethod" 𝓁)))))))
+"Rattle-dongu-descriptions.Serialize-serialize-picked" = (lam this_target (lam Self-type (let Self (Type 0) (. Self-type Value) (let Self-decode (Pi _ (def "RattleOwnership.Ends.Ends") ((def "RattleDescriptions.Reader.Reader") (. Self-type Value))) ((def "RattleGenerated.Source.Types.decoder_of" 𝓁) Self-type) (lam Self-Serialize-witness (lam Self-Serialize (lam this-picked (let S-type (record "RattleGenerated.Source.Types.Ty" 𝓁) (((def "RattleGenerated.Source.GenericMethods.picked_type" 𝓁) this-picked) (lit nat [])) (let S-Sink-witness (def "RattleGenerated.Source.Traits.Witness" 𝓁) (((def "RattleGenerated.Source.GenericMethods.picked_witness" 𝓁) this-picked) (lit nat [])) (rec (passed ((((def "RattleGenerated.Logic.cons" 0) (def "RattleGenerated.Source.Traits.Witness" 𝓁)) ((def "RattleGenerated.Source.Traits.mir_of" 𝓁) S-type)) ((((def "RattleGenerated.Logic.cons" 0) (def "RattleGenerated.Source.Traits.Witness" 𝓁)) S-Sink-witness) ((def "RattleGenerated.Logic.nil" 0) (def "RattleGenerated.Source.Traits.Witness" 𝓁))))) (outlives ((def "RattleGenerated.Logic.nil" 0) (Sg (0 (def "RattleGenerated.Source.Types.Region" 𝓁)) (1 (def "RattleGenerated.Source.Types.Region" 𝓁))))) (Ghosts (Sg (of-bound-0 ((((def "RattleDescriptions.Generics.Picked.DataAndLaws" 𝓁) (Sg (to-ask (((def "RattleGenerated.Logic.Conditions.Asking" 𝓁) ((((def "RattleGenerated.Logic.cons" 1) ((data "std.List.Defs.List" 1) (Type 0))) ((def "RattleGenerated.Logic.nil" 1) (Type 0))) ((def "RattleGenerated.Logic.nil" 1) ((data "std.List.Defs.List" 1) (Type 0))))) ((. this-picked conditions) (lit nat [])))))) (. (((def "Rattle-dongu-descriptions.Sink" 𝓁) this_target) S-type) Members)) ((((def "Rattle-dongu-descriptions.Sink-at-ghosts" 𝓁) this_target) S-type) ((. this-picked conditions) (lit nat []))))) (is-small (def "RattleGenerated.Prelude.⊤")))) (given (lam these-ghosts (let S-Sink (. (((def "Rattle-dongu-descriptions.Sink" 𝓁) this_target) S-type) Members) (((((def "Rattle-dongu-descriptions.Sink-at-ghosts" 𝓁) this_target) S-type) ((. this-picked conditions) (lit nat []))) (. these-ghosts of-bound-0)) ((((def "RattleGenerated.Logic.cons" 𝓁 + 1) (def "RattleGenerated.Source.GenericMethods.Requirement" 𝓁)) ((((def "RattleGenerated.Source.GenericMethods.meeting" 𝓁) (rec (bound (((def "Rattle-dongu-descriptions.Sink" 𝓁) this_target) S-type)) (binds (lit nat [])) (arguments (lit nat [])) (implied ((def "RattleGenerated.Logic.nil" 0) (Sg (0 (data "Prim.Native.Nat.ℕ")) (1 ((data "std.List.Defs.List" 0) (Sg (0 (def "RattleGenerated.Source.Types.Region" 𝓁)) (1 (def "RattleGenerated.Source.Types.Region" 𝓁)))))))) (also ((def "RattleGenerated.Logic.nil" 0) (data "RattleGenerated.Source.Traits.Also" 𝓁))))) S-Sink-witness) S-Sink)) ((((def "RattleGenerated.Logic.cons" 𝓁 + 1) (Pi _ (record "RattleGenerated.Source.Types.Context" 𝓁) ((data "std.List.Defs.List" 𝓁 + 1) (data "RattleDescriptions.Function.Constraint" 𝓁)))) ((def "RattleGenerated.Source.Generics.being_live" 𝓁) S-type)) ((def "RattleGenerated.Logic.nil" 𝓁 + 1) (Pi _ (record "RattleGenerated.Source.Types.Context" 𝓁) ((data "std.List.Defs.List" 𝓁 + 1) (data "RattleDescriptions.Function.Constraint" 𝓁))))))))) (method (lam these-ghosts (let S-Sink (. (((def "Rattle-dongu-descriptions.Sink" 𝓁) this_target) S-type) Members) (((((def "Rattle-dongu-descriptions.Sink-at-ghosts" 𝓁) this_target) S-type) ((. this-picked conditions) (lit nat []))) (. these-ghosts of-bound-0)) ((((((((def "Rattle-dongu-descriptions.Serialize-serialize-as-declared" 𝓁) this_target) Self-type) Self-Serialize-witness) Self-Serialize) S-type) S-Sink-witness) S-Sink))))))))))))))
+
+-- reads of other modules' items (278):
+--   interface    Prim.Native.Nat.ℕ 2f9ea00a453c…
+--   interface    Prim.Unit 21277252bf84…
+--   scope        Rattle-dongu-contracts.Serialize-Members 0c51cec59ca7… of Rattle-dongu-contracts
+--   interface    Rattle-dongu-contracts.Serialize-Members 63820cdc922b… of Rattle-dongu-contracts
+--   rests-on     Rattle-dongu-contracts.Serialize-Members 000000000000… of Rattle-dongu-contracts
+--   scope        Rattle-dongu-contracts.Serialize-Members.is-large 1b2dcb140fc1… of Rattle-dongu-contracts
+--   scope        Rattle-dongu-contracts.Serialize-Members.serialize-allows ca2c3c3b91f6… of Rattle-dongu-contracts
+--   scope        Rattle-dongu-contracts.Serialize-Members.serialize-total_if 516c3e0bcd13… of Rattle-dongu-contracts
+--   scope        Rattle-dongu-contracts.Sink-Members 837f83a1ab02… of Rattle-dongu-contracts
+--   interface    Rattle-dongu-contracts.Sink-Members fcf7f4e393ec… of Rattle-dongu-contracts
+--   rests-on     Rattle-dongu-contracts.Sink-Members 000000000000… of Rattle-dongu-contracts
+--   scope        Rattle-dongu-contracts.Sink-Members.is-large 8afd0cfd5592… of Rattle-dongu-contracts
+--   scope        Rattle-dongu-contracts.Sink-Members.put-allows 578df55e2fcb… of Rattle-dongu-contracts
+--   scope        Rattle-dongu-contracts.Sink-Members.put-total_if fe8959a1d134… of Rattle-dongu-contracts
+--   interface    RattleDescriptions.Calls.Receiver b29f5748e2be… of RattleDescriptions.Calls
+--   rests-on     RattleDescriptions.Calls.Receiver 000000000000… of RattleDescriptions.Calls
+--   scope        RattleDescriptions.Calls.Receiver RattleDescriptions.Calls.as_a_value ee03ec3f0385… of RattleDescriptions.Calls
+--   interface    RattleDescriptions.Calls.ThisCall b6ee9704f449… of RattleDescriptions.Calls
+--   interface    RattleDescriptions.Function.Constraint 7505273c02c1… of RattleDescriptions.Function
+--   rests-on     RattleDescriptions.Function.Constraint 000000000000… of RattleDescriptions.Function
+--   scope        RattleDescriptions.Generics.Picked.DataAndLaws e17f5e7c77f9… of RattleDescriptions.Generics.Picked
+--   interface    RattleDescriptions.Generics.Picked.DataAndLaws a5b8b2766ba6… of RattleDescriptions.Generics.Picked
+--   body         RattleDescriptions.Generics.Picked.DataAndLaws c9df4c7b9aeb… of RattleDescriptions.Generics.Picked
+--   rests-on     RattleDescriptions.Generics.Picked.DataAndLaws 000000000000… of RattleDescriptions.Generics.Picked
+--   scope        RattleDescriptions.Generics.Picked.Picked 482dde822a86… of RattleDescriptions.Generics.Picked
+--   interface    RattleDescriptions.Generics.Picked.Picked 24e10594f68a… of RattleDescriptions.Generics.Picked
+--   rests-on     RattleDescriptions.Generics.Picked.Picked 000000000000… of RattleDescriptions.Generics.Picked
+--   scope        RattleDescriptions.Generics.Picked.Picked.conditions c035a64f4cfa… of RattleDescriptions.Generics.Picked
+--   interface    RattleDescriptions.Mode.Effects f1635e152833… of RattleDescriptions.Mode
+--   scope        RattleDescriptions.Mode.any_effects f501755c8497… of RattleDescriptions.Mode
+--   interface    RattleDescriptions.Mode.any_effects 3d7ede2d9e0e… of RattleDescriptions.Mode
+--   rests-on     RattleDescriptions.Mode.any_effects 000000000000… of RattleDescriptions.Mode
+--   interface    RattleDescriptions.Reader.Reader ab72bae06689… of RattleDescriptions.Reader
+--   rests-on     RattleDescriptions.Reader.Reader 000000000000… of RattleDescriptions.Reader
+--   scope        RattleGenerated.Logic.Conditions.Asking 704b55cf274f… of RattleGenerated.Logic.Conditions
+--   interface    RattleGenerated.Logic.Conditions.Asking 557c060b70d9… of RattleGenerated.Logic.Conditions
+--   rests-on     RattleGenerated.Logic.Conditions.Asking 000000000000… of RattleGenerated.Logic.Conditions
+--   interface    RattleGenerated.Logic.Conditions.Conditions 2209fa49b21e… of RattleGenerated.Logic.Conditions
+--   body         RattleGenerated.Logic.Conditions.Conditions 5ddb9b916b75… of RattleGenerated.Logic.Conditions
+--   rests-on     RattleGenerated.Logic.Conditions.Conditions 000000000000… of RattleGenerated.Logic.Conditions
+--   scope        RattleGenerated.Logic.Conditions.IfMarked cfc551342a33… of RattleGenerated.Logic.Conditions
+--   interface    RattleGenerated.Logic.Conditions.IfMarked 06aaa87c42c3… of RattleGenerated.Logic.Conditions
+--   rests-on     RattleGenerated.Logic.Conditions.IfMarked 000000000000… of RattleGenerated.Logic.Conditions
+--   interface    RattleGenerated.Logic.Conditions.MethodTypes a7d0ef21a1e6… of RattleGenerated.Logic.Conditions
+--   body         RattleGenerated.Logic.Conditions.MethodTypes 526aa9acacf5… of RattleGenerated.Logic.Conditions
+--   body         RattleGenerated.Logic.Conditions.Taking 94018ef5fd6f… of RattleGenerated.Logic.Conditions
+--   scope        RattleGenerated.Logic.Conditions.conditions_in e5fcff9dd370… of RattleGenerated.Logic.Conditions
+--   interface    RattleGenerated.Logic.Conditions.conditions_in 49b533b91dfb… of RattleGenerated.Logic.Conditions
+--   rests-on     RattleGenerated.Logic.Conditions.conditions_in 000000000000… of RattleGenerated.Logic.Conditions
+--   scope        RattleGenerated.Logic.Conditions.not_marked c6bc8fc42156… of RattleGenerated.Logic.Conditions
+--   interface    RattleGenerated.Logic.Conditions.not_marked c455f18b6400… of RattleGenerated.Logic.Conditions
+--   rests-on     RattleGenerated.Logic.Conditions.not_marked 000000000000… of RattleGenerated.Logic.Conditions
+--   scope        RattleGenerated.Logic.Conditions.only_doing a41d8c77552d… of RattleGenerated.Logic.Conditions
+--   interface    RattleGenerated.Logic.Conditions.only_doing 775dacc5dee5… of RattleGenerated.Logic.Conditions
+--   rests-on     RattleGenerated.Logic.Conditions.only_doing 000000000000… of RattleGenerated.Logic.Conditions
+--   scope        RattleGenerated.Logic.Members.Large a5a2851e5b34… of RattleGenerated.Logic.Members
+--   interface    RattleGenerated.Logic.Members.Large 7fe1eb6b95e4… of RattleGenerated.Logic.Members
+--   body         RattleGenerated.Logic.Members.Large 5801b25031bc… of RattleGenerated.Logic.Members
+--   rests-on     RattleGenerated.Logic.Members.Large 000000000000… of RattleGenerated.Logic.Members
+--   scope        RattleGenerated.Logic.Members.large 4b34494907f5… of RattleGenerated.Logic.Members
+--   interface    RattleGenerated.Logic.Members.large f140da906f6a… of RattleGenerated.Logic.Members
+--   rests-on     RattleGenerated.Logic.Members.large 000000000000… of RattleGenerated.Logic.Members
+--   scope        RattleGenerated.Logic.cons 1a512b4251b5… of RattleGenerated.Logic
+--   interface    RattleGenerated.Logic.cons 679da93cf375… of RattleGenerated.Logic
+--   body         RattleGenerated.Logic.cons 0bf179e5b941… of RattleGenerated.Logic
+--   rests-on     RattleGenerated.Logic.cons 000000000000… of RattleGenerated.Logic
+--   scope        RattleGenerated.Logic.nil a9a72ac8e498… of RattleGenerated.Logic
+--   interface    RattleGenerated.Logic.nil 8998a09ef3b2… of RattleGenerated.Logic
+--   body         RattleGenerated.Logic.nil 66c0a80b690d… of RattleGenerated.Logic
+--   rests-on     RattleGenerated.Logic.nil 000000000000… of RattleGenerated.Logic
+--   scope        RattleGenerated.Prelude.⊤ 0454ee33e31c… of RattleGenerated.Prelude
+--   interface    RattleGenerated.Prelude.⊤ a78b267147a2… of RattleGenerated.Prelude
+--   rests-on     RattleGenerated.Prelude.⊤ 000000000000… of RattleGenerated.Prelude
+--   interface    RattleGenerated.Source.Code.IfGiven a16cf32c1ca7… of RattleGenerated.Source.Code
+--   rests-on     RattleGenerated.Source.Code.IfGiven 000000000000… of RattleGenerated.Source.Code
+--   scope        RattleGenerated.Source.Code.given 15ac79e3960e… of RattleGenerated.Source.Code
+--   interface    RattleGenerated.Source.Code.given d9547294e24b… of RattleGenerated.Source.Code
+--   rests-on     RattleGenerated.Source.Code.given 000000000000… of RattleGenerated.Source.Code
+--   interface    RattleGenerated.Source.Functions.Condition a464a53d4629… of RattleGenerated.Source.Functions
+--   body         RattleGenerated.Source.Functions.Condition 23a4ddca16dc… of RattleGenerated.Source.Functions
+--   interface    RattleGenerated.Source.Functions.ConditionOn d145a42c5091… of RattleGenerated.Source.Functions
+--   body         RattleGenerated.Source.Functions.ConditionOn fa764fb32f21… of RattleGenerated.Source.Functions
+--   interface    RattleGenerated.Source.Functions.Curried c0f0dfce246c… of RattleGenerated.Source.Functions
+--   body         RattleGenerated.Source.Functions.Curried 9b890dce0875… of RattleGenerated.Source.Functions
+--   interface    RattleGenerated.Source.Functions.Limit a464a53d4629… of RattleGenerated.Source.Functions
+--   body         RattleGenerated.Source.Functions.Limit a8626020cc7f… of RattleGenerated.Source.Functions
+--   interface    RattleGenerated.Source.Functions.LimitOn d145a42c5091… of RattleGenerated.Source.Functions
+--   body         RattleGenerated.Source.Functions.LimitOn 5030a0359696… of RattleGenerated.Source.Functions
+--   interface    RattleGenerated.Source.Functions.Signature cb645f812517… of RattleGenerated.Source.Functions
+--   scope        RattleGenerated.Source.Functions.Signature.lifetime_count d64f18989901… of RattleGenerated.Source.Functions
+--   scope        RattleGenerated.Source.Functions.Signature.outlives 4617cdea8e1e… of RattleGenerated.Source.Functions
+--   scope        RattleGenerated.Source.Functions.Signature.parameters 45bdfb5981be… of RattleGenerated.Source.Functions
+--   scope        RattleGenerated.Source.Functions.Signature.receiver 9b698fc2e8b0… of RattleGenerated.Source.Functions
+--   scope        RattleGenerated.Source.Functions.Signature.result e01800f31852… of RattleGenerated.Source.Functions
+--   interface    RattleGenerated.Source.Functions.Triple f9ce4a75f113… of RattleGenerated.Source.Functions
+--   scope        RattleGenerated.Source.Functions.Triple.Ghosts 309e1abe951d… of RattleGenerated.Source.Functions
+--   scope        RattleGenerated.Source.Functions.Triple.ensures 85cf7f0ee4f6… of RattleGenerated.Source.Functions
+--   scope        RattleGenerated.Source.Functions.Triple.requires eec631ca3813… of RattleGenerated.Source.Functions
+--   scope        RattleGenerated.Source.GenericMethods.PickedMethod d6d438310f54… of RattleGenerated.Source.GenericMethods
+--   interface    RattleGenerated.Source.GenericMethods.PickedMethod 4e2b987ff6b4… of RattleGenerated.Source.GenericMethods
+--   rests-on     RattleGenerated.Source.GenericMethods.PickedMethod 000000000000… of RattleGenerated.Source.GenericMethods
+--   scope        RattleGenerated.Source.GenericMethods.PickedMethod.Ghosts bf4d20e7050a… of RattleGenerated.Source.GenericMethods
+--   scope        RattleGenerated.Source.GenericMethods.PickedMethod.given 62bc2cab1bb1… of RattleGenerated.Source.GenericMethods
+--   scope        RattleGenerated.Source.GenericMethods.PickedMethod.method 5a80c24e1d8b… of RattleGenerated.Source.GenericMethods
+--   scope        RattleGenerated.Source.GenericMethods.PickedMethod.outlives 73708896316c… of RattleGenerated.Source.GenericMethods
+--   scope        RattleGenerated.Source.GenericMethods.PickedMethod.passed 8fe437ad2367… of RattleGenerated.Source.GenericMethods
+--   interface    RattleGenerated.Source.GenericMethods.Requirement f33ba8971252… of RattleGenerated.Source.GenericMethods
+--   body         RattleGenerated.Source.GenericMethods.Requirement 0b5081cab237… of RattleGenerated.Source.GenericMethods
+--   rests-on     RattleGenerated.Source.GenericMethods.Requirement 000000000000… of RattleGenerated.Source.GenericMethods
+--   scope        RattleGenerated.Source.GenericMethods.as_marked e7b955de5c14… of RattleGenerated.Source.GenericMethods
+--   interface    RattleGenerated.Source.GenericMethods.as_marked cc718195bf2e… of RattleGenerated.Source.GenericMethods
+--   rests-on     RattleGenerated.Source.GenericMethods.as_marked 000000000000… of RattleGenerated.Source.GenericMethods
+--   scope        RattleGenerated.Source.GenericMethods.counted_as 5e63195f7014… of RattleGenerated.Source.GenericMethods
+--   interface    RattleGenerated.Source.GenericMethods.counted_as 7f91c74a7f19… of RattleGenerated.Source.GenericMethods
+--   rests-on     RattleGenerated.Source.GenericMethods.counted_as 000000000000… of RattleGenerated.Source.GenericMethods
+--   scope        RattleGenerated.Source.GenericMethods.meeting 6e7965d3827f… of RattleGenerated.Source.GenericMethods
+--   interface    RattleGenerated.Source.GenericMethods.meeting f78314f58d7e… of RattleGenerated.Source.GenericMethods
+--   rests-on     RattleGenerated.Source.GenericMethods.meeting 000000000000… of RattleGenerated.Source.GenericMethods
+--   scope        RattleGenerated.Source.GenericMethods.picked_type 426f40bc201e… of RattleGenerated.Source.GenericMethods
+--   interface    RattleGenerated.Source.GenericMethods.picked_type d456a0b525eb… of RattleGenerated.Source.GenericMethods
+--   rests-on     RattleGenerated.Source.GenericMethods.picked_type 000000000000… of RattleGenerated.Source.GenericMethods
+--   scope        RattleGenerated.Source.GenericMethods.picked_witness d6ed50a831c4… of RattleGenerated.Source.GenericMethods
+--   interface    RattleGenerated.Source.GenericMethods.picked_witness 876f7371e8ac… of RattleGenerated.Source.GenericMethods
+--   rests-on     RattleGenerated.Source.GenericMethods.picked_witness 000000000000… of RattleGenerated.Source.GenericMethods
+--   scope        RattleGenerated.Source.Generics.being_live 678383cffbf4… of RattleGenerated.Source.Generics
+--   interface    RattleGenerated.Source.Generics.being_live cc5d40366d99… of RattleGenerated.Source.Generics
+--   rests-on     RattleGenerated.Source.Generics.being_live 000000000000… of RattleGenerated.Source.Generics
+--   interface    RattleGenerated.Source.Traits.Also a5642004aa11… of RattleGenerated.Source.Traits
+--   rests-on     RattleGenerated.Source.Traits.Also 000000000000… of RattleGenerated.Source.Traits
+--   interface    RattleGenerated.Source.Traits.Asked 11c9b821a828… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Asked.also 773d5ff05b5e… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Asked.arguments d42a54b3f2de… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Asked.binds 860cedf54780… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Asked.bound d68654199568… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Asked.implied 0994240d0c0e… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Bound 0cc9022df5e0… of RattleGenerated.Source.Traits
+--   interface    RattleGenerated.Source.Traits.Bound d4acf0ad6021… of RattleGenerated.Source.Traits
+--   rests-on     RattleGenerated.Source.Traits.Bound 000000000000… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Bound.Members 92dca9f28dbe… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Bound.constants 5125acba1f27… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Bound.counted f0f04e09bcb2… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Bound.has_slot b449a97f425c… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Bound.indexes 78300991522c… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Bound.methods 0fda3ccc8807… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Bound.parts 0db95bd893b9… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Bound.trait c0e6062255dc… of RattleGenerated.Source.Traits
+--   interface    RattleGenerated.Source.Traits.Endings e348121f1f2c… of RattleGenerated.Source.Traits
+--   interface    RattleGenerated.Source.Traits.Implied e3a907f57866… of RattleGenerated.Source.Traits
+--   body         RattleGenerated.Source.Traits.Implied f879d98605e6… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Method 11032b187d85… of RattleGenerated.Source.Traits
+--   interface    RattleGenerated.Source.Traits.Method e43ec5a74288… of RattleGenerated.Source.Traits
+--   rests-on     RattleGenerated.Source.Traits.Method 000000000000… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Method.allows 979299170645… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Method.demanded 194320eaab46… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Method.signature 32bff2713c8b… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Method.starred dbf2febc8cd2… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Method.total_if 5e6f1c034f66… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Method.triple b82027bb4e2e… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Method.without_ghosts 025866a692ce… of RattleGenerated.Source.Traits
+--   interface    RattleGenerated.Source.Traits.TraitConstant a0076922d0ae… of RattleGenerated.Source.Traits
+--   rests-on     RattleGenerated.Source.Traits.TraitConstant 000000000000… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.Witness c4d00ba7b869… of RattleGenerated.Source.Traits
+--   interface    RattleGenerated.Source.Traits.Witness e3a907f57866… of RattleGenerated.Source.Traits
+--   rests-on     RattleGenerated.Source.Traits.Witness 000000000000… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.marked_methods 9e74bbe3c077… of RattleGenerated.Source.Traits
+--   interface    RattleGenerated.Source.Traits.marked_methods d7a0e918a9d3… of RattleGenerated.Source.Traits
+--   rests-on     RattleGenerated.Source.Traits.marked_methods 000000000000… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.mir_of 4bb20464458e… of RattleGenerated.Source.Traits
+--   interface    RattleGenerated.Source.Traits.mir_of 41c86ce67ed7… of RattleGenerated.Source.Traits
+--   rests-on     RattleGenerated.Source.Traits.mir_of 000000000000… of RattleGenerated.Source.Traits
+--   scope        RattleGenerated.Source.Traits.standing_for 995acd34bee4… of RattleGenerated.Source.Traits
+--   interface    RattleGenerated.Source.Traits.standing_for 62eba0a859dc… of RattleGenerated.Source.Traits
+--   body         RattleGenerated.Source.Traits.standing_for 511b2132d275… of RattleGenerated.Source.Traits
+--   rests-on     RattleGenerated.Source.Traits.standing_for 000000000000… of RattleGenerated.Source.Traits
+--   interface    RattleGenerated.Source.Types.Context 55a581b7dfb8… of RattleGenerated.Source.Types
+--   rests-on     RattleGenerated.Source.Types.Context 000000000000… of RattleGenerated.Source.Types
+--   interface    RattleGenerated.Source.Types.Region 2c8c9d93a2ea… of RattleGenerated.Source.Types
+--   rests-on     RattleGenerated.Source.Types.Region 000000000000… of RattleGenerated.Source.Types
+--   scope        RattleGenerated.Source.Types.Ty f39e2e901a1a… of RattleGenerated.Source.Types
+--   interface    RattleGenerated.Source.Types.Ty b35ab5109da9… of RattleGenerated.Source.Types
+--   rests-on     RattleGenerated.Source.Types.Ty 000000000000… of RattleGenerated.Source.Types
+--   scope        RattleGenerated.Source.Types.Ty.Value 6a7dc122372b… of RattleGenerated.Source.Types
+--   scope        RattleGenerated.Source.Types.decoder_of 4bfcb8e2fdc8… of RattleGenerated.Source.Types
+--   interface    RattleGenerated.Source.Types.decoder_of d6d9af1f2910… of RattleGenerated.Source.Types
+--   rests-on     RattleGenerated.Source.Types.decoder_of 000000000000… of RattleGenerated.Source.Types
+--   scope        RattleGenerated.Source.Types.of_call 365b3342bda3… of RattleGenerated.Source.Types
+--   interface    RattleGenerated.Source.Types.of_call 052428fb49a8… of RattleGenerated.Source.Types
+--   rests-on     RattleGenerated.Source.Types.of_call 000000000000… of RattleGenerated.Source.Types
+--   scope        RattleGenerated.Source.Types.shared 56b569c92fa7… of RattleGenerated.Source.Types
+--   interface    RattleGenerated.Source.Types.shared ba7b94397cc2… of RattleGenerated.Source.Types
+--   rests-on     RattleGenerated.Source.Types.shared 000000000000… of RattleGenerated.Source.Types
+--   scope        RattleGenerated.Source.Types.unit d6ade624bda3… of RattleGenerated.Source.Types
+--   interface    RattleGenerated.Source.Types.unit db7f8c6e9967… of RattleGenerated.Source.Types
+--   rests-on     RattleGenerated.Source.Types.unit 000000000000… of RattleGenerated.Source.Types
+--   scope        RattleGenerated.Source.Types.unsigned 72b7492ee3f1… of RattleGenerated.Source.Types
+--   interface    RattleGenerated.Source.Types.unsigned b4e24b69b9d5… of RattleGenerated.Source.Types
+--   rests-on     RattleGenerated.Source.Types.unsigned 000000000000… of RattleGenerated.Source.Types
+--   interface    RattleGenerated.Source.Types.values_of 1c1ed943b7ee… of RattleGenerated.Source.Types
+--   body         RattleGenerated.Source.Types.values_of 66219d24fa4f… of RattleGenerated.Source.Types
+--   interface    RattleLanguage.Syntax.IntTy 2420256aad23… of RattleLanguage.Syntax
+--   rests-on     RattleLanguage.Syntax.IntTy 000000000000… of RattleLanguage.Syntax
+--   scope        RattleLanguage.Syntax.IntTy RattleLanguage.Syntax.u8 4e5ee13a9e07… of RattleLanguage.Syntax
+--   interface    RattleOwnership.Ends.Ends c35b132644bc… of RattleOwnership.Ends
+--   rests-on     RattleOwnership.Ends.Ends 000000000000… of RattleOwnership.Ends
+--   scope        RattleOwnership.Formula.Forms.Never d71756776eee… of RattleOwnership.Formula.Forms
+--   interface    RattleOwnership.Formula.Forms.Never f3d5d8618098… of RattleOwnership.Formula.Forms
+--   rests-on     RattleOwnership.Formula.Forms.Never 000000000000… of RattleOwnership.Formula.Forms
+--   scope        RattleOwnership.Formula.Forms.Trivial bd488e88108f… of RattleOwnership.Formula.Forms
+--   interface    RattleOwnership.Formula.Forms.Trivial f3d5d8618098… of RattleOwnership.Formula.Forms
+--   rests-on     RattleOwnership.Formula.Forms.Trivial 000000000000… of RattleOwnership.Formula.Forms
+--   scope        RattleOwnership.Name.SmallPredicate cfdf12657bab… of RattleOwnership.Name
+--   interface    RattleOwnership.Name.SmallPredicate ae94f77dd07e… of RattleOwnership.Name
+--   rests-on     RattleOwnership.Name.SmallPredicate 000000000000… of RattleOwnership.Name
+--   scope        RattleSpecs.ThisTarget.ThisTarget dbc223b70844… of RattleSpecs.ThisTarget
+--   interface    RattleSpecs.ThisTarget.ThisTarget d73bdcf6e72d… of RattleSpecs.ThisTarget
+--   rests-on     RattleSpecs.ThisTarget.ThisTarget 000000000000… of RattleSpecs.ThisTarget
+--   named        pub Asking f5f501f9ddfb… of RattleGenerated.Source
+--   named        pub Bound f1a118377d90… of RattleGenerated.Source
+--   named        pub DataAndLaws c2c2d553441d… of RattleGenerated.Source
+--   named        pub IfMarked dc4203045ce8… of RattleGenerated.Source
+--   named        pub Large e9ac0a9df0e1… of RattleGenerated.Source
+--   named        pub Method ae5960a5b277… of RattleGenerated.Source
+--   named        pub Never 5fa719c76b7b… of RattleGenerated.Source
+--   named        pub Option 3f7382c4156a… of RattleGenerated.Source
+--   named        pub Picked 6039cab89df4… of RattleGenerated.Source
+--   named        pub PickedMethod 7176ad1c8085… of RattleGenerated.Source
+--   named        pub Serialize-Members b292e5be1591… of Rattle-dongu-contracts
+--   named        pub Sink-Members c65089df78d6… of Rattle-dongu-contracts
+--   named        pub SmallPredicate 41b2080f0a5c… of RattleGenerated.Source
+--   named        pub Trivial debcf8b783b9… of RattleGenerated.Source
+--   named        pub Ty e86e5573b165… of RattleGenerated.Source
+--   named        pub Witness 795f6de9ceba… of RattleGenerated.Source
+--   named        pub any_effects 5177c9f9b068… of RattleGenerated.Source
+--   named        pub as_a_value 088ae66c9e0c… of RattleGenerated.Source
+--   named        pub as_marked 31307658037e… of RattleGenerated.Source
+--   named        pub being_live d8786b3f8fda… of RattleGenerated.Source
+--   named        pub conditions_in 027e5cdb8e2b… of RattleGenerated.Source
+--   named        pub cons ca2f254b6bec… of RattleGenerated.Source
+--   named        pub counted_as 025683fd2412… of RattleGenerated.Source
+--   named        pub decoder_of 8f98fdbd0b8b… of RattleGenerated.Source
+--   named        pub false c8f41f4112be… of RattleGenerated.Source
+--   named        pub given 2ac5d0c393a3… of RattleGenerated.Source
+--   named        pub large 49b0c36c7824… of RattleGenerated.Source
+--   named        pub marked_methods fb0542ff3aed… of RattleGenerated.Source
+--   named        pub meeting 9129bcffc127… of RattleGenerated.Source
+--   named        pub mir_of 641f9a4a6e22… of RattleGenerated.Source
+--   named        pub nil 4c6c54146d41… of RattleGenerated.Source
+--   named        pub none 0c610bed8c43… of RattleGenerated.Source
+--   named        pub not_marked 4de8384adbeb… of RattleGenerated.Source
+--   named        pub of_call 785bdffb1dd7… of RattleGenerated.Source
+--   named        pub only_doing 7498b7c77c5e… of RattleGenerated.Source
+--   named        pub picked_type 1c7500ba48a3… of RattleGenerated.Source
+--   named        pub picked_witness 50477a804eb9… of RattleGenerated.Source
+--   named        pub refl 0768648ab93d… of RattleGenerated.Source
+--   named        pub shared 03c30865e281… of RattleGenerated.Source
+--   named        pub some 29df38ea6eea… of RattleGenerated.Source
+--   named        pub standing_for e496e2dc34a1… of RattleGenerated.Source
+--   named        pub u8 3a533ad3137b… of RattleLanguage.Syntax
+--   named        pub unit 04011f2debbf… of RattleGenerated.Source
+--   named        pub unsigned 6279287bfdd0… of RattleGenerated.Source
+--   named        pub ⊤ 43d6ce521ee3… of RattleGenerated.Source
+--   interface    std.Bool.Bool 3515b9a0f914… of std.Bool
+--   rests-on     std.Bool.Bool 000000000000… of std.Bool
+--   scope        std.Bool.Bool std.Bool.false 10968016a029… of std.Bool
+--   interface    std.List.Defs.List 4182632c86e3… of std.List.Defs
+--   rests-on     std.List.Defs.List 000000000000… of std.List.Defs
+--   interface    std.List.Defs.map eee97d1de5dd… of std.List.Defs
+--   body         std.List.Defs.map 90d18881daa2… of std.List.Defs
+--   scope        std.Option.Option e827fb9a38ef… of std.Option
+--   interface    std.Option.Option 2edfc1f6a23e… of std.Option
+--   rests-on     std.Option.Option 000000000000… of std.Option
+--   scope        std.Option.Option std.Option.none aed3f2dc96b3… of std.Option
+--   scope        std.Option.Option std.Option.some 30b2c7ca3a89… of std.Option
+--   scope        std.Path.refl 99b3f0e05a0d… of std.Path
+--   interface    std.Path.refl 9f06d3508168… of std.Path
+--   rests-on     std.Path.refl 000000000000… of std.Path
+--   interface    std.Path.◌≡◌ 9846bae13fcf… of std.Path
+--   body         std.Path.◌≡◌ 0eb7e07556d8… of std.Path

@@ -279,3 +279,25 @@ declarations, `antt check --no-cache`, no axiom, no hole.
 - Found while building the graph: 37 files under `rattle/logic` are symlinks into
   `rattle/third_party/nola/logic`, `ownership/src/Stored/Setting.antt` among them. Commit
   cb79ba4e6 staged the link, not the `by_cycle` constructor; fixed in the next commit.
+
+## dene39/dene40 (2026-12-20): what the prover really emits
+
+- CPX42 runs (both servers deleted after use). `iki_seviye` proved in ~310 s; `dongu` stops in
+  3 s at the theorem with LEADS_BACK at `it.serialize(self)` (`dongu/src/lib.rt:12`).
+  dene39's files could not be fetched (this sandbox reaches only standard ports: serve on 80).
+- The prover keeps no AnTT source: it hands kernel terms to antt through `compiler/antt-facade`
+  and stores checked artifacts (`*.oantt` inside its own `rattle <hash>` archives). `antt print
+  FILE.oantt` turns one into kernel-term text. Saved: `notlar/deney/uretilen/` (descriptions of
+  both crates, and dongu's error). So "edit the generated file by hand" is not possible.
+- In `iki_seviye` the chain is visible: `Serialize-serialize-picked`'s `given` holds
+  `generic_method … (Sink-put-picked …)`, whose `given` holds `generic_method … (Inner-go-picked …)`;
+  each `*-picked` has `Ghosts = (of-bound-0 : …) × (is-small : ⊤)` and `given : Ghosts → List
+  Requirement`.
+- In `dongu`, `Sink-put-picked`'s `given` has only `meeting` (T: Serialize, plain); the prover left
+  the inner `generic_method` out. So the description is finite; the cycle bites in the proof of
+  `put`'s body, which has to call `T::serialize::<u8>` and so needs `u8: Sink` with `put`'s own
+  generic method. The fuel has to go into the `*-picked` definitions (a fuel field in `Ghosts`,
+  and `given` citing the other `*-picked` at a lower fuel), plus the proof's case split on fuel.
+- Next, a local loop instead of servers: a hand-written AnTT crate in the style of the logic's own
+  tests (`contracts/tests`, `checker/tests`) with the Serialize⇄Sink cycle and fuel, against the
+  real `checker` rules, checked with local antt.

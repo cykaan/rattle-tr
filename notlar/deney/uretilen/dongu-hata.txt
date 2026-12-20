@@ -1,0 +1,25 @@
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //dongu:dongu (1 packages loaded, 0 targets configured)
+Analyzing: target //dongu:dongu (1 packages loaded, 0 targets configured)
+
+INFO: Analyzed target //dongu:dongu (1 packages loaded, 3 targets configured).
+[68 / 70] [Prepa] Checking the theorem of //dongu:dongu
+ERROR: /root/dis/deney/dongu/BUILD.bazel:3:15: Checking the theorem of //dongu:dongu failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _library rule target //dongu:dongu) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name dongu --output bazel-out/k8-fastbuild/bin/dongu/dongu.theorem --threads 12 --logic-hashes ... (remaining 107 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: no proof can be generated yet for a generic method that needs one of its own bound's generic methods, which leads back to it
+  --> dongu/src/lib.rt:12:9
+   |
+12 |         it.serialize(self)
+   |         ^^^^^^^^^^^^^^^^^^
+    prove the function as `impl-Sink-for-u8-put-by_hand` in proofs/
+
+found 1 error
+INFO: Found 1 target...
+Target //dongu:dongu failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 2.786s, Critical Path: 2.07s
+INFO: 8 processes: 2 internal, 6 linux-sandbox.
+ERROR: Build did NOT complete successfully
