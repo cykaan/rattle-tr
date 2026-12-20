@@ -409,3 +409,18 @@ declarations, `antt check --no-cache`, no axiom, no hole.
 - The four places the change touches: `descriptions/src/generics/picked.rt` (the `*-picked` and
   `given`), `statements/src/scope/picked.rt` (`type_of_picked_ghosts` and `picked_by_call`, which
   must know the current fuel), and proof-terms (the split on fuel in a cyclic method's impl).
+
+## Step A done: the generated library's two helpers (2026-12-20)
+
+`logic/generated/src/Source/GenericMethods.antt`: `unmet : Requirement` (a bound with a false fact,
+asked once a cycle's fuel is spent) and `by_fuel : X → (X → X) → ℕ → X` (base at no fuel, one more
+step per unit). So the prover never writes a recursive definition: for each cycle it writes one
+non-recursive `step` from the record of the cycle's `*-picked` families at fuel n to those at n+1.
+`by_fuel b s (suc n)` unfolds to `s (by_fuel b s n)` with `n` a variable, which is what a proof at
+fuel `suc j` needs. Checked: generated, glue, guarantees, statements, checker.
+
+Next (B): `descriptions` writes, per cycle (same crate by necessity), the record type of its
+families, `base` (each family's `given` with `unmet` for the methods that lead back), `step`, and
+`M-picked = λ fuel …. (by_fuel base step fuel).M`; `generic_methods` cites the other method at the
+fuel below instead of leaving it out. Open: where a bound outside the cycle gets its fuel (fixed
+top fuel D), and how an impl of a cycle's method is proved for every fuel (statements / proof-terms).

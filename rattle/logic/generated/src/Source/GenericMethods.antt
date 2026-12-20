@@ -3,10 +3,10 @@
 
 -- What a bound asks of a generic method.
 mod GenericMethods {𝓁} where
-from Prim.Native.Nat use ℕ
+from Prim.Native.Nat use suc, zero, ℕ
 from RattleDescriptions.Calls use panic
 from RattleDescriptions.Function {𝓁} use
-    Constraint, for_any_picked, constant_below, is_usize, lasts_the_call
+    Constraint, for_any_picked, constant_below, is_usize, lasts_the_call, other_bound
 pub from RattleDescriptions.Generics.Picked {𝓁} use DataAndLaws, Picked
 from RattleDescriptions.Mode {𝓁} use Allowance
 from RattleGenerated.Logic.Conditions {𝓁} use EndsWith, effects_with, listed_with, marked_with
@@ -19,6 +19,7 @@ from RattleGenerated.Source.Traits {𝓁} use
     Implied, callable_assuming, outlives_of
 from RattleGenerated.Source.Types {𝓁} use Context, Region, Ty, everywhere, values_of
 pub from RattleOwnership.Name {𝓁} use SmallPredicate
+from RattleSpecs.Forms.Facts use fact_bound
 from std.List use List, [], map, ◌++◌, ◌∷◌
 
 abbrev pub picked_constant : Picked → ℕ → ℕ
@@ -126,3 +127,16 @@ generic_method witness trait index binds at implied also context =
               callable_assuming context binds
                 (map (at_picked picked) (outlives_of implied index it) ++ (at picked).outlives) it;
         })
+
+-- ---- Generic methods whose bounds lead back to each other
+
+-- What a cycle's method asks once its fuel is spent: a bound that nothing meets, so that a pick
+-- there has no call and its proof has nothing to show.
+abbrev pub unmet : Requirement
+unmet _ = [ other_bound (fact_bound ⊥) ]
+
+-- A cycle's methods at a fuel: `base` at none, and each unit one more `step`, which builds them from
+-- those a unit below. So no bound contains itself, and a bound at fuel `suc n` holds the others at `n`.
+abbrev pub by_fuel : {X : Type (𝓁 + 1)} → X → (X → X) → ℕ → X
+by_fuel base step zero = base
+by_fuel base step (suc n) = step (by_fuel base step n)
