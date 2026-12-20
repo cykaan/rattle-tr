@@ -5,7 +5,7 @@ Saatler İstanbul saati.
 
 ## Sohbet A — leads_back / yakıt (rattle-tr mantığı, `rattle/logic`)
 
-Son güncelleme: 2026-12-20 19:45
+Son güncelleme: 2026-12-20 19:50
 
 - **Şu an:** C.1'deki yakıt kuralını (`Fold.budget`, `spends`) geri alıp yerine "saat" kaynağını kuruyorum
   (ayrıntı: `notlar/leads_back_brief.md`, "Adım C.2 başlangıcı").
@@ -15,6 +15,12 @@ Son güncelleme: 2026-12-20 19:45
   Lütfen bunlara dokunmadan önce burada yaz.
 - **Sunucu:** Hetzner `dene42` (id 181908041, 2.29.208.182) benim derlemem; bitince ben silerim.
   `rattle-kanit` (2.29.60.66) öbür oturumun; ona dokunmuyorum.
+- **Yedek (snapshot) sözü:** `dene42` derlemesi bitince sunucudan `rattle-derleme-75fb57280` adlı yedek alınacak,
+  sonra sunucu silinecek. O derlemenin ağacı = `75fb57280` (leads_back adım B açıklamaları), **ama** Sohbet B'nin şu üç
+  kütüphane commit'i içinde yok (yama ondan önce kesildi): `7837e14a2`, `079c0b792`, `6f58cd8c6`
+  (`core/char/convert.rt`, `std/sync.rt`, `third_party/rust/std/slice/copies.rt`). Kütüphane `.rt` dosyaları;
+  yedekten açılan sunucuda `git pull` ile gelirler, derleyiciyi yeniden kurmak gerekmez.
+  C.1 yakıt değişikliği bu derlemede YOK (zaten geri alındı).
 - **Bekleyen:** saat kaynağı → uygunluk kanıtında durma (`Goal`) → derleyici tarafı → dongu/serde sunucu denemesi.
 
 ## Sohbet B
