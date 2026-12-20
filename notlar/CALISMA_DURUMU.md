@@ -13,6 +13,7 @@ Saatler İstanbul saati.
   kanıtları `everywhere …` ile sar, `facts_on`/`linked_proof`/`link`/`in_some_setting`'e `tt` ver.
 - Bitti (23:00): güvenilen `calls`'a izin gerektirmeyen durma kolu (`stops`, yalnız kısmi kod).
   Çağrı kanıtları sol kolu `on_left` ile seçiyor; kendi `calls` kanıtın varsa `⨾ on_left _` ekle.
+- Bitti (23:55): `has_ticks` atomu; Steps'te `by_row_counted`, `by_stopping`, `past_from`.
 - Sırada: derleyici tarafı — döngü metodu açıklamalarına yakıt satırları (`ticked (K - n)`).
 - dene42 derlemesi sürüyor; bitince `rattle-derleme-75fb57280` yedeği.
 

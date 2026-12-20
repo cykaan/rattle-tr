@@ -3,10 +3,11 @@
 
 -- What proofs need about `specs/src/Steps.antt`.
 mod Steps {κ (𝓁 ≥ κ)} where
-from Prim.Native.Nat use ℕ
+from Prim.Native.Nat use suc, ℕ
 from Prim.Native.String use String
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌⊢◌
-from RattleAssertions.Derived {𝓁} use Update
+from RattleAssertions.Derived {𝓁} use Update, never
+from std.Bool use true
 from RattleAssertions.Quantifiers use given
 from RattleContracts.Bounds {𝓁} use Found
 from RattleContracts.Crate {𝓁} use Implements
@@ -42,9 +43,9 @@ from RattleSep.Statements.Symbolic use
     AllTyped, Assigned, CallTarget, Resolves, a_method, by_witness, directly, local_type,
     local_value, operand_in, target_in, types_of, values_of
 from RattleSep.Triple {𝓁} use after_shift, running, trigger_rule
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left
+from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
 from RattleSpecs.Accounts use Thread
-from RattleSpecs.Contract {𝓁} use Typed, the_logic
+from RattleSpecs.Contract {𝓁} use CallGhost, Typed, the_logic
 from RattleSpecs.Forms.Picking {κ, 𝓁} use Caller, Contract, row_of
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
     alone, along, assoc, assoc', assuming, choosing₁, comm, first, itself, mono, rotate, same,
@@ -60,7 +61,8 @@ from RattleSpecs.Proofs.SepTripleStarting use from_each
 from RattleSpecs.Proofs.TypesStoredWorld {𝓁} use whole_world
 from RattleSpecs.Steps {κ, 𝓁} use on_thread
 from RattleSpecs.Thread {𝓁} use fthread
-from RattleTriples.Fold use CanCall, Fold, MayCall
+from RattleTriples.Fold use CanCall, Fold, MayCall, may_deadlock
+from RattleTriples.Milestones {𝓁} use past_deadline, ticked
 from RattleTriples.Measure use Measure
 from RattleTriples.Memory {𝓁} use obligations
 from RattleTriples.Milestones {𝓁} use free
@@ -282,6 +284,57 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   (for_all λ v. assuming _ _ _ (second _)))
             ⨾ called_now _ _ _ _ _)))
           ⨾ on_left _)
+
+  -- A call into code with no measure that counts the run's steps: the caller hands in what it knows of
+  -- them, `ticked ticks`, and the callee's precondition may know of one more.
+  pub by_row_counted : {f : Callee} {s : Row} {claim : Claim} {P : Assertion}
+      (found : List Symbolic.Typed)
+      → Declared f s
+      → (z : s.Ghost) ⦃calm : Frees claim.thread none P⦄
+      → (s.claim z).fold.measure ≡ none
+      → ◌≡◌ {A = List Concrete × ℕ}
+          (types_of found, (s.claim z).thread)
+          (s.parameters, claim.thread)
+      → CanCall claim.fold (s.claim z).fold
+      → (ticks : ℕ)
+      → ticked (suc ticks) ∗ P ⊢ mean (s.pre z (values_of found))
+      → Invokes claim (ticked ticks ∗ P) f found s.result λ v. mean (s.post z v)
+  by_row_counted {f} {s} {claim} found declared z ⦃calm⦄ unmeasured e may ticks pre typed =
+      let arguments =
+        as_typed s.parameters (values_of found)
+          (subst (λ (p : List Concrete × ℕ). AllTyped p.0 (values_of found)) e typed) in
+      let invocation = Invocation.call f (values_of found) s.result in
+      let Φ = λ (v : Value). given (HasType s.result v) (mean (s.post z v)) in
+      let w : CallGhost invocation = (s, declared, z, refl, arguments, S.home) in
+      trigger_rule (inr invocation) Φ
+        ((choosing₁ _ w
+          (choosing _ may (
+            mono itself (
+              calm
+              ⨾ free_mono claim.thread (
+                  alone
+                  ⨾ mono
+                      (assuming _ _ _ (comm _ _ ⨾ choosing _ (ap (λ (p : List Concrete × ℕ). p.1) e) pre))
+                      (for_all λ v. assuming _ _ _ (second _))))
+            ⨾ choosing _ ticks itself
+            ⨾ on_left _
+            ⨾ along (λ (o : Option Measure). Rule.called claim.thread o invocation w Φ) (sym unmeasured))))
+          ⨾ on_left _)
+
+  -- Code that may run for good, once it knows that the run is past its deadline, may stop at any call.
+  pub by_stopping : {f : Callee} {claim : Claim} {P : Assertion} (found : List Symbolic.Typed)
+      (c : Concrete) (Q : Value → Assertion)
+      → may_deadlock claim.fold ≡ true
+      → P ⊢ past_deadline
+      → Invokes claim P f found c Q
+  by_stopping {f} found c Q partly past _ =
+      trigger_rule (inr (Invocation.call f (values_of found) c)) _
+        (past ⨾ choosing _ partly itself ⨾ on_right _)
+
+  -- With the deadline K, a thread that knows of a tick no older than K - 1 is past it.
+  pub past_from : (K : ℕ) → S.machine.deadline ≡ some K → ticked K ⊢ past_deadline
+  past_from K e =
+      along (λ (o : Option ℕ). elim o as (λ _. Assertion) [ none ↦ never | some K ↦ ticked K ]) (sym e)
 
   -- The same, when the measure falls.
   pub by_spec : {f : Callee} {s : Row} {claim : Claim} {P : Assertion} (found : List Symbolic.Typed)

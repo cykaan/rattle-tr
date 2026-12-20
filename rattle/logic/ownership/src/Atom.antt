@@ -28,7 +28,7 @@ from RattleOwnership.Tokens use Portion, Token
 from RattleTriples.Memory {𝓁} use
     Granted, Machine, Protocol, ThreadLocal, allocation, bytes_at, deposit, exposed, fenced,
     has_retired, obligations, running, setbacks_at_most, static_at, thread_locals, trace, word_at
-from RattleTriples.Milestones {𝓁} use credit, heard, reached
+from RattleTriples.Milestones {𝓁} use credit, heard, reached, ticked
 from RattleTriples.Obligations use Milestone, News, Obligation
 from RattleTriples.Outside use Ending, Outside
 from RattleTriples.Permissions use Permissions
@@ -63,6 +63,8 @@ pub data Atom : Type (𝓁 + 1) where
   has_deposit : ThreadId → Share → Atom
   is_bound_to_end : ThreadId → Atom
   has_setbacks : ℕ → Atom
+  -- What the thread knows of the run's steps: a share of a tick no older than `n - 1`.
+  has_ticks : ℕ → Atom
   -- Waiting
   has_credit : ℕ → Atom
   is_reached : Milestone → Atom
@@ -111,6 +113,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Lifeti
   atom (has_deposit t p) = deposit t p
   atom (is_bound_to_end t) = has_retired t
   atom (has_setbacks n) = setbacks_at_most n
+  atom (has_ticks n) = ticked n
   atom (has_credit i) = credit i
   atom (is_reached m) = reached m
   atom (has_heard news) = heard news

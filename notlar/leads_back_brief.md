@@ -777,3 +777,18 @@ kuralıyla taşınan bir tik gövdedeki çağrılara ulaşmaz. Seçenekler:
    dışı sınırların her yakıtı vermesi (sabit 32 kalkar). Tahmin: mantıkta 1 gün, derleyicide (170 bin
    satırlık üç crate) birkaç gün ve 4–8 sunucu turu (her biri derleyici için 1–6 saat).
 2. Döngü metotları kanıtsız (kabukta) kalır: köprü yolu (görev 31, bitti); serde kabukta, gerisi kanıtlı.
+
+## Derleyici için mantık parçaları (2026-12-20 23:55), 54/54 temiz
+
+- `ownership/src/Atom.antt`: `has_ticks : ℕ → Atom`, anlamı `ticked n`. Formülde `fatom (has_ticks n)`;
+  derleyici döngü metodunun yakıt n'deki ön koşuluna `fatom (has_ticks (K - n))` yazacak.
+- `contracts/src/Steps.antt` (derleyicinin çağrı kanıtlarının durduğu yer):
+  - `by_row_counted … (ticks) (pre : ticked (suc ticks) ∗ P ⊢ mean (s.pre …))
+     : Invokes claim (ticked ticks ∗ P) …` — ölçüsüz çağrılan, tik sayılarak;
+  - `by_stopping … (partly : may_deadlock claim.fold ≡ true) (P ⊢ past_deadline) : Invokes claim P …`
+    — her sonuç için, son tarih geçince durma;
+  - `past_from K (deadline ≡ some K) : ticked K ⊢ past_deadline`.
+- Dikkat: derleyici mantığın parmak izlerini gömüyor (`logic-hashes`): her mantık değişikliği
+  derleyicinin yeniden kurulmasını ister (`./bootstrap.sh <eski derleyici>`).
+- Sıradaki: bu parçaları uç uca kullanan bir test (yakıtla kendini çağıran kısmi fonksiyon,
+  yakıt 0'da durma) `contracts/tests`'te; sonra derleyicinin üç crate'i.
