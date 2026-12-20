@@ -1,0 +1,240 @@
+// rattle-tr: `Box<OsStr>` ve `Box<CStr>`, `path/boxed.rt`'deki `BoxPath`'in kalıbıyla.
+
+//! `Box<OsStr>` and `Box<CStr>`
+
+use core::marker::Model;
+use core::ops::DerefUnsized;
+use core::option::ToTarget;
+use crate::borrow::{Borrow, Cow};
+use crate::boxed::BoxSlice;
+use crate::ffi::{AsOsStr, CString, CowCStr, CowOsStr, OsString, RefCStr, RefOsStr};
+use crate::fmt::{self, Debug, Formatter};
+
+// ---- Box<OsStr>
+
+/// An `OsString` that can't change. A contract sees the list of its bytes.
+#[derive(Clone, Drop, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct BoxOsStr {
+    pub(crate) bytes: BoxSlice<u8>,
+}
+
+impl Model for BoxOsStr {
+    ghost Value = { List ℕ };
+
+    ghost BoxOsStr = { λ bytes. bytes };
+}
+
+impl BoxOsStr {
+    pub fn into_os_string(self) -> OsString
+        ensures { result ≡ self }
+    {
+        OsString::from_vec(self.bytes.into_vec())
+    }
+
+    #[inline]
+    fn bytes(&self) -> &[u8]
+        ensures { result.now ≡ self.now }
+    {
+        self.bytes.as_ref()
+    }
+}
+
+impl Default for BoxOsStr {
+    ghost is_default = { λ it. it ≡ [] };
+
+    fn default() -> BoxOsStr {
+        OsString::new().into_boxed_os_str()
+    }
+}
+
+impl Debug for BoxOsStr {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        Debug::fmt(&RefOsStr::from_bytes(self.bytes()), f)
+    }
+}
+
+impl AsOsStr for BoxOsStr {
+    ghost as_ref_gives = { λ it bytes. bytes ≡ it };
+
+    #[inline]
+    fn as_ref(&self) -> RefOsStr<'_> {
+        RefOsStr::from_bytes(self.bytes())
+    }
+}
+
+impl<'a> DerefUnsized<'a> for BoxOsStr {
+    type Ref = RefOsStr<'a>;
+
+    #[inline]
+    fn deref(&'a self) -> RefOsStr<'a> {
+        RefOsStr::from_bytes(self.bytes())
+    }
+}
+
+impl<'a> ToTarget for &'a BoxOsStr {
+    type Target = RefOsStr<'a>;
+
+    ghost to_target_gives = { λ it target. target.bytes.now ≡ it.now };
+
+    #[inline]
+    fn to_target(it: &'a BoxOsStr) -> RefOsStr<'a> {
+        RefOsStr::from_bytes(it.bytes())
+    }
+}
+
+impl<'q> Borrow<RefOsStr<'q>> for BoxOsStr {
+    ghost borrowed = { λ it. record { bytes = record { now = it } } };
+
+    #[inline]
+    fn borrow<'a>(&'a self) -> RefOsStr<'a>
+    where
+        RefOsStr<'q>: 'a,
+    {
+        RefOsStr {
+            bytes: self.bytes(),
+        }
+    }
+}
+
+impl From<RefOsStr<'_>> for BoxOsStr {
+    ghost from_gives = { λ text boxed. boxed ≡ text.bytes.now };
+
+    fn from(text: RefOsStr<'_>) -> BoxOsStr {
+        text.to_os_string().into_boxed_os_str()
+    }
+}
+
+impl From<OsString> for BoxOsStr {
+    ghost from_gives = { λ text boxed. boxed ≡ text };
+
+    fn from(text: OsString) -> BoxOsStr {
+        text.into_boxed_os_str()
+    }
+}
+
+impl<'a> From<CowOsStr<'a>> for BoxOsStr {
+    ghost from_gives = { λ cow boxed. boxed ≡ elim cow [ types.Borrowed text ↦ text.bytes.now | types.Owned text ↦ text ] };
+
+    fn from(cow: CowOsStr<'a>) -> BoxOsStr {
+        match cow {
+            Cow::Borrowed(text) => text.to_os_string().into_boxed_os_str(),
+            Cow::Owned(text) => text.into_boxed_os_str(),
+        }
+    }
+}
+
+impl From<BoxOsStr> for OsString {
+    ghost from_gives = { λ boxed text. text ≡ boxed };
+
+    fn from(boxed: BoxOsStr) -> OsString {
+        boxed.into_os_string()
+    }
+}
+
+// ---- Box<CStr>
+
+/// A `CString` that can't change. A contract sees the list of its bytes, with the zero.
+#[derive(Clone, Drop, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct BoxCStr {
+    // A `CString` already keeps that the bytes end in their only zero.
+    pub(crate) text: CString,
+}
+
+impl Model for BoxCStr {
+    ghost Value = { List ℕ };
+
+    ghost BoxCStr = { λ text. text };
+}
+
+impl BoxCStr {
+    pub fn into_c_string(self) -> CString
+        ensures { result ≡ self }
+    {
+        self.text
+    }
+
+    #[inline]
+    fn as_c_str(&self) -> RefCStr<'_>
+        ensures { result.now ≡ self.now }
+    {
+        self.text.as_c_str()
+    }
+}
+
+impl Default for BoxCStr {
+    ghost is_default = { λ it. it ≡ [ 0 ] };
+
+    fn default() -> BoxCStr {
+        CString::default().into_boxed_c_str()
+    }
+}
+
+impl Debug for BoxCStr {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        Debug::fmt(&self.as_c_str(), f)
+    }
+}
+
+impl<'a> DerefUnsized<'a> for BoxCStr {
+    type Ref = RefCStr<'a>;
+
+    #[inline]
+    fn deref(&'a self) -> RefCStr<'a> {
+        self.as_c_str()
+    }
+}
+
+impl<'a> ToTarget for &'a BoxCStr {
+    type Target = RefCStr<'a>;
+
+    ghost to_target_gives = { λ it target. target.now ≡ it.now };
+
+    #[inline]
+    fn to_target(it: &'a BoxCStr) -> RefCStr<'a> {
+        it.as_c_str()
+    }
+}
+
+impl<'q> Borrow<RefCStr<'q>> for BoxCStr {
+    ghost borrowed = { λ it. record { now = it } };
+
+    #[inline]
+    fn borrow<'a>(&'a self) -> RefCStr<'a>
+    where
+        RefCStr<'q>: 'a,
+    {
+        self.as_c_str()
+    }
+}
+
+impl From<RefCStr<'_>> for BoxCStr {
+    ghost from_gives = { λ text boxed. boxed ≡ text.now };
+
+    fn from(text: RefCStr<'_>) -> BoxCStr {
+        CString::from(text).into_boxed_c_str()
+    }
+}
+
+impl From<CString> for BoxCStr {
+    ghost from_gives = { λ text boxed. boxed ≡ text };
+
+    fn from(text: CString) -> BoxCStr {
+        text.into_boxed_c_str()
+    }
+}
+
+impl<'a> From<CowCStr<'a>> for BoxCStr {
+    ghost from_gives = { λ cow boxed. elim cow [ types.Borrowed it ↦ boxed ≡ it.now | types.Owned it ↦ boxed ≡ it ] };
+
+    fn from(cow: CowCStr<'a>) -> BoxCStr {
+        CString::from(cow).into_boxed_c_str()
+    }
+}
+
+impl From<BoxCStr> for CString {
+    ghost from_gives = { λ boxed text. text ≡ boxed };
+
+    fn from(boxed: BoxCStr) -> CString {
+        boxed.into_c_string()
+    }
+}

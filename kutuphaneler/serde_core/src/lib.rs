@@ -123,7 +123,6 @@ mod lib {
 
     pub use self::core::cell::{Cell, RefCell};
     pub use self::core::cmp::Reverse;
-    #[cfg(not(feature = "rattle"))] // rattle-tr: CStr impl'leri Rattle derlemesinde yok.
     pub use self::core::ffi::CStr;
     pub use self::core::fmt::{self, Debug, Display, Write as FmtWrite};
     pub use self::core::marker::PhantomData;
@@ -184,7 +183,7 @@ mod lib {
     pub use std::collections::{HashMap, HashSet};
     #[cfg(feature = "std")]
     pub use std::ffi::OsString;
-    #[cfg(all(feature = "std", not(feature = "rattle")))] // rattle-tr: OsStr impl'leri Rattle derlemesinde yok.
+    #[cfg(feature = "std")]
     pub use std::ffi::OsStr;
     #[cfg(feature = "std")]
     pub use std::hash::{BuildHasher, Hash};

@@ -44,8 +44,15 @@ hata mesajları dahil) asıl serde 1.0.230 çıktısıyla birebir aynı. **Rattl
 | `Serialize for OsString` | doğrudan (`as_os_str()` üzerinden) |
 | `Deserialize for &'a Path` | `Path::new` ile, ayrı ziyaretçi |
 | genel `Cow<'a, T: ?Sized + ToOwned>` (yazma + okuma) | `Cow<str>`, `Cow<[T]>`, boyutlu `Cow<T>`, `Cow<Path>`, `Cow<OsStr>` ayrı ayrı |
-| `Box<CStr>`, `Box<OsStr>` | Rattle'da bu türler yok; kapalı kalır |
+| `Box<CStr>`, `Box<OsStr>` | Rattle kütüphanesine `BoxCStr`/`BoxOsStr` eklendi (aşağıda); serde'de okuma açık, yazma `rattle_ek`'te |
 | `Display for dyn Expected` | `&dyn Expected` için var; kalır |
+
+**Rattle kütüphanesine eklenen `Box<OsStr>` / `Box<CStr>`** (`rattle/library/std/src/ffi/boxed.rt`): `BoxPath`'in
+kalıbıyla `BoxOsStr` (değişmez bayt dilimi) ve `BoxCStr` (içinde `CString`; sıfır değişmezi onda kanıtlı). `OsStr`/`CStr`
+tanımlarına `#[form_in(Box, ..)]`, `OsString::into_boxed_os_str`, `CString::into_boxed_c_str`. Derleyiciye dokunulmadı.
+Sınama: `rattle/tests/library/paths/boxed_text.rs` (beklenen çıktı rustc'nin). Riskler: std kanıtlı olduğu için yeni
+sözleşmelerin (`ensures`, `ghost .._gives`) kanıttan geçmesi gerekiyor; geçmeyen olursa önce sözleşme sadeleştirilir
+(ör. `Borrow`/`ToTarget` impl'leri çıkarılır), sonra gerekirse `proofs/` altında elle kanıt.
 
 Rattle'da çıkabilecek riskler: `match self { Cow::Borrowed(..) }` kalıbı ve `Cow<T>` ile `Cow<str>` impl'lerinin
 Rattle'ın çakışma denetiminde ayrışması (lehçe belgesine göre ayrı tipler).

@@ -14,5 +14,6 @@ yazılamıyor, `Box<CStr>` gibi türler yok ve `Cow` için `ToOwned::Owned` sın
 
 Bu kapalı impl'lerin çoğunun Rattle biçimi `src/rattle_ek.rs`'te (yalnız `rattle` özelliğinde): `&Path`, `&CStr`,
 `&OsStr`, `OsString` için yazma; `&Path` için okuma; `Cow<str>`, `Cow<[T]>`, boyutlu `Cow<T>`, `Cow<Path>`,
-`Cow<OsStr>` için yazma ve okuma. Rust'ta `rattle` özelliğiyle serde_json'dan geçen çıktıları asıl serde'ninkiyle
-aynı. Kapalı kalanlar: `Box<CStr>`, `Box<OsStr>` (Rattle'da yok) ve `dyn Expected` için `Display`.
+`Cow<OsStr>` için yazma ve okuma; `Box<CStr>`, `Box<OsStr>` için yazma (okumaları yeniden açık: bu türler artık
+Rattle kütüphanesinde `BoxCStr`, `BoxOsStr` olarak var, `rattle/library/std/src/ffi/boxed.rt`). Rust'ta `rattle`
+özelliğiyle serde_json'dan geçen çıktıları asıl serde'ninkiyle aynı. Kapalı kalan: `dyn Expected` için `Display`.

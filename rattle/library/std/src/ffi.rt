@@ -3,10 +3,13 @@
 
 //! Types for foreign code, and the strings that it and the operating system take.
 
+// rattle-tr: `Box<OsStr>`, `Box<CStr>`.
+mod boxed;
 mod c_string;
 mod os_string;
 mod views;
 
+pub use boxed::{BoxCStr, BoxOsStr};
 pub use c_string::{
     CStr, CString, CowCStr, FromBytesUntilNulError, FromBytesWithNulError, FromVecWithNulError,
     IntoStringError, NulError, RefCStr,

@@ -139,3 +139,13 @@ program_test(
     root = "hashes.rs",
     deps = ["//library/std"],
 )
+
+# rattle-tr: `Box<OsStr>` ve `Box<CStr>` biçimleri; çıktı rustc'ninkiyle aynı olmalı.
+program_test(
+    name = "boxed_text",
+    srcs = ["boxed_text.rs"],
+    interpret = False,
+    output = "boxed_text.stdout",
+    root = "boxed_text.rs",
+    deps = ["//library/std"],
+)

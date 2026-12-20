@@ -856,8 +856,8 @@ macro_rules! forwarded_impl {
 }
 
 forwarded_impl! {
-    // rattle-tr: Rattle'da `Box<CStr>` yok (boyutsuz yapı türü).
-    #[cfg(all(any(feature = "std", feature = "alloc"), not(feature = "rattle")))]
+    // rattle-tr: Rattle'da `Box<CStr>` kütüphanenin `BoxCStr`'i (`std/src/ffi/boxed.rt`).
+    #[cfg(any(feature = "std", feature = "alloc"))]
     #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
     (), Box<CStr>, CString::into_boxed_c_str
 }
@@ -1972,8 +1972,8 @@ forwarded_impl! {
 }
 
 forwarded_impl! {
-    // rattle-tr: Rattle'da `Box<OsStr>` yok (boyutsuz yapı türü).
-    #[cfg(all(feature = "std", any(unix, windows), not(feature = "rattle")))]
+    // rattle-tr: Rattle'da `Box<OsStr>` kütüphanenin `BoxOsStr`'i (`std/src/ffi/boxed.rt`).
+    #[cfg(all(feature = "std", any(unix, windows)))]
     #[cfg_attr(docsrs, doc(cfg(all(feature = "std", any(unix, windows)))))]
     (), Box<OsStr>, OsString::into_boxed_os_str
 }

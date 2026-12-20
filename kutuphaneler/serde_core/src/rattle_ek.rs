@@ -13,6 +13,8 @@ use core::fmt;
 #[cfg(feature = "std")]
 use std::borrow::Cow;
 #[cfg(feature = "std")]
+use std::boxed::Box;
+#[cfg(feature = "std")]
 use std::ffi::CStr;
 #[cfg(all(feature = "std", unix))]
 use std::ffi::{OsStr, OsString};
@@ -156,6 +158,30 @@ impl<'a> Serialize for Cow<'a, OsStr> {
             Cow::Borrowed(o) => o.serialize(serializer),
             Cow::Owned(o) => o.serialize(serializer),
         }
+    }
+}
+
+/// Asıl: genel `Box<T>` impl'i, `Box<CStr>` biçimi (Rattle'da `BoxCStr`; genel impl metni kapsamaz).
+#[cfg(feature = "std")]
+impl Serialize for Box<CStr> {
+    #[inline]
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        serializer.serialize_bytes(self.to_bytes())
+    }
+}
+
+/// Asıl: genel `Box<T>` impl'i, `Box<OsStr>` biçimi (Rattle'da `BoxOsStr`).
+#[cfg(all(feature = "std", unix))]
+impl Serialize for Box<OsStr> {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let text: &OsStr = &**self;
+        text.serialize(serializer)
     }
 }
 

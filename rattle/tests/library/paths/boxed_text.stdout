@@ -1,0 +1,8 @@
+"dosya.txt" 9 Some("dosya.txt")
+true false Less
+"dosya.txt" "b"
+""
+"merhaba" [109, 101, 114, 104, 97, 98, 97] 7
+true false Less
+"merhaba" "a"
+""
