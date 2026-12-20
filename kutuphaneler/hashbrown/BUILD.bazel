@@ -1,0 +1,47 @@
+# hashbrown'ın Rattle derlemesi (rust2rattle port çıktısı + iki elle satır; bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
+rattle_library(
+    name = "hashbrown",
+    const_eval = True,
+    crate_features = ["rattle", "default-hasher", "equivalent", "inline-more", "raw-entry"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//equivalent:equivalent",
+        "//foldhash:foldhash",
+    ],
+)
+
+rattle_test(
+    name = "hashbrown_test",
+    size = "large",
+    crate = ":hashbrown",
+    proved = False,
+)
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
+rattle_library(
+    name = "hashbrown.kanitli",
+    const_eval = True,
+    crate_features = ["rattle", "default-hasher", "equivalent", "inline-more", "raw-entry"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//equivalent:equivalent.kanitli",
+        "//foldhash:foldhash.kanitli",
+    ],
+)
+
+rattle_test(
+    name = "hashbrown_kanitli_test",
+    size = "large",
+    crate = ":hashbrown.kanitli",
+)

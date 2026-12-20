@@ -62,8 +62,9 @@ Rattle'ın çakışma denetiminde ayrışması (lehçe belgesine göre ayrı tip
 Denetimsiz UTF-8 → denetimli; ASCII dışı adlı test kodu ayıklanır; yazılmış `clone_from` kapanır; yalnız
 `debug_assert!` için ham işaretçi kapanır; makroyla `str/Path/OsStr/CStr` trait argümanı kapanır.
 `static mut` (log): elle Rattle sürümü yazıldı (`kutuphaneler/log`, `OnceLock`; Rust'ta 59 test iki yolda da
-geçiyor, uyum denetimi 0 engel). Sıradaki aday kalıplar: köprüde elle yazılacak öğeler (base64 7, once_cell 2,
-hashbrown 10).
+geçiyor, uyum denetimi 0 engel). Köprü gerektiren üçü de bitti (20 Ara): once_cell (köprüsüz port), base64 (SIMD özelliği Rattle'da kapalı),
+hashbrown (komutsuz `generic` tarama + Rattle sürümü yazılan `foldhash`). Hepsi Rust'ta sınandı; Rattle'da
+derleme yeni anlık görüntüyü bekliyor.
 
 ## Windows
 
