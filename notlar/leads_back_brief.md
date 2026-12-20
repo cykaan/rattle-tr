@@ -505,3 +505,19 @@ a projection of `by_fuel b s (suc j)` is one `step`.
   3. proof-terms: çağrıda yakıt seçimi. Bir sınır üzerinden çağrıda impl'in yakıtı, bildirimin yakıtıyla aynı terim olmalı
      (TOP_FUEL ya da alttakinden `suc fuel-below`); gövde ispatı `on_fuel` ile.
 - Bu üçü yerelde derlenemez; her deneme bir sunucu derlemesi (~45 dk).
+
+## serde yakıt ölçümü (2026-12-20 akşam): tasarım B'de iki açık
+
+serde_core 1.0.230'da döngüler: ser tarafı `Serialize::serialize<S: Serializer>` ⇄ Serializer/SerializeSeq/… içinde
+`T: Serialize` alan 14 metot (döngü uzunluğu 2). de tarafı `Deserialize::deserialize` → `Deserializer::deserialize_*<V: Visitor>`
+(29 metot) → `Visitor::visit_seq<A: SeqAccess>` / `visit_map` / `visit_enum` / `visit_some` → `SeqAccess::next_element<T: Deserialize>` …
+(döngü uzunluğu 4). "32 yeter mi" sorusu yanlış soru çıktı; asıl iki açık:
+
+1. **Başlık sınırları sabit yakıtta.** `impl<T: Serialize> Serialize for Option<T>`: `T: Serialize` döngü dışında, `serialize`'ı
+   yakıt 32'de verir. Ama `Option::serialize` gövdesi her f için kanıtlanmalı ve `s.serialize_some(v)` çağrısı T'nin `serialize`'ını
+   f'ye bağlı bir yakıtta ister. 32 ≠ f-2 → kanıt hiçbir sabit yakıtla tutmaz. Gerek: döngü dışındaki sınırlar her yakıtı vermeli
+   (yakıt, çağıranın seçtiği gizli bir sabit genel parametre gibi `Picked`'in içinde olmalı).
+2. **Yakıt 1'de gövde kanıtlanamaz.** Yakıt 0'da seçim `unmet` içerir (çağrılamaz). Gövde f=1'de kendi sınırından yakıt 0'daki
+   metodu çağırır → `unmet`'i göstermek gerekir → olmaz. Gövde yalnız f=0'da boş (vacuous). Yani "0'da karşılanamaz" tabanı,
+   iç içe çağıran her gövdeyi 1'de kanıtsız bırakır. Taban "kesik hal" (bugünkü) olursa bu kez gövde 0'da LEADS_BACK verir.
+   Bu, adım saymanın bilinen sorunu; çözümü genelde "later" (▷) ve Löb tümevarımı — yani `by_cycle` yolu.
