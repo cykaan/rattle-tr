@@ -20,17 +20,4 @@ rattle_library(
     ],
 )
 
-# Kanıtlı derleme (tanımsız davranıştan arınmışlık).
-
-rattle_library(
-    name = "digest.kanitli",
-    const_eval = True,
-    crate_features = ["block-api", "rattle"],
-    root = "src/lib.rs",
-    visibility = ["//visibility:public"],
-    deps = [
-        "@rattle//library/std",
-        "//block-buffer:block_buffer.kanitli",
-        "//crypto-common:common.kanitli",
-    ],
-)
+# Kanıtlı derleme yok (henüz): typenum'un kanıtı belleğe sığmıyor (bkz. typenum/BUILD.bazel).
