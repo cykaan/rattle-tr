@@ -585,3 +585,21 @@ canlılık teoremleri (`Fair`, `Endless`) `aimless`'ı olduğu gibi kullanmaya d
   varsayıyor (`unbudgeted`) — yeni kuralın gerçek sonucu.
 - Denetim: 54/54 kütüphane `0 not`, önbelleksiz (`linux/table` önceden de denetlenemiyor). Derleyici `Fold`'u elle kurmuyor.
 - Henüz yok (C.2): uygunluk kanıtında `Goal` = "yakıtı 0 olan harcayan satıra atlama" ve "main yakıt k ⇒ k adım güvenli".
+
+## Adım C.2 başlangıcı: C.1 kuralında sağlamlık açığı (2026-12-20 gece)
+
+- Durma (`Goal`) yakıtı 0 olan harcayan çağrıda olacaktı. Ama çağrılanın satırını (`∃ z`) **çağıran seçiyor**: C.1'deki
+  "yakıt düşer (`<`/`≤`)" kuralıyla yakıtı 10 olan kod, çağrılanı yakıt 0'la seçip iş parçacığını hemen durdurabilir.
+  Sonlu önek savı ("main yakıt k ⇒ k adım güvenli") çöker.
+- Doğru anlam: yakıt = "durmadan önce bütün çalışmanın daha atabileceği adım sayısına bir alt sınır". Uygunluk kanıtı
+  küresel bir saat c tutar (her adımda bir düşer), her çerçeve için `c ≤ yakıt` değişmezi. Kural ters yönde olmalı:
+  harcayan çağrıda `n ≤ suc m`, ötekinde `n ≤ m` (yakıt adım başına en çok bir düşer; artması serbest).
+  Spawn da aynı kuralı ister (`starts` şu an yalnız `Includes`). Durma: `budget ≡ some 0` ⇒ c = 0 ⇒ ≥ k adım geçmiş.
+- Bu kural geçişli değil: `falls_trans`/`callee_claims_more` iki harcayan çağrıyı tek adıma katlıyor (bir çağrılanın
+  gövdesini çağıranın çerçevesinde çalıştırma). Saat anlamında bu gerçekten sağlam değil (bir fiziksel adım kayboluyor).
+  Denendi: yalnız `budget_trans` reddedildi; zincir `Cost.may_call_trans` (Opaque.covers_trans, Phoenix testi) ve
+  `claims_less_than_callee` (typing Inherited, statements Refinement, sep Closing, Trees testi) üzerinden yayılır.
+- Çözüm seçenekleri: (1) katlamaya "aradaki çağrılan yakıtı düşürmedi" koşulu eklemek; derleyicinin ürettiği kanıtlara
+  kadar yayılabilir. (2) Katlamada (`ClaimsLess`) bir yakıt payı taşımak. (3) yakıtı Fold'dan çıkarıp kalıcı bir
+  hayalet saat kaynağı (`saat ≤ n`) yapmak: çağrı adımında `saat ≤ suc n ⊢ saat ≤ n`, durma `saat ≤ 0` ister; katlama
+  kaynağı adım olmadan düşüremez, Fold kuralları eski haline döner. Deneme değişikliği `git stash`te.
