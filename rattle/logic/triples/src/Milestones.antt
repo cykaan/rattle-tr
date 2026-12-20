@@ -9,7 +9,7 @@
 -- run out.
 
 mod Milestones {𝓁} where
-from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌≤◌
+from Prim.Native.Nat use suc, zero, ℕ, ◌-◌, ◌<◌, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌-∗◌, ◌∗◌
 from RattleAssertions.Derived {𝓁} use never, ◌or◌
 from RattleAssertions.Ghost {𝓁} use supply, variable
@@ -91,6 +91,11 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   past_deadline = elim M.deadline as (λ _. Assertion) [ none ↦ never | some K ↦ ticked K ]
 
   -- The run has taken fewer steps than the deadline, if there is one.
+  -- Code on a budget at fuel n: it knows of the run's steps up to n short of the deadline. With fuel
+  -- 0 it is past it. A machine with no deadline gives no fuel, and asks none.
+  abbrev pub fuel : ℕ → Assertion
+  fuel n = elim M.deadline as (λ _. Assertion) [ none ↦ emp | some K ↦ ticked (K - n) ]
+
   abbrev pub UnderDeadline : ℕ → Type 0
   UnderDeadline t = elim M.deadline as (λ _. Type 0) [ none ↦ Unit {0} | some K ↦ t < K ]
 

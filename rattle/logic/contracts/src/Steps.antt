@@ -3,9 +3,9 @@
 
 -- What proofs need about `specs/src/Steps.antt`.
 mod Steps {κ (𝓁 ≥ κ)} where
-from Prim.Native.Nat use suc, ℕ
+from Prim.Native.Nat use suc, zero, ℕ, ◌-◌, ◌≤◌
 from Prim.Native.String use String
-from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌⊢◌
+from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use Update, never
 from std.Bool use true
 from RattleAssertions.Quantifiers use given
@@ -19,7 +19,8 @@ from RattleLanguage.Syntax use Function, FunctionRef, Operand, Statement
 from RattleLanguage.Types use Concrete, Environment, concrete_type, instantiate
 from RattleLanguage.Value use Callee, Value
 from RattleOwnership.Alive {𝓁} use alive
-from RattleOwnership.Formula {𝓁} use Formula, Row, falive, ◌⋆◌
+from RattleOwnership.Atom {𝓁} use has_fuel
+from RattleOwnership.Formula {𝓁} use Formula, Row, falive, fatom, ◌⋆◌
 from RattleOwnership.Lifetime use ◌⊑◌
 from RattleOwnership.Meaning {𝓁} use holds, mean
 from RattleOwnership.Setting {𝓁} use
@@ -47,11 +48,12 @@ from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use CallGhost, Typed, the_logic
 from RattleSpecs.Forms.Picking {κ, 𝓁} use Caller, Contract, row_of
+from RattleSpecs.Proofs.SepAssertion {𝓁} use forget
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
     alone, along, assoc, assoc', assuming, choosing₁, comm, first, itself, mono, rotate, same,
     second, ◌⨾◌
 from RattleSpecs.Proofs.SepMilestones {𝓁} use free_beside
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, give
+from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, give
 from RattleSpecs.Proofs.SepRule {𝓁} use shifts
 from RattleSpecs.Proofs.SepScript {𝓁} use
     Hypotheses, Parts, Plain, Proof, Step, added, entailing, framed, giving, held, hypothesis,
@@ -62,7 +64,7 @@ from RattleSpecs.Proofs.TypesStoredWorld {𝓁} use whole_world
 from RattleSpecs.Steps {κ, 𝓁} use on_thread
 from RattleSpecs.Thread {𝓁} use fthread
 from RattleTriples.Fold use CanCall, Fold, MayCall, may_deadlock
-from RattleTriples.Milestones {𝓁} use past_deadline, ticked
+from RattleTriples.Milestones {𝓁} use fuel, past_deadline, ticked
 from RattleTriples.Measure use Measure
 from RattleTriples.Memory {𝓁} use obligations
 from RattleTriples.Milestones {𝓁} use free
@@ -335,6 +337,87 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub past_from : (K : ℕ) → S.machine.deadline ≡ some K → ticked K ⊢ past_deadline
   past_from K e =
       along (λ (o : Option ℕ). elim o as (λ _. Assertion) [ none ↦ never | some K ↦ ticked K ]) (sym e)
+
+  -- A share of a later tick is a share of an earlier one.
+  pub ticked_mono : (m n : ℕ) → m ≤ n → ticked n ⊢ ticked m
+  unfolding ticked
+  ticked_mono zero _ _ = forget
+  ticked_mono (suc m) zero h = absurd (omega only (h))
+  ticked_mono (suc m) (suc n) h = for_each λ z.
+      let later : m ≤ z.0 = omega only (h, z.2) in
+      choosing _ (z.0, z.1, later) itself
+
+  -- A row's fuel, written into its formula, means `fuel`.
+  pub fuel_apart : (i : ℕ) (X : Formula) → mean (fatom (has_fuel i) ⋆ X) ⊢ fuel i ∗ mean X
+  fuel_apart i X = itself
+
+  pub fuel_together : (i : ℕ) (X : Formula) → fuel i ∗ mean X ⊢ mean (fatom (has_fuel i) ⋆ X)
+  fuel_together i X = itself
+
+  mod _ (K : ℕ) (on : S.machine.deadline ≡ some K) where
+    abbrev on_deadline : (ℕ → Assertion) → Option ℕ → Assertion
+    on_deadline A o = elim o as (λ _. Assertion) [ none ↦ emp | some K ↦ A K ]
+
+    pub fuel_ticks : (n : ℕ) → fuel n ⊢ ticked (K - n)
+    fuel_ticks n = along (on_deadline λ K. ticked (K - n)) on
+
+    -- The tick that a call's step hands in is enough for the callee's fuel, one less.
+    pub fuel_next : (j : ℕ) → ticked (suc (K - suc j)) ⊢ fuel j
+    fuel_next j =
+        ticked_mono (K - j) (suc (K - suc j)) omega
+        ⨾ along (on_deadline λ K. ticked (K - j)) (sym on)
+
+    pub fuel_spent : fuel 0 ⊢ past_deadline
+    fuel_spent = fuel_ticks 0 ⨾ ticked_mono K (K - 0) omega ⨾ past_from K on
+
+    -- A call by a row whose precondition asks one less fuel than the caller has.
+    pub by_fuel_call : {f : Callee} {s : Row} {claim : Claim} {P : Assertion}
+        (found : List Symbolic.Typed)
+        → Declared f s
+        → (z : s.Ghost) ⦃calm : Frees claim.thread none P⦄
+        → (s.claim z).fold.measure ≡ none
+        → ◌≡◌ {A = List Concrete × ℕ}
+            (types_of found, (s.claim z).thread)
+            (s.parameters, claim.thread)
+        → CanCall claim.fold (s.claim z).fold
+        → (j : ℕ)
+        → fuel j ∗ P ⊢ mean (s.pre z (values_of found))
+        → Invokes claim (fuel (suc j) ∗ P) f found s.result λ v. mean (s.post z v)
+    by_fuel_call found declared z ⦃calm⦄ unmeasured e may j pre typed =
+        strengthen (mono (fuel_ticks (suc j)) itself)
+          (by_row_counted found declared z ⦃calm = calm⦄ unmeasured e may (K - suc j)
+            (mono (fuel_next j) itself ⨾ pre) typed)
+
+    -- With no fuel left, code that may run for good stops at its next call.
+    pub by_fuel_stop : {f : Callee} {claim : Claim} {P : Assertion} (found : List Symbolic.Typed)
+        (c : Concrete) (Q : Value → Assertion)
+        → may_deadlock claim.fold ≡ true
+        → Invokes claim (fuel 0 ∗ P) f found c Q
+    by_fuel_stop found c Q partly = by_stopping found c Q partly (first _ ⨾ fuel_spent)
+
+    abbrev pub below : ℕ → ℕ
+    below zero = zero
+    below (suc j) = j
+
+    -- A call in code on a budget, by the callee's row at one less fuel: at fuel 0 the caller stops.
+    -- `row i` is the callee's row at fuel i.
+    pub by_fuel : {f : Callee} {s : Row} {claim : Claim} {P : Assertion}
+        (found : List Symbolic.Typed)
+        → Declared f s
+        → (row : ℕ → s.Ghost) ⦃calm : Frees claim.thread none P⦄
+        → ((i : ℕ) → (s.claim (row i)).fold.measure ≡ none)
+        → ((i : ℕ) → ◌≡◌ {A = List Concrete × ℕ}
+            (types_of found, (s.claim (row i)).thread)
+            (s.parameters, claim.thread))
+        → ((i : ℕ) → CanCall claim.fold (s.claim (row i)).fold)
+        → may_deadlock claim.fold ≡ true
+        → ((i : ℕ) → fuel i ∗ P ⊢ mean (s.pre (row i) (values_of found)))
+        → (j : ℕ)
+        → Invokes claim (fuel j ∗ P) f found s.result λ v. mean (s.post (row (below j)) v)
+    by_fuel found declared row ⦃calm⦄ unmeasured e may partly pre zero =
+        by_fuel_stop found _ _ partly
+    by_fuel found declared row ⦃calm⦄ unmeasured e may partly pre (suc j) =
+        by_fuel_call found declared (row j) ⦃calm = calm⦄ (unmeasured j) (e j) (may j) j (pre j)
 
   -- The same, when the measure falls.
   pub by_spec : {f : Callee} {s : Row} {claim : Claim} {P : Assertion} (found : List Symbolic.Typed)

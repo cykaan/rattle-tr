@@ -792,3 +792,17 @@ kuralıyla taşınan bir tik gövdedeki çağrılara ulaşmaz. Seçenekler:
   derleyicinin yeniden kurulmasını ister (`./bootstrap.sh <eski derleyici>`).
 - Sıradaki: bu parçaları uç uca kullanan bir test (yakıtla kendini çağıran kısmi fonksiyon,
   yakıt 0'da durma) `contracts/tests`'te; sonra derleyicinin üç crate'i.
+
+## Yakıt formülde, `by_fuel` (2026-12-21 00:20), 54/54 temiz
+
+- Düzeltme: sözleşme son tarih K'yı bilmez. Atom `has_fuel n`, anlamı `fuel n` (triples/Milestones):
+  son tarih `some K` ise `ticked (K - n)`, `none` ise `emp`. (`has_ticks` kaldırıldı.)
+- contracts/Steps: `ticked_mono`; K'lı modülde `fuel_ticks`, `fuel_next` (çağrının verdiği tik bir
+  eksik yakıta yeter), `fuel_spent` (yakıt 0 ⇒ son tarih geçti), `by_fuel_call`, `by_fuel_stop`,
+  ve derleyicinin kullanacağı tek adım
+  `by_fuel … (row : ℕ → s.Ghost) … (pre : (i) → fuel i ∗ P ⊢ mean (s.pre (row i) …)) (j)
+   : Invokes claim (fuel j ∗ P) … (post: row (below j))` — 0'da durur, `suc j`'de `row j` ile çağırır.
+- `fuel_apart`/`fuel_together`: `mean (fatom (has_fuel i) ⋆ X)` ile `fuel i ∗ mean X` tanımca aynı.
+- Derleyiciye kalan: (1) açıklamalar: döngü metodunun satırı yakıt i'de `fatom (has_fuel i) ⋆ ön koşul`;
+  döngü dışı sınırlar her yakıtı versin; (2) kanıtlar: döngü çağrısında `by_fuel`, setting'in
+  `HasDeadline` kanıtından K ve `on`.
