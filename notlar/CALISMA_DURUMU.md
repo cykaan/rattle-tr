@@ -44,6 +44,6 @@ Son güncelleme: 2026-12-20 (akşam)
 
 - KURAL (kullanıcı, 2026-12-21): takılan/başarısız bir derleme sunucusu günlükleri kurtarılmadan
   silinmez. Yol (SSH gerekmez; bu ortamdan SSH zaten yok): sunucuyu kapat → yedeğini al →
-  yedekten küçük bir sunucu aç, cloud-config `notlar/sunucu/ci-gunluk.yaml` (günlükleri
+  yedekten küçük bir sunucu aç, cloud-config `ci-gunluk.yaml` (Sohbet A'nın çalışma alanında, depoda değil) (günlükleri
   web üzerinden tek arşiv olarak yayınlar) → indir, incele →
   ikisini de sil.
