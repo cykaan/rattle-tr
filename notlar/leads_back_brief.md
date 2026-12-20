@@ -76,3 +76,17 @@ Write your answer to `notlar/leads_back_codex.md`. Do not change any other file.
 
 So nesting is fine for partial code, the first-order limit is a total-code limit, and only the
 cycle is refused.
+
+## A direction to check first: by reference, not by nesting
+
+The logic has no later/step-index modality in `triples` or `specs`; partial recursion between
+functions works because a call's meaning is `Declared (callee_at f S.declarations g) row`, i.e. a
+lookup in the crate's declarations, not a nested term. Question: can a generic method's bound on
+its own generic arguments cite the trait's *declared* generic method in `Declarations` by
+(trait, index), the way `method_is` cites a callable, instead of inlining its `given` constraints
+as an inductive `Constraint`? Then the Serialize⇄Sink cycle is a cycle in the declarations graph,
+which the logic already accepts for functions, and no infinite term is needed. If this works it
+needs no new semantic principle, only a new `Constraint` form whose `bound_at` is a `Declared`
+fact. Check: (a) what fixpoint justifies `Declared` for mutually recursive functions; (b) whether
+`Declarations` holds enough of a trait's generic method (its own bounds) to state the fact;
+(c) total code: the measure (`Floor.generic`) must still decrease, so keep this partial-only.
