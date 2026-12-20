@@ -547,3 +547,25 @@ yalnız bir iş parçacığı ilerler ve en çok bir birim harcar (`preserved`);
 bütçe büyüdükçe sonuç yalnız `out`tan kesinleşir). Model toplam 96 tanım, `--no-cache`, aksiyom ve boşluk yok.
 Modellenmeyen: paylaşılan bellek protokolü (değişmez) — ayrılmış sahiplikle yetinildi; Rattle'da bu, adım başına korunan
 genel değişmezle (`Books`/`Safe`) zaten taşınıyor. Kalan asıl iş: bütçeyi gerçek iddianın (claim) alanı yapmak.
+
+## Adım C planı (2026-12-20 akşam): yakıt `Fold`'un alanı (onay bekliyor; güvenilen çekirdek)
+
+Neden `Claim` değil `Fold`: `Claim` 135 dosyada, 102 elle kurulum. `Fold` zaten her çağrının "izin" bilgisi; çağrı kuralı
+`CanCall caller callee = Includes × CanFall` her çağrıda denetleniyor ve toplam kodun azalan ölçüsü (`measure`, `FallsTo`) tam
+bu kalıpta. Tam `Fold` literali yalnız 5 (gerisi `record partial_fold { … }`); yeni alan `partial_fold`'da varsayılan `none`.
+
+1. `triples/src/Fold.antt`: `budget : Option ℕ`. `CanCall`'a: çağıranın yakıtı `some (suc n)` ise yakıtlı çağrılan `some m`,
+   `m ≤ n`; yakıtsız çağrılan serbest; çağıranın yakıtı `some 0` ise yakıtlı çağrı yok (orada durulur). `none` = bugünkü davranış.
+2. `sep/src/Adequate`: `Goal` = "iş parçacığı yakıtı 0 olan bir yakıtlı çağrının önünde". Bu çağrının çözümü kanıt yerine
+   `arrived` (izlenmez). `always_safe`'in `aimless` şartı yerine: "main'in yakıtı ≥ k ise k adım içinde `Goal` yok" (her atlama
+   yakıtı en az 1 düşürür, atlama ≤ adım). Ana teorem: her k için main'i yakıt k ile başlat → k'ye kadar güvenli
+   (`Heap2.never_crash2`'nin gerçek hali). Yalnız kısmi (`MayRepeat`), kimseye borcu olmayan kod; toplam kod `budget = none`
+   zorunlu, böylece `guarantees`'in canlılık sözleri etkilenmez.
+3. `ownership`/`contracts`: `Declared.by_cycle` korunur; `meets_declared` yakıta dokunmaz (satırlar yakıt-genel).
+4. Derleyici (açıklamalar): döngü metotlarının ve onlara giden yoldaki fonksiyonların hayaletine yakıt (çağırandan bir eksik);
+   döngü dışındaki sınırlar her yakıtı ister (sabit 32 kalkar); yakıt 0 tabanı `unmet` değil "çağrılamaz/durulur".
+   Bu oturumda yazılan aile/adım/`by_fuel` tesisatı korunur.
+5. Sıra: (1) ve (2)'yi yerelde AnTT ile (mantık kütüphaneleri yerelde denetlenebiliyor), sonra (4) ve sunucu.
+
+Risk: (2) `Plans`/`Books`/`Runs` içinde `aimless`'a dayanan her lemmaya dokunur (`Calls`, `Fair`, `Limits`, `Runs`, `Books`);
+canlılık teoremleri (`Fair`, `Endless`) `aimless`'ı olduğu gibi kullanmaya devam etmeli (yakıtsız kod için).
