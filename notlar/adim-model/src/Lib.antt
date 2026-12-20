@@ -7,3 +7,4 @@ pub mod Toy
 pub mod Machine
 pub mod Heap
 pub mod Fuel
+pub mod Heap2

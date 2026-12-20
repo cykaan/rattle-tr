@@ -1,0 +1,72 @@
+-- İki iş parçacığı, keyfi zamanlayıcı: "her bütçede iyi" kod, sonlu her önekte çökmez.
+--
+-- Bütçeyi programın kanıtı değil bu teorem seçer: r adımlık önek için r. Her adımda yalnız bir
+-- iş parçacığı ilerler ve bütçesinden en çok bir harcar; öbürü yalnız bütçe düşüşüne katlanır
+-- (`down`), çünkü bütçe büyüdükçe sonuç yalnız `out`tan kesinleşir. Hücreler ayrı: her iş
+-- parçacığı yalnız kendi belleğine sahip (ayırma mantığındaki sahiplik).
+from Prim.Native.Nat use suc, zero, ℕ
+from std.Bool use Bool, false, true
+from std.List use []
+from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
+from AdimModel.Heap use
+    Code, Good, Inv, St, after_good, at, bind_ok, crash, done, down, err, fin, good_not_err, main_good,
+    next, ok, preserved, run, ser, ser1, ser_body, sinks
+
+-- Bir iş parçacığının değişmezi, bütçe düşünce de sürer.
+lower : (b : ℕ) (st : St) → Inv (suc b) st → Inv b st
+lower b (at c ks h) f = down b c ks h f
+lower b fin f = record {}
+lower b crash f = f
+
+-- İki iş parçacığı; zamanlayıcı her adımda hangisinin ilerleyeceğini seçer.
+pub record Sys : Type 0 where
+  pub one : St
+  pub two : St
+
+abbrev pub step2 : Bool → Sys → Sys
+step2 true s = record s { one = next s.one }
+step2 false s = record s { two = next s.two }
+
+abbrev pub iter2 : (ℕ → Bool) → ℕ → Sys → Sys
+iter2 sched zero s = s
+iter2 sched (suc r) s = iter2 (λ k. sched (suc k)) r (step2 (sched zero) s)
+
+abbrev pub Inv2 : ℕ → Sys → Type 0
+Inv2 b s = Inv b s.one × Inv b s.two
+
+pub preserved2 : (b : ℕ) (who : Bool) (s : Sys) → Inv2 (suc b) s → Inv2 b (step2 who s)
+preserved2 b true s f = (preserved b s.one f.0, lower b s.two f.1)
+preserved2 b false s f = (lower b s.one f.0, preserved b s.two f.1)
+
+-- r adım sonra ikisinden biri çökmüş olamaz.
+pub not_crash2 : (sched : ℕ → Bool) (r : ℕ) (s : Sys) → Inv2 r s
+    → ((iter2 sched r s).one ≡ crash → ⊥) × ((iter2 sched r s).two ≡ crash → ⊥)
+not_crash2 sched zero s f = (λ e. subst (Inv zero) e f.0, λ e. subst (Inv zero) e f.1)
+not_crash2 sched (suc r) s f =
+    not_crash2 (λ k. sched (suc k)) r (step2 (sched zero) s) (preserved2 r (sched zero) s f)
+
+-- Ana teorem: iki kod da her bütçede hata vermiyorsa, hiçbir zamanlayıcıda, hiçbir adımda çökme yok.
+pub never_crash2 : (c1 c2 : Code)
+    → ((n : ℕ) → run n c1 0 ≡ err → ⊥)
+    → ((n : ℕ) → run n c2 0 ≡ err → ⊥)
+    → (sched : ℕ → Bool) (r : ℕ)
+    → let s = iter2 sched r (record { one = at c1 [] 0; two = at c2 [] 0 }) in
+      (s.one ≡ crash → ⊥) × (s.two ≡ crash → ⊥)
+never_crash2 c1 c2 g1 g2 sched r =
+    not_crash2 sched r (record { one = at c1 [] 0; two = at c2 [] 0 })
+      ( λ e. g1 r (sym (bind_ok (run r c1 0)) ∙ e)
+      , λ e. g2 r (sym (bind_ok (run r c2 0)) ∙ e) )
+
+-- Herhangi bir lavabo hücresiyle serde biçimli ana program, her bütçede iyi.
+main_good_at : (s n : ℕ) → Good (run n (ser (suc zero) s done) 0)
+main_good_at s zero = record {}
+main_good_at s (suc m) =
+    after_good (λ h2. ok h2) refl (run m (ser_body (suc zero) s) 0) (ser1 (suc m) s (sinks m s))
+
+-- Serde biçimli iki ana program yan yana: hiçbir zamanlayıcıda çökmez.
+pub two_mains : (sched : ℕ → Bool) (r : ℕ)
+    → let s = iter2 sched r
+          (record { one = at (ser (suc zero) 7 done) [] 0; two = at (ser (suc zero) 3 done) [] 0 }) in
+      (s.one ≡ crash → ⊥) × (s.two ≡ crash → ⊥)
+two_mains = never_crash2 (ser (suc zero) 7 done) (ser (suc zero) 3 done)
+    (λ n. good_not_err _ (main_good n)) (λ n. good_not_err _ (main_good_at 3 n))

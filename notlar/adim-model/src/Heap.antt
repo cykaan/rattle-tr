@@ -61,7 +61,7 @@ Ok (suc n) true t = (s : ℕ) → Ok n false s → Good (run n (ser_body t s) 0)
 Ok (suc n) false s = (t : ℕ) → Ok n true t → Good (run n (put_body s t) 0)
 
 -- Bir sonucun ardından iyi bir devam: sözleşmeye güvenerek ilerlemek.
-after_good : (K : ℕ → Out) → Good (K 0) → (o : Out) → Good o → Good (bind o K)
+pub after_good : (K : ℕ → Out) → Good (K 0) → (o : Out) → Good o → Good (bind o K)
 after_good K k0 (ok h) g = subst (λ x. Good (K x)) (sym g) k0
 after_good K k0 err g = absurd g
 after_good K k0 out g = record {}
@@ -173,7 +173,7 @@ Inv _ crash = ⊥
 le_err : (x y : Out) → Le x y → x ≡ err → y ≡ err
 le_err x y l e = subst (λ o. Le o y) e l
 
-down : (b : ℕ) (c : Code) (ks : List Code) (h : ℕ) → Inv (suc b) (at c ks h) → Inv b (at c ks h)
+pub down : (b : ℕ) (c : Code) (ks : List Code) (h : ℕ) → Inv (suc b) (at c ks h) → Inv b (at c ks h)
 down b c ks h f e = f (le_err _ _ (bind_le _ _ _ _ (run_le b c h) (pop_le (suc b) ks)) e)
 
 bind_assoc : (o : Out) (K : ℕ → Out) (P : ℕ → Out) → bind (bind o K) P ≡ bind o (λ h. bind (K h) P)
@@ -205,7 +205,7 @@ pub not_crash : (r : ℕ) (st : St) → Inv r st → iter r st ≡ crash → ⊥
 not_crash zero st f e = subst (Inv zero) e f
 not_crash (suc r) st f e = not_crash r (next st) (preserved r st f) e
 
-bind_ok : (o : Out) → bind o (λ h. ok h) ≡ o
+pub bind_ok : (o : Out) → bind o (λ h. ok h) ≡ o
 bind_ok (ok h) = refl
 bind_ok err = refl
 bind_ok out = refl
@@ -215,7 +215,7 @@ pub never_crashes : (c : Code) → ((n : ℕ) → run n c 0 ≡ err → ⊥)
     → (r : ℕ) → iter r (at c [] 0) ≡ crash → ⊥
 never_crashes c all r = not_crash r (at c [] 0) (λ e. all r (sym (bind_ok (run r c 0)) ∙ e))
 
-good_not_err : (o : Out) → Good o → o ≡ err → ⊥
+pub good_not_err : (o : Out) → Good o → o ≡ err → ⊥
 good_not_err o g e = subst Good e g
 
 -- Serde biçimli döngüyü kullanan ana program hiçbir adımda çökmez.

@@ -537,3 +537,13 @@ serde_core 1.0.230'da döngüler: ser tarafı `Serialize::serialize<S: Serialize
 - Sonuç: yakıt her iş parçacığının iddiasının (claim/`Fold`) bir alanı olmalı ve `main` dahil yakıt-genel kanıtlanmalı; adequacy
   her k için yeterli yakıtı seçer. Bu, mantığa adım sayısı (step-index) eklemek demek: `Fold`'un 9 yerde kurulduğu, triples ve
   `meets_declared`'e dokunan bir değişiklik. Adım 2a notundaki "bütçe kısmi bir iddianın özelliği olmalı" bulgusuyla aynı yer.
+
+## İki iş parçacıklı oyuncak kanıtlandı (2026-12-20 akşam)
+
+`notlar/adim-model/src/Heap2.antt`: iki iş parçacığı, her birinin kendi yığını ve hücresi (sahiplik), keyfi zamanlayıcı
+(`sched : ℕ → Bool`). Kanıtlandı: iki kod da "her bütçede hata yok" ise, hiçbir zamanlayıcıda hiçbir adımda ikisi de çökmez
+(`never_crash2`); serde biçimli iki ana program yan yana (`two_mains`). Bütçeyi teorem seçer: r adımlık önek için r. Bir adımda
+yalnız bir iş parçacığı ilerler ve en çok bir birim harcar (`preserved`); öbürü yalnız bütçe düşüşüne katlanır (`down`, çünkü
+bütçe büyüdükçe sonuç yalnız `out`tan kesinleşir). Model toplam 96 tanım, `--no-cache`, aksiyom ve boşluk yok.
+Modellenmeyen: paylaşılan bellek protokolü (değişmez) — ayrılmış sahiplikle yetinildi; Rattle'da bu, adım başına korunan
+genel değişmezle (`Books`/`Safe`) zaten taşınıyor. Kalan asıl iş: bütçeyi gerçek iddianın (claim) alanı yapmak.
