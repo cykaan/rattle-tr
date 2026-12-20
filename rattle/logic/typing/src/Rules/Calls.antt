@@ -5,6 +5,7 @@
 mod Calls {𝓁} where
 pub mod Callees
 pub mod Changes
+pub mod Fueled
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌⊢◌
 from RattleLanguage.Syntax use Operand, return
 from RattleLanguage.Value use Value, Values, next_value, no_values

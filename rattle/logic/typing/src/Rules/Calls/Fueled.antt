@@ -1,0 +1,21 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Calls into a cycle's generic methods, which run on a budget. Such a method declares its row on a
+-- budget (`fueled_contract`) in place of the plain one; every other row stays as it was.
+mod Fueled {𝓁} where
+from RattleContracts.Steps {𝓁, 𝓁} use fueled_contract
+from RattleDescriptions.Callable {𝓁} use Callable, header_at, row_at
+from RattleDescriptions.Calls use Floor, Wanted
+from RattleOwnership.Formula {𝓁} use Row
+from RattleSpecs.Forms.Header {𝓁, 𝓁} use contract_at
+from RattleSpecs.Forms.Picking {𝓁, 𝓁} use row_of
+from std.Bool use cond
+
+-- A callable's row on a budget, as its crate declares it.
+abbrev pub fueled_row_at : Callable → Wanted → Floor → Row
+fueled_row_at c wanted floor = row_of (fueled_contract (contract_at (header_at c wanted floor) 0))
+
+-- The row that a crate declares for a callable: on a budget if it is a cycle's method.
+abbrev pub declared_row_at : Callable → Wanted → Floor → Row
+declared_row_at c wanted floor = cond c.fueled (fueled_row_at c wanted floor) (row_at c wanted floor)

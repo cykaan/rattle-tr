@@ -864,3 +864,12 @@ Yani yakıtın derleyiciye giden yolu:
   bildiriyor: `spin`, `ping`/`pong`, `start`.
 - Derleyiciye kalan: döngü metotlarının bildirimi `fueled_contract (contract_at …)` olsun (açıklamalar,
   `Callable.fueled`'e göre), çağrılarda `invoking_fueled`'in checker/typing eşi.
+
+## checker/typing yoluna köprü (2026-12-21 00:40), 54/54 temiz
+
+- `typing/src/Rules/Calls/Fueled.antt` (yeni): `fueled_row_at c wanted floor =
+  row_of (fueled_contract (contract_at (header_at c wanted floor) 0))` ve `declared_row_at`
+  (`c.fueled`'e göre yakıtlı ya da düz). Gerçek açıklama sözleşmesiyle seviyeler uyuyor.
+- `contracts/Steps` `by_row_fueled`: `by_row`'un yakıtlı eşi (aynı `Caller k`, aynı `P ⊢ mean (pre)`,
+  çerçevede `fuel n ∗ P`; dönüş düz satırın son koşulu). typing'deki `call_with_models`'in yakıtlı
+  eşi yalnız bu parçayı değiştirerek yazılacak (sıradaki).

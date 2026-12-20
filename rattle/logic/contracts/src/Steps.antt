@@ -53,7 +53,7 @@ from RattleSpecs.Proofs.SepAssertion {𝓁} use
     alone, along, assoc, assoc', assuming, choosing₁, comm, first, itself, mono, rotate, same,
     second, ◌⨾◌
 from RattleSpecs.Proofs.SepMilestones {𝓁} use free_beside
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, give
+from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, for_each_beside, give
 from RattleSpecs.Proofs.SepRule {𝓁} use shifts
 from RattleSpecs.Proofs.SepScript {𝓁} use
     Hypotheses, Parts, Plain, Proof, Step, added, entailing, framed, giving, held, hypothesis,
@@ -462,6 +462,38 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         by_fuel_stop found _ _ partly
     by_fuel found declared row ⦃calm⦄ unmeasured e may partly pre (suc j) =
         by_fuel_call found declared (row j) ⦃calm = calm⦄ (unmeasured j) (e j) (may j) j (pre j)
+
+    -- `by_row`, for a callee whose crate declares its row on a budget: the caller holds fuel n
+    -- beside what `by_row` asks; at fuel 0 it stops, else it calls at fuel n - 1. What it gets back
+    -- is the plain row's postcondition.
+    pub by_row_fueled : {f : Callee} {k : Contract} {claim : Claim} {P : Assertion}
+        (found : List Symbolic.Typed)
+        → Declared f (row_of (fueled_contract k))
+        → (caller : Caller k) ⦃calm : Frees claim.thread none P⦄
+        → (k.fold caller.picked).measure ≡ none
+        → ◌≡◌ {A = List Concrete × ℕ}
+            (types_of found, caller.thread.id)
+            (k.parameters, claim.thread)
+        → CanCall claim.fold (k.fold caller.picked)
+        → may_deadlock claim.fold ≡ true
+        → P ⊢ mean ((row_of k).pre caller (values_of found))
+        → (n : ℕ)
+        → Invokes claim (fuel n ∗ P) f found k.result λ v. mean ((row_of k).post caller v)
+    by_row_fueled {f} {k} {claim} {P} found declared caller ⦃calm⦄ unmeasured e may partly pre n =
+        let row : ℕ → Caller (fueled_contract k) = λ i. record {
+          picked = (caller.picked, record { lower = i });
+          token = caller.token;
+          thread = caller.thread;
+          lasts = caller.lasts;
+          suits = caller.suits;
+        } in
+        by_fuel found declared row ⦃calm = calm⦄ (λ _. unmeasured) (λ _. e) (λ _. may) partly
+          (λ i.
+            mono itself pre
+            ⨾ comm _ _
+            ⨾ for_each_beside _ _ λ same. choosing _ same (
+                comm _ _ ⨾ fuelled (fuel i) (alive caller.token) (on_thread caller.thread) _))
+          n
 
   -- The same, when the measure falls.
   pub by_spec : {f : Callee} {s : Row} {claim : Claim} {P : Assertion} (found : List Symbolic.Typed)
