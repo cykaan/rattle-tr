@@ -41,3 +41,9 @@ Son güncelleme: 2026-12-20 (akşam)
   denemeler bitince silinebilir.
 - **Bekleyen:** yeni mantıkla yeniden sınama → kripto zinciri kanıtı (32 GB, kota boşalınca) → asıl regex'i Rattle'da sınama →
   serde'nin eksik impl'leri → Windows (önce WSL2 rehberi).
+
+- KURAL (kullanıcı, 2026-12-21): takılan/başarısız bir derleme sunucusu günlükleri kurtarılmadan
+  silinmez. Yol (SSH gerekmez; bu ortamdan SSH zaten yok): sunucuyu kapat → yedeğini al →
+  yedekten küçük bir sunucu aç, cloud-config `notlar/sunucu/ci-gunluk.yaml` (günlükleri
+  web üzerinden tek arşiv olarak yayınlar) → indir, incele →
+  ikisini de sil.
