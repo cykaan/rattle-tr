@@ -57,6 +57,23 @@ pub use self::ascii_set::{AsciiSet, CONTROLS, NON_ALPHANUMERIC};
 
 mod ascii_set;
 
+// rattle-tr: `from_utf8_unchecked` Rattle'ın kanıtlayıcısında elle kanıt istiyor; Rattle derlemesi denetimli
+// `from_utf8` kullanır (baytlar zaten ASCII, sonuç aynı). Rust'ta denetimsiz yol değişmedi.
+#[cfg(not(feature = "rattle"))]
+#[inline]
+fn ascii_str(bytes: &[u8]) -> &str {
+    unsafe { str::from_utf8_unchecked(bytes) }
+}
+
+#[cfg(feature = "rattle")]
+#[inline]
+fn ascii_str(bytes: &[u8]) -> &str {
+    match str::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(_) => unreachable!(),
+    }
+}
+
 /// Return the percent-encoding of the given byte.
 ///
 /// This is unconditional, unlike `percent_encode()` which has an `AsciiSet` parameter.
@@ -93,7 +110,7 @@ pub fn percent_encode_byte(byte: u8) -> &'static str {
     let index = usize::from(byte) * 3;
     // SAFETY: ENC_TABLE is ascii-only, so any subset of it should be
     // ascii-only too, which is valid utf8.
-    unsafe { str::from_utf8_unchecked(&ENC_TABLE[index..index + 3]) }
+    ascii_str(&ENC_TABLE[index..index + 3])
 }
 
 /// Percent-encode the given bytes with the given set.
@@ -160,12 +177,12 @@ impl<'a> Iterator for PercentEncode<'a> {
                         // 1 for first_byte + i for previous iterations of this loop
                         let (unchanged_slice, remaining) = self.bytes.split_at(1 + i);
                         self.bytes = remaining;
-                        return Some(unsafe { str::from_utf8_unchecked(unchanged_slice) });
+                        return Some(ascii_str(unchanged_slice));
                     }
                 }
                 let unchanged_slice = self.bytes;
                 self.bytes = &[][..];
-                Some(unsafe { str::from_utf8_unchecked(unchanged_slice) })
+                Some(ascii_str(unchanged_slice))
             }
         } else {
             None

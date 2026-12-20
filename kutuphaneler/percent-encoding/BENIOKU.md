@@ -1,5 +1,12 @@
 # percent-encoding (2.3.2) — Rattle sürümü
 
-`rattle` özelliği açıkken `percent_decode(..).decode_utf8()` geçerli UTF-8 baytları yeniden kullanmak yerine bir
-kopya döndürür: asıl kod bunu `*const [u8]` ham işaretçisi ve `from_utf8_unchecked` ile yapıyor, Rattle'da boyutsuz
-türe ham işaretçi yok. Sonuç aynı. Rust'ta kod değişmedi.
+Rust'ta kod değişmedi. `rattle` özelliği açıkken:
+
+- ASCII baytlardan metin `from_utf8_unchecked` yerine denetimli `from_utf8` ile yapılır (sonuç aynı; denetimsiz yol
+  Rattle'ın kanıtlayıcısında elle kanıt istiyor).
+- `decode_utf8` geçerli UTF-8 baytları yeniden kullanmak yerine bir kopya döndürür (asıl yol `*const [u8]` ham
+  işaretçisi kullanıyor; Rattle'da boyutsuz türe ham işaretçi yok).
+- `CONTROLS` denetimi `mem::transmute` işaretçisi yerine derleme anında `assert!` ile yapılır.
+- Bir testte `Cow::Borrowed(b"..")` dizi yerine dilimle yazıldı (aynı anlam).
+
+Rust'ta 18 iç testi iki yolda da geçiyor.
