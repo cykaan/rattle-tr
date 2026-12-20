@@ -260,3 +260,22 @@ declarations, `antt check --no-cache`, no axiom, no hole.
 - To write the hand proof against the real `checker`, a real generated file is needed: build
   `notlar/deney/iki_seviye` (nested, proved) on a CPX42 and keep its generated `.antt` and proof,
   then edit them locally into the `dongu` cycle with fuel and check with local AnTT.
+
+## Checking the fuel route's open points (2026-12-20)
+
+- Extra ghost for the fuel: feasible and local. The prover builds a picked method's `Ghosts` in
+  `compiler/proving/descriptions/src/generics/picked.rt` `type_of_ghosts` (line ~305) as a
+  telescope "a field for each bound, and one more" (`is-small : ⊤`); a `fuel : ℕ` field fits
+  (`Ghosts : Type 0`).
+- Fuel-indexed constraints and the checker: a problem. `bound_at` (`descriptions/src/Function.antt:144`)
+  is defined by matching on the `Constraint` constructor. With the fuel a variable (the impl's
+  own ghost, or `min k n`), `ser_c k` does not reduce, so the checker's generic rules get stuck.
+  The proof has to split on the fuel (`0` → the false precondition, `suc j` → unfold), and using
+  an impl's row at fuel `m-1` for a bound asked at ghost `k` needs a new `checker` lemma. Both are
+  allowed (`checker` is checked by AnTT, not trusted), but the fuel route is a prover change plus
+  checker lemmas, not only a change in what the prover writes.
+- Not done: the fuel route itself is still unshown; the next step is unchanged (get a real
+  generated `.antt` from a CPX42 run of `notlar/deney/iki_seviye`, edit it into the cycle by hand).
+- Found while building the graph: 37 files under `rattle/logic` are symlinks into
+  `rattle/third_party/nola/logic`, `ownership/src/Stored/Setting.antt` among them. Commit
+  cb79ba4e6 staged the link, not the `by_cycle` constructor; fixed in the next commit.
