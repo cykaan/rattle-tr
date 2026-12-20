@@ -1,0 +1,39 @@
+# log'un Rattle derlemesi (bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "log",
+    crate_features = ["rattle", "std"],
+    const_eval = True,
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "log_test",
+    size = "large",
+    crate = ":log",
+    proved = False,
+)
+
+rattle_library(
+    name = "log.kanitli",
+    const_eval = True,
+    crate_features = ["rattle", "std"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "log_kanitli_test",
+    size = "large",
+    crate = ":log.kanitli",
+)
