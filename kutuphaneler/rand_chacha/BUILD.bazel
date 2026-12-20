@@ -1,0 +1,26 @@
+# rand_chacha'nın Rattle derlemesi (bkz. BENIOKU.md): ppv-lite86'nın taşınabilir arka ucuna bağlı.
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "rand_chacha",
+    crate_features = ["std"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//ppv-lite86:ppv_lite86",
+        "//rand_core",
+    ],
+)
+
+rattle_test(
+    name = "rand_chacha_test",
+    size = "large",
+    crate = ":rand_chacha",
+    proved = False,
+)
+
+# Kanıtlı derleme yok: Rattle'ın kanıtlayıcısı `Machine` trait'inin kendine dönen sınırını
+# (`type u32x4: u32x4<Self>`) henüz kullanamıyor ("leads back to that trait").

@@ -1,0 +1,21 @@
+# ppv-lite86'nın Rattle derlemesi (bkz. BENIOKU.md): taşınabilir arka uç, zerocopy'siz.
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "ppv_lite86",
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "ppv_lite86_test",
+    size = "large",
+    crate = ":ppv_lite86",
+    proved = False,
+)
+
+# Kanıtlı derleme yok: Rattle'ın kanıtlayıcısı `Machine` trait'inin kendine dönen sınırını
+# (`type u32x4: u32x4<Self>`) henüz kullanamıyor ("leads back to that trait").

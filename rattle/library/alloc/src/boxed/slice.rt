@@ -4,6 +4,7 @@
 //! A slice on the heap.
 
 use core::cmp::Ordering;
+use core::convert::TryFrom;
 use core::hash::{Hash, Hasher};
 use core::iter::FromIterator;
 use core::ops::{DerefSlice, DerefSliceMut, FromArray};
@@ -248,6 +249,19 @@ impl<T> From<BoxSlice<T>> for Vec<T> {
 
     fn from(boxed: BoxSlice<T>) -> Vec<T> {
         boxed.into_vec()
+    }
+}
+
+/// Gives the boxed slice back if its length isn't `N`. Rust has it for any element; this copies the
+/// elements into a new box, so it is only for `Copy` ones (miniz_oxide's buffers).
+impl<T: Copy, const N: usize> TryFrom<BoxSlice<T>> for Box<[T; N]> {
+    type Error = BoxSlice<T>;
+
+    fn try_from(elements: BoxSlice<T>) -> Result<Box<[T; N]>, BoxSlice<T>> {
+        match <[T; N]>::try_from(elements.as_ref()) {
+            Ok(array) => Ok(Box::new(array)),
+            Err(_) => Err(elements),
+        }
     }
 }
 

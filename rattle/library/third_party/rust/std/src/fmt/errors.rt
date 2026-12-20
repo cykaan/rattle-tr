@@ -31,6 +31,14 @@ impl Debug for Infallible {
     }
 }
 
+/// Rust has it, so that `.unwrap()` works on a `Result<T, !>` (miniz_oxide's tests: `.map_err(|e| panic!(..))`).
+/// No value has this type, so it never runs.
+impl Debug for ! {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        f.write_str("!")
+    }
+}
+
 impl Display for TryFromIntError {
     ghost shows = { λ _. Some specs.fmt.message };
 
