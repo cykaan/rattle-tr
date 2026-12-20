@@ -5,12 +5,13 @@ Saatler İstanbul saati.
 
 ## Sohbet A — leads_back / yakıt (rattle-tr mantığı, `rattle/logic`)
 
-Son güncelleme: 2026-12-20 20:05
+Son güncelleme: 2026-12-20 20:15
 
 - **Şu an:** "saat" kaynağı. C.1 (`Fold.budget`) geri alındı (`c3c9a0a44`). Saat tesisatı yerelde hazır, gönderilmedi:
   `Machine.ticks` tablosu (`triples/src/Memory.antt`, `sep/src/State/{Model,Fresh}.antt`), `Books.ticks` ve
   `own_part news horizon ticks` (`sep/src/Adequate/*`, `sep/src/Proofs/Adequacy.antt`). Bütün mantık temiz.
-  Saat henüz ilerlemiyor. Sıradaki: her adımda bir tik basmak (`take_step`), sonra `ticked n` / yakıt / durma kuralı.
+  Saat artık her ilerleyen adımda bir tik basıyor (`Books.tick`, `booked`); `Advance.same_ticks` kaldırıldı.
+  Sıradaki: tiki adım atan iş parçacığına vermek, sonra `ticked n` / yakıt / durma kuralı.
   Ayrıntı: `notlar/leads_back_brief.md`, "Adım C.2 başlangıcı".
 - **Dokunduğum dosyalar:** `rattle/logic/triples/src/Fold.antt`, `Rule.antt`, `sep/src/Proofs/Fold.antt`,
   `sep/src/Cost.antt`, `sep/src/Proofs/Weaken.antt`, `sep/src/Adequate/*`, `statements/src/Proofs/Floors.antt`,
