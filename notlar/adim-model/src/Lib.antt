@@ -1,0 +1,6 @@
+-- Adım sayılı (yakıtlı) bir oyuncak dilde serde biçimli döngüsel sınırlar.
+--
+-- `Serialize::serialize<S: Sink>` ve `Sink::put<T: Serialize>` birbirinin sınırına muhtaç:
+-- Rattle'da "leads back" hatası veren yapı. Burada bir sınırın anlamı "n adım boyunca güvenli"
+-- diye tanımlanır; döngü, her çağrının bir adım harcamasıyla temellenir.
+pub mod Toy

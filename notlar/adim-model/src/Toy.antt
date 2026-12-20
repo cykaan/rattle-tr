@@ -1,0 +1,124 @@
+from Prim.Native.Nat use suc, zero, ℕ
+from std.Bool use Bool, false, true
+from std.Logic use inl, inr, ◌⊎◌
+from std.Path use refl, sym, ◌∙◌, ◌≡◌
+
+-- Bir metot gövdesi. `ser t s`: t impl'inin serialize'ı, s lavabosuyla. `put s t`: s'nin put'u, t ile.
+pub data Code : Type 0 where
+  done : Code
+  boom : Code
+  ser : (t s : ℕ) → Code → Code
+  put : (s t : ℕ) → Code → Code
+
+pub data Res : Type 0 where
+  ok : Res
+  err : Res
+  out : Res
+
+abbrev pub then : Res → Res → Res
+then ok r = r
+then err _ = err
+then out _ = out
+
+-- impl 0: yaprak. impl 1: kendini ve yaprağı lavaboya koyar (serde Content gibi, sınırsız özyineleme).
+-- impl 2: tanımsız davranış.
+abbrev pub ser_body : ℕ → ℕ → Code
+ser_body zero _ = done
+ser_body (suc zero) s = put s (suc zero) (put s zero done)
+ser_body (suc (suc _)) _ = boom
+
+-- Her lavabo öğeyi kendine serileştirtir: `it.serialize(self)`.
+abbrev pub put_body : ℕ → ℕ → Code
+put_body s t = ser t s done
+
+-- Yakıtı yalnız çağrılar harcar: `step r` bir gövdeyi, çağrılarını `r` ile koşarak çalıştırır.
+abbrev pub step : (Code → Res) → Code → Res
+step _ done = ok
+step _ boom = err
+step r (ser t s k) = then (r (ser_body t s)) (step r k)
+step r (put s t k) = then (r (put_body s t)) (step r k)
+
+-- `run n`: en fazla n iç içe çağrı; daha derini `out` ile kesilir.
+abbrev pub run : ℕ → Code → Res
+run zero = step λ _. out
+run (suc n) = step (run n)
+
+abbrev pub Safe : ℕ → Code → Type 0
+Safe n c = run n c ≡ err → ⊥
+
+-- ---- Sınırların adım sayılı anlamı
+--
+-- `Ok n true t`: t, n derinliğe kadar sağlam bir Serialize impl'idir.
+-- `Ok n false s`: s, n derinliğe kadar sağlam bir Sink impl'idir.
+-- Döngü, bir alt seviyeye inerek kurulur: tanım n üzerinde yapısal özyinelemedir.
+abbrev pub Ok : ℕ → Bool → ℕ → Type 0
+Ok zero _ _ = Unit {0}
+Ok (suc n) true t = (s : ℕ) → Ok n false s → Safe n (ser_body t s)
+Ok (suc n) false s = (t : ℕ) → Ok n true t → Safe n (put_body s t)
+
+-- ---- Sonuçlar üzerine küçük gerçekler
+
+ok_err : ok ≡ err → ⊥
+ok_err h = absurd (cc h)
+
+out_err : out ≡ err → ⊥
+out_err h = absurd (cc h)
+
+then_err : (a b : Res) → then a b ≡ err → (a ≡ err) ⊎ (b ≡ err)
+then_err ok b h = inr h
+then_err err b h = inl refl
+then_err out b h = absurd (out_err h)
+
+run_done : (n : ℕ) → run n done ≡ ok
+run_done zero = refl
+run_done (suc n) = refl
+
+-- ---- Döngünün sağlamlığı: her seviyede, yalnız varsayılan sınırla
+
+-- Her lavabo, verilen öğeyi kendine serileştirtir (`it.serialize(self)`): Rattle'ın leads_back örneği.
+-- Kanıt, öğenin sınırını bir alt seviyede kendi sınırıyla besler; özyineleme n'de yapısaldır.
+pub sinks : (n s : ℕ) → Ok n false s
+sinks zero s = record {}
+sinks (suc zero) s = λ t _ h. out_err h
+sinks (suc (suc m)) s = λ t ht h.
+    elim (then_err _ _ h) [
+      | inl e ↦ ht s (sinks m s) e
+      | inr e ↦ ok_err e
+    ]
+
+pub ser0 : (n : ℕ) → Ok n true zero
+ser0 zero = record {}
+ser0 (suc n) = λ s _ h. ok_err (sym (run_done n) ∙ h)
+
+-- impl 1 kendini yeniden lavaboya koyar. Kanıt yalnız varsayılan lavabo sınırını (`hs`) kullanır:
+-- lavabonun ne olduğunu bilmez.
+pub ser1 : (n : ℕ) → Ok n true (suc zero)
+ser1 zero = record {}
+ser1 (suc zero) = λ s hs h. out_err h
+ser1 (suc (suc m)) = λ s hs h.
+    elim (then_err _ _ h) [
+      | inl e ↦ hs (suc zero) (ser1 m) e
+      | inr e ↦ elim (then_err _ _ e) [
+          | inl e2 ↦ hs zero (ser0 m) e2
+          | inr e2 ↦ ok_err e2
+        ]
+    ]
+
+-- Ana program: impl 1'i 7 numaralı lavaboya serileştirir. Hiçbir derinlikte hata vermez.
+pub main_safe : (n : ℕ) → Safe n (ser (suc zero) 7 done)
+main_safe zero = λ h. out_err h
+main_safe (suc m) = λ h.
+    elim (then_err _ _ h) [
+      | inl e ↦ ser1 (suc m) 7 (sinks m 7) e
+      | inr e ↦ ok_err e
+    ]
+
+-- ---- Sağlamlık denetimi: yöntem her şeyi kabul etmez
+
+-- impl 2 tanımsız davranış: onu serileştiren program 2 derinlikte hata verir...
+pub bad_unsafe : Safe (suc (suc zero)) (ser (suc (suc zero)) zero done) → ⊥
+bad_unsafe f = f refl
+
+-- ...ve impl 2 için sınır kanıtlanamaz: varsaymak çelişki doğurur.
+pub bad_not_ok : Ok (suc (suc zero)) true (suc (suc zero)) → ⊥
+bad_not_ok o = o zero (sinks (suc zero) zero) refl
