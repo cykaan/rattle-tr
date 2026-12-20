@@ -1,0 +1,23 @@
+-- Derleyicinin bir döngü için üreteceği tanımların biçimi (claims.rt add_cycles), gerçek türlerle.
+mod Sekil {𝓁} where
+from Prim.Native.Nat use ℕ, suc
+from std.Path use refl, ◌≡◌
+from RattleGenerated.Source.GenericMethods {𝓁} use Picked, PickedMethod, by_fuel
+
+mod _ (ser-picked-spent put-picked-spent : Picked → PickedMethod)
+      (ser-picked-from put-picked-from : record { ser : Picked → PickedMethod; put : Picked → PickedMethod } → Picked → PickedMethod) where
+  abbrev cycle-families : Type (𝓁 + 1)
+  cycle-families = record { ser : Picked → PickedMethod; put : Picked → PickedMethod }
+
+  abbrev cycle-base : cycle-families
+  cycle-base = record { ser = ser-picked-spent; put = put-picked-spent }
+
+  abbrev cycle-step : cycle-families → cycle-families
+  cycle-step = λ lower. record { ser = ser-picked-from lower; put = put-picked-from lower }
+
+  abbrev ser-picked : (fuel : ℕ) → Picked → PickedMethod
+  ser-picked = λ fuel. (by_fuel cycle-base cycle-step fuel).ser
+
+  -- Bir üst yakıtta ser, put'un bir alttaki seçimini görür.
+  unfolds : (j : ℕ) → ser-picked (suc j) ≡ ser-picked-from (by_fuel cycle-base cycle-step j)
+  unfolds j = refl

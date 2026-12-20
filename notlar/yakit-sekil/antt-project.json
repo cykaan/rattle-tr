@@ -1,0 +1,36 @@
+{
+ "name": "YakitSekil",
+ "mounts": {
+  "RattleAssertions": "../../rattle/logic/assertions",
+  "RattleContracts": "../../rattle/logic/contracts",
+  "RattleCoroutines": "../../rattle/logic/coroutines",
+  "RattleDenotation": "../../rattle/logic/semantics/denotation",
+  "RattleDescriptions": "../../rattle/logic/descriptions",
+  "RattleFutures": "../../rattle/logic/futures",
+  "RattleGenerated": "../../rattle/logic/generated",
+  "RattleGlue": "../../rattle/logic/glue",
+  "RattleGuarantees": "../../rattle/logic/guarantees",
+  "RattleIeee": "../../rattle/logic/semantics/ieee",
+  "RattleIntegers": "../../rattle/logic/semantics/integers",
+  "RattleLanguage": "../../rattle/logic/semantics/language",
+  "RattleMachine": "../../rattle/logic/semantics/machine",
+  "RattleMemory": "../../rattle/logic/semantics/memory",
+  "RattleOwnership": "../../rattle/logic/ownership",
+  "RattleSep": "../../rattle/logic/sep",
+  "RattleSpecs": "../../rattle/logic/specs",
+  "RattleStatements": "../../rattle/logic/statements",
+  "RattleTrees": "../../rattle/logic/semantics/trees",
+  "RattleTriples": "../../rattle/logic/triples",
+  "RattleTypeCheck": "../../rattle/logic/guarantees/typecheck",
+  "RattleTypes": "../../rattle/logic/types",
+  "RattleTyping": "../../rattle/logic/typing",
+  "native": "../../rattle/logic/../antt/lib/native",
+  "seplogic": "../../rattle/logic/../antt/port/seplogic",
+  "std": "../../rattle/logic/../antt/lib"
+ },
+ "native-extensions": [
+  "nat",
+  "char",
+  "string"
+ ]
+}

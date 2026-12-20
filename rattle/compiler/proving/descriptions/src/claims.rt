@@ -18,15 +18,19 @@ use crate::futures::{
     async_function_of, defined_futures, describe_async, for_any_hidden, for_any_results,
     is_of_future, parts_of_pick, pick_name, shown_name, type_of_members,
 };
-use crate::generics::picked::{describe_generic_method, describe_picked_method, is_generic_method};
+use crate::generics::picked::{
+    CYCLE_BASE, CYCLE_FAMILIES, CYCLE_STEP, describe_generic_method, describe_picked_method,
+    is_generic_method, is_in_a_cycle,
+};
 use crate::named::built_in;
 use crate::namesakes::check_dyn_names;
 use crate::outlives::is_relied_on;
 use crate::positions::{check_positions, constructors_in};
 use crate::terms::{
-    boolean, call, generated, is_main, is_of_closure, lambdas, name_of, signature_of, variable,
-    word,
+    boolean, call, generated, is_main, is_of_closure, lambdas, library, name_of, signature_of,
+    variable, word,
 };
+use crate::values::Cycle;
 use crate::traits::plain::add_plain_traits;
 use crate::traits::members::{WRITTEN_MEMBERS, describe_members};
 use crate::traits::picking::{
@@ -38,7 +42,7 @@ use crate::traits::{
 };
 use crate::witnesses::DEFAULTS_BELOW;
 use crate::{Error, Written};
-use antt::{Location, Signature, Term};
+use antt::{Fields, Location, Signature, Term};
 use base::{ItemId, Name};
 use pool::Pool;
 use std::collections::{BTreeMap, BTreeSet};
@@ -167,7 +171,35 @@ pub fn describe_crate<'a>(
                 .push((written.item.id(), written.location(), error));
         }
     }
+    described.add_cycles(all);
     described
+}
+
+/// A record type's or a record's fields, by names that the caller owns.
+fn named_fields(entries: Vec<(String, Term)>) -> Box<Fields> {
+    let mut fields = Fields::Empty;
+    for (name, term) in entries.into_iter().rev() {
+        fields = Fields::cons(&name, term, fields);
+    }
+    Box::new(fields)
+}
+
+/// Whether an item is a trait's generic method of a cycle, which is picked at a fuel.
+fn of_a_cycle<'a>(written: Written<'a>) -> Option<(FunctionRef<'a>, TraitRef<'a>)> {
+    let KindRef::Function(it) = written.item.kind() else {
+        return None;
+    };
+    let OwnerRef::Trait(of, _) = it.owner() else {
+        return None;
+    };
+    if is_generic_method(written.item)
+        && is_in_a_cycle(it)
+        && defined_futures(written.item).is_empty()
+    {
+        Some((it, of))
+    } else {
+        None
+    }
 }
 
 /// One item, and what its description reads.
@@ -439,6 +471,66 @@ impl<'a> Described<'a> {
         Ok(())
     }
 
+    /// The crate's cycles' picks as one record: its type, its value at no fuel, and the step from the
+    /// picks at a fuel to those a unit above. Each `-picked` of a cycle reads `by_fuel` of these.
+    fn add_cycles(&mut self, all: &BTreeMap<ItemId, Written<'a>>)
+        panics_only_if { AnttMayPanic }
+    {
+        let (mut types, mut spent, mut from, mut first) =
+            (Vec::new(), Vec::new(), Vec::new(), None);
+        for written in all.values().copied() {
+            let Some((_, of)) = of_a_cycle(written) else {
+                continue;
+            };
+            let Some(owner) = all.get(&of.id()).copied() else {
+                continue;
+            };
+            let ty = match describe_picked_method(written, owner.item, Cycle::Spent) {
+                Ok((ty, _)) => ty,
+                Err(error) => {
+                    self.skipped.push((written.item.id(), written.location(), error));
+                    return;
+                }
+            };
+            let (name, krate) = (name_of(written.item.get()), library(written.item.krate()));
+            types.push((name.clone(), for_any_results(written.item, ty)));
+            spent.push((name.clone(), Term::global(&krate, &format!("{name}-picked-spent"))));
+            let step = Term::global(&krate, &format!("{name}-picked-from"));
+            from.push((name, step.apply(variable("lower"))));
+            first = first.or(Some(written));
+        }
+        let Some(written) = first else {
+            return;
+        };
+        let krate = library(written.item.krate());
+        let mut define = |name: &str, ty: Term, body: Term| {
+            self.definitions.push(Definition {
+                id: written.item.id(),
+                location: written.location(),
+                name: String::from(name),
+                ty,
+                body,
+                signature: signature_of(written.item),
+            })
+        };
+        // `Type _` is not decided by a record type of `Picked → PickedMethod` fields.
+        define(CYCLE_FAMILIES, Term::UniverseAboveLevel(1), Term::RecordType(named_fields(types)));
+        define(
+            CYCLE_BASE,
+            Term::global(&krate, CYCLE_FAMILIES),
+            Term::Record(named_fields(spent)),
+        );
+        define(
+            CYCLE_STEP,
+            Term::pi(
+                "_",
+                Term::global(&krate, CYCLE_FAMILIES),
+                Term::global(&krate, CYCLE_FAMILIES),
+            ),
+            Term::lambda("lower", Term::Record(named_fields(from))),
+        );
+    }
+
     fn add_generic_method(
         &mut self,
         written: Written<'a>,
@@ -452,8 +544,37 @@ impl<'a> Described<'a> {
         let (ty, body) = describe_generic_method(written, function, place, owner)?;
         self.define(written, "-as-declared", ty, body);
 
-        let (ty, body) = describe_picked_method(written, owner.item)?;
-        self.define(written, "-picked", ty, body);
+        if of_a_cycle(written).is_none() {
+            let (ty, body) = describe_picked_method(written, owner.item, Cycle::Top)?;
+            self.define(written, "-picked", ty, body);
+            return self.add_function(written, function);
+        }
+        // A method of a cycle: its pick at a fuel, from the cycle's families (`add_cycles`).
+        let (ty, body) = describe_picked_method(written, owner.item, Cycle::Spent)?;
+        self.define(written, "-picked-spent", ty, body);
+        let (ty, body) = describe_picked_method(written, owner.item, Cycle::Below)?;
+        let families = Term::global(&library(written.item.krate()), CYCLE_FAMILIES);
+        self.define(
+            written,
+            "-picked-from",
+            Term::pi("lower", families, ty),
+            Term::lambda("lower", body),
+        );
+        let (ty, _) = describe_picked_method(written, owner.item, Cycle::Spent)?;
+        let at_fuel = call(
+            word("by_fuel"),
+            vec![
+                Term::global(&library(written.item.krate()), CYCLE_BASE),
+                Term::global(&library(written.item.krate()), CYCLE_STEP),
+                variable("fuel"),
+            ],
+        );
+        self.define(
+            written,
+            "-picked",
+            Term::pi("fuel", word("ℕ"), ty),
+            Term::lambda("fuel", Term::project(at_fuel, &name_of(written.item.get()))),
+        );
         self.add_function(written, function)
     }
 

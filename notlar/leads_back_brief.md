@@ -468,3 +468,14 @@ it is `unmet` (`spent`). A wrong equation (impl at `suc j`) is refused. So the m
 equality lemma, as long as the prover writes the bound's lower family as `by_fuel … j` itself.
 The real terms are larger (families of functions over generics), but they reduce the same way:
 a projection of `by_fuel b s (suc j)` is one `step`.
+
+## Adım B, açıklama tarafı (derlenmedi)
+
+- `values.rt`: `Cycle { Top, Spent, Below }`, `Values.cycle`.
+- `generics/picked.rt`: `TOP_FUEL = 32`, `is_in_a_cycle`, `CYCLE_*` adları; `describe_picked_method` bir `Cycle` alır.
+  Spent'te döngü metodu `λ_ λ_. unmet` olur (tipi `Implied → List Also → Requirement`, `generic_method`'un kısmi uygulamasıyla aynı).
+- `claims.rt`: döngü metodu için `-picked-spent`, `-picked-from` (λ lower : cycle-families), `-picked` = λ fuel. (by_fuel cycle-base cycle-step fuel).M;
+  `add_cycles` crate başına `cycle-families : Type (𝓁 + 1)`, `cycle-base`, `cycle-step` tanımlar.
+- Biçim yerelde gerçek türlerle denendi (`notlar/yakit-sekil`, 5 tanım geçti). Öğrenilen:
+  `Type _` bu kayıt türünde seviyeyi bulamıyor, açık seviye yazıldı; derleyicinin `define`'ı her yerde açılır (abbrev gibi), deneme de öyle.
+- Kalan: ifadeler/ispat tarafında yakıt hayaleti (döngü metotlarının bildirimi ve impl'leri), 0'da `unmet_is_never`, sunucu derlemesi.
