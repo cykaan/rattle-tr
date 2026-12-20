@@ -16,7 +16,8 @@ from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use
-    AllNeverPinned, Declared, by_bound, by_interface, by_permission, by_weakening
+    AllNeverPinned, Declared, by_bound, by_cycle, by_interface, by_permission, by_weakening,
+    cycle_witnesses
 from RattleOwnership.Stored.World {𝓁} use world, ◌⇛◌
 from RattleOwnership.Values use HasType
 from RattleSep.Script {𝓁} use in_left, resuming
@@ -97,6 +98,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     meets_declared sound f _ (by_bound b s it fact witnesses unpins) each = λ z arguments typed.
         strengthen (supplied b (mean (s.pre z arguments)) fact witnesses unpins)
           (meets_declared sound f (under_bound b s) it each z arguments typed)
+    meets_declared sound f s
+        (by_cycle M callee spec bound start same_f same_s members facts Outside links apart unpins)
+        each =
+        subst (Meets tree) same_s λ z arguments typed.
+          strengthen
+            (supplied (bound start) (mean ((spec start).pre z arguments)) (facts start)
+              (cycle_witnesses M callee spec bound members facts Outside links apart unpins start)
+              (unpins start))
+            (meets_declared sound (callee start) (under_bound (bound start) (spec start))
+              (members start)
+              (subst (λ g. (r : Row) → S.interface.Declares g r → Meets tree r) (sym same_f) each)
+              z arguments typed)
     meets_declared sound f _ (by_permission p s it granted) each = λ z arguments typed.
         strengthen (add_emp ⨾ mono (give granted) (same (mean (s.pre z arguments))))
           (meets_declared sound f (permitted p s) it each z arguments typed)

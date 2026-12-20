@@ -30,7 +30,7 @@ from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Needs use Needs
 from RattleOwnership.Setting {𝓁} use Setting, the_base, the_declarations, the_machine
 from RattleOwnership.Stored.Setting {𝓁} use
-    Declared, by_bound, by_interface, by_permission, by_weakening
+    Declared, by_bound, by_cycle, by_interface, by_permission, by_weakening, cycle_witnesses
 from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
 from RattleOwnership.Values use or_else
 from RattleSep.Conclusion use CallIsWithin
@@ -58,7 +58,7 @@ from RattleTypes.World {𝓁} use on_invariants
 from std.Bool use Bool, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, none-ne-some, some
-from std.Path use ap, refl, subst, sym, ◌≡◌
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (limit : Fold) (f : Callee) (arguments : List Value)
     (result : Concrete) where
@@ -80,6 +80,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (limit : Fold) (f : Callee) (argumen
     declared_suits g _ (by_bound b s it fact witnesses unpins) is = λ z.
         entailed (supplied b (mean (s.pre z arguments)) fact witnesses unpins)
         ▸ declared_suits g (under_bound b s) it is z
+    declared_suits g s
+        (by_cycle M callee spec bound start same_g same_s members facts Outside links apart unpins)
+        is =
+        subst SuitsLimit same_s λ z.
+          entailed
+            (supplied (bound start) (mean ((spec start).pre z arguments)) (facts start)
+              (cycle_witnesses M callee spec bound members facts Outside links apart unpins start)
+              (unpins start))
+          ▸ declared_suits (callee start) (under_bound (bound start) (spec start)) (members start)
+              (same_g ∙ is) z
     declared_suits g _ (by_permission p s it granted) is = λ z.
         entailed (add_emp ⨾ mono (give granted) itself) ▸ declared_suits g (permitted p s) it is z
     declared_suits g _ (by_weakening Index stronger s it premises) is = λ z. by do
