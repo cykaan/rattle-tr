@@ -9,7 +9,7 @@ from RattleAssertions.Quantifiers use exists
 from RattleAssertions.Shares use whole
 from RattleContracts.Crate {𝓁} use Crate, Sees, crate, no_exports, specs_of
 from RattleContracts.Link {𝓁} use
-    AlwaysProved, IsConsistent, Linked, Loads, Proofs, in_some_setting, link, may_start
+    AlwaysProved, IsConsistent, Linked, Loads, Proofs, everywhere, in_some_setting, link, may_start
 from RattleContracts.Program {𝓁} use
     AllPredicates, AllSpecsHold, AnyWeakens, HasAllBodies, MeetsIn, Platform, SeesAll,
     declarations_of, has_no_clash, interface_of, program_of, statics_in, with_foreign
@@ -442,14 +442,14 @@ mod _ (e : Executable) where
   proved_keeps {mark} no_clash loads may_be_silent it =
       link e.platform (runtime e.globals ∷ e.crates) main_call guarantee_for no_clash
         (refl, may_be_silent)
-        (record {
+        (everywhere e.platform (runtime e.globals ∷ e.crates) main_call guarantee_for (record {
           mark = mark;
           marked = it.marked;
           in_any_setting = λ ⦃R⦄ ⦃S⦄ linked marks.
               let inside = in_executable linked in
               executable_proofs linked.claims (it.proof inside marks) inside;
-        })
-        loads
+        }))
+        tt loads
 
   adequate_by : {mark : Name → Mark}
       → VerifiedWith mark
@@ -462,12 +462,16 @@ mod _ (e : Executable) where
   adequate_by v marked specs = record {
     keeps =
         link e.platform (runtime e.globals ∷ e.crates) main_call guarantee_for v.no_clash
-          (refl, v.may_be_silent) (marked_always v) v.loads;
+          (refl, v.may_be_silent)
+          (everywhere e.platform (runtime e.globals ∷ e.crates) main_call guarantee_for (marked_always v))
+          tt v.loads;
     marked = marked;
     specs = specs;
     predicates =
         in_some_setting e.platform (runtime e.globals ∷ e.crates) main_call guarantee_for v.no_clash
-          (refl, v.may_be_silent) (marked_always v) (AllPredicates program_for e.crates) v.loads
+          (refl, v.may_be_silent)
+          (everywhere e.platform (runtime e.globals ∷ e.crates) main_call guarantee_for (marked_always v))
+          (AllPredicates program_for e.crates) tt v.loads
           λ R S linked marks.
             subst (λ program. AllPredicates program e.crates) (sym linked.program)
               (all_predicates ⦃R = R⦄ ⦃S = S⦄ e.crates

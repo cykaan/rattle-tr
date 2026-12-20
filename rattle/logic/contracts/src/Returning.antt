@@ -8,7 +8,7 @@ from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, exists₁, ◌⊢◌
 from RattleAssertions.Quantifiers use exists, given
 from RattleContracts.Crate {𝓁} use Crate
-from RattleContracts.Link {𝓁} use facts_on, linked_proof, linked_setting
+from RattleContracts.Link {𝓁} use everywhere, facts_on, linked_proof, linked_setting
 from RattleContracts.Main {𝓁} use
     Executable, InExecutable, Verified, guarantee_for, in_executable, main_call, program_for,
     runtime, VerifiedWith, marked_always, with_no_marks
@@ -168,19 +168,20 @@ mod _ (e : Executable) (f : Callee) (arguments : List Value) (result : Concrete)
       instance abbrev setting : Setting
       setting =
           linked_setting e.platform crates (main_call e) (guarantee_for e) v.no_clash
-            (refl, v.may_be_silent) (marked_always e v) available placement none
+            (refl, v.may_be_silent)
+            (everywhere e.platform crates (main_call e) (guarantee_for e) (marked_always e v)) available placement none
 
       once_loaded : (memory : Memory)
           → initial_memory (program_for e) placement ≡ done memory
           → ReturnsFrom (first_state (main_call e) memory)
       once_loaded memory loaded =
-          let proofs = marked_always e v in
+          let proofs = everywhere e.platform crates (main_call e) (guarantee_for e) (marked_always e v) in
           let facts =
             facts_on e.platform crates (main_call e) (guarantee_for e) v.no_clash
-              (refl, v.may_be_silent) proofs available placement none in
+              (refl, v.may_be_silent) proofs available placement none tt in
           total_call_returns (program_for e) placement (main_call e)
             (linked_proof e.platform crates (main_call e) (guarantee_for e) v.no_clash
-              (refl, v.may_be_silent) proofs available placement none)
+              (refl, v.may_be_silent) proofs available placement none tt)
             memory loaded refl (call f arguments result)
             λ me z. for_each λ is. world_shift (on_invariants (
                 declared_suits ⦃S = on_home z.5⦄ f arguments result (facts z.5).1

@@ -155,6 +155,26 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       along (λ (f : ℕ → Bool). M.locals.owns λ i _ _. cond (f i) (some (half whole, [])) none)
         (fun_ext {f = λ _. true} {g = leb 0} λ i. grind)
 
+  -- A real run, as adequacy follows it: none of this depends on proofs, or on the deadline.
+  mod _ (memory : Memory) where
+    abbrev pub model_start : State
+    model_start = live [ new_thread main ] (first_world memory)
+
+    abbrev pub copied_steps : {state : Real.State}
+        → Real.Steps program (first_state main memory) state
+        → OfCopy (Steps program model_start) state
+    copied_steps steps =
+        copy_steps program M.outside model_start steps
+          ((1, first_copy main (first_world memory) refl, Steps.no_steps _))
+
+    -- How many steps of adequacy's own model a real run's steps come to: each real step is one,
+    -- and a thread that is woken may add one more as it gets up.
+    abbrev pub model_steps : (state : Real.State)
+        → Real.Steps program (first_state main memory) state → ℕ
+    model_steps (Real.running _ w) steps =
+        let it = copied_steps steps in step_count (made_sure program M.outside it.0 it.1 it.2).1
+    model_steps (Real.halted how trace) steps = step_count (copied_steps steps)
+
   mod _ (proved : Proved) (memory : Memory)
       (loaded : initial_memory program placement ≡ done memory) where
     state_initial : (n : ℕ)
@@ -312,32 +332,17 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             (later (first_books false not_lax, initially_good false not_lax m, refl, room))
             (safe_for 0 n s)
 
-      abbrev pub copied_steps : {state : Real.State}
-          → Real.Steps program (first_state main memory) state
-          → OfCopy (Steps program inner_start) state
-      copied_steps steps =
-          copy_steps program M.outside inner_start steps
-            (starting (Steps program inner_start) (Steps.no_steps _))
-
-      -- How many steps of adequacy's own model a real run's steps come to: each real step is one,
-      -- and a thread that is woken may add one more as it gets up.
-      abbrev pub model_steps : (state : Real.State)
-          → Real.Steps program (first_state main memory) state → ℕ
-      model_steps (Real.running _ w) steps =
-          let it = copied_steps steps in step_count (made_sure program M.outside it.0 it.1 it.2).1
-      model_steps (Real.halted how trace) steps = step_count (copied_steps steps)
-
       -- A real run that comes to fewer model steps than the deadline keeps to its trace.
       pub trace_allowed_before : (K : ℕ) → M.deadline ≡ some K
           → (state : Real.State) (steps : Real.Steps program (first_state main memory) state)
-          → model_steps state steps < K
+          → model_steps memory state steps < K
           → ∥ IsAllowed (Real.trace_of state) ∥₁
       trace_allowed_before K deadline (Real.running _ w) steps short =
-          let it = copied_steps steps in
+          let it = copied_steps memory steps in
           let sure = made_sure program M.outside it.0 it.1 it.2 in
           ∥∥₁_elim (safe_before K deadline sure.1 short 0) ∥∥₁_prop (safe_trace 0 (live sure.0.inner w))
       trace_allowed_before K deadline (Real.halted how trace) steps short =
-          ∥∥₁_elim (safe_before K deadline (copied_steps steps) short 0) ∥∥₁_prop
+          ∥∥₁_elim (safe_before K deadline (copied_steps memory steps) short 0) ∥∥₁_prop
             (safe_trace 0 (halted how trace))
 
     mod _ (enters : (i : Invocation) → bodies.tree i ≡ enter program i)

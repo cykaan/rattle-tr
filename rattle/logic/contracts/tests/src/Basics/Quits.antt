@@ -13,7 +13,7 @@ from RattleAssertions.Shares use whole
 from RattleContracts.Ambient {𝓁} use only_statics, with_no_statics
 from RattleContracts.Bounds {𝓁} use meets_permitted
 from RattleContracts.Crate {𝓁} use Crate, Implements, Proved, Sees, crate, declares, no_exports
-from RattleContracts.Link {𝓁} use linked_facts, linked_setting
+from RattleContracts.Link {𝓁} use everywhere, linked_facts, linked_setting
 from RattleContracts.Main {𝓁} use
     Executable, ExecutableProof, InExecutable, Verified, guarantee_for, in_executable, is_granted,
     main_call, program_for, runtime, verified_always, verified_consistent
@@ -209,14 +209,16 @@ cannot_forge forged =
     let it = model all_wanted in
     let crates = runtime honest.globals ∷ honest.crates in
     let consistent = verified_consistent honest honest_verified in
-    let proofs = verified_always honest honest_verified in
+    let proofs =
+      everywhere honest.platform crates (main_call honest) (guarantee_for honest)
+        (verified_always honest honest_verified) in
     let placement = honest_verified.loads.somewhere.0 in
     let S =
       linked_setting honest.platform crates (main_call honest) (guarantee_for honest) refl
         consistent proofs ⦃R = it.0⦄ it.1 placement none in
     let facts =
       linked_facts honest.platform crates (main_call honest) (guarantee_for honest) refl consistent
-        proofs ⦃R = it.0⦄ it.1 placement none in
+        proofs ⦃R = it.0⦄ it.1 placement none tt in
     let caller : Caller main_contract = record {
       picked = tt;
       token = record { lifetime = []; portions = λ _. entire };

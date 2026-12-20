@@ -3,7 +3,7 @@
 
 -- The link. It asks for each crate's theorem, and for no order, call graph or law of a type.
 mod Link {𝓁} where
-from Prim.Native.Nat use ℕ, ◌<◌
+from Prim.Native.Nat use suc, ℕ, ◌<◌
 from RattleAssertions.Assertion {𝓁} use Resources, emp, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use exists, given
 from RattleAssertions.Shares use whole
@@ -162,8 +162,35 @@ mod _ (platform : Platform) (crates : List Crate) (main : Invocation) (g : Guara
         → mark ≡ S.mark
         → Proofs platform crates main
 
+  -- Proofs that hold on the machines whose deadline is `Ok`: on every machine, or, for code that runs
+  -- on a budget and may stop once it knows of the deadline, on those with one.
+  pub record ProvedOn : Type (𝓁 + 2) where
+    pub mark : Name → Mark
+    pub marked :
+        IsMarked
+          (interface_of (declarations_of platform crates) (with_foreign platform crates))
+          mark
+    pub Ok : Option ℕ → Type 0
+    pub in_any_setting : ⦃R : Resources⦄ ⦃S : Setting⦄
+        → Linked platform crates g
+        → mark ≡ S.mark
+        → Ok S.machine.deadline
+        → Proofs platform crates main
+
+  abbrev pub everywhere : AlwaysProved → ProvedOn
+  everywhere p = record {
+    mark = p.mark;
+    marked = p.marked;
+    Ok = λ _. Unit {0};
+    in_any_setting = λ linked marks _. p.in_any_setting linked marks;
+  }
+
+  abbrev pub HasDeadline : Option ℕ → Type 0
+  HasDeadline none = ⊥
+  HasDeadline (some _) = Unit {0}
+
   mod _ (no_clash : has_no_clash platform crates ≡ true) (consistent : IsConsistent g)
-      (proofs : AlwaysProved) where
+      (proofs : ProvedOn) where
     -- `deadline` is the machine's: none, or the step count before which a run on a budget is safe.
     mod _ ⦃R : Resources⦄ (available : Available all_wanted)
         (placement : Placement platform.target) (deadline : Option ℕ) where
@@ -188,116 +215,147 @@ mod _ (platform : Platform) (crates : List Crate) (main : Invocation) (g : Guara
             setting_of available run_claims (program_of platform crates) platform.valid_target
               (interface_of D (with_foreign platform crates)) proofs.mark proofs.marked home
 
-        pub facts_on :
-            Linked ⦃S = setting_on⦄ platform crates g × WeakeningsAreSound ⦃S = setting_on⦄
-        facts_on =
-            let all = with_foreign platform crates in
-            let parts = clash_free platform crates no_clash in
-            let listed : AreListed ⦃S = setting_on⦄ (AnyWeakens setting_on.declarations crates) =
-              λ _ _ _ h. inr h in
-            let sees : SeesAll ⦃S = setting_on⦄ all =
-              sees_all ⦃S = setting_on⦄ all parts.1 parts.2 parts.3 parts.4 λ _ _ h. h in
-            let linked : Linked ⦃S = setting_on⦄ platform crates g = record {
-              sees = sees.1;
-              sees_foreign = sees.0;
-              declarations = refl;
-              program = refl;
-              bodies = all_bodies ⦃S = setting_on⦄ crates parts.0;
-              weakenings = listed;
-              claims = refl;
-            } in
-            (linked,
-              λ I a s. elim [
-                | inl h ↦ absurd h.lower
-                | inr h ↦
-                    all_sound ⦃S = setting_on⦄ crates listed
-                      (proofs.in_any_setting ⦃S = setting_on⦄ linked refl).each_crate I a s h
-              ])
-
-      -- The first thread's home is 0.
       abbrev pub linked_setting : Setting
       linked_setting = setting_on 0
 
       instance abbrev the_setting : Setting
       the_setting = linked_setting
 
-      pub linked_facts : Linked platform crates g × WeakeningsAreSound
-      linked_facts = facts_on 0
+      -- How many of adequacy's steps a real run comes to. Neither the deadline nor proofs play a part.
+      abbrev pub linked_count : (memory : Memory)
+          → (loaded : initial_memory (program_of platform crates) placement ≡ done memory)
+          → (state : Real.State)
+          → Real.Steps (program_of platform crates) (first_state main memory) state
+          → ℕ
+      linked_count memory loaded state steps =
+          model_steps (program_of platform crates) placement main memory state steps
 
-      -- The premises of adequacy.
-      pub linked_proof : Adequacy.Proved (program_of platform crates) placement main
-      linked_proof =
-          let program = program_of platform crates in
-          let proved = proofs.in_any_setting (linked_facts).0 refl in
-          record {
-            target = refl;
-            system_calls = refl;
-            meets =
-                every_call program (λ home. (facts_on home).1)
-                  λ home f s.
-                    let there =
-                      proofs.in_any_setting ⦃S = setting_on home⦄ (facts_on home).0 refl in
-                    elim [
-                      | inl h ↦ there.foreign f s h
-                      | inr h ↦
-                          all_meet ⦃S = setting_on home⦄ program refl crates
-                            (clash_free platform crates no_clash).0 (facts_on home).0.weakenings
-                            there.each_crate f s h
-                    ];
-            ledger_steps = λ P Q e. ghost emp (on_ledger e);
-            pointers = λ _. refl;
-            allows_nothing = consistent;
-            ghosts = fresh_ghosts;
-            possible =
-                setting_possible available run_claims program platform.valid_target
-                  the_setting.interface proofs.mark proofs.marked;
-            credits = proved.credits;
-            starts =
-                assoc' _ _ _
-                ⨾ mono world_begins itself
-                ⨾ assoc _ _ _
-                ⨾ mono itself (proved.starts placement)
-                ⨾ unchanged;
-          }
+      -- What follows from the proofs, on a deadline that they hold on.
+      mod _ (ok : proofs.Ok deadline) where
+        mod _ (home : Home) where
+          pub facts_on :
+              Linked ⦃S = setting_on home⦄ platform crates g × WeakeningsAreSound ⦃S = setting_on home⦄
+          facts_on =
+              let all = with_foreign platform crates in
+              let parts = clash_free platform crates no_clash in
+              let listed : AreListed ⦃S = setting_on home⦄ (AnyWeakens (setting_on home).declarations crates) =
+                λ _ _ _ h. inr h in
+              let sees : SeesAll ⦃S = setting_on home⦄ all =
+                sees_all ⦃S = setting_on home⦄ all parts.1 parts.2 parts.3 parts.4 λ _ _ h. h in
+              let linked : Linked ⦃S = setting_on home⦄ platform crates g = record {
+                sees = sees.1;
+                sees_foreign = sees.0;
+                declarations = refl;
+                program = refl;
+                bodies = all_bodies ⦃S = setting_on home⦄ crates parts.0;
+                weakenings = listed;
+                claims = refl;
+              } in
+              (linked,
+                λ I a s. elim [
+                  | inl h ↦ absurd h.lower
+                  | inr h ↦
+                      all_sound ⦃S = setting_on home⦄ crates listed
+                        (proofs.in_any_setting ⦃S = setting_on home⦄ linked refl ok).each_crate I a s h
+                ])
 
-      -- With a deadline K: a run that comes to fewer of adequacy's steps than K keeps to its trace,
-      -- also if code on a budget stops once it knows that the run has reached K.
-      pub linked_trace_before : (K : ℕ) → deadline ≡ some K
+        -- The first thread's home is 0.
+
+        pub linked_facts : Linked platform crates g × WeakeningsAreSound
+        linked_facts = facts_on 0
+
+        -- The premises of adequacy.
+        pub linked_proof : Adequacy.Proved (program_of platform crates) placement main
+        linked_proof =
+            let program = program_of platform crates in
+            let proved = proofs.in_any_setting (linked_facts).0 refl ok in
+            record {
+              target = refl;
+              system_calls = refl;
+              meets =
+                  every_call program (λ home. (facts_on home).1)
+                    λ home f s.
+                      let there =
+                        proofs.in_any_setting ⦃S = setting_on home⦄ (facts_on home).0 refl ok in
+                      elim [
+                        | inl h ↦ there.foreign f s h
+                        | inr h ↦
+                            all_meet ⦃S = setting_on home⦄ program refl crates
+                              (clash_free platform crates no_clash).0 (facts_on home).0.weakenings
+                              there.each_crate f s h
+                      ];
+              ledger_steps = λ P Q e. ghost emp (on_ledger e);
+              pointers = λ _. refl;
+              allows_nothing = consistent;
+              ghosts = fresh_ghosts;
+              possible =
+                  setting_possible available run_claims program platform.valid_target
+                    the_setting.interface proofs.mark proofs.marked;
+              credits = proved.credits;
+              starts =
+                  assoc' _ _ _
+                  ⨾ mono world_begins itself
+                  ⨾ assoc _ _ _
+                  ⨾ mono itself (proved.starts placement)
+                  ⨾ unchanged;
+            }
+
+        -- With a deadline K: a run that comes to fewer of adequacy's steps than K keeps to its trace,
+        -- also if code on a budget stops once it knows that the run has reached K.
+        -- How many of adequacy's steps a real run comes to. The deadline plays no part in it.
+        pub linked_trace_before : (K : ℕ) → deadline ≡ some K
+            → (memory : Memory)
+            → (loaded : initial_memory (program_of platform crates) placement ≡ done memory)
+            → (state : Real.State)
+            → (steps : Real.Steps (program_of platform crates) (first_state main memory) state)
+            → model_steps (program_of platform crates) placement main memory state steps < K
+            → ∥ IsAllowed (Real.trace_of state) ∥₁
+        linked_trace_before K on_time memory loaded =
+            trace_allowed_before (program_of platform crates) placement main linked_proof memory loaded
+              (λ _. refl) (λ _ _ h. h) K on_time
+
+        -- Every run, for good: so a machine with no deadline.
+        pub linked_keeps : deadline ≡ none
+            → (memory : Memory)
+            → initial_memory (program_of platform crates) placement ≡ done memory
+            → Keeps (program_of platform crates) g (first_state main memory)
+        linked_keeps no_deadline memory loaded =
+            adequacy (program_of platform crates) placement main linked_proof memory loaded no_deadline
+
+    mod _ ⦃R : Resources⦄ (available : Available all_wanted)
+        (placement : Placement platform.target) where
+      -- Safety needs no deadline. A state that a run reaches, it reaches in so many steps, and a
+      -- deadline past them covers it; the run itself does not depend on the deadline. So code that
+      -- runs on a budget, and may stop once it knows of the deadline, keeps to its trace on every run.
+      pub linked_trace : ((K : ℕ) → proofs.Ok (some K))
           → (memory : Memory)
           → (loaded : initial_memory (program_of platform crates) placement ≡ done memory)
           → (state : Real.State)
           → (steps : Real.Steps (program_of platform crates) (first_state main memory) state)
-          → model_steps (program_of platform crates) placement main linked_proof memory loaded
-              (λ _. refl) (λ _ _ h. h) state steps
-            < K
-          → ∥ IsAllowed (Real.trace_of state) ∥₁
-      linked_trace_before K on_time memory loaded =
-          trace_allowed_before (program_of platform crates) placement main linked_proof memory loaded
-            (λ _. refl) (λ _ _ h. h) K on_time
-
-      -- Every run, for good: so a machine with no deadline.
-      pub linked_keeps : deadline ≡ none
-          → (memory : Memory)
-          → initial_memory (program_of platform crates) placement ≡ done memory
-          → Keeps (program_of platform crates) g (first_state main memory)
-      linked_keeps no_deadline memory loaded =
-          adequacy (program_of platform crates) placement main linked_proof memory loaded no_deadline
+          → ∥ IsAllowed ⦃M = (linked_setting available placement none).machine⦄ (Real.trace_of state) ∥₁
+      linked_trace ok memory loaded state steps =
+          let count = linked_count available placement none memory loaded state steps in
+          linked_trace_before available placement (some (suc count)) (ok (suc count)) (suc count) refl
+            memory loaded state steps omega
 
     -- What follows in every linked setting is true, since there is one.
     pub in_some_setting : (fact : Type (𝓁 + 1))
+        → proofs.Ok none
         → Loads (program_of platform crates)
         → ((R : Resources) (S : Setting ⦃R = R⦄)
             → Linked ⦃R = R⦄ ⦃S = S⦄ platform crates g
             → proofs.mark ≡ S.mark
             → fact)
         → fact
-    in_some_setting fact loads follows =
+    in_some_setting fact ok loads follows =
         let it = model all_wanted in
         follows it.0 (linked_setting ⦃R = it.0⦄ it.1 loads.somewhere.0 none)
-          (linked_facts ⦃R = it.0⦄ it.1 loads.somewhere.0 none).0 refl
+          (linked_facts ⦃R = it.0⦄ it.1 loads.somewhere.0 none ok).0 refl
 
-    pub link : Loads (program_of platform crates) → Guarantees (program_of platform crates) main g
-    link loads initial (placement, started) =
+    -- Every run, for good: so proofs that hold with no deadline.
+    pub link : proofs.Ok none
+        → Loads (program_of platform crates) → Guarantees (program_of platform crates) main g
+    link ok loads initial (placement, started) =
         by_loading (initial_memory (program_of platform crates) placement) refl started
       where
         by_loading : (loaded : Result Memory)
@@ -306,6 +364,6 @@ mod _ (platform : Platform) (crates : List Crate) (main : Invocation) (g : Guara
             → Keeps (program_of platform crates) g initial
         by_loading (done memory) e is_first =
             subst (Keeps (program_of platform crates) g) (ap (or_else initial) is_first)
-              (linked_keeps ⦃R = (model all_wanted).0⦄ (model all_wanted).1 placement none refl memory e)
+              (linked_keeps ⦃R = (model all_wanted).0⦄ (model all_wanted).1 placement none ok refl memory e)
         by_loading undefined e _ = absurd (loads.never_fails placement e)
         by_loading impossible _ is_first = absurd (std.Option.none-ne-some initial is_first)

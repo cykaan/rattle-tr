@@ -3,27 +3,16 @@
 Her sohbet kendi bölümünü günceller, ötekinin bölümüne dokunmaz. Başlamadan önce `git pull`, bitirince commit + push.
 Saatler İstanbul saati.
 
-## Sohbet A — leads_back / yakıt (rattle-tr mantığı, `rattle/logic`)
+## Sohbet A (rattle/logic, leads_back) — 2026-12-20
 
-Son güncelleme: 2026-12-21 00:50
-
-- **Şu an:** yakıt mantık tarafı bitti ve gönderildi: tik kaynağı, sayılan çağrı adımı, son tarih ve durma kolu,
-  önek teoremi (`safe_before`, gerçek koşulara `trace_allowed_before`, `contracts/Link` `linked_trace_before`).
-  Bugünkü bütün teoremler son tarihsiz makine için aynen geçerli (`contracts` `none`). 54/54 temiz.
-  **Not:** `contracts/src/Link.antt`'taki bağlanmış ayar artık bir `deadline` argümanı daha alıyor
-  (`linked_setting`/`linked_facts`/`linked_proof`/`facts_on` … `placement none`).
-  Sıradaki: derleyici tarafı (döngü metotlarına yakıt satırları), sonra sunucuda dongu/serde.
-- **Dokunduğum dosyalar:** `rattle/logic/{triples,specs,sep,contracts}` (testler ve `universes` dahil),
-  `notlar/adim-model/`. Mantığa dokunacaksan önce buraya yaz.
-- **Sunucu:** Hetzner `dene42` (id 181908041, 2.29.208.182) benim derlemem; bitince ben silerim.
-  `rattle-kanit` (2.29.60.66) öbür oturumun; ona dokunmuyorum.
-- **Yedek (snapshot) sözü:** `dene42` derlemesi bitince sunucudan `rattle-derleme-75fb57280` adlı yedek alınacak,
-  sonra sunucu silinecek. O derlemenin ağacı = `75fb57280` (leads_back adım B açıklamaları), **ama** Sohbet B'nin şu üç
-  kütüphane commit'i içinde yok (yama ondan önce kesildi): `7837e14a2`, `079c0b792`, `6f58cd8c6`
-  (`core/char/convert.rt`, `std/sync.rt`, `third_party/rust/std/slice/copies.rt`). Kütüphane `.rt` dosyaları;
-  yedekten açılan sunucuda `git pull` ile gelirler, derleyiciyi yeniden kurmak gerekmez.
-  C.1 yakıt değişikliği bu derlemede YOK (zaten geri alındı).
-- **Bekleyen:** saat kaynağı → uygunluk kanıtında durma (`Goal`) → derleyici tarafı → dongu/serde sunucu denemesi.
+- Bitti: son tarihsiz makinede yakıtlı program sorunu. `contracts/src/Link.antt`:
+  `ProvedOn` (Ok), `everywhere`, `HasDeadline`, `linked_trace` (son tarihsiz güvenlik, son tarihli
+  makinelerin ailesinden). `sep` Proofs/Adequacy: `model_steps` kanıtsız. 54/54 kütüphane boş
+  önbellekle temiz.
+- Dikkat (Sohbet B): `Link` dış modülü artık `AlwaysProved` değil `ProvedOn` alıyor; eski
+  kanıtları `everywhere …` ile sar, `facts_on`/`linked_proof`/`link`/`in_some_setting`'e `tt` ver.
+- Sırada: derleyici tarafı — döngü metodu açıklamalarına yakıt satırları (`ticked (K - n)`).
+- dene42 derlemesi sürüyor; bitince `rattle-derleme-75fb57280` yedeği.
 
 ## Sohbet B — kütüphaneler, rust2rattle, rattle-ready (`kutuphaneler/`, `rattle/library`)
 

@@ -721,3 +721,22 @@ Denetim: 54/54 boş önbellekle. Sıradaki: yakıt (`fuel n := ticked (K - n)`),
 - Derleyici için sonuç: yakıtlı (döngü metotlu) bir program son tarihsiz makinede kanıtlanamaz (yakıt 0'da durma kolu
   `never`); onun için `AlwaysProved` "son tarihli her ayarda" diye gevşetilmeli ve üst teorem `linked_trace_before`
   olmalı. Yakıt satırı: `fuel n := ticked (K - n)` (çağıran bildiğini verir, çağrılan bir fazlasını bilir).
+
+## Son tarihsiz makinede yakıtlı programlar (linked_trace)
+
+Sorun: yakıt 0'da durma kolu `past_deadline` ister; son tarihsiz makinede bu `never`, yani yakıtlı bir
+döngü metodunun kanıtı orada hiç kurulamaz.
+
+Çözüm: güvenlik bir önek özelliği, gerçek koşu son tarihe bakmıyor. Bir duruma `n` model adımında
+varılmışsa, son tarihi `n + 1` olan makinede önek teoremi o durumu güvenli bulur
+(`contracts/src/Link.antt`, `linked_trace`). Adım sayısı (`model_steps`, `linked_count`) artık
+kanıtsız tanımlı, son tarihe de bağlı değil; bu yüzden aynı sayı her iki makinede geçiyor.
+
+Kanıtlar `ProvedOn` kaydıyla veriliyor: `Ok : Option ℕ → Type 0` hangi son tarihlerde kanıtın
+geçtiğini söylüyor. Sonsuz (son tarihsiz) sonuçlar (`link`, `in_some_setting`, Limits, Returning)
+`Ok none` istiyor; eski `AlwaysProved` `everywhere` ile çevrilip `tt` veriliyor. Yakıtlı programlar
+`Ok = HasDeadline` verir ve `linked_trace` ile her koşunun izine uyduğunu alır; ama sonsuz
+koşu/dönüş sonuçlarını (Limits/Returning) almazlar — onlar zaten yakıtla doğru değil.
+
+Denetlenmedi: `model_steps`'in gerçek adım sayısına göre üst sınırı (yaklaşık karesel) kanıtlı değil;
+sonuç bunu gerektirmiyor, yalnızca bir sayının var olması yetiyor.

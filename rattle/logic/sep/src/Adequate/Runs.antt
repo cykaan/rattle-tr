@@ -31,6 +31,10 @@ from std.Logic use Lift, ∥∥₁_elim, ∥∥₁_map, ∥∥₁_prop
 from std.Option use none, some
 from std.Path use subst, sym, ◌∙◌, ◌≡◌
 
+abbrev pub step_count : {program : Program} {a b : State} → Steps program a b → ℕ
+step_count (no_steps _) = 0
+step_count (first_step _ rest) = suc (step_count rest)
+
 mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic⦄ ⦃B : Bodies⦄ where
   -- No write has been called visible, so this covers unfair runs too.
   abbrev pub Safe : ℕ → State → Type (𝓁 + 2)
@@ -105,10 +109,6 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   pub safe_for : (r n : ℕ) (state : State) → SafeFor r n state → Safe n state
   safe_for r n (live _ _) safe = (safe.0, safe.1, safe.2)
   safe_for r n (halted _ _) safe = safe
-
-  abbrev pub step_count : {program : Program} {a b : State} → Steps program a b → ℕ
-  step_count (no_steps _) = 0
-  step_count (first_step _ rest) = suc (step_count rest)
 
   mod _ (program : Program) (word : IsFor program)
       (enters : (i : Invocation) → B.tree i ≡ enter program i)
