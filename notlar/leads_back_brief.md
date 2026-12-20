@@ -646,3 +646,21 @@ basımını oraya taşımak (adı atmak yerine payını vermek).
 - `Pool`: `X` sabit; adım öncesi ve sonrası ayrı olmalı (`Xb`, `Xa`): çağrı adımında `Xb ⊢ tikpart t ∗ (tikgeri t -∗ Xa)`,
   ötekilerde `Xb ⊢ Xa`. `Books.take_step` her adım için `Xb = own_part (suc t) ∗ t adı tam`, `Xa = … ∗ ∃q. t adı q`
   kurar; `booked` artığı atar. `Pool.step_by`'ın ~15 kolu `Xa`'ya çevrilir (mekanik ama büyük).
+
+## C.2 hediye: tesisat bitti, kural değişikliği bir çatışmaya takıldı (2026-12-20 22:00)
+
+Bitti, temiz (54/54): `Pool`'da adım sonrası defter `Xa` ve `lend : X ⊢ ∃t. lent t ∗ (handed_back t -∗ Xa)`;
+çağrı adımı (`calls_function`) iş parçacığına t adının tam payını ve arzı ödünç verir, bir payını geri alır
+(`settle_call`); `thread_rule`'un çağrı kolu `on_tick`. `Books.lends` (defter ödünç verir, sayaç bir artar).
+`Thread.with_loan : ticked s ∗ lent t ⊢ ticked (suc s) ∗ handed_back t` kanıtlı (dışlayıcılık + arz sınırı).
+`given_out`, `ticked_within` Thread'e taşındı. Hediye henüz kimse tarafından kullanılmıyor (`untouched`).
+
+Denenip geri alınan: `meets_row = ∃s. ticked s ∗ (ticked (suc s) -∗ L.pre …) ∗ …` + `opened_row`/`row_now`/`cash`.
+`sep`'te yalnız iki kök kaldı ve ikisi aynı çatışma: `Limits.call_is_within` (AlwaysWithin) ve `Calls.call_returns`
+(AlwaysTotal) iş parçacığını **çağrı düğümünde, adımdan önce** başka bir satıra oturtuyor; bunun için `L.pre`'yi
+açıyorlar. Kilitli ön koşulda bu yapılamaz (seçilen satır büyünün içinde kalır). Bu iki teoremin hipotezlerini
+`contracts/Returning`, `contracts/Limits` ve bir test, değişmezler ve `world_shift` ile üretiyor; kilitli biçim
+onlardan türetilemez.
+Seçenekler: (B) yeniden oturtmayı adımdan sonraya, çağrılanın köküne taşımak (orada `L.pre` açık); hipotezler
+değişmez, yalnız `Limits`/`Calls` yeniden düzenlenir. (A) yalnız yakıtlı satırları kilitlemek (satıra bayrak),
+öbürleri eski biçimde; `Limits`/`Calls` kilitli satırlar için ek hipotez ister. Öneri: B.

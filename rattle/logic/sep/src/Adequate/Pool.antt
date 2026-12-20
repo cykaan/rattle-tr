@@ -38,7 +38,8 @@ from RattleSep.Adequate.Seats {𝓁} use
     acting, be_born, but_for, get-set_other, get-set_same, get-snoc_new, get-snoc_old, length-snoc,
     put_one, shows, start_objective, take_one, unborn, unless_same
 from RattleSep.Adequate.Thread {𝓁} use
-    Allowed, Bodies, Mode, claim, goes_ahead, request_goes, requests, thread_rule, unless_stopped
+    Allowed, Bodies, Mode, claim, goes_ahead, handed_back, handed_back_objective, lent, lent_back,
+    lent_objective, on_tick, request_goes, requests, thread_rule, unless_stopped
 from RattleSep.Assertion {𝓁} use at_upd
 from RattleSep.Conclusion use Guarantee, IsPermitted
 from RattleSep.Derived {𝓁} use anything
@@ -366,411 +367,458 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       Welcomes later none = Unit {𝓁 + 1}
       Welcomes later (some c) = child_starts c ⊢ later (length threads) (new_thread c.0)
 
-      abbrev pub Stepped : ℕ → (only_sleeps : Bool) → State → Type (𝓁 + 2)
-      Stepped n _ (halted how events) =
-          Lift {𝓁, 𝓁 + 2} (IsPermitted guarantee how events × IsAllowed events)
-      Stepped n true (live all v) = Lift {𝓁 + 1, 𝓁 + 2} (Standing X holds n all v)
-      Stepped n false (live all v) =
-          (child : Option Child) × ((later : Holding)
-            → OthersKept later
-            → O ≡ later me
-            → Welcomes later child
-            → Standing X later n all v)
+      -- After the step the ledger part may have changed: a call's step hands the thread a tick.
+      mod _ (Xa : Assertion) (lend : X ⊢ exists λ (t : ℕ). lent t ∗ (handed_back t -∗ Xa)) where
+        moves_on : X ⊢ Xa
+        moves_on = lend ⨾ for_each λ t. mono (lent_back t) itself ⨾ comm _ _ ⨾ applied _
 
-      by_itself : {program : Program} {before after : RealThread}
-          → ((i : Invocation) → B.tree i ≡ enter program i)
-          → ThreadStep program before after
-          → thread_rule me mode O (awake before) ⊢ O (awake after)
-      by_itself enters (chooses arity next callers choice) = picking _ choice
-      by_itself enters (reserves room next callers) = for_each λ _. itself
-      by_itself enters (returns v caller callers) = itself
-      by_itself enters (calls_function i next callers) =
-          picking _ true ⨾ along (λ t. O (at_node (root t) (next ∷ callers))) (enters i)
+        -- Only a call's step lends its thread a tick.
+        abbrev after_step : {program : Program} {before after : RealThread}
+            → ThreadStep program before after → Assertion → Assertion
+        after_step (calls_function _ _ _) P = on_tick P
+        after_step _ P = P
 
-      mod _ (inside : me < length threads) where
-        abbrev Focused : Assertion → Type (𝓁 + 1)
-        Focused P = Possible (P at w.history.views me ∗ the_rest X)
+        abbrev pub Stepped : ℕ → (only_sleeps : Bool) → State → Type (𝓁 + 2)
+        Stepped n _ (halted how events) =
+            Lift {𝓁, 𝓁 + 2} (IsPermitted guarantee how events × IsAllowed events)
+        Stepped n true (live all v) = Lift {𝓁 + 1, 𝓁 + 2} (Standing X holds n all v)
+        Stepped n false (live all v) =
+            (child : Option Child) × ((later : Holding)
+              → OthersKept later
+              → O ≡ later me
+              → Welcomes later child
+              → Standing Xa later n all v)
 
-        resume : (after : Thread) (v : World) (n : ℕ)
-            → ((j : ThreadId) → w.history.views j ⊆ v.history.views j)
-            → Possible ((everything v n ∗ O after) at v.history.views me ∗ the_rest X)
-            → ∥ Stepped n false (live (set threads me after) v) ∥₁
-        resume after v n grows p = ∣ (none,
-            λ later kept mine _.
-              unfocus X later (set threads me after) v n after (sym (length-set threads me after))
-                (reseat later _ v.history.views after inside kept
-                  (get-set_same threads me after inside)
-                  (λ j differ _. get-set_other threads me j after differ) grows)
-                (subst
-                  (λ (P : Thread → Assertion).
-                    Possible ((everything v n ∗ P after) at v.history.views me ∗ the_rest X))
-                  mine p)) ∣₁
+        by_itself : {program : Program} {before after : RealThread}
+            → ((i : Invocation) → B.tree i ≡ enter program i)
+            → (step : ThreadStep program before after)
+            → thread_rule me mode O (awake before) ⊢ after_step step (O (awake after))
+        by_itself enters (chooses arity next callers choice) = picking _ choice
+        by_itself enters (reserves room next callers) = for_each λ _. itself
+        by_itself enters (returns v caller callers) = itself
+        by_itself enters (calls_function i next callers) =
+            picking _ true ⨾ along (λ t. on_tick (O (at_node (root t) (next ∷ callers)))) (enters i)
 
-        resume_two : (c : Child) (after : Thread) (v : World) (n : ℕ)
-            → ((j : ThreadId) → w.history.views j ⊆ v.history.views j)
-            → w.history.views me ⊆ v.history.views (length threads)
-            → Possible (
-                (everything v n ∗ child_starts c ∗ O after) at w.history.views me
-                ∗ X
-                ∗ unborn (suc (length threads))
-                ∗ other_seats)
-            → Stepped n false (live (set threads me after ++ [ new_thread c.0 ]) v)
-        resume_two c after v n grows inherits p = (some c,
-            λ later kept mine welcomes.
-              let old = set threads me after in
-              let all = old ++ [ new_thread c.0 ] in
-              let count = sym (length-set threads me after) in
-              let as_before = λ (j : ThreadId) (h : j < length threads).
-                get-snoc_old old j (new_thread c.0) (subst (λ k. j < k) count h) in
-              still
-                (by do
-                  from [ "mine", "own", "unborn", "others" ]
-                  have [ "mine" ] [ "state", "child", "mine" ] (
-                      at_split _ _ _
-                      ⨾ mono (from_view _ (everything_objective _ _)) (at_split _ _ _))
-                  have [ "mine", "others" ] [ "old" ] (
-                      mono
-                        (at_mono _ (along (λ (P : Thread → Assertion). P after) mine)
-                          ⨾ at_later _ (grows me))
-                        itself
-                      ⨾ reseat later all v.history.views after inside kept
-                          (get-set_same threads me after inside ∙ as_before me inside)
-                          (λ j differ h. get-set_other threads me j after differ ∙ as_before j h)
-                          grows)
-                  have [ "child" ] [ "child" ] (
-                      at_later _ inherits
-                      ⨾ at_mono _ (
-                          welcomes
-                          ⨾ along (is_at (later (length threads)))
-                              (get-snoc_new old (new_thread c.0) ∙ ap (get_elem? all) (sym count))))
-                  exact [ "state", "own", "unborn", "child", "old" ] (
-                      mono itself (
+        -- The ledger lends the call's step its tick, and the thread hands some of it back.
+        settle_call : (E P : Assertion) (V : View)
+            → (E ∗ on_tick P) at V ∗ the_rest X ⊢ (E ∗ P) at V ∗ the_rest Xa
+        settle_call E P V = by do
+          from [ "here", "own", "unborn", "others" ]
+          have [ "own" ] [ "loan" ] lend
+          t ← obtain "loan" itself
+          have [ "loan" ] [ "lent", "owed" ] itself
+          have [ "lent" ] [ "lent" ] (to_view V (lent_objective t))
+          have [ "here", "lent" ] [ "here", "back" ] (
+              at_join _ _ _
+              ⨾ at_mono _ (
+                  assoc _ _ _
+                  ⨾ mono itself (mono (picking _ t) itself ⨾ applied _ ⨾ comm _ _)
+                  ⨾ assoc' _ _ _)
+              ⨾ at_split _ _ _
+              ⨾ mono itself (from_view V (handed_back_objective t)))
+          have [ "owed", "back" ] [ "own" ] (applied _)
+          exact [ "here", "own", "unborn", "others" ] itself
+
+        settle : {program : Program} {before after : RealThread}
+            (step : ThreadStep program before after) (E P : Assertion) (V : View)
+            → (E ∗ after_step step P) at V ∗ the_rest X ⊢ (E ∗ P) at V ∗ the_rest Xa
+        settle (chooses _ _ _ _) E P V = mono itself (mono moves_on itself)
+        settle (reserves _ _ _) E P V = mono itself (mono moves_on itself)
+        settle (returns _ _ _) E P V = mono itself (mono moves_on itself)
+        settle (calls_function _ _ _) E P V = settle_call E P V
+
+        mod _ (inside : me < length threads) where
+          abbrev Focused : Assertion → Type (𝓁 + 1)
+          Focused P = Possible (P at w.history.views me ∗ the_rest X)
+
+          resume_in : (after : Thread) (v : World) (n : ℕ)
+              → ((j : ThreadId) → w.history.views j ⊆ v.history.views j)
+              → Possible ((everything v n ∗ O after) at v.history.views me ∗ the_rest Xa)
+              → ∥ Stepped n false (live (set threads me after) v) ∥₁
+          resume_in after v n grows p = ∣ (none,
+              λ later kept mine _.
+                unfocus Xa later (set threads me after) v n after (sym (length-set threads me after))
+                  (reseat later _ v.history.views after inside kept
+                    (get-set_same threads me after inside)
+                    (λ j differ _. get-set_other threads me j after differ) grows)
+                  (subst
+                    (λ (P : Thread → Assertion).
+                      Possible ((everything v n ∗ P after) at v.history.views me ∗ the_rest Xa))
+                    mine p)) ∣₁
+
+          resume : (after : Thread) (v : World) (n : ℕ)
+              → ((j : ThreadId) → w.history.views j ⊆ v.history.views j)
+              → Possible ((everything v n ∗ O after) at v.history.views me ∗ the_rest X)
+              → ∥ Stepped n false (live (set threads me after) v) ∥₁
+          resume after v n grows p =
+              resume_in after v n grows (still (mono itself (mono moves_on itself)) p)
+
+          resume_two : (c : Child) (after : Thread) (v : World) (n : ℕ)
+              → ((j : ThreadId) → w.history.views j ⊆ v.history.views j)
+              → w.history.views me ⊆ v.history.views (length threads)
+              → Possible (
+                  (everything v n ∗ child_starts c ∗ O after) at w.history.views me
+                  ∗ X
+                  ∗ unborn (suc (length threads))
+                  ∗ other_seats)
+              → Stepped n false (live (set threads me after ++ [ new_thread c.0 ]) v)
+          resume_two c after v n grows inherits p = (some c,
+              λ later kept mine welcomes.
+                let old = set threads me after in
+                let all = old ++ [ new_thread c.0 ] in
+                let count = sym (length-set threads me after) in
+                let as_before = λ (j : ThreadId) (h : j < length threads).
+                  get-snoc_old old j (new_thread c.0) (subst (λ k. j < k) count h) in
+                still
+                  (by do
+                    from [ "mine", "own", "unborn", "others" ]
+                    have [ "mine" ] [ "state", "child", "mine" ] (
+                        at_split _ _ _
+                        ⨾ mono (from_view _ (everything_objective _ _)) (at_split _ _ _))
+                    have [ "mine", "others" ] [ "old" ] (
+                        mono
+                          (at_mono _ (along (λ (P : Thread → Assertion). P after) mine)
+                            ⨾ at_later _ (grows me))
+                          itself
+                        ⨾ reseat later all v.history.views after inside kept
+                            (get-set_same threads me after inside ∙ as_before me inside)
+                            (λ j differ h. get-set_other threads me j after differ ∙ as_before j h)
+                            grows)
+                    have [ "child" ] [ "child" ] (
+                        at_later _ inherits
+                        ⨾ at_mono _ (
+                            welcomes
+                            ⨾ along (is_at (later (length threads)))
+                                (get-snoc_new old (new_thread c.0) ∙ ap (get_elem? all) (sym count))))
+                    exact [ "state", "own", "unborn", "child", "old" ] (
                         mono itself (
-                          along (λ k. pool_of k later all v)
-                            (ap suc count ∙ length-snoc old (new_thread c.0))))))
-                p)
+                          mono itself (
+                            along (λ k. pool_of k later all v)
+                              (ap suc count ∙ length-snoc old (new_thread c.0))))))
+                  (still (mono itself (mono moves_on itself)) p))
 
-        halting : (n left : ℕ) (how : Outcome)
-            → Standing X holds n threads w
-            → ∥ IsPermitted guarantee how w.trace ∥₁
-            → ∥ Stepped left false (halted how w.trace) ∥₁
-        halting n left how good ends = ∥∥₁_elim ends ∥∥₁_prop λ e.
-            ∥∥₁_map (is_true _ (first _ ⨾ state_allowed w n) good)
-              λ allowed. record { lower = (e, allowed) }
+          halting : (n left : ℕ) (how : Outcome)
+              → Standing X holds n threads w
+              → ∥ IsPermitted guarantee how w.trace ∥₁
+              → ∥ Stepped left false (halted how w.trace) ∥₁
+          halting n left how good ends = ∥∥₁_elim ends ∥∥₁_prop λ e.
+              ∥∥₁_map (is_true _ (first _ ⨾ state_allowed w n) good)
+                λ allowed. record { lower = (e, allowed) }
 
-        asked :
-            (n : ℕ) (request : Request) (next : RequestAnswer request → Code Value)
-            (callers : List Caller) (fact : ℕ → Type 0)
-            → ((h : ℕ) → visible h ∗ X ⊢ truth (fact h))
-            → Focused (
+          asked :
+              (n : ℕ) (request : Request) (next : RequestAnswer request → Code Value)
+              (callers : List Caller) (fact : ℕ → Type 0)
+              → ((h : ℕ) → visible h ∗ X ⊢ truth (fact h))
+              → Focused (
+                  everything w n
+                  ∗ thread_rule me mode O (at_node (op (inl (on_world request)) next) callers))
+              → ∥ (
+                  (h : ℕ) × fact h
+                  × Possible (
+                      fresh_replies h me request w n
+                          (λ a. O (after_request request (root (next a)) callers))
+                        at no_accesses
+                      ∗ the_rest X)) ∥₁
+          unfolding acts
+          asked n request next callers fact bound p =
+              let Φ =
+                λ (a : RequestAnswer request). O (after_request request (root (next a)) callers) in
+              ∥∥₁_elim (chosen_beside _ _ _ _ p) ∥∥₁_prop λ z.
+                ∥∥₁_elim
+                  (chosen_beside _ _ _ _ (
+                    still
+                      (mono
+                        (at_mono _ (
+                          mono itself
+                            (goes_ahead (claim me z.0.0) request (acts (claim me z.0.0) request Φ))))
+                        itself)
+                      z.1))
+                  ∥∥₁_prop
+                  λ h.
+                    ∥∥₁_map
+                      (is_true (fact h.0)
+                        (mono
+                            (at_mono _ (second _ ⨾ first _)
+                              ⨾ from_view _ (reached_objective (is_visible h.0)))
+                            (first _)
+                          ⨾ bound h.0)
+                        h.1)
+                      λ known. (h.0, known,
+                        updated _ (
+                          still
+                            (by do
+                              from [ "mine", "own", "unborn", "others" ]
+                              have [ "mine" ] [ "mine" ] (
+                                  at_mono _ (mono itself (second _))
+                                  ⨾ by_request h.0 (claim me z.0.0) request Φ w n)
+                              exact [ "mine", "own", "unborn", "others" ] (update_beside _ _))
+                            h.1))
+
+          mod _ (program : Program) (word : IsFor program) (name : String) (operands : List Value)
+              (next : ℤ → Code Value) (callers : List Caller) where
+            abbrev InCall : (setbacks : ℕ) → Type (𝓁 + 1)
+            InCall n = Focused (
                 everything w n
-                ∗ thread_rule me mode O (at_node (op (inl (on_world request)) next) callers))
-            → ∥ (
-                (h : ℕ) × fact h
-                × Possible (
-                    fresh_replies h me request w n
-                        (λ a. O (after_request request (root (next a)) callers))
-                      at no_accesses
-                    ∗ the_rest X)) ∥₁
-        unfolding acts
-        asked n request next callers fact bound p =
-            let Φ =
-              λ (a : RequestAnswer request). O (after_request request (root (next a)) callers) in
-            ∥∥₁_elim (chosen_beside _ _ _ _ p) ∥∥₁_prop λ z.
-              ∥∥₁_elim
-                (chosen_beside _ _ _ _ (
+                ∗ thread_rule me mode O (at_node (op (inl (system_call name operands)) next) callers))
+
+            abbrev waits : OpenCall → Assertion
+            waits it = O (awaiting it next callers)
+
+            as_called : (junk : ℕ → ℕ)
+                → started me name operands w junk
+                  ≡ start_call program.declarations.target me
+                      (program.system_calls name)
+                      name operands junk w
+            as_called junk i = start_call (sym word.0 i) me (sym word.1 i name) name operands junk w
+
+            call_asked : (n : ℕ)
+                → InCall n
+                → ∥ Possible (
+                    request_goes (claim me M.fold) name operands w n waits at no_accesses
+                    ∗ the_rest X) ∥₁
+            call_asked n p = ∥∥₁_map (chosen_beside _ _ _ _ p) λ z. updated _ (
+                still
+                  (mono (by_call (claim me z.0.0) name operands waits w n) itself ⨾ update_beside _ _)
+                  z.1)
+
+            call_started : (junk : ℕ → ℕ) (it : OpenCall) (v : World) (n : ℕ) (stops : Bool)
+                → started me name operands w junk ≡ RattleMemory.Result.done (it, v)
+                → it.row.exits ≡ stops
+                → InCall n
+                → ∥ Possible (
+                    (everything v n ∗ unless_stopped (claim me M.fold) v stops (waits it))
+                      at v.history.views me
+                    ∗ the_rest X) ∥₁
+            call_started junk it v n _ e whether p =
+                let r : CallStart me name operands w = record {
+                  junk = junk;
+                  call = it;
+                  after = v;
+                  performed = e;
+                  grows =
+                      (call_keeps D.target me w (M.system_calls name) name operands junk it v e).1 me;
+                } in
+                ∥∥₁_map (call_asked n p) λ q.
                   still
                     (mono
-                      (at_mono _ (
-                        mono itself
-                          (goes_ahead (claim me z.0.0) request (acts (claim me z.0.0) request Φ))))
+                      (from_view _ (both_objective (everything_objective _ _) (at_objective _ _))
+                        ⨾ mono (to_view _ (everything_objective _ _)) (
+                            at_mono _
+                              (along (λ t. unless_stopped (claim me M.fold) v t (waits it)) whether))
+                        ⨾ at_join _ _ _)
                       itself)
-                    z.1))
+                    (acting _ _ _ _ (for_each λ _. picking _ r) q)
+
+          learn_grows :
+              (child j : ThreadId) (V : View) → w.history.views j ⊆ (learns child V w.history).views j
+          learn_grows child j V =
+              elim (eqb j child)
+                as (λ is_child.
+                  w.history.views j
+                  ⊆ cond is_child (RattleMachine.History.join V (w.history.views j))
+                      (w.history.views j)) [ true ↦ ⊆_right V (w.history.views j) | false ↦ ⊆_refl ]
+
+          learn_learns : (child : ThreadId) (V : View) → V ⊆ (learns child V w.history).views child
+          learn_learns child V =
+              let here : true ≡ eqb child child = grind in
+              subst
+                (λ is_child.
+                  V ⊆ cond is_child (RattleMachine.History.join V (w.history.views child))
+                    (w.history.views child))
+                here (⊆_left V (w.history.views child))
+
+          state_spawn : (child : ThreadId) (n : ℕ)
+              → everything w n
+                ⊢ everything (record w { history = learns child (w.history.views me) w.history }) n
+          unfolding machine_state
+          state_spawn child n = mono itself (mono (heap_spawn w.memory w.history me child) itself)
+
+          step_by : {program : Program} {thread : Thread} {after : State}
+              → IsFor program
+              → ((i : Invocation) → B.tree i ≡ enter program i)
+              → (step : StepBy program threads w me thread after) (left : ℕ)
+              → ((h : ℕ) → visible h ∗ X ⊢ truth (NoneBelow h (missed_by step)))
+              → Standing X holds (cond (sets_back M.outside step) (suc left) left) threads w
+              → Focused (
+                  everything w (cond (sets_back M.outside step) (suc left) left)
+                  ∗ thread_rule me mode O thread)
+              → ∥ Stepped left (only_sleeps step) after ∥₁
+          step_by word enters (moves {after = next} step) n _ good p =
+              resume_in (awake next) w n (λ _. ⊆_refl)
+                (still (settle step _ _ _)
+                  (acting _ _ _ _ (mono itself (by_itself enters step) ⨾ unchanged) p))
+          step_by word enters (halts (RealThread.at_node node callers) how e) n _ good p =
+              halting n n how good (
+                ∥∥₁_map (shows _ _ _ _ (ends_well me mode O w n node callers ⨾ unchanged) p)
+                  (subst (λ o. EndsWell o w) e))
+          step_by word enters (exhausts {kind} thread may) n _ good p =
+              halting n n (Outcome.aborted kind) good
+                ∣ running_out_is_allowed guarantee w kind
+                  (ap only_code_gives (sym may) ∙ never_by_the_machine thread) ∣₁
+          step_by word enters (stays _) n _ good p = ∣ record { lower = good } ∣₁
+          step_by word enters (gets_up it node callers v e) n _ good p =
+              subst
+                (λ (x : World). ∥ Stepped n false (live (set threads me (at_node node callers)) x) ∥₁)
+                e
+                (resume (at_node node callers) (RattleMachine.Machine.awaken me w) n (λ _. ⊆_refl)
+                  (acting _ _ _ _
+                    (comm _ _
+                      ⨾ for_each_beside _ _
+                          λ _. mono (picking _ none ⨾ picking _ (w, n)) itself ⨾ applied _)
+                    p))
+          step_by {program} word enters
+                (calls_platform name operands next callers junk it v e goes_on) n _ good p =
+              let performed = as_called program word name operands next callers junk ∙ e in
+              ∥∥₁_elim
+                (call_started program word name operands next callers junk it v n false performed
+                  goes_on p)
                 ∥∥₁_prop
-                λ h.
+                (resume (awaiting it next callers) v n
+                  (call_keeps D.target me w (M.system_calls name) name operands junk it v
+                    performed).1)
+          step_by {program} word enters (is_stopped name operands next callers junk it v e stops) n _
+                good p =
+              let performed = as_called program word name operands next callers junk ∙ e in
+              ∥∥₁_elim
+                (call_started program word name operands next callers junk it v n true performed stops
+                  p)
+                ∥∥₁_prop
+                λ q.
                   ∥∥₁_map
-                    (is_true (fact h.0)
-                      (mono
-                          (at_mono _ (second _ ⨾ first _)
-                            ⨾ from_view _ (reached_objective (is_visible h.0)))
-                          (first _)
-                        ⨾ bound h.0)
-                      h.1)
-                    λ known. (h.0, known,
-                      updated _ (
-                        still
-                          (by do
-                            from [ "mine", "own", "unborn", "others" ]
-                            have [ "mine" ] [ "mine" ] (
-                                at_mono _ (mono itself (second _))
-                                ⨾ by_request h.0 (claim me z.0.0) request Φ w n)
-                            exact [ "mine", "own", "unborn", "others" ] (update_beside _ _))
-                          h.1))
-
-        mod _ (program : Program) (word : IsFor program) (name : String) (operands : List Value)
-            (next : ℤ → Code Value) (callers : List Caller) where
-          abbrev InCall : (setbacks : ℕ) → Type (𝓁 + 1)
-          InCall n = Focused (
-              everything w n
-              ∗ thread_rule me mode O (at_node (op (inl (system_call name operands)) next) callers))
-
-          abbrev waits : OpenCall → Assertion
-          waits it = O (awaiting it next callers)
-
-          as_called : (junk : ℕ → ℕ)
-              → started me name operands w junk
-                ≡ start_call program.declarations.target me
-                    (program.system_calls name)
-                    name operands junk w
-          as_called junk i = start_call (sym word.0 i) me (sym word.1 i name) name operands junk w
-
-          call_asked : (n : ℕ)
-              → InCall n
-              → ∥ Possible (
-                  request_goes (claim me M.fold) name operands w n waits at no_accesses
-                  ∗ the_rest X) ∥₁
-          call_asked n p = ∥∥₁_map (chosen_beside _ _ _ _ p) λ z. updated _ (
-              still
-                (mono (by_call (claim me z.0.0) name operands waits w n) itself ⨾ update_beside _ _)
-                z.1)
-
-          call_started : (junk : ℕ → ℕ) (it : OpenCall) (v : World) (n : ℕ) (stops : Bool)
-              → started me name operands w junk ≡ RattleMemory.Result.done (it, v)
-              → it.row.exits ≡ stops
-              → InCall n
-              → ∥ Possible (
-                  (everything v n ∗ unless_stopped (claim me M.fold) v stops (waits it))
-                    at v.history.views me
-                  ∗ the_rest X) ∥₁
-          call_started junk it v n _ e whether p =
-              let r : CallStart me name operands w = record {
-                junk = junk;
-                call = it;
+                    (shows _ _ _ (ExitsAs M.Final v.trace × IsAllowed v.trace)
+                      (mono (state_allowed v n) itself
+                        ⨾ (for_each_beside _ _
+                            λ allowed. second _ ⨾ for_each λ exits. give (exits, allowed))
+                        ⨾ unchanged)
+                      q)
+                    λ both. record { lower = both }
+          step_by {program} word enters (misuses_platform name operands next callers junk e) n _ good
+                p =
+              halting n n Outcome.faulted good (
+                ∥∥₁_elim (call_asked program word name operands next callers n p) ∥∥₁_prop λ q.
+                  ∥∥₁_map
+                    (shows _ _ _ (Lift {0, 𝓁} (IsDefinedCall me name operands w))
+                      ((for_each λ defined. forget ⨾ give (record { lower = defined })) ⨾ unchanged)
+                      q)
+                    λ defined. absurd (
+                      defined.lower junk
+                        (as_called program word name operands next callers junk ∙ e)))
+          step_by word enters (violates request next callers choice e) n _ good p =
+              halting n n Outcome.faulted good (
+                ∥∥₁_elim (asked n request next callers (λ _. Unit {0}) (λ _. forget ⨾ give tt) p)
+                  ∥∥₁_prop
+                  λ t.
+                    ∥∥₁_map
+                      (shows _ _ _ (Lift {0, 𝓁} (IsDefined me request w))
+                        ((for_each λ defined. forget ⨾ give (record { lower = defined })) ⨾ unchanged)
+                        t.2)
+                      λ defined. absurd (
+                        defined.lower choice (
+                          ap (λ size. RattleMachine.World.perform size me request choice w)
+                            (sym word.0)
+                          ∙ e)))
+          step_by word enters (performs_request request next callers choice answer v e) left bound
+                good p =
+              let is_one = is_setback M.outside request choice in
+              let n = cond is_one (suc left) left in
+              let performed =
+                ap (λ size. RattleMachine.World.perform size me request choice w) (sym word.0) ∙ e in
+              let grows = views_grow D.target me request choice w answer v performed in
+              let r : Reply me request w = record {
+                choice = choice;
+                answer = answer;
                 after = v;
-                performed = e;
-                grows =
-                    (call_keeps D.target me w (M.system_calls name) name operands junk it v e).1 me;
+                performed = performed;
+                grows = grows me;
               } in
-              ∥∥₁_map (call_asked n p) λ q.
-                still
-                  (mono
-                    (from_view _ (both_objective (everything_objective _ _) (at_objective _ _))
-                      ⨾ mono (to_view _ (everything_objective _ _)) (
-                          at_mono _
-                            (along (λ t. unless_stopped (claim me M.fold) v t (waits it)) whether))
-                      ⨾ at_join _ _ _)
-                    itself)
-                  (acting _ _ _ _ (for_each λ _. picking _ r) q)
+              ∥∥₁_elim
+                (asked n request next callers (λ h. NoneBelow h (passed_over w request choice)) bound
+                  p)
+                ∥∥₁_prop
+                λ t. resume (after_request request (root (next answer)) callers) v left grows (
+                  still
+                    (mono
+                      (from_view _ (both_objective (everything_objective _ _) (at_objective _ _))
+                        ⨾ mono
+                            (along (everything v) (uses_one is_one left)
+                              ⨾ to_view _ (everything_objective _ _))
+                            itself
+                        ⨾ at_join _ _ _)
+                      itself)
+                    (acting _ _ _ _ (for_each λ _. picking _ (r, t.1, has_one is_one left)) t.2))
+          step_by word enters (cleans_up v id o e) n _ good p =
+              resume (at_node (op (inl (RattleDenotation.Operations.on_memory o)) λ _. pure v) []) w n
+                (λ _. ⊆_refl)
+                (acting _ _ _ _
+                  (assoc _ _ _
+                    ⨾ (basic {W = L.world ∗ L.outer} (
+                        comm _ _
+                        ⨾ for_each_beside _ _ λ z.
+                          mono
+                            (picking _
+                              (w, n, some (record { block = id; operation = o; chosen = e })))
+                            itself
+                          ⨾ applied _)).it
+                    ⨾ under (assoc' _ _ _))
+                  p)
+          step_by word enters (spawn_fails {stack_size} i next callers) n _ good p =
+              resume (at_node (root (next false)) callers)
+                (record w { trace = w.trace ++ [ spawn_refused stack_size ] }) n (λ _. ⊆_refl)
+                (acting _ _ _ _
+                  (mono (mono itself (state_ignores (spawn_refused stack_size) w n refl))
+                      (for_each λ _. picking _ none)
+                    ⨾ unchanged)
+                  p)
+          step_by word enters (spawns_thread i next callers) n _ good p =
+              ∥∥₁_map (chosen_beside _ _ _ _ p) λ z.
+                let child = length threads in
+                let V = w.history.views me in
+                let v = record w { history = learns child V w.history } in
+                let Φ = λ (started : Bool). O (at_node (root (next started)) callers) in
+                let c : Child = (i, z.0.0, z.0.1) in
+                let hand_over : (everything w n ∗ for_any (spawns z.0.0 i Φ))
+                      ∗ thread_start child
+                      ∗ has_stake child vacant
+                    ⊢ upd ((everything v n ∗ child_starts c ∗ Φ true) ∗ enrolled child) =
+                  assoc _ _ _
+                  ⨾ mono itself (mono (picking _ (some (child, omega))) itself ⨾ applied _)
+                  ⨾ (run_shift _ _ _).it
+                  ⨾ under (mono (state_spawn child n) (assoc _ _ _ ⨾ comm _ _) ⨾ assoc' _ _ _) in
+                let other : false ≡ eqb child 0 = grind only inside in
+                resume_two c (at_node (root (next true)) callers) v n (λ j. learn_grows child j V)
+                  (learn_learns child V)
+                  (updated _ (
+                    still
+                      (by do
+                        from [ "mine", "own", "unborn", "others" ]
+                        have [ "unborn" ] [ "child", "unborn" ]
+                            (be_born child ⨾ mono (to_view V (start_objective child)) itself)
+                        have [ "mine", "child" ] [ "both" ]
+                            (at_join _ _ _ ⨾ at_mono _ hand_over ⨾ at_upd _ _)
+                        exact [ "both", "unborn", "own", "others" ] (
+                            update_beside _ _
+                            ⨾ under (
+                                by do
+                                  from [ "both", "unborn", "own", "others" ]
+                                  have [ "both" ] [ "both", "receipt" ] (
+                                      at_split _ _ _
+                                      ⨾ mono itself (
+                                          from_view _ (enrolled_objective child)
+                                          ⨾ along (λ b. cond b emp (enrolled child)) other))
+                                  have [ "unborn", "receipt" ] [ "unborn" ] (applied _)
+                                  exact [ "both", "own", "unborn", "others" ] itself)))
+                      z.1))
 
-        learn_grows :
-            (child j : ThreadId) (V : View) → w.history.views j ⊆ (learns child V w.history).views j
-        learn_grows child j V =
-            elim (eqb j child)
-              as (λ is_child.
-                w.history.views j
-                ⊆ cond is_child (RattleMachine.History.join V (w.history.views j))
-                    (w.history.views j)) [ true ↦ ⊆_right V (w.history.views j) | false ↦ ⊆_refl ]
-
-        learn_learns : (child : ThreadId) (V : View) → V ⊆ (learns child V w.history).views child
-        learn_learns child V =
-            let here : true ≡ eqb child child = grind in
-            subst
-              (λ is_child.
-                V ⊆ cond is_child (RattleMachine.History.join V (w.history.views child))
-                  (w.history.views child))
-              here (⊆_left V (w.history.views child))
-
-        state_spawn : (child : ThreadId) (n : ℕ)
-            → everything w n
-              ⊢ everything (record w { history = learns child (w.history.views me) w.history }) n
-        unfolding machine_state
-        state_spawn child n = mono itself (mono (heap_spawn w.memory w.history me child) itself)
-
-        step_by : {program : Program} {thread : Thread} {after : State}
+        -- A step of the machine.
+        pub step_keeps : {program : Program} {thread : Thread} {after : State}
             → IsFor program
             → ((i : Invocation) → B.tree i ≡ enter program i)
+            → get_elem? threads me ≡ some thread
+            → holds me thread ⊢ thread_rule me mode O thread
             → (step : StepBy program threads w me thread after) (left : ℕ)
             → ((h : ℕ) → visible h ∗ X ⊢ truth (NoneBelow h (missed_by step)))
             → Standing X holds (cond (sets_back M.outside step) (suc left) left) threads w
-            → Focused (
-                everything w (cond (sets_back M.outside step) (suc left) left)
-                ∗ thread_rule me mode O thread)
             → ∥ Stepped left (only_sleeps step) after ∥₁
-        step_by word enters (moves {after = next} step) n _ good p =
-            resume (awake next) w n (λ _. ⊆_refl)
-              (acting _ _ _ _ (mono itself (by_itself enters step) ⨾ unchanged) p)
-        step_by word enters (halts (RealThread.at_node node callers) how e) n _ good p =
-            halting n n how good (
-              ∥∥₁_map (shows _ _ _ _ (ends_well me mode O w n node callers ⨾ unchanged) p)
-                (subst (λ o. EndsWell o w) e))
-        step_by word enters (exhausts {kind} thread may) n _ good p =
-            halting n n (Outcome.aborted kind) good
-              ∣ running_out_is_allowed guarantee w kind
-                (ap only_code_gives (sym may) ∙ never_by_the_machine thread) ∣₁
-        step_by word enters (stays _) n _ good p = ∣ record { lower = good } ∣₁
-        step_by word enters (gets_up it node callers v e) n _ good p =
-            subst
-              (λ (x : World). ∥ Stepped n false (live (set threads me (at_node node callers)) x) ∥₁)
-              e
-              (resume (at_node node callers) (RattleMachine.Machine.awaken me w) n (λ _. ⊆_refl)
-                (acting _ _ _ _
-                  (comm _ _
-                    ⨾ for_each_beside _ _
-                        λ _. mono (picking _ none ⨾ picking _ (w, n)) itself ⨾ applied _)
-                  p))
-        step_by {program} word enters
-              (calls_platform name operands next callers junk it v e goes_on) n _ good p =
-            let performed = as_called program word name operands next callers junk ∙ e in
-            ∥∥₁_elim
-              (call_started program word name operands next callers junk it v n false performed
-                goes_on p)
-              ∥∥₁_prop
-              (resume (awaiting it next callers) v n
-                (call_keeps D.target me w (M.system_calls name) name operands junk it v
-                  performed).1)
-        step_by {program} word enters (is_stopped name operands next callers junk it v e stops) n _
-              good p =
-            let performed = as_called program word name operands next callers junk ∙ e in
-            ∥∥₁_elim
-              (call_started program word name operands next callers junk it v n true performed stops
-                p)
-              ∥∥₁_prop
-              λ q.
-                ∥∥₁_map
-                  (shows _ _ _ (ExitsAs M.Final v.trace × IsAllowed v.trace)
-                    (mono (state_allowed v n) itself
-                      ⨾ (for_each_beside _ _
-                          λ allowed. second _ ⨾ for_each λ exits. give (exits, allowed))
-                      ⨾ unchanged)
-                    q)
-                  λ both. record { lower = both }
-        step_by {program} word enters (misuses_platform name operands next callers junk e) n _ good
-              p =
-            halting n n Outcome.faulted good (
-              ∥∥₁_elim (call_asked program word name operands next callers n p) ∥∥₁_prop λ q.
-                ∥∥₁_map
-                  (shows _ _ _ (Lift {0, 𝓁} (IsDefinedCall me name operands w))
-                    ((for_each λ defined. forget ⨾ give (record { lower = defined })) ⨾ unchanged)
-                    q)
-                  λ defined. absurd (
-                    defined.lower junk
-                      (as_called program word name operands next callers junk ∙ e)))
-        step_by word enters (violates request next callers choice e) n _ good p =
-            halting n n Outcome.faulted good (
-              ∥∥₁_elim (asked n request next callers (λ _. Unit {0}) (λ _. forget ⨾ give tt) p)
-                ∥∥₁_prop
-                λ t.
-                  ∥∥₁_map
-                    (shows _ _ _ (Lift {0, 𝓁} (IsDefined me request w))
-                      ((for_each λ defined. forget ⨾ give (record { lower = defined })) ⨾ unchanged)
-                      t.2)
-                    λ defined. absurd (
-                      defined.lower choice (
-                        ap (λ size. RattleMachine.World.perform size me request choice w)
-                          (sym word.0)
-                        ∙ e)))
-        step_by word enters (performs_request request next callers choice answer v e) left bound
-              good p =
-            let is_one = is_setback M.outside request choice in
-            let n = cond is_one (suc left) left in
-            let performed =
-              ap (λ size. RattleMachine.World.perform size me request choice w) (sym word.0) ∙ e in
-            let grows = views_grow D.target me request choice w answer v performed in
-            let r : Reply me request w = record {
-              choice = choice;
-              answer = answer;
-              after = v;
-              performed = performed;
-              grows = grows me;
-            } in
-            ∥∥₁_elim
-              (asked n request next callers (λ h. NoneBelow h (passed_over w request choice)) bound
-                p)
-              ∥∥₁_prop
-              λ t. resume (after_request request (root (next answer)) callers) v left grows (
-                still
-                  (mono
-                    (from_view _ (both_objective (everything_objective _ _) (at_objective _ _))
-                      ⨾ mono
-                          (along (everything v) (uses_one is_one left)
-                            ⨾ to_view _ (everything_objective _ _))
-                          itself
-                      ⨾ at_join _ _ _)
-                    itself)
-                  (acting _ _ _ _ (for_each λ _. picking _ (r, t.1, has_one is_one left)) t.2))
-        step_by word enters (cleans_up v id o e) n _ good p =
-            resume (at_node (op (inl (RattleDenotation.Operations.on_memory o)) λ _. pure v) []) w n
-              (λ _. ⊆_refl)
-              (acting _ _ _ _
-                (assoc _ _ _
-                  ⨾ (basic {W = L.world ∗ L.outer} (
-                      comm _ _
-                      ⨾ for_each_beside _ _ λ z.
-                        mono
-                          (picking _
-                            (w, n, some (record { block = id; operation = o; chosen = e })))
-                          itself
-                        ⨾ applied _)).it
-                  ⨾ under (assoc' _ _ _))
-                p)
-        step_by word enters (spawn_fails {stack_size} i next callers) n _ good p =
-            resume (at_node (root (next false)) callers)
-              (record w { trace = w.trace ++ [ spawn_refused stack_size ] }) n (λ _. ⊆_refl)
-              (acting _ _ _ _
-                (mono (mono itself (state_ignores (spawn_refused stack_size) w n refl))
-                    (for_each λ _. picking _ none)
-                  ⨾ unchanged)
-                p)
-        step_by word enters (spawns_thread i next callers) n _ good p =
-            ∥∥₁_map (chosen_beside _ _ _ _ p) λ z.
-              let child = length threads in
-              let V = w.history.views me in
-              let v = record w { history = learns child V w.history } in
-              let Φ = λ (started : Bool). O (at_node (root (next started)) callers) in
-              let c : Child = (i, z.0.0, z.0.1) in
-              let hand_over : (everything w n ∗ for_any (spawns z.0.0 i Φ))
-                    ∗ thread_start child
-                    ∗ has_stake child vacant
-                  ⊢ upd ((everything v n ∗ child_starts c ∗ Φ true) ∗ enrolled child) =
-                assoc _ _ _
-                ⨾ mono itself (mono (picking _ (some (child, omega))) itself ⨾ applied _)
-                ⨾ (run_shift _ _ _).it
-                ⨾ under (mono (state_spawn child n) (assoc _ _ _ ⨾ comm _ _) ⨾ assoc' _ _ _) in
-              let other : false ≡ eqb child 0 = grind only inside in
-              resume_two c (at_node (root (next true)) callers) v n (λ j. learn_grows child j V)
-                (learn_learns child V)
-                (updated _ (
-                  still
-                    (by do
-                      from [ "mine", "own", "unborn", "others" ]
-                      have [ "unborn" ] [ "child", "unborn" ]
-                          (be_born child ⨾ mono (to_view V (start_objective child)) itself)
-                      have [ "mine", "child" ] [ "both" ]
-                          (at_join _ _ _ ⨾ at_mono _ hand_over ⨾ at_upd _ _)
-                      exact [ "both", "unborn", "own", "others" ] (
-                          update_beside _ _
-                          ⨾ under (
-                              by do
-                                from [ "both", "unborn", "own", "others" ]
-                                have [ "both" ] [ "both", "receipt" ] (
-                                    at_split _ _ _
-                                    ⨾ mono itself (
-                                        from_view _ (enrolled_objective child)
-                                        ⨾ along (λ b. cond b emp (enrolled child)) other))
-                                have [ "unborn", "receipt" ] [ "unborn" ] (applied _)
-                                exact [ "both", "own", "unborn", "others" ] itself)))
-                    z.1))
-
-      -- A step of the machine.
-      pub step_keeps : {program : Program} {thread : Thread} {after : State}
-          → IsFor program
-          → ((i : Invocation) → B.tree i ≡ enter program i)
-          → get_elem? threads me ≡ some thread
-          → holds me thread ⊢ thread_rule me mode O thread
-          → (step : StepBy program threads w me thread after) (left : ℕ)
-          → ((h : ℕ) → visible h ∗ X ⊢ truth (NoneBelow h (missed_by step)))
-          → Standing X holds (cond (sets_back M.outside step) (suc left) left) threads w
-          → ∥ Stepped left (only_sleeps step) after ∥₁
-      step_keeps {thread} word enters found ready step left bound good =
-          step_by (index_in_bounds threads me thread found) word enters step left bound good
-            (still (mono (at_mono _ (mono itself ready)) itself) (focus X _ thread found good))
+        step_keeps {thread} word enters found ready step left bound good =
+            step_by (index_in_bounds threads me thread found) word enters step left bound good
+              (still (mono (at_mono _ (mono itself ready)) itself) (focus X _ thread found good))

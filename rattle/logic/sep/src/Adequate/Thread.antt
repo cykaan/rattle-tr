@@ -5,11 +5,13 @@
 --
 -- A callee with a measure has its proof put in place of the call. Any other is a jump.
 mod Thread {𝓁} where
-from Prim.Native.Nat use suc, zero, ℕ
+from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌≤◌
 from Prim.Native.String use String
 from RattleAssertions.Assertion {𝓁} use
-    Assertion, Resources, exists₁, seen, upd, ◌-∗◌, ◌at◌, ◌∗◌, ◌⊢◌
+    Assertion, Objective, Resources, exists₁, seen, upd, ◌-∗◌, ◌at◌, ◌∗◌, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use never, ◌or◌
+from RattleAssertions.Ghost {𝓁} use Table, named, supply, variable
+from RattleAssertions.Shares use Piece, Share, half, whole
 from RattleAssertions.Quantifiers use exists, for_any, given, truth
 from RattleAssertions.Views use no_accesses, ◌⊆◌
 from RattleDenotation.Operations use
@@ -27,20 +29,24 @@ from RattleSep.Adequate.Machine use
     Root, Thread, after_request, at_node, awaiting, dozing, new_thread
 from RattleSep.Adequate.Plans {𝓁} use Game, IsGuarded, after_any, right_away, translated_soon
 from RattleSep.Derived {𝓁} use anything
+from RattleSep.Ghost {𝓁} use exclusive, halve
+from RattleSep.Quantifiers use learned
 from RattleSep.Fold use Decreases
 from RattleSep.Measure use Finite, all_smaller, measure_finite
 from RattleSep.Milestones {𝓁} use free_mono
+from RattleTriples.Milestones {𝓁} use ticked
 from RattleSep.Proofs.Fold use falls_decreases, falls_or_jumps, total_callee, total_may_call
 from RattleSep.Proofs.Leads {𝓁} use leads_either
 from RattleSep.Proofs.Rule {𝓁} use allowed_mono, entered
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    along, applied, assuming, at_mono, choosing₁, comm, first, for_each₁, itself, mono, under, ◌⨾◌
+    add_emp, along, applied, assoc, assoc', assuming, at_mono, both_objective, drop_emp, forget,
+    second, choosing₁, comm, first, for_each₁, itself, mono, under, ◌⨾◌
 from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
 from RattleSpecs.Proofs.SepFold use allowed_within, includes_trans
 from RattleSpecs.Proofs.SepLeads {𝓁} use
     Matched, image, implies, leads_from, leads_to, shift_ghostly, translate
 from RattleSpecs.Proofs.SepQuantifiers use
-    choosing, for_all, for_each, for_each_beside, give, picking
+    choosing, exists_objective, for_all, for_each, for_each_beside, give, picking
 from RattleSpecs.Proofs.SepRule {𝓁} use acts_mono, shift_mono
 from RattleSpecs.Proofs.SepTriple {𝓁} use tree_rule_weaker
 from RattleSpecs.Proofs.SepWeaken {𝓁} use claims_as_much
@@ -60,6 +66,8 @@ from RattleTriples.Triple {𝓁} use Triple, at_return, at_tree, tree_rule, tree
 from std.Bool use Bool, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift, inl, inr
+from native.Bool use eqb, leb
+from native.Decide use dec_lt, ℕ_discrete
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -153,6 +161,82 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                                       ]))))))))
           itself)
 
+pub given_out : ⦃R : Resources⦄ {X : Type 0} (T : Table X) (blank x : X) (n i : ℕ) (q : Share)
+    → variable T i q x ∗ supply T blank n ⊢ truth (i < n)
+unfolding supply variable named
+given_out {X} T blank x n i q = elim (dec_lt i n) [
+  | yes h ↦ forget ⨾ give h
+  | no h ↦
+      let inside : (eqb i i ≡ true) × (leb n i ≡ true) = grind in
+      comm _ _
+      ⨾ T.agree _ _ i 0 0 whole q blank x
+          (ap {B = Piece X} (λ b. cond b (some (whole, blank)) none) inside.1)
+          (ap {B = Piece X} (λ b. cond b (some (q, x)) none) inside.0)
+      ⨾ for_each λ clash. absurd (clash.1 refl)
+]
+
+mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
+  -- What a call's step lends its thread: the next tick's name, whole, and the supply past it.
+  abbrev pub lent : ℕ → Assertion
+  lent t = variable M.ticks t whole tt ∗ supply M.ticks tt (suc t)
+
+  -- What the thread hands back: some share of that name, and the supply.
+  abbrev pub handed_back : ℕ → Assertion
+  handed_back t = (exists λ (q : Share). variable M.ticks t q tt) ∗ supply M.ticks tt (suc t)
+
+  -- P, once the thread has had the loan of a call's step.
+  abbrev pub on_tick : Assertion → Assertion
+  on_tick P = for_any λ (t : ℕ). lent t -∗ handed_back t ∗ P
+
+  pub lent_objective : (t : ℕ) → Objective (lent t)
+  unfolding supply variable named
+  lent_objective t = both_objective (M.ticks.objective _) (M.ticks.objective _)
+
+  pub handed_back_objective : (t : ℕ) → Objective (handed_back t)
+  unfolding supply variable named
+  handed_back_objective t =
+      both_objective (exists_objective λ _. M.ticks.objective _) (M.ticks.objective _)
+
+  pub lent_back : (t : ℕ) → lent t ⊢ handed_back t
+  lent_back t = mono (choosing _ whole itself) itself
+
+  pub on_tick_mono : {P Q : Assertion} → P ⊢ Q → on_tick P ⊢ on_tick Q
+  on_tick_mono e = for_all λ t. picking _ t ⨾ assuming _ _ _ (applied _ ⨾ mono itself e)
+
+  pub untouched : (P : Assertion) → P ⊢ on_tick P
+  untouched P = for_all λ t. assuming _ _ _ (comm _ _ ⨾ mono (lent_back t) itself)
+
+  -- No code may know of more steps than the run has named.
+  pub ticked_within : (n t : ℕ) → ticked n ∗ supply M.ticks tt t ⊢ truth (n ≤ t)
+  unfolding ticked
+  ticked_within zero t = forget ⨾ give omega
+  ticked_within (suc n) t = for_each_beside _ _ λ z.
+      given_out M.ticks tt tt t z.0 z.1 ⨾ for_each λ less. give (omega (z.2, less))
+
+  -- A thread that knew of s steps and is lent a call's tick knows of one more, and hands some back.
+  pub with_loan : (s t : ℕ) → ticked s ∗ lent t ⊢ ticked (suc s) ∗ handed_back t
+  unfolding ticked
+  with_loan zero t =
+      drop_emp
+      ⨾ mono (halve M.ticks t whole tt) itself
+      ⨾ assoc _ _ _
+      ⨾ mono (choosing _ (t, half whole, omega) itself) (mono (choosing _ (half whole) itself) itself)
+  with_loan (suc n) t = for_each_beside _ _ λ z.
+      learned _ (mono itself (second _) ⨾ given_out M.ticks tt tt (suc t) z.0 z.1)
+      ⨾ for_each λ below. elim (ℕ_discrete z.0 t) [
+        | yes e ↦
+            mono (along (λ i. variable M.ticks i z.1 tt) e) (first _)
+            ⨾ comm _ _
+            ⨾ exclusive M.ticks t z.1 tt tt
+            ⨾ anything
+        | no differ ↦
+            second _
+            ⨾ mono (halve M.ticks t whole tt) itself
+            ⨾ assoc _ _ _
+            ⨾ mono (choosing _ (t, half whole, omega (z.2, below, differ)) itself)
+                (mono (choosing _ (half whole) itself) itself)
+      ]
+
 mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic⦄ ⦃B : Bodies⦄ (me : ThreadId)
     (mode : Mode) where
   abbrev pub after_return :
@@ -206,7 +290,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         builtin_rule (claim me z.0) O callers o next
   thread_rule O (dozing it n callers) = dozing_to O (dozing it n callers)
   thread_rule O (at_node (op (inr i) next) callers) =
-      for_any λ enters. cond enters (O (at_node (root (B.tree i)) (next ∷ callers))) (picked i)
+      for_any λ enters. cond enters (on_tick (O (at_node (root (B.tree i)) (next ∷ callers)))) (picked i)
 
   abbrev pub at_root : Root → List Caller → Assertion → Thread → Assertion
   at_root n callers P thread = given (at_node n callers ≡ thread) P
@@ -300,7 +384,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             (λ a. O (at_node (root (next a)) callers)) (λ a. goes (next a))
           ⨾ as_builtin f it O callers o ⦃may = may⦄ next)
   node_step f it I O callers goes enters (op (inr i) next) = for_each λ _. for_all (elim [
-    | true ↦ enters i next ⨾ on_left _
+    | true ↦ enters i next ⨾ on_left _ ⨾ untouched _
     | false ↦ for_each₁ λ z. for_each λ may.
         entered me (L.fold i z).measure
         ⨾ first _
@@ -488,7 +572,10 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       → at_root (op (inr j.callee) j.next) j.callers (meets_row me j.callee j.row j.after) thread
         ⊢ thread_rule (at_start j) thread
   steps_in j thread = for_each λ is.
-      for_all (elim [ true ↦ give refl | false ↦ first _ ⨾ choosing₁ _ j.row (give j.allowed.0) ])
+      for_all (elim [
+        | true ↦ give refl ⨾ untouched _
+        | false ↦ first _ ⨾ choosing₁ _ j.row (give j.allowed.0)
+      ])
       ⨾ along (thread_rule (at_start j)) is
 
   -- ---- A whole thread

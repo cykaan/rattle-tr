@@ -4,11 +4,11 @@
 -- Adequacy keeps each thread's plan, and moves them along as the machine steps.
 mod Books {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌≤◌
-from RattleAssertions.Assertion {𝓁} use Assertion, Objective, Resources, ◌∗◌, ◌⊢◌
+from RattleAssertions.Assertion {𝓁} use Assertion, Objective, Resources, ◌-∗◌, ◌∗◌, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use Update, never
 from RattleAssertions.Ghost {𝓁} use Table, named, supply, variable
-from RattleAssertions.Quantifiers use truth
-from RattleAssertions.Shares use Piece, Share, whole
+from RattleAssertions.Quantifiers use exists, truth
+from RattleAssertions.Shares use Piece, Share, half, whole
 from RattleDenotation.Operations use Invocation
 from RattleDenotation.Program use Program, enter
 from RattleLanguage.Proofs.Options use index_in_bounds
@@ -25,18 +25,20 @@ from RattleSep.Adequate.Plans {𝓁} use
 from RattleSep.Adequate.Pool {𝓁} use
     Child, Holding, IsFor, Standing, Stepped, Welcomes, guarantee, is_at, seat, step_keeps, think
 from RattleSep.Adequate.Seats {𝓁} use take_one
-from RattleSep.Adequate.Thread {𝓁} use Allowed, Bodies, Mode, is_guarded, thread_game, thread_leads
+from RattleSep.Adequate.Thread {𝓁} use
+    Allowed, Bodies, Mode, given_out, handed_back, is_guarded, lent, thread_game, thread_leads
 from RattleSep.Conclusion use IsPermitted
 from RattleSep.Derived {𝓁} use anything
 from RattleSep.Milestones {𝓁} use heard_objective, heard_twice
-from RattleSep.Ghost {𝓁} use next_name
+from RattleSep.Ghost {𝓁} use exclusive, halve, next_name
+from RattleSep.Quantifiers use learned
 from RattleSep.Proofs.Possible use is_true, still
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    along, applied, assoc, at_mono, both_objective, choosing₁, comm, emp_objective, first,
-    for_each₁, forget, from_view, itself, mono, second, ◌⨾◌
+    along, applied, assoc, assoc', assuming, at_mono, both_objective, choosing₁, comm, emp_objective, first,
+    drop_emp, for_each₁, forget, from_view, itself, mono, second, ◌⨾◌
 from RattleSpecs.Proofs.SepFold use includes_trans
-from RattleSpecs.Proofs.SepQuantifiers use exists_objective, for_each, for_each_beside, give
+from RattleSpecs.Proofs.SepQuantifiers use choosing, exists_objective, for_each, for_each_beside, give
 from RattleSpecs.Proofs.SepRule {𝓁} use run_shift
 from RattleSpecs.Proofs.SepScript {𝓁} use
     begin, by, entailed, finish, have, obtain₁, others, update, ◌>>=◌, ◌>>◌
@@ -75,28 +77,6 @@ none_below m n (write ∷ rest) less h = let others = none_below m n rest less g
 pub none_below_zero : (writes : List Message) → NoneBelow 0 writes
 none_below_zero [] = refl
 none_below_zero (write ∷ rest) = let others = none_below_zero rest in grind
-
-pub given_out : ⦃R : Resources⦄ {X : Type 0} (T : Table X) (blank x : X) (n i : ℕ) (q : Share)
-    → variable T i q x ∗ supply T blank n ⊢ truth (i < n)
-unfolding supply variable named
-given_out {X} T blank x n i q = elim (dec_lt i n) [
-  | yes h ↦ forget ⨾ give h
-  | no h ↦
-      let inside : (eqb i i ≡ true) × (leb n i ≡ true) = grind in
-      comm _ _
-      ⨾ T.agree _ _ i 0 0 whole q blank x
-          (ap {B = Piece X} (λ b. cond b (some (whole, blank)) none) inside.1)
-          (ap {B = Piece X} (λ b. cond b (some (q, x)) none) inside.0)
-      ⨾ for_each λ clash. absurd (clash.1 refl)
-]
-
-mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
-  -- No code may know of more steps than the run has named.
-  pub ticked_within : (n t : ℕ) → ticked n ∗ supply M.ticks tt t ⊢ truth (n ≤ t)
-  unfolding ticked
-  ticked_within zero t = forget ⨾ give omega
-  ticked_within (suc n) t = for_each_beside _ _ λ z.
-      given_out M.ticks tt tt t z.0 z.1 ⨾ for_each λ less. give (omega (z.2, less))
 
 mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic⦄ ⦃B : Bodies⦄ where
   pub record Seat (me : ThreadId) : Type (𝓁 + 2) where
@@ -144,6 +124,16 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       → own_part news horizon ticks ⊢ own_part news horizon (suc ticks)
   tick news horizon ticks =
       mono itself (mono itself (mono itself (next_name M.ticks tt ticks ⨾ second _)))
+
+  -- The ledger lends a step the next tick's name, and is whole again once it has some of it back.
+  pub lends : (news : News) (horizon ticks : ℕ)
+      → own_part news horizon ticks
+        ⊢ exists λ (t : ℕ). lent t ∗ (handed_back t -∗ own_part news horizon (suc ticks))
+  lends news horizon ticks =
+      mono itself (mono itself (mono itself (next_name M.ticks tt ticks)))
+      ⨾ mono itself (assoc' _ _ _) ⨾ assoc' _ _ _ ⨾ comm _ _
+      ⨾ mono itself (assuming _ _ _ (mono itself (second _) ⨾ assoc _ _ _ ⨾ mono itself (assoc _ _ _)))
+      ⨾ choosing _ ticks itself
 
   abbrev pub holds_of : {me : ThreadId} → Seat me → Thread → Assertion
   holds_of s = s.stands.holds
@@ -323,6 +313,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             (own_part books.news books.horizon books.ticks)
             (books.seats me).mode
             (holds_of (reseated (books.seats me) m))
+            (own_part books.news books.horizon (suc books.ticks))
+            (lends books.news books.horizon books.ticks)
             n sleeps after
         → Preserved books n sleeps after
     booked books m n _ (halted _ _) h = h
@@ -376,10 +368,9 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
               | no differ ↦ inl (wider.1 u h ∙ new.2 u differ)
             ];
           },
-          still (mono itself (mono (tick books.news books.horizon books.ticks) itself))
-            (next (λ u. holds_of (new.0 u)) (λ u differ h. ap holds_of (wider.1 u h ∙ new.2 u differ))
-              (ap holds_of new.1)
-              (wider.2 (λ u. holds_of (new.0 u)) (ap holds_of (new.2 count omega)))),
+          next (λ u. holds_of (new.0 u)) (λ u differ h. ap holds_of (wider.1 u h ∙ new.2 u differ))
+            (ap holds_of new.1)
+            (wider.2 (λ u. holds_of (new.0 u)) (ap holds_of (new.2 count omega))),
           move, wider.3 ∙ ap (λ (x : Seat count). x.mode.limit) (new.2 count omega))
 
     pub take_step : {program : Program} {after : State}
@@ -396,7 +387,11 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         let next = step_of s.stands.plan ready in
         ∥∥₁_map
           (step_keeps (λ u. holds_of (books.seats u)) threads w me
-            (own_part books.news books.horizon books.ticks) s.mode (holds_of (reseated s next.0)) word enters
+            (own_part books.news books.horizon books.ticks)
+            s.mode (holds_of (reseated s next.0))
+            (own_part books.news books.horizon (suc books.ticks))
+            (lends books.news books.horizon books.ticks)
+            word enters
             found (next.1 thread) step left
             (elim [
               | zero ↦ forget ⨾ give (none_below_zero (missed_by step))
