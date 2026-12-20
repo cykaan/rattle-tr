@@ -619,3 +619,16 @@ Kalan tasarım (güvenilen kurallar, `triples/src/Rule.antt`):
 3. Durma: `calls`'a ikinci kol: `fuel 0` (= `ticked K`) ile iş parçacığı durabilir (`Goal`). `ticked_within` ⇒
    durma ancak ≥ K ilerleyen adımdan sonra. Uygunluk: "her K için ilk K adım güvenli" (aimless yerine).
 4. Derleyici: döngü metotlarının satırlarına yakıt hayaleti, 0'da durma kolu.
+
+## C.2 çağrı kuralı: deneme ölçümü (2026-12-20 20:45)
+
+Denetim: 54/54 temiz; `triples`/`sep` ayrıca `--no-cache` (bütün bağımlılıklar yeniden) temiz.
+Deneme (geri alındı): `meets_row` = `(stepped -∗ L.pre …) ∗ …`, `stepped = ∀s. ticked s -∗ ticked s ∗ ticked (suc s)`
+(çağrı bir adımdır; çağrılanın ön koşulu o adımın tikini kullanabilir). Kırılan kök yerler: sep 5 (Thread.node_step,
+begins, steps_in; Operations/Requests.call_rule), contracts 4 (Steps.by_row, RunsMain.main_called,
+Spawning.runs_on/runs_owing), universes 1, contracts/tests 11. Geri kalan yüzlerce red bunlara bağlı zincirleme.
+Kurucu tarafın onarımı mekanik: `L.pre ∗ … ⊢ meets_row` (hediyeyi at) lemması.
+Asıl iş tüketici tarafta: hediyeyi (`stepped`) adımı atan iş parçacığına uygunluk kanıtı vermeli. Tik arzı
+`own_part`'ta (Books), iş parçacığı oyunu ise hayalet; fiziksel adım `Pool.step_by` içinde ve `X` (own_part) üzerinde
+genel. Plan: `step_by`'a "adımda X'ten iş parçacığına bir hediye" kancası (`X ⊢ X' ∗ G`), `booked`'daki tik
+basımını oraya taşımak (adı atmak yerine payını vermek).
