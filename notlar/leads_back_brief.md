@@ -457,3 +457,14 @@ That vacuous case is the one checker lemma that may be new (look for an existing
 - Statements / proof-terms: the fuel ghost in a cycle method's contract; at a call in the body the
   callee's pick gets `f − 1` (we are under the split `f = suc j`, so it is `j`); at `zero`, end with
   `unmet_is_never`.
+
+## The design's key equations, checked (2026-12-20)
+
+`notlar/adim-model/src/Fuel.antt`: the skeleton (a cycle's `Families`, `base`, `step`, `by_fuel`)
+with a requirement reduced to `unmet | plain | at m r`. By `refl`, with the fuel a VARIABLE `j`:
+the row a bound at `suc j` asks of `put` is the very term of the impl's row at ghost `j`
+(`rows_match`); `put`'s own bound at `suc j` holds `serialize` (`own_bound_has_serialize`); at 0
+it is `unmet` (`spent`). A wrong equation (impl at `suc j`) is refused. So the match needs no
+equality lemma, as long as the prover writes the bound's lower family as `by_fuel … j` itself.
+The real terms are larger (families of functions over generics), but they reduce the same way:
+a projection of `by_fuel b s (suc j)` is one `step`.

@@ -1,0 +1,57 @@
+-- Tasarım B'nin iskeleti: döngü aileleri, taban, adım, by_fuel. Soru: bir impl'in yakıt j'deki
+-- satırı, bir sınırın yakıt suc j'de istediği satırla AYNI TERİM mi (refl ile, j değişkenken)?
+from Prim.Native.Nat use suc, zero, ℕ
+from std.Path use refl, ◌≡◌
+
+-- Bir seçimin sorduğu koşul: hiç karşılanamaz, düz bir sınır, ya da m metodunu r koşuluyla gösterir.
+pub data Req : Type 0 where
+  unmet : Req
+  plain : Req
+  at : ℕ → Req → Req
+
+-- Döngünün aileleri: serialize'ın ve put'un seçimlerinin koşulu.
+pub record Families : Type 0 where
+  pub ser : Req
+  pub put : Req
+
+-- Bugünkü (kesik) hali + karşılanamaz koşul: yakıt sıfır.
+abbrev pub base : Families
+base = record { ser = unmet; put = unmet }
+
+-- Bir alt yakıttaki ailelerden bir üstteki: serialize'ın S: Sink'i put'u, put'un T: Serialize'ı
+-- serialize'ı bir alttan gösterir (2 = put, 1 = serialize).
+abbrev pub step : Families → Families
+step lower = record { ser = at 2 lower.put; put = at 1 lower.ser }
+
+abbrev pub by_fuel : Families → (Families → Families) → ℕ → Families
+by_fuel b s zero = b
+by_fuel b s (suc n) = s (by_fuel b s n)
+
+-- Bir sınırın gösterdiği metodun koşulu.
+abbrev pub cited : Req → Req
+cited (at _ r) = r
+cited _ = unmet
+
+-- Sınır yakıt suc j'de serialize'ı isterken put'u şu koşulla ister...
+abbrev pub asked_of_put : ℕ → Req
+asked_of_put j = cited (by_fuel base step (suc j)).ser
+
+-- ...impl u8::put ise yakıt hayaleti f'de şu koşulla kanıtlanmıştır.
+abbrev pub impl_put_at : ℕ → Req
+impl_put_at f = (by_fuel base step f).put
+
+-- 1) j değişkenken: sınırın istediği put satırı, impl'in yakıt j'deki satırıyla aynı terim.
+pub rows_match : (j : ℕ) → asked_of_put j ≡ impl_put_at j
+rows_match j = refl
+
+-- 2) put'un gövdesi yakıt suc j'de: kendi T: Serialize sınırı serialize'ı (1) j'deki koşulla içerir.
+pub own_bound_has_serialize : (j : ℕ) → impl_put_at (suc j) ≡ at 1 (by_fuel base step j).ser
+own_bound_has_serialize j = refl
+
+-- 3) Yakıt sıfırda sınır karşılanamaz.
+pub spent : impl_put_at zero ≡ unmet
+spent = refl
+
+-- Sağlamlık kontrolü: yanlış eşitlik reddedilmeli (aşağıdaki yorumu kaldırınca hata vermeli).
+-- wrong : (j : ℕ) → asked_of_put j ≡ impl_put_at (suc j)
+-- wrong j = refl
