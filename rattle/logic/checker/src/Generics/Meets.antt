@@ -10,7 +10,8 @@ from RattleChecker.Meaning {𝓁} use BoundsHold, lifetime_for
 from RattleChecker.Tables {𝓁} use CalleeInfo
 from RattleDescriptions.Callable {𝓁} use AllOutlive, Regions
 from RattleDescriptions.Calls use Floor
-from RattleDescriptions.Function {𝓁} use Constraint, lasts_the_call
+from RattleDescriptions.Function {𝓁} use Constraint, lasts_the_call, other_bound
+from RattleSpecs.Forms.Facts use fact_bound
 from RattleOwnership.Lifetime use Lifetime, meet, ◌⊑◌
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -105,6 +106,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {G : Givens} {α : Lifetime} where
       let floor = floor_at G α shown.height in
       subst (λ (inner : Floor). inner.during ⊑ κ) (floor_is c floor)
         (met_inside G.basics is_total c (lasts_the_call κ) floor shown.met.0).satisfied.fact.lower
+
+  -- A generic method of a cycle whose fuel is spent asks `unmet` (`RattleGenerated.Source.GenericMethods`),
+  -- which no caller can show: a proof at that fuel ends here.
+  pub unmet_is_never : Shown G α [ other_bound (fact_bound ⊥) ] → ⊥
+  unmet_is_never shown = shown.met.0.satisfied.fact.lower
 
   -- Here and below, the equations are `refl`.
   abbrev pub both_last : {c : Constraint} (β κ : Lifetime)
