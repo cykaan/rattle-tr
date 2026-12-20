@@ -1,0 +1,49 @@
+# regex-automata'nın Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md). Asıl regex'in çekirdeği.
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
+rattle_library(
+    name = "regex_automata",
+    const_eval = True,
+    crate_features = ["rattle", "alloc", "dfa", "dfa-build", "dfa-onepass", "dfa-search", "hybrid", "meta", "nfa", "nfa-backtrack", "nfa-pikevm", "nfa-thompson", "perf", "perf-inline", "perf-literal", "perf-literal-multisubstring", "perf-literal-substring", "std", "syntax", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment", "unicode-word-boundary"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//aho-corasick:aho_corasick",
+        "//memchr:memchr",
+        "//regex-syntax:regex_syntax",
+    ],
+)
+
+rattle_test(
+    name = "regex_automata_test",
+    size = "large",
+    crate = ":regex_automata",
+    proved = False,
+)
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
+rattle_library(
+    name = "regex_automata.kanitli",
+    const_eval = True,
+    crate_features = ["rattle", "alloc", "dfa", "dfa-build", "dfa-onepass", "dfa-search", "hybrid", "meta", "nfa", "nfa-backtrack", "nfa-pikevm", "nfa-thompson", "perf", "perf-inline", "perf-literal", "perf-literal-multisubstring", "perf-literal-substring", "std", "syntax", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment", "unicode-word-boundary"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//aho-corasick:aho_corasick.kanitli",
+        "//memchr:memchr.kanitli",
+        "//regex-syntax:regex_syntax.kanitli",
+    ],
+)
+
+rattle_test(
+    name = "regex_automata_kanitli_test",
+    size = "large",
+    crate = ":regex_automata.kanitli",
+)

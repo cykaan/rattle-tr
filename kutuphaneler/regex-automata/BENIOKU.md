@@ -1,0 +1,12 @@
+# regex-automata (0.4.19) — Rattle sürümü
+
+`rust2rattle port` çıktısı; Rust'ta kod değişmedi, değişiklikler yalnız `rattle` özelliğinde:
+
+- Dilimi crate'in kendi dizin tipleriyle (`StateID`, `PatternID`, `SmallIndex` …) dizinleyen impl'ler
+  kapalı; crate'in kendi 18 kullanımı impl'in gövdesiyle yazıldı.
+- Arama fonksiyonlarının gövdesinde tanımlanan `macro_rules! next_unchecked` yerel makro sayıldı.
+- Varsayılanda kapalı `logging` özelliğinin `log` bağımlılığı Rattle derlemesine girmez (`debug!`/`trace!`
+  `cfg` ile düşer).
+
+Köprü yok. Rust'ta 208 kütüphane testi iki yolda da geçiyor. Zincir: memchr → aho-corasick,
+regex-syntax → regex-automata → regex.

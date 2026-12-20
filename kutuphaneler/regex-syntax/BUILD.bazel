@@ -1,0 +1,39 @@
+# regex-syntax'ın Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md). Asıl regex'in parçası.
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "regex_syntax",
+    const_eval = True,
+    crate_features = ["std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "regex_syntax_test",
+    size = "large",
+    crate = ":regex_syntax",
+    proved = False,
+)
+
+rattle_library(
+    name = "regex_syntax.kanitli",
+    const_eval = True,
+    crate_features = ["std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "regex_syntax_kanitli_test",
+    size = "large",
+    crate = ":regex_syntax.kanitli",
+)

@@ -12,10 +12,8 @@
 [package]
 edition = "2021"
 rust-version = "1.65"
-# rattle-tr: regex-lite 0.1.9 (aynı yazar, aynı arayüz, bağımlılıksız, `unsafe` yok), `regex` adıyla:
-# `[patch.crates-io]` ile verildiğinde `regex = "1"` isteyen crate'ler bunu alır. Bkz. BENIOKU.md.
 name = "regex"
-version = "1.99.0"
+version = "1.13.2"
 authors = [
     "The Rust Project Developers",
     "Andrew Gallant <jamslam@gmail.com>",
@@ -30,9 +28,10 @@ include = [
     "/UNICODE.md",
     "bench/README.md",
     "src/**/*.rs",
-    "testdata/**.toml",
+    "testdata/**/*.toml",
     "tests/**/*.rs",
     "bench/**/*.rs",
+    "benches/**/*.rs",
     "LICENSE-UNICODE",
     "!/tests/fuzz/mod.rs",
 ]
@@ -42,48 +41,105 @@ autoexamples = false
 autotests = false
 autobenches = false
 description = """
-A lightweight regex engine that optimizes for binary size and compilation time.
+An implementation of regular expressions for Rust. This implementation uses
+finite automata and guarantees linear time matching on all inputs.
 """
-homepage = "https://github.com/rust-lang/regex/tree/master/regex-lite"
-documentation = "https://docs.rs/regex-lite"
+homepage = "https://github.com/rust-lang/regex"
+documentation = "https://docs.rs/regex"
 readme = "README.md"
+categories = ["text-processing"]
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/rust-lang/regex"
 
 [package.metadata.docs.rs]
 all-features = true
+rustdoc-args = [
+    "--cfg",
+    "docsrs_regex",
+]
 
 [features]
 default = [
     "std",
-    "string",
+    "perf",
+    "unicode",
+    "regex-syntax/default",
 ]
-# rattle-tr: regex'te `std` ile `Regex` her zaman var.
-std = ["string"]
-string = []
-# rattle-tr: Rattle derlemesi (bkz. src/pool.rs).
-rattle = []
-# rattle-tr: kanıtlı Rattle derlemesi: kapanışla değiştirme (`impl Replacer for F`) yok.
-rattle-kanit = ["rattle"]
-# regex'te olup burada etkisiz özellikler: `regex = { features = [...] }` isteyen crate'ler derlensin.
-unicode = []
-unicode-perl = []
-unicode-case = []
-unicode-bool = []
-unicode-gencat = []
-unicode-age = []
-unicode-script = []
-unicode-segment = []
-perf = []
-perf-dfa = []
-perf-onepass = []
-perf-backtrack = []
-perf-inline = []
-perf-literal = []
-perf-cache = []
-perf-dfa-full = []
-logging = []
+logging = [
+    "aho-corasick?/logging",
+    "memchr?/logging",
+    "regex-automata/logging",
+]
 pattern = []
+perf = [
+    "perf-cache",
+    "perf-dfa",
+    "perf-onepass",
+    "perf-backtrack",
+    "perf-inline",
+    "perf-literal",
+]
+perf-backtrack = ["regex-automata/nfa-backtrack"]
+perf-cache = []
+perf-dfa = ["regex-automata/hybrid"]
+perf-dfa-full = [
+    "regex-automata/dfa-build",
+    "regex-automata/dfa-search",
+]
+perf-inline = ["regex-automata/perf-inline"]
+perf-literal = [
+    "dep:aho-corasick",
+    "dep:memchr",
+    "regex-automata/perf-literal",
+]
+perf-onepass = ["regex-automata/dfa-onepass"]
+std = [
+    "aho-corasick?/std",
+    "memchr?/std",
+    "regex-automata/std",
+    "regex-syntax/std",
+]
+unicode = [
+    "unicode-age",
+    "unicode-bool",
+    "unicode-case",
+    "unicode-gencat",
+    "unicode-perl",
+    "unicode-script",
+    "unicode-segment",
+    "regex-automata/unicode",
+    "regex-syntax/unicode",
+]
+unicode-age = [
+    "regex-automata/unicode-age",
+    "regex-syntax/unicode-age",
+]
+unicode-bool = [
+    "regex-automata/unicode-bool",
+    "regex-syntax/unicode-bool",
+]
+unicode-case = [
+    "regex-automata/unicode-case",
+    "regex-syntax/unicode-case",
+]
+unicode-gencat = [
+    "regex-automata/unicode-gencat",
+    "regex-syntax/unicode-gencat",
+]
+unicode-perl = [
+    "regex-automata/unicode-perl",
+    "regex-automata/unicode-word-boundary",
+    "regex-syntax/unicode-perl",
+]
+unicode-script = [
+    "regex-automata/unicode-script",
+    "regex-syntax/unicode-script",
+]
+unicode-segment = [
+    "regex-automata/unicode-segment",
+    "regex-syntax/unicode-segment",
+]
+unstable = ["pattern"]
 use_std = ["std"]
 
 [lib]
@@ -94,8 +150,67 @@ path = "src/lib.rs"
 name = "integration"
 path = "tests/lib.rs"
 
+[dependencies.aho-corasick]
+version = "1.0.0"
+optional = true
+default-features = false
+
+[dependencies.memchr]
+version = "2.6.0"
+optional = true
+default-features = false
+
+[dependencies.regex-automata]
+version = "0.4.19"
+features = [
+    "alloc",
+    "syntax",
+    "meta",
+    "nfa-pikevm",
+]
+default-features = false
+
+[dependencies.regex-syntax]
+version = "0.8.12"
+default-features = false
+
 [dev-dependencies.anyhow]
 version = "1.0.69"
 
+[dev-dependencies.doc-comment]
+version = "0.3"
+
+[dev-dependencies.env_logger]
+version = "0.9.3"
+features = [
+    "atty",
+    "humantime",
+    "termcolor",
+]
+default-features = false
+
+[dev-dependencies.quickcheck]
+version = "1.0.3"
+default-features = false
+
 [dev-dependencies.regex-test]
 version = "0.1.0"
+
+[lints.rust.unexpected_cfgs]
+level = "allow"
+priority = 0
+check-cfg = ["cfg(docsrs_regex)"]
+
+[profile.bench]
+debug = 2
+
+[profile.dev]
+opt-level = 3
+debug = 2
+
+[profile.release]
+debug = 2
+
+[profile.test]
+opt-level = 3
+debug = 2

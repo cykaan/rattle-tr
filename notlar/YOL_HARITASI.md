@@ -15,17 +15,22 @@ Bu dosya kütüphane tarafının sırası. Durum: 2026-12-20.
 
 ## Asıl regex (regex-lite yerine)
 
-Bugün `kutuphaneler/regex` aslında regex-lite (aynı arayüz; `regex::bytes`, `RegexSet`, `\p{..}` yok, yalnız PikeVM).
-Asıl regex dört parçalı: regex-syntax → regex-automata (+ aho-corasick, memchr) → regex.
+Durum (20 Ara): zincirin tamamı `kutuphaneler/` altında, hepsi köprüsüz port edildi; Rust'ta testler port
+edilmiş ve asıl hâlde aynı geçiyor. **Rattle'da derlemesi yeni mantıkla derlenmiş derleyiciyi bekliyor.**
 
-- regex-syntax: Rattle'da derleniyor ve testi geçiyor (std'ye `char: TryFrom<u8>` eklendi). Kanıtı denenmedi.
-- memchr: kayıtta, kanıtlı (SIMD yolları güvenli dilim koduyla).
-- regex-automata: tarama 5 engel — dilime `Index`/`IndexMut` (port bunu kapatıp kendi kullanımlarını gömüyor),
-  birkaç `unsafe` yol. Sıra: port → Rattle'da derleme → kalan engellere Rattle sürümü.
-- aho-corasick: 6 engel — dilime `Index`/`IndexMut`, `#[repr(packed)]`; 200'ü aşkın `unsafe`. Derlenmesi gerçekçi,
-  kanıtı uzun iş.
-- Sonra regex 1.x'in kendisi (ince cephe). Hedef: önce **derlenen** asıl regex `regex` adıyla; regex-lite
-  `regex-lite` adıyla kayıtta kalır, kanıtlı regex isteyen onu kullanır.
+| Parça | Durum |
+|---|---|
+| memchr | kayıtta, kanıtlı |
+| aho-corasick 1.1.5 | port, köprüsüz; 163 test (Rust). `repr(packed)` rattle'da kalkar, dizin impl'leri gömülü |
+| regex-syntax 0.8.12 | port, köprüsüz; 149 test (Rust); Rattle'da eski mantıkla derlendi + test geçti |
+| regex-automata 0.4.19 | port, köprüsüz; 208 test (Rust). Fn içi `macro_rules!` ve kapalı `log` artık engel değil |
+| regex 1.13.2 | port, kaynağında değişiklik yok; 7 lib testi (Rust) |
+
+`kutuphaneler/regex` artık gerçek regex; eski regex-lite kopyası `kutuphaneler/regex-lite` (hedef adı hâlâ
+`regex`), gerçek regex Rattle'da doğrulanınca kaldırılabilir.
+
+Sıra: yeni anlık görüntüyle `bazel test //aho-corasick/... //regex-syntax/... //regex-automata/... //regex/...`
+→ çıkan Rattle hatalarına (std boşlukları) çözüm → sonra `.kanitli` hedefleri (uzun iş: aho-corasick'te 200+ `unsafe`).
 
 ## serde'nin eksik impl'leri
 
