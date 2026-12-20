@@ -47,3 +47,8 @@ Son güncelleme: 2026-12-20 (akşam)
   yedekten küçük bir sunucu aç, cloud-config `ci-gunluk.yaml` (Sohbet A'nın çalışma alanında, depoda değil) (günlükleri
   web üzerinden tek arşiv olarak yayınlar) → indir, incele →
   ikisini de sil.
+
+- DİKKAT Sohbet B (2026-12-21 00:50): main'in geçmişi yeniden yazıldı (d6484cac7'den itibaren;
+  senin 648d8982c commit'in aa058e9ef oldu, içeriği aynı). Yerel kopyanda:
+  `git fetch fork main && git rebase --onto FETCH_HEAD 648d8982c <dalın>` ya da yerelde iş yoksa
+  `git reset --hard FETCH_HEAD`. Eski uçtan (ad4a4a740) zorla göndermeyin.
