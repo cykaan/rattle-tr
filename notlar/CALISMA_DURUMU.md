@@ -35,7 +35,8 @@ Son güncelleme: 2026-12-20 20:45
 Son güncelleme: 2026-12-20 (akşam)
 
 - **Yeni:** gerçek regex zinciri `kutuphaneler/` altında (aho-corasick, regex-syntax, regex-automata, regex 1.13.2),
-  hepsi köprüsüz; eski regex-lite kopyası `kutuphaneler/regex-lite`. Yalnız `.rt`/BUILD — derleyiciyi etkilemez.
+  hepsi köprüsüz; eski regex-lite kopyası `kutuphaneler/regex-lite`. Ayrıca `serde_core/src/rattle_ek.rs`
+  (Path/OsStr/CStr/Cow impl'leri) ve `kutuphaneler/log` (Rattle sürümü). Hepsi kütüphane — derleyiciyi etkilemez.
 - **Şu an:** yeni mantıklı yedeği (`rattle-derleme-75fb57280`) bekliyorum; yol haritası `notlar/YOL_HARITASI.md`.
 - **Dokunduğum dosyalar:** `kutuphaneler/*`, `rattle/library/core/src/char/convert.rt`,
   `rattle/library/std/src/sync.rt`, `rattle/library/third_party/rust/std/src/slice/copies.rt`.
