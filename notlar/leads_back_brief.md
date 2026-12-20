@@ -434,3 +434,26 @@ nothing in the checker's structure changes. The body proof (`Calls G (calls_part
 term over all `g`: at fuel 0 the givens hold `unmet` (a false fact), so the proof must be "from a
 false given, anything"; at `suc j` the givens unfold one `step` and the usual proof goes through.
 That vacuous case is the one checker lemma that may be new (look for an existing one first).
+
+## Step A2 done, and step B's concrete design (2026-12-20)
+
+- `checker/src/Generics/Meets.antt` `unmet_is_never : Shown G α [other_bound (fact_bound ⊥)] → ⊥`
+  (`shown.met.0.satisfied.fact.lower`): a body proof at spent fuel ends with it. Checked.
+- The cut happens in TWO places of `descriptions/src/generics/picked.rt`: `generic_methods` (a
+  pick's `given`, `bounded` = the method being picked) and `ask_generic_methods` (a function's own
+  bounds when `is_own`: so `u8::put`'s own `T: Serialize`, which `own_constraint` searches).
+- Design, with no recursive definition and no fuel number inside a cycle:
+  - per method M of a cycle, `M-picked-from : Families → (M-picked's current type)`, written like
+    today's `M-picked`, except that a method N that leads back is cited as `lower.N …` (the family a
+    unit below) instead of being left out;
+  - per cycle, `Families` = record of the cycle's `*-picked` types; `Cycle-base` = each method's
+    today's (cut) pick with `unmet` added in place of the left-out methods; `Cycle-step = λ lower.
+    record { M = M-picked-from lower; … }`;
+  - `M-picked fuel = (by_fuel Cycle-base Cycle-step fuel).M`;
+  - outside a cycle (signatures, impl headers) `generic_methods` cites `M-picked D` (D = 32);
+  - a cycle method's declaration and its impls take a fuel ghost f; their own bounds are described
+    from `(by_fuel … f)`. The impl's rows at f then match a bound asked at fuel k−1 definitionally
+    (same term with f := k−1), which `HasTriplesIfMet`'s "a row per g" needs.
+- Statements / proof-terms: the fuel ghost in a cycle method's contract; at a call in the body the
+  callee's pick gets `f − 1` (we are under the split `f = suc j`, so it is `j`); at `zero`, end with
+  `unmet_is_never`.
