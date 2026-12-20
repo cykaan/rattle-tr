@@ -215,3 +215,33 @@ declarations, `antt check --no-cache`, no axiom, no hole.
   liveness promises (locks, wake-ups). Plan: allow the cyclic bound only for partial code that
   owes nothing to anyone. Whether that is enough in the real proof is to be seen in step 3.
 - No real Rattle logic file has been changed yet; everything so far is notes and the model.
+
+## Step 3b (2026-12-20): `Declared.by_cycle` checks, but the bound's data is still infinite
+
+- Added `Declared.by_cycle` (commit cb79ba4e6): a finite member set, each member's row derived
+  under its own bound, each witness a member or declared apart. Only `meets_declared` and the two
+  `declared_suits` match on `Declared`; all recurse on the member's own derivation only. All 48
+  logic projects check with `--no-cache`; the only errors are the generated Linux call table, as
+  before. No axioms in the logic.
+- But `generic_bound` (`descriptions/src/Generics/GenericMethod.antt:82`) nests the inner bound in
+  the spec: `spec i = under_bound (all_bounds (given …)) (row_at …)`, and `Constraint` is
+  inductive. So the Serialize⇄Sink bound is still an infinite *term*; `by_cycle` only makes the
+  derivation finite. On its own it does not let the prover build the proof.
+
+## A route with no change to the logic: fuel as a ghost of the bound
+
+- `GenericMethod.Ghosts` ("the ghost members of its own bounds") and
+  `given : picked → it.Ghosts picked → ℕ → Constraint` already let a method's inner bound depend
+  on a ghost. Put a fuel `n : ℕ` in `Ghosts` that the callable ignores, and define the two
+  constraints by recursion on fuel: `ser_c 0 = sink_c 0 = other_bound` with a false `Fact`;
+  `ser_c (suc n)` = Serialize's method whose bound at ghost `k` is `sink_c (min k n)`, and the
+  same for `sink_c`. Every term is finite; at fuel 0 the precondition is false, so the body
+  proof there is vacuous; an impl like `u8: Sink` has one row per fuel, and a caller of the
+  bound at fuel `m` uses its row at `min k (m-1)`, which is the same row because the callable
+  ignores the fuel.
+- Concrete calls have finite type depth, so `main` can pick the fuel; generic code passes it down.
+- If this works, `by_cycle` is not needed and the trusted logic stays as Anthropic shipped it;
+  the change is all in the prover (descriptions it emits, the constraints, `show_by_impl`).
+- Not checked yet: that the prover builds a trait method's `Ghosts` in a way that can take the
+  extra fuel, and that `count`/`given` with `min` pass `checker`'s rules. Next: a hand-written
+  AnTT proof of the `dongu` crate's shape with this encoding, against the real `checker`.
