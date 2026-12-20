@@ -455,7 +455,7 @@ mod tests {
         assert_eq!(Cow::from(decoded), Cow::Owned::<[u8]>(b"foo bar?".to_vec()));
 
         let decoded = super::percent_decode(b"foo bar?");
-        assert_eq!(Cow::from(decoded), Cow::Borrowed(b"foo bar?"));
+        assert_eq!(Cow::from(decoded), Cow::Borrowed(&b"foo bar?"[..])); // rattle-tr: dizi değil dilim (aynı anlam)
     }
 
     #[test]

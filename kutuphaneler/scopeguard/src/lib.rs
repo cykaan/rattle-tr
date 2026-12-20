@@ -193,8 +193,53 @@ extern crate core as std;
 
 use std::fmt;
 use std::marker::PhantomData;
+#[cfg(not(feature = "rattle"))]
 use std::mem::ManuallyDrop;
+// rattle-tr: Rattle'da `ManuallyDrop` + `ptr::read` için elle kanıt gerekiyor; aynı işi `Option` taşıyan güvenli
+// bir yuva yapar. Alan erişimleri (`&*self.value`) aynı kalır, yalnız `into_inner` ve `drop` ayrı yazılır.
+#[cfg(feature = "rattle")]
+use self::yuva::Yuva as ManuallyDrop;
+
+#[cfg(feature = "rattle")]
+mod yuva {
+    use std::ops::{Deref, DerefMut};
+
+    pub struct Yuva<T>(Option<T>);
+
+    impl<T> Yuva<T> {
+        #[inline]
+        pub fn new(value: T) -> Yuva<T> {
+            Yuva(Some(value))
+        }
+
+        #[inline]
+        pub fn take(&mut self) -> Option<T> {
+            self.0.take()
+        }
+    }
+
+    impl<T> Deref for Yuva<T> {
+        type Target = T;
+
+        fn deref(&self) -> &T {
+            match &self.0 {
+                Some(value) => value,
+                None => unreachable!(),
+            }
+        }
+    }
+
+    impl<T> DerefMut for Yuva<T> {
+        fn deref_mut(&mut self) -> &mut T {
+            match &mut self.0 {
+                Some(value) => value,
+                None => unreachable!(),
+            }
+        }
+    }
+}
 use std::ops::{Deref, DerefMut};
+#[cfg(not(feature = "rattle"))]
 use std::ptr;
 
 /// Controls in which cases the associated code should be run
@@ -353,6 +398,19 @@ where
     ///     }
     /// }
     /// ```
+    #[cfg(feature = "rattle")]
+    #[inline]
+    pub fn into_inner(guard: Self) -> T {
+        let mut guard = guard;
+        let value = guard.value.take();
+        drop(guard.dropfn.take());
+        match value {
+            Some(value) => value,
+            None => unreachable!(),
+        }
+    }
+
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     pub fn into_inner(guard: Self) -> T {
         // Cannot move out of `Drop`-implementing types,
@@ -469,6 +527,16 @@ where
     F: FnOnce(T),
     S: Strategy,
 {
+    #[cfg(feature = "rattle")]
+    fn drop(&mut self) {
+        if let (Some(value), Some(dropfn)) = (self.value.take(), self.dropfn.take()) {
+            if S::should_run() {
+                dropfn(value);
+            }
+        }
+    }
+
+    #[cfg(not(feature = "rattle"))]
     fn drop(&mut self) {
         // This is OK because the fields are `ManuallyDrop`s
         // which will not be dropped by the compiler.
@@ -517,7 +585,8 @@ mod tests {
         assert_eq!(drops.get(), 1);
     }
 
-    #[cfg(feature = "use_std")]
+    // rattle-tr: Rattle'da panik programı bitirir, geri sarma yok; bu test panikten sonra devam etmeyi sınıyor.
+    #[cfg(all(feature = "use_std", not(feature = "rattle")))]
     #[test]
     fn test_defer_success_2() {
         let drops = Cell::new(0);
@@ -528,7 +597,8 @@ mod tests {
         assert_eq!(drops.get(), 0);
     }
 
-    #[cfg(feature = "use_std")]
+    // rattle-tr: Rattle'da panik programı bitirir, geri sarma yok; bu test panikten sonra devam etmeyi sınıyor.
+    #[cfg(all(feature = "use_std", not(feature = "rattle")))]
     #[test]
     fn test_defer_unwind_1() {
         let drops = Cell::new(0);
