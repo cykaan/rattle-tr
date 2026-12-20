@@ -335,3 +335,29 @@ declarations, `antt check --no-cache`, no axiom, no hole.
   locally (new lemmas in `logic/checker` for fuel-indexed bounds), then (2) the prover change in
   `compiler/proving` (`.rt`), tested by a server build. A first server step: measure how long an
   incremental compiler rebuild takes after touching `proving/descriptions`.
+
+## Where the prover cuts the cycle, and what the fuel change touches (2026-12-20)
+
+- The cut: `compiler/proving/descriptions/src/generics/picked.rt`, `generic_methods`:
+  `!matches!(bounded, Some(outer) if it.leads_to(outer))`. `types/src/handles/members.rt`
+  `leads_to` says why: "The own bounds of `target` leave out each such method, or else a bound
+  would have to contain itself." So `Sink::put`'s `T: Serialize` has no `serialize` in it.
+- The failure follows: in `put`'s body `show_generic_method` (`proof-terms/src/callees/generic.rt`)
+  first looks for `GenericMethod(T, serialize)` among `put`'s own constraints (`own_constraint`),
+  finds none, falls to `show_by_impl` with an assumed witness, and refuses (LEADS_BACK).
+- With fuel, `put`'s bound at fuel `suc j` would hold `serialize` at fuel `j`, so `own_constraint`
+  finds it and no new path is needed there. The change touches:
+  1. descriptions: the `*-picked` of the methods in a cycle take a fuel; `given` cites the other
+     method's `*-picked` at the fuel below, and at fuel 0 a requirement that can't be met. Mutual
+     recursion between generated definitions: one `elim ℕ` that builds all of a cycle's families
+     at once, or a fixed unrolling depth D (no recursion, deeper programs refused).
+  2. every function whose signature has a bound on a trait in a cycle gets the fuel as a ghost
+     (the caller picks it; `main` and concrete calls pick their type depth), and its proof splits
+     on the fuel (0: the precondition is false).
+  3. proof terms: the ghost choice at each call (fuel − 1) and the split; `checker` probably needs
+     no new rule beyond what the split asks (to be seen).
+- Size: descriptions + statements + proof-terms, several server rounds. The compiler can't be built
+  on this 2-core, 7 GB machine, so each round is a CPX42 build. First: measure an incremental
+  rebuild after touching `picked.rt`.
+- No local checker test exercises generic-method rules (`checker/tests` has none), so a "checker
+  first" experiment would mean building a whole crate's setting by hand; the prover route is shorter.
