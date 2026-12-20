@@ -76,9 +76,23 @@ from RattleTypes.Rules.Invariants {𝓁} use law_new
 from RattleTypes.Setting {𝓁} use law
 from RattleTypes.World {𝓁} use Valid
 from std.List use List, [], ◌∷◌
-from std.Logic use inr
+from std.Logic use Lift, inr
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌≡◌
+
+-- The contract of code on a budget: the same contract, with the fuel that the caller picks in its
+-- ghost and asked by its precondition. A cycle's method declares this row in place of the plain
+-- one; every other row stays as it was.
+abbrev pub fueled_contract : Contract → Contract
+fueled_contract c = record c {
+  Ghost = c.Ghost × Lift {0, κ} ℕ;
+  arguments = λ g. c.arguments g.0;
+  fold = λ g. c.fold g.0;
+  during = λ g. c.during g.0;
+  Suits = λ g. c.Suits g.0;
+  pre = λ g. fatom (has_fuel g.1.lower) ⋆ c.pre g.0;
+  post = λ g. c.post g.0;
+}
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev pub unused_by_calls : Hypotheses → Hypotheses
@@ -392,6 +406,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     fuel_next j =
         ticked_mono (K - j) (suc (K - suc j)) omega
         ⨾ along (on_deadline λ K. ticked (K - j)) (sym on)
+
+    -- From the deadline's own fuel up, the precondition asks nothing: code outside a cycle starts
+    -- there.
+    pub fuel_beyond : (m : ℕ) → K ≤ m → emp ⊢ fuel m
+    unfolding emp ticked
+    fuel_beyond m above =
+        ticked_mono (K - m) 0 omega
+        ⨾ along (on_deadline λ K'. ticked (K' - m)) (sym on)
 
     pub fuel_spent : fuel 0 ⊢ past_deadline
     fuel_spent = fuel_ticks 0 ⨾ ticked_mono K (K - 0) omega ⨾ past_from K on

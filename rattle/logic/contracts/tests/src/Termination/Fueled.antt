@@ -6,10 +6,10 @@
 --
 --     fn spin() { spin(); }
 mod Fueled {𝓁} where
-from Prim.Native.Nat use ℕ
+from Prim.Native.Nat use suc, ℕ
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Crate {𝓁} use Crate, Implements, Sees, crate, declares, no_exports
-from RattleContracts.Steps {0, 𝓁} use implementing, invoking_fueled
+from RattleContracts.Steps {0, 𝓁} use fuel_beyond, fueled_contract, implementing, invoking_fueled
 from RattleLanguage.Syntax use Function, Ty, call, function, seq, skip
 from RattleLanguage.Value use Callee
 from RattleMachineTests.Build use generic_fn, over
@@ -25,7 +25,7 @@ from RattleSep.Statements.Symbolic use directly
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself
+from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, comm, itself, mono, ◌⨾◌
 from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
 from RattleTriples.Fold use partial_fold
 from std.List use [], ◌∷◌
@@ -38,18 +38,25 @@ spin = generic_fn (over 0 []) [] Ty.unit [ Ty.unit ] λ result. seq (call result
 abbrev spin_callee : Callee
 spin_callee = record { id = 9; generic_args = [] }
 
-abbrev spin_contract : Contract
-spin_contract = record {
+-- The plain row, as written; a cycle's method declares it on a budget (`fueled_contract`).
+abbrev plain_spin : Contract
+plain_spin = record {
   parameters = [];
   result = unit_type;
-  Ghost = ℕ;
+  Ghost = Unit {0};
   arguments = λ _. [];
   fold = λ _. partial_fold;
   during = λ _. [];
   Suits = λ _ t. t.owes ≡ [];
-  pre = λ n. fatom (has_fuel n) ⋆ ftrue;
+  pre = λ _. ftrue;
   post = λ _ _. ffalse;
 }
+
+abbrev spin_contract : Contract
+spin_contract = fueled_contract plain_spin
+
+abbrev at_fuel : ℕ → spin_contract.Ghost
+at_fuel i = (tt, record { lower = i })
 
 pub data SpinDeclares : Callee → Row → Type (𝓁 + 1) where
   spin_declared : SpinDeclares spin_callee (row_of spin_contract)
@@ -60,12 +67,12 @@ spin_crate = crate (record no_exports { specs = one_triple_each SpinDeclares }) 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (K : ℕ) (on : S.machine.deadline ≡ some K)
     (itself_seen : Sees spin_crate.exports) where
   pub spin_meets : Implements spin [] (row_of spin_contract)
-  spin_meets = implementing spin [] spin_contract nothing_known refl refl λ n τ t _ clear. do
+  spin_meets = implementing spin [] spin_contract nothing_known refl refl λ g τ t _ clear. do
       have [ "pre" ] [ "fuel", "rest" ] itself
       _ ←
-          invoking_fueled τ t K on directly (declares itself_seen spin_declared) (λ i. i) ftrue
+          invoking_fueled τ t K on directly (declares itself_seen spin_declared) at_fuel ftrue
             (λ _. refl) (λ _. refl) clear refl [ "fuel", "rest" ] "_" (λ _. refl) (λ _. ⊑_static)
-            (λ _. clear) (λ _. (tt, tt)) n itself
+            (λ _. clear) (λ _. (tt, tt)) g.1.lower itself
       refute [ "_" ] itself
 
 -- ---- Two functions in a cycle, each with its own row:
@@ -84,7 +91,7 @@ pong_callee = record { id = 11; generic_args = [] }
 
 -- A row of its own for `pong`, read the same way.
 abbrev pong_contract : Contract
-pong_contract = record spin_contract { post = λ _ _. ffalse }
+pong_contract = fueled_contract (record plain_spin { post = λ _ _. ffalse })
 
 pub data PingDeclares : Callee → Row → Type (𝓁 + 1) where
   ping_declared : PingDeclares ping_callee (row_of spin_contract)
@@ -98,21 +105,50 @@ ping_crate =
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (K : ℕ) (on : S.machine.deadline ≡ some K)
     (itself_seen : Sees ping_crate.exports) where
   pub ping_meets : Implements (calling_by 11) [] (row_of spin_contract)
-  ping_meets = implementing (calling_by 11) [] spin_contract nothing_known refl refl λ n τ t _ clear.
+  ping_meets = implementing (calling_by 11) [] spin_contract nothing_known refl refl λ g τ t _ clear.
     do
       have [ "pre" ] [ "fuel", "rest" ] itself
       _ ←
-          invoking_fueled τ t K on directly (declares itself_seen pong_declared) (λ i. i) ftrue
+          invoking_fueled τ t K on directly (declares itself_seen pong_declared) at_fuel ftrue
             (λ _. refl) (λ _. refl) clear refl [ "fuel", "rest" ] "_" (λ _. refl) (λ _. ⊑_static)
-            (λ _. clear) (λ _. (tt, tt)) n itself
+            (λ _. clear) (λ _. (tt, tt)) g.1.lower itself
       refute [ "_" ] itself
 
   pub pong_meets : Implements (calling_by 10) [] (row_of pong_contract)
   pong_meets =
-      implementing (calling_by 10) [] pong_contract nothing_known refl refl λ n τ t _ clear. do
+      implementing (calling_by 10) [] pong_contract nothing_known refl refl λ g τ t _ clear. do
         have [ "pre" ] [ "fuel", "rest" ] itself
         _ ←
-            invoking_fueled τ t K on directly (declares itself_seen ping_declared) (λ i. i) ftrue
+            invoking_fueled τ t K on directly (declares itself_seen ping_declared) at_fuel ftrue
               (λ _. refl) (λ _. refl) clear refl [ "fuel", "rest" ] "_" (λ _. refl)
-              (λ _. ⊑_static) (λ _. clear) (λ _. (tt, tt)) n itself
+              (λ _. ⊑_static) (λ _. clear) (λ _. (tt, tt)) g.1.lower itself
         refute [ "_" ] itself
+
+-- ---- A caller outside the cycle, with a plain row, starts `spin` at fuel K, which asks nothing:
+--
+--     fn start() { spin(); }
+
+abbrev start_callee : Callee
+start_callee = record { id = 12; generic_args = [] }
+
+abbrev start_contract : Contract
+start_contract = plain_spin
+
+pub data StartDeclares : Callee → Row → Type (𝓁 + 1) where
+  start_spin_declared : StartDeclares spin_callee (row_of spin_contract)
+  start_declared : StartDeclares start_callee (row_of start_contract)
+
+abbrev pub start_crate : Crate
+start_crate =
+    crate (record no_exports { specs = one_triple_each StartDeclares }) [ (9, spin), (12, calling_by 9) ]
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (K : ℕ) (on : S.machine.deadline ≡ some K)
+    (itself_seen : Sees start_crate.exports) where
+  pub start_meets : Implements (calling_by 9) [] (row_of start_contract)
+  start_meets = implementing (calling_by 9) [] start_contract nothing_known refl refl λ _ τ t _ clear.
+    do
+      _ ←
+          invoking_fueled τ t K on directly (declares itself_seen start_spin_declared) at_fuel ftrue
+            (λ _. refl) (λ _. refl) clear refl [ "pre" ] "_" (λ _. refl) (λ _. ⊑_static)
+            (λ _. clear) (λ _. (tt, tt)) (suc K) (alone ⨾ mono itself (fuel_beyond K on (suc K) omega) ⨾ comm _ _)
+      refute [ "_" ] itself

@@ -851,3 +851,16 @@ Yani yakıtın derleyiciye giden yolu:
 - Sıradaki tasarım kararı: `triple_of`'un `× Unit` yuvasına yakıt. Ön koşul yakıtı yalnız
   `fueled ∧ ¬is_total` iken alır; bugünkü (yakıtsız) çağrı yolu `call_with_models` bunu bir
   "yakıtsız" kanıtıyla (`c.fueled ≡ false` ya da toplam) geçmeli, yakıtlı yol `invoking_fueled` kalıbıyla.
+
+## Güvenli yol: `row_at`'a dokunmadan (2026-12-21 00:30), 54/54 temiz
+
+- Bulgu: her bildirim ve çağrı `row_at`'tan geçer (133 kullanım). Yakıtı oraya koymak bugünkü her
+  kanıta dokunurdu. Onun yerine: `contracts/Steps` `fueled_contract c` (hayalete `Lift ℕ` yakıt,
+  ön koşula `fatom (has_fuel n) ⋆`). Döngünün metodu düz satırı yerine bunu bildirir; başka her
+  satır olduğu gibi kalır, bugünkü çağrı yolu değişmez.
+- Döngü dışından çağıran yakıtı nereden bulur: `fuel_beyond m (K ≤ m) : emp ⊢ fuel m` — K ve üstü
+  yakıt boş koşul; düz satırlı bir çağıran döngüyü yakıt K ile başlatır (test `start_meets`).
+- Testler (`Termination/Fueled.antt`) artık döngü satırlarını `fueled_contract plain_spin` ile
+  bildiriyor: `spin`, `ping`/`pong`, `start`.
+- Derleyiciye kalan: döngü metotlarının bildirimi `fueled_contract (contract_at …)` olsun (açıklamalar,
+  `Callable.fueled`'e göre), çağrılarda `invoking_fueled`'in checker/typing eşi.
