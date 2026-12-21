@@ -120,6 +120,10 @@ Ayrıntı: `notlar/leads_back_brief.md`. antt'deki GEÇİCİ hata metni büyütm
   Önceki sıfırdan kurulum 16 çekirdek/30 GB'ta 5 sa 12 dk sürmüştü. birlesik1 silindi, günlükler `gb1/`.
 - Sıfırdan kurulum bitince yedek alınacak (`rattle-derleme-birlesik-…`); sonraki denemeler yine ~30 dk'ya iner.
   Sohbet B: birleşik dala geçince senin denemelerin de bu yeni yedekten başlamalı (eski yedek yeni std'yi derleyemez).
+- (15:25) Sıfırdan kurulum `birlesik2` sunucusunda başladı: CCX33 (8 ayrılmış çekirdek, 32 GB; ayrılmış kota 0/14
+  boştu, CPX52 paylaşımlı kotaya sığmadı, limit artışı "hesap çok yeni" diye açılamıyor). Eski yedek 320 GB diskten
+  olduğu için CCX33'e (240 GB) açılamadı → temiz Ubuntu + rustup + `git clone -b openrattle-tr-merged`.
+  Tahmini 6–8 saat. Bitince yedek: `rattle-derleme-birlesik-7ef8be707` (240 GB disk → CPX42'de de açılır).
 
 ## Sohbet B — kütüphaneler, rust2rattle, rattle-ready (`kutuphaneler/`, `rattle/library`)
 
