@@ -946,3 +946,23 @@ as they go" satırı `IfMarked` üzerinde bir ayrımı gösteriyor (`Never` / `L
 tırnaklı parçayı ayrıca `SPAN_CAP` = 1200 baytta kesiyor (report.rs:189). dene51: GEÇİCİ olarak
 SPAN_CAP 200_000, SPAN_TAIL 50_000. Aday: ifadeler tarafı generic_method_is'in koşullarını tanığın
 üyelerinden (`T-Serialize.serialize-total_if/allows`), açıklamalar tarafı `serialize-picked 32`'den alıyor.
+
+## dene51 (21 Ara, kod 6f85001ec): asıl fark — iki taraf serialize'ı farklı kuruyor
+
+Derleyici tamam (2062 sn), iki_seviye geçti, dongu aynı denklemde. Büyütülen sınırla tam tipler göründü; "ilk fark"
+alıntısı kendi kısa özetinde yine kesik, ekrandaki `Never`/`Lift ⊥` yazı farkı. Koddan çıkan asıl sebep:
+
+- Açıklamalar (Top, düzeltmeden sonra): `generic_method … (serialize-picked 32)`. `serialize-picked 32`
+  `by_fuel` ile kurulur; onun `S: Sink` sınırında döngüdeki `put` bir alt yakıtta (31, `Cycle::Below`) **sorulur**.
+- İfadeler (`statements/traits/generic_methods.rt` `generic_method` → `open_method`/`close_method`):
+  serialize'ı yerinde açar; iç sınırdaki `put` seçimin içinde olduğu için (picked boş değil, `keeps_cycle` yanlış)
+  **atlanır**.
+
+Yani ağaçlar bir kat aşağıda ayrılıyor. Seçenekler:
+1. İfadeler, döngü metodunu yerinde açmak yerine açıklamanın global adını ansın (`<crate>::serialize-picked 32`):
+   iki taraf aynı terimi yazar. İfadeler şu an açıklama crate'inin global'lerine hiç başvurmuyor → yeni bağ.
+2. Açıklamalar Top'ta seçimin içini ifadeler gibi kursun (iç `put` atlanır): yakıtsız bir `serialize-picked-own`.
+   Kolay ama serialize'ın impl'leri (serde'nin asıl durumu) yine LEADS_BACK'e düşer; dongu'da impl Serialize yok.
+3. İfadeler iç döngü metodunu da yakıtla sorsun: ifadeler yakıtı bilmiyor, en büyük iş.
+Tercih: 1 (tek kaynak, ses sağlamlığı açıklamadaki `by_fuel` kanıtına dayanır). Uygulanınca dene52.
+GEÇİCİ antt tanısı main'de kalıyor (birleşik dalda geri alındı).
