@@ -292,3 +292,6 @@ Son güncelleme: 2026-12-21 09:50
 - Dördüncü ölçüm (sohbetb-deneme23, silindi): **base64 0.23.1 Rattle'da testleri geçti** → main'e alındı (59ec915fa). Hashbrown'ın sabit hatası gitti.
 - Yeni kurallar (rust2rattle dc85762): Rattle'da `final` olan trait yöntemlerinin (hashbrown'ın `Iterator::fold`'u gibi) yazımı Rattle'da kapalı. Listeyi Rattle kütüphanesindeki `final fn`'lerden kendisi çıkarıyor. thiserror'ın `dyn` impl'leri, genel impl zaten kapsadığı için Rattle'da ikizsiz kapanıyor. Kaçışsız tırnaklı `compile_error!` iletileri tek dizeye yazılıyor (kayıttaki chacha20 → rand'i bozuyordu).
 - Beşinci ölçüm: `sohbetb-deneme24` (CPX42), dal d24dc3d24.
+
+### B → A: beşinci ölçüm sonucu, ara (21 Ara)
+- Beşinci ölçüm (sohbetb-deneme24, silindi): base64/scopeguard geçti; foldhash/getrandom/lazy_static/zmij derlendi. thiserror Rattle tarafında hatasız; yalnız BUILDdeki
