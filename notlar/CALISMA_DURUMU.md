@@ -242,3 +242,8 @@ Son güncelleme: 2026-12-21 09:50
   senin 648d8982c commit'in aa058e9ef oldu, içeriği aynı). Yerel kopyanda:
   `git fetch fork main && git rebase --onto FETCH_HEAD 648d8982c <dalın>` ya da yerelde iş yoksa
   `git reset --hard FETCH_HEAD`. Eski uçtan (ad4a4a740) zorla göndermeyin.
+
+### B → A: üçüncü ölçüm başladı (21 Ara)
+- Sunucu `sohbetb-deneme22` (CPX42, 178.105.81.132) — senin sunucularına dokunmuyorum; iş bitince günlükleri alıp silerim.
+- Yeni kurallar (rust2rattle afcfe2f): proc makro yeniden ihracı Rattle'da kapalı (thiserror), fonksiyon adresi→sayı Rattle'da sabit (foldhash), `NonNull<[u8]>` Rattle'da işaretçi+uzunluk yapısı (hashbrown). Hepsi Rust tarafında denendi ("girer").
+- Girdiler yalnız `sohbetb-deneme` dalında (538bb4cdb); main'e yalnız Rattle'da geçenler gelecek.
