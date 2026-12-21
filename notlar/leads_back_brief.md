@@ -915,3 +915,24 @@ Ara çare (Sohbet B için): ret mesajının önerdiği gibi tek tek impl'ler `pr
   çıkmıyor). Farkın yeri 4 KiB'tan sonra; dene49 antt hata metni sınırı geçici 256 KiB ile bunu gösterecek.
   Tahmin: açıklama `-as-declared 32 = from 31 (by_fuel 31)` ile `lower.serialize`'ı by_fuel üzerinden
   verir; sözleşme tarafı aynı kısıtı başka bir terimle (ör. `serialize-picked 32`) yazıyor.
+
+## dene49 (21 Ara, kod 4b5d4a676): ilk fark bulundu
+
+Derleyici kuruldu (1922 sn), iki_seviye geçti (283 sn), dongu AnTT denetiminde aynı yerde takıldı ama bu kez
+hata ilk farkı açıkça veriyor. `impl-Sink-for-u8-put-contract.at_generics` (bulunan, ifadeler tarafı) ile
+`instance_of … for_bound Serialize` (beklenen, açıklamalar tarafı) kısıt listesinde aynı sırada ayrılıyor:
+beklenende `lasts_the_call (T'nin yaşam süreleri)`, bulunanda `generic_method_is { … }` (Serialize::serialize).
+
+Neden: ifadeler tarafı (`statements/callable/constraints.rt` `keeps_cycle`) bir fonksiyonun kendi sınırında,
+seçim dışındayken (picked boş) döngüye ait geri dönen metodu tutuyor. Açıklamalar tarafı
+(`descriptions/generics/picked.rt` `generic_methods`) ise onu yalnız `Cycle::Below`'da soruyor. Impl'in kendi
+metodu (`impl Sink for u8`'in `put`'u) `Cycle::Top`'ta tarif ediliyor (values.rt varsayılanı) → açıklamada
+metot hiç yok, ifadede var.
+
+Düzeltme (dene50): `generic_methods` koşulu `Cycle::Below | Cycle::Top`. Top'ta seçim terimi zaten
+`<ad>-picked 32` (TOP_FUEL) dalından geliyor. Top bir döngü üyesinin kendi tanımında kullanılmıyor (döngü
+üyeleri Spent/Below), yani kendine başvuran tanım oluşmaz. Risk: ifadeler tarafının `generic_method_is` içine
+koyduğu seçim terimi `serialize-picked 32` ile aynı mı — dene50 bunu gösterecek.
+
+Not: GEÇİCİ antt hata metni büyütmesi farkı göstermedi; Rattle kendi `…[N bytes]…` kısaltmasını yapıyor. Fark
+"computed as far as they go" satırından okundu. Geçici değişiklik dene50'de de duruyor; dongu geçince geri alınacak.
