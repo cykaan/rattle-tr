@@ -119,7 +119,10 @@ Ayrıntı: `notlar/leads_back_brief.md`. antt'deki GEÇİCİ hata metni büyütm
   Open Rattle hazır derleyici yayımlamıyor; birleşik dal yalnız sıfırdan (antt ile, `./bootstrap.sh`) kurulur.
   Önceki sıfırdan kurulum 16 çekirdek/30 GB'ta 5 sa 12 dk sürmüştü. birlesik1 silindi, günlükler `gb1/`.
 - Sıfırdan kurulum bitince yedek alınacak (`rattle-derleme-birlesik-…`); sonraki denemeler yine ~30 dk'ya iner.
-  Sohbet B: birleşik dala geçince senin denemelerin de bu yeni yedekten başlamalı (eski yedek yeni std'yi derleyemez).
+  **Kullanıcı kararı (21 Ara 16:07): rust2rattle ve kütüphane işi birleşik dala göre ÇALIŞMAYACAK.** Sohbet B
+  bugünkü tabanında (5398941b1 yedeği + main) devam eder; birleşik dal ayrı durur. Birleşik dal main'e ancak
+  kayıttaki kütüphaneler orada da en az bugünkü kadar geçince ve kullanıcı onaylayınca girer; o ana kadar main'in
+  tabanı ve std'si değişmez (eski yedek yeni std'yi derleyemediği için birleştirme kütüphane işini durdururdu).
 - (15:25) Sıfırdan kurulum `birlesik2` sunucusunda başladı: CCX33 (8 ayrılmış çekirdek, 32 GB; ayrılmış kota 0/14
   boştu, CPX52 paylaşımlı kotaya sığmadı, limit artışı "hesap çok yeni" diye açılamıyor). Eski yedek 320 GB diskten
   olduğu için CCX33'e (240 GB) açılamadı → temiz Ubuntu + rustup + `git clone -b openrattle-tr-merged`.
