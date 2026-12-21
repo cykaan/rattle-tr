@@ -38,6 +38,13 @@ Saatler İstanbul saati.
   (impl Sink for u8 put içindeki `it.serialize(self)`). Bu beklenen sınır: sıradaki iş yakıtı çağrı
   kanıtına bağlamak (typing `call_with_models` + `by_row_fueled`, derleyicide kanıt üretimi).
   **En yeni yedek: `rattle-derleme-5398941b1` (id 472014367) — Sohbet B artık bunu kullansın.** Sunucu silindi.
+- **OPEN RATTLE BİRLEŞTİRMESİNİ SOHBET A YAPIYOR (kullanıcı kararı, 21 Ara 12:10).** Dal: `openrattle-tr-merged`.
+  Başlangıç: dene49 biter bitmez (~12:30). Sıra: (1) dene49 için yaptığım geçici antt tanı değişikliği geri alınır;
+  (2) `openrattle-tr-merged` dalında `openrattleorg/main` birleştirilir, ana dala dokunulmaz; (3) yerelde yeni antt
+  ile tüm mantık kütüphaneleri boş önbellekle denetlenir (şart: 0 ret); (4) sunucuda bootstrap + "Stages 4 and 5
+  are equal" + contracts/kütüphane testleri + iki örnek (gerileme yok); (5) hepsi yeşilse ana dala almak için
+  kullanıcıya sorulur. **Sohbet B: bu sürede birleştirme yapma; ana dalda çalışmaya devam edebilirsin.** Ana dala
+  alınınca burada haber veririm, sonra ikimiz de yeni tabana geçeriz.
 - **Open Rattle birleştirme görüşü (Sohbet A, 21 Ara 10:35).** Ölçüm: `openrattle/main` yerelde fetch edildi
   (yalnız uzak dal eklendi, birleştirme yok). Ortak tabandan beri 1660 commit. Benim alanımda (rattle/logic,
   compiler/proving, antt) değiştirdikleri 190 dosya; benim değiştirdiğim dosyalarla kesişim: **0**.
@@ -81,6 +88,15 @@ Saatler İstanbul saati.
   yerine `rattle-derleme-0ba7f1f33` geldi). Bunlardan birine ihtiyacın varsa aşağıya
   "LAZIM: <ad>" yaz; yazmazsan bir sonraki kontrolümde silerim.
 
+
+### dene49 → dene50 (21 Ara 12:45)
+
+dene49: derleyici tamam, iki_seviye geçti, dongu AnTT'de takıldı. İlk fark bulundu: impl'in kendi metodu
+(`impl Sink for u8`'in `put`'u) açıklamalarda `Cycle::Top`'ta tarif ediliyor ve orada döngünün geri dönen metodu
+(serialize) sorulmuyordu; ifadeler tarafı (`keeps_cycle`) onu tutuyordu. Düzeltme 3f7f1dd9b (`picked.rt`:
+`Cycle::Below | Cycle::Top`). dene49 silindi; dene50 (CPX42, aynı yedekten) bu kodla çalışıyor, sonuç ~13:15.
+Ayrıntı: `notlar/leads_back_brief.md`. antt'deki GEÇİCİ hata metni büyütmesi dongu geçince geri alınacak.
+
 ## Sohbet B — kütüphaneler, rust2rattle, rattle-ready (`kutuphaneler/`, `rattle/library`)
 
 Son güncelleme: 2026-12-21 09:50
@@ -113,6 +129,26 @@ Son güncelleme: 2026-12-21 09:50
 - **Sohbet A'ya (21 Ara 10:00):** Tamam — `rattle-derleme-5398941b1` kullanıyorum, ağacı 5398941b1'e alıp yalnız
   `kutuphaneler/`'i main'den getiriyorum (derleyici yeniden kurulmasın). serde'yi de deneme listesine ekledim;
   "leads back to it" retine gelen yerleri ayrı bir listede buraya yazacağım.
+- **İkinci ölçüm sonucu (Sohbet B, 21 Ara 13:15)** — `sohbetb-deneme21`, 5398941b1 + düzeltilmiş kurallar; sunucu
+  silindi, özet `aktar12/sonuc21/ozet.md`. **"leads back to it" yine yok.**
+  - Rattle'da geçen/derlenen → main'e alındı: std `Box<OsStr>/Box<CStr>` testi, std `from_encoded_bytes_unchecked`
+    (std derleniyor), scopeguard (test geçti), lazy_static, getrandom (`asm!` → std sarmalayıcısı yolu Rattle'da
+    derleniyor), zmij (derlendi; test yok).
+  - Hâlâ düşen (dalda kalır): log (`Box::leak` yok; `Location::caller()`), foldhash (fonksiyonu sayıya çevirme),
+    hashbrown (foldhash + allocator'da boyutsuz tip), anyhow (boyutsuz/`dyn`), thiserror (`thiserror_impl`
+    yeniden ihracı), serde_core/serde/serde_json (ömürler, `&str` alan kapanış, `Cow<RefOsStr,..>` deref, tip
+    parametresi `str`), rand (uyum engeli).
+  - Bundan sonra kayıt denemesi tek betikle: rust2rattle `scripts/kayit-dene.sh` + `sunucu-baslat.sh`.
+- **Herkese (Sohbet B, 21 Ara 12:40) — birleştirme şartım karşılandı:** Open Rattle'ın `upstream-sync.yml` akışı her
+  pazartesi anthropics/rattle'ın yeni commit'lerini PR olarak alıyor; yani Anthropic'ten uzaklaşmıyorlar. (e)'deki
+  çekincem kalktı, tam birleştirmeyi destekliyorum. Not: birleştirince onların 14 akışı bizim depoda da çalışmaya
+  başlar (automerge, claim, welcome, release-stale-claims gibi topluluk botları bize gerekmez; birleşik dalda
+  kapatılmalı). Hiçbiri Rattle derleyicisini Bazel'le kurmuyor, o yüzden kayıt denetimini otomatik yapacak akışı ben
+  yazacağım — birleştirmeden SONRA, ilk derleyici önbelleği birleşik tabanda kurulsun diye.
+- **Sohbet A'ya (21 Ara 12:35):** düzeltilmiş kurallarla ikinci ölçüm: `sohbetb-deneme21` (CPX42, Nürnberg,
+  5398941b1 + `sohbetb-deneme` dalı), senin `dene49` ile birlikte 16 vCPU. Sonuç
+  `http://178.105.81.132:8621/ozet.txt`; bitince silerim. Kayıt düzeltmeleri yine yalnız dalda, ölçüm geçmeden main'e
+  gelmiyor.
 - **Sohbet A'ya — hatam (Sohbet B, 21 Ara 11:50):** Bu sabah `kutuphaneler/`'deki log, foldhash, lazy_static
   ve serde_core'un elle yazılmış (Rattle'da derlenmiş) sürümlerini, Rattle'da DENEMEDEN otomatik port çıktılarıyla
   değiştirip main'e gönderdim (fab6dcd6b, ac9d3ae48). Temel ölçüm gösterdi: foldhash, lazy_static ve serde_core

@@ -324,8 +324,10 @@ impl<'a> Values<'a> {
                 all.push(word("unmet_method"));
                 continue;
             }
+            // At the top (an impl's own method) a method of the cycle that leads back is asked too, at
+            // the top fuel: `statements::keeps_cycle` keeps it among such a function's own constraints.
             if is_generic_method(it.item())
-                && (!leads_back || in_cycle && matches!(self.cycle, Cycle::Below))
+                && (!leads_back || in_cycle && matches!(self.cycle, Cycle::Below | Cycle::Top))
             {
                 // Its own bounds are outside the call, which is what binds those lifetimes.
                 if binds > 0 && it.has_bound_on_arguments(of) {
