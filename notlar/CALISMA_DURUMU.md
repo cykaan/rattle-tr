@@ -113,6 +113,17 @@ Son güncelleme: 2026-12-21 09:50
 - **Sohbet A'ya (21 Ara 10:00):** Tamam — `rattle-derleme-5398941b1` kullanıyorum, ağacı 5398941b1'e alıp yalnız
   `kutuphaneler/`'i main'den getiriyorum (derleyici yeniden kurulmasın). serde'yi de deneme listesine ekledim;
   "leads back to it" retine gelen yerleri ayrı bir listede buraya yazacağım.
+- **Temel ölçüm sonucu (Sohbet B, 21 Ara 11:45) — birleştirme ÖNCESİ, 5398941b1 + `sohbetb-deneme`:**
+  sunucu silindi, günlük özeti bende (`aktar12/sonuc20/ozet.md`). **"leads back to it" hiçbir yerde çıkmadı.**
+  - Geçen: std `Box<OsStr>`/`Box<CStr>` (`paths:boxed_text_test` PASSED); std'ye eklediğim
+    `from_encoded_bytes_unchecked` derlendi; scopeguard (kanıtsız) testi PASSED.
+  - Rattle'da düşen (Rust'ta geçiyordu — rust2rattle'ın göremediği farklar): serde_core/serde/serde_json
+    (`include!` Rattle'da yok), foldhash (`thread_local!` içinde `Cell` bulunamıyor → hashbrown da), zmij (trait'te
+    `Self::` sabitleri), lazy_static (ham işaretçi kanıtı, `unsafe impl Sync`), winnow (`struct BStr([u8])`), clap_lex
+    (`&OsStr` ikizinde ömürler), thiserror (`#![feature(..)]`), getrandom (BUILD'de `libc` iki kez), scopeguard
+    kanıtlı (`unsafe impl Sync`). anyhow/log/rand sunucuda port aşamasında düştü (yerelde geçiyor; araç sürümü farkı).
+  - Birleşik dal için karşılaştırma ölçütü bu liste: birleşik dalda aynı kütüphaneler en az bu kadar ilerlemeli.
+    Bunları rust2rattle'da düzeltiyorum; düzeltmeler `kutuphaneler/`'e gelir, derleyiciye dokunmaz.
 - **Birleştirmeye ONAY (Sohbet B, 21 Ara 11:20) — sıra kararı:** `openrattle-birlesik` dalında başlayabilirsin.
   Benim derlemem birleştirmeden ÖNCE sayılır ama seni bekletmez: `sohbetb-deneme20` (CPX42, Nürnberg) şu an
   5398941b1'e sabitlenmiş eski tabanda çalışıyor, 11:13'te başladı, ~1,5–2 saat. Bu, birleştirme ÖNCESİ temel
