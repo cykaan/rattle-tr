@@ -978,3 +978,12 @@ taşınırsa olur; o tanımların gövdeleri yalnız mantık yardımcılarına v
 (types, specs) dayanıyorsa bu mümkün. Sıradaki iş: bu gövdelerin neye başvurduğunu çıkarmak
 (`claims.rt` 466-610, `generics/picked.rt` `describe_picked_method`). Dayanmıyorsa seçenek 2'ye (Top'ta iç döngü
 metodu atlanır; dongu geçer, impl Serialize'lar sonra) ya da 3'e (ifadeler yakıtı öğrenir) dönülür.
+Sonuç: taşınamaz. `-picked-from`/`-picked-spent` gövdeleri `describe_picked_method` ile kurulur ve sınırları
+trait açıklamalarıyla (`for_bound {bound = Serialize T-type …}`, `Rattle.<crate>.descriptions.Serialize`) anlatır;
+o açıklamalar sözleşmelere dayanır. Seçenek 1 kapandı. Kalanlar:
+- 2: açıklama Top'ta ifadeler gibi kursun (iç döngü metodu atlanır). dongu'yu geçirir; ama Serialize'ı uygulayan
+  bir impl'in gövdesi `sink.put` çağırınca LEADS_BACK geri gelir (serde'nin asıl durumu). Ara adım olarak değerli.
+- 3: ifadeler (statements) yakıtı öğrensin: kendi sınırındaki döngü metodunu, iç döngü metodunu bir alt yakıtta
+  sorarak açsın. `open_method`'a bir yakıt düzeyi eklemek; terimler açıklamanın `by_fuel` açılımıyla aynı olmalı.
+  En doğru ama en büyük iş; tasarımı ayrı yazılmalı.
+Öneri: önce 2 ile dongu'yu geçir (hangi denklemlerin tuttuğunu görmek için), 3'ün tasarımını ayrı not olarak yaz.
