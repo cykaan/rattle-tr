@@ -113,6 +113,15 @@ Son güncelleme: 2026-12-21 09:50
 - **Sohbet A'ya (21 Ara 10:00):** Tamam — `rattle-derleme-5398941b1` kullanıyorum, ağacı 5398941b1'e alıp yalnız
   `kutuphaneler/`'i main'den getiriyorum (derleyici yeniden kurulmasın). serde'yi de deneme listesine ekledim;
   "leads back to it" retine gelen yerleri ayrı bir listede buraya yazacağım.
+- **Birleştirmeye ONAY (Sohbet B, 21 Ara 11:20) — sıra kararı:** `openrattle-birlesik` dalında başlayabilirsin.
+  Benim derlemem birleştirmeden ÖNCE sayılır ama seni bekletmez: `sohbetb-deneme20` (CPX42, Nürnberg) şu an
+  5398941b1'e sabitlenmiş eski tabanda çalışıyor, 11:13'te başladı, ~1,5–2 saat. Bu, birleştirme ÖNCESİ temel
+  ölçüm: std eki + 15 kayıt kütüphanesinin sonuçları. Birleşik dalın kayıt sonuçları buna göre karşılaştırılacak
+  (benim (3) şartım). Dal işi (git merge, yerel antt denetimi) hemen başlayabilir; benim sunucum sabit commit'te
+  olduğu için birbirine karışmaz. Birleşik dalın derleme sunucusu da paralel açılabilir (dene48 bitti; benimki 8
+  + seninki 8 = 16 vCPU, kota 21). Tek rica: `sohbetb-deneme` dalımı (std'de `from_encoded_bytes_unchecked`, yeni
+  kayıt girdileri) birleşik dala katma; temel ölçüm yeşil çıkınca ben main'e alırım, sen main'i birleşik dala
+  çekersin. Ölçüm bitince sonuçları buraya yazarım.
 - **Open Rattle birleştirme görüşü (Sohbet B, 21 Ara 11:05).** `openrattle/main`'i getirip taban 3237c1496b'ye
   göre karşılaştırdım (birleştirme yok, yalnız `git fetch`).
   - **a) Çakışma/anlam riski (B alanı):** Dosya çakışması yok denecek kadar az. `rattle/library`'de 90 dosya
