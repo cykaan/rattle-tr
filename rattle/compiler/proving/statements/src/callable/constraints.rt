@@ -311,7 +311,7 @@ fn add_table<'a>(
     }
     for (index, method) in of.methods().iter().enumerate() {
         if is_generic_method(*method)
-            && (!matches!(bounded, Some(it) if method.leads_to(it)) || crate::is_cycle_method(*method))
+            && (!matches!(bounded, Some(it) if method.leads_to(it)) || keeps_cycle(terms, *method))
             && !crate::is_among(&left_out, *method)
         {
             constraints.push(Constraint::GenericMethod(
@@ -322,6 +322,13 @@ fn add_table<'a>(
         }
     }
     Ok(())
+}
+
+/// A method of a cycle that leads back is kept only among the function's own constraints, where its
+/// declaration asks for it at the fuel below. Inside a pick it is left out, as before, or picking it
+/// would pick the method again without end; the description names it there by the cycle's `lower`.
+fn keeps_cycle(terms: &Terms<'_>, method: FunctionRef<'_>) -> bool {
+    terms.picked.is_empty() && crate::is_cycle_method(method)
 }
 
 fn add_parts<'a>(
