@@ -58,7 +58,7 @@ impl GeneralPurpose {
         feature = "simd-unsafe",
         any(
             target_arch = "x86_64",
-            all(target_arch = "aarch64", target_feature = "neon")
+            all(target_arch = "aarch64", any())
         )
     ))]
     pub(crate) fn encode_table(&self) -> &[u8; 64] {
@@ -70,7 +70,7 @@ impl GeneralPurpose {
         feature = "simd-unsafe",
         any(
             target_arch = "x86_64",
-            all(target_arch = "aarch64", target_feature = "neon")
+            all(target_arch = "aarch64", any())
         )
     ))]
     pub(crate) fn decode_table(&self) -> &[u8; 256] {
@@ -415,7 +415,7 @@ impl Config for GeneralPurposeConfig {
     feature = "simd-unsafe",
     any(
         target_arch = "x86_64",
-        all(target_arch = "aarch64", target_feature = "neon")
+        all(target_arch = "aarch64", any())
     )
 ))]
 impl GeneralPurposeConfig {

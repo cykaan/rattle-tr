@@ -50,8 +50,10 @@ impl Fallibility {
 }
 
 trait SizedTypeProperties: Sized {
-    const IS_ZERO_SIZED: bool = size_of::<Self>() == 0;
-    const NEEDS_DROP: bool = mem::needs_drop::<Self>();
+    // rattle-tr: Rattle tip parametresine bağlı sabiti kabul etmiyor; aynı değer fonksiyonla (rust2rattle).
+    #[allow(non_snake_case)] #[inline] fn IS_ZERO_SIZED() -> bool { size_of :: < Self > () == 0 }
+    // rattle-tr: Rattle tip parametresine bağlı sabiti kabul etmiyor; aynı değer fonksiyonla (rust2rattle).
+    #[allow(non_snake_case)] #[inline] fn NEEDS_DROP() -> bool { mem :: needs_drop :: < Self > () }
 }
 
 impl<T> SizedTypeProperties for T {}
@@ -324,7 +326,7 @@ impl<T> Bucket<T> {
         //
         // where: T0...Tlast - our stored data; C0...Clast - control bytes
         // or metadata for data.
-        let ptr = if T::IS_ZERO_SIZED {
+        let ptr = if T::IS_ZERO_SIZED() {
             // won't overflow because index must be less than length (bucket_mask)
             // and bucket_mask is guaranteed to be less than `isize::MAX`
             // (see TableLayout::calculate_layout_for method)
@@ -390,7 +392,7 @@ impl<T> Bucket<T> {
         //                                     (base.as_ptr() as usize - self.ptr.as_ptr() as usize) / size_of::<T>()
         //
         // where: T0...Tlast - our stored data; C0...Clast - control bytes or metadata for data.
-        if T::IS_ZERO_SIZED {
+        if T::IS_ZERO_SIZED() {
             // this can not be UB
             self.ptr.as_ptr().addr() - 1
         } else {
@@ -414,7 +416,7 @@ impl<T> Bucket<T> {
     /// "lost" if their location does not reflect their state.
     #[inline]
     pub(crate) fn as_ptr(&self) -> *mut T {
-        if T::IS_ZERO_SIZED {
+        if T::IS_ZERO_SIZED() {
             // Just return an arbitrary ZST pointer which is properly aligned
             // invalid pointer is good enough for ZST
             ptr::without_provenance_mut(align_of::<T>())
@@ -463,7 +465,7 @@ impl<T> Bucket<T> {
     /// function [`RawTable::num_buckets`] or [`RawTableInner::num_buckets`].
     #[inline]
     unsafe fn next_n(&self, offset: usize) -> Self {
-        let ptr = if T::IS_ZERO_SIZED {
+        let ptr = if T::IS_ZERO_SIZED() {
             // invalid pointer is good enough for ZST
             ptr::without_provenance_mut(self.ptr.as_ptr().addr() + offset)
         } else {
@@ -976,7 +978,7 @@ impl<T, A: Allocator> RawTable<T, A> {
                 &|table, index| hasher(table.bucket::<T>(index).as_ref()),
                 fallibility,
                 Self::__r2r_TABLE_LAYOUT(),
-                if T::NEEDS_DROP {
+                if T::NEEDS_DROP() {
                     Some(|ptr| ptr::drop_in_place(ptr.cast::<T>()))
                 } else {
                     None
@@ -2224,7 +2226,7 @@ impl RawTableInner {
     unsafe fn drop_elements<T>(&mut self) {
         // Check that `self.items != 0`. Protects against the possibility
         // of creating an iterator on an table with uninitialized control bytes.
-        if T::NEEDS_DROP && self.items != 0 {
+        if T::NEEDS_DROP() && self.items != 0 {
             // SAFETY: We know for sure that RawTableInner will outlive the
             // returned `RawIter` iterator, and the caller of this function
             // must uphold the safety contract for `drop_elements` method.
@@ -3459,7 +3461,7 @@ impl<T: Clone, A: Allocator + Clone> RawTable<T, A> {
         // to make sure we drop only the elements that have been
         // cloned so far.
         let mut guard = guard((0, &mut *self), |(index, self_)| {
-            if T::NEEDS_DROP {
+            if T::NEEDS_DROP() {
                 for i in 0..*index {
                     unsafe {
                         if self_.is_bucket_full(i) {
@@ -3833,7 +3835,7 @@ pub(crate) struct RawIter<T> {
 impl<T> RawIter<T> {
     unsafe fn drop_elements(&mut self) {
         unsafe {
-            if T::NEEDS_DROP && self.items != 0 {
+            if T::NEEDS_DROP() && self.items != 0 {
                 for item in self {
                     item.drop();
                 }

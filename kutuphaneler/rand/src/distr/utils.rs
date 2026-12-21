@@ -163,11 +163,11 @@ mod simd_wmul {
 
     wmul_impl! { (u16x2, u32x2),, 16 }
     wmul_impl! { (u16x4, u32x4),, 16 }
-    #[cfg(not(target_feature = "sse2"))]
+    #[cfg(not(any()))]
     wmul_impl! { (u16x8, u32x8),, 16 }
-    #[cfg(not(target_feature = "avx2"))]
+    #[cfg(not(any()))]
     wmul_impl! { (u16x16, u32x16),, 16 }
-    #[cfg(not(target_feature = "avx512bw"))]
+    #[cfg(not(any()))]
     wmul_impl! { (u16x32, Simd<u32, 32>),, 16 }
 
     // 16-bit lane widths allow use of the x86 `mulhi` instructions, which
@@ -189,11 +189,11 @@ mod simd_wmul {
         };
     }
 
-    #[cfg(target_feature = "sse2")]
+    #[cfg(any())]
     wmul_impl_16! { u16x8, _mm_mulhi_epu16, _mm_mullo_epi16 }
-    #[cfg(target_feature = "avx2")]
+    #[cfg(any())]
     wmul_impl_16! { u16x16, _mm256_mulhi_epu16, _mm256_mullo_epi16 }
-    #[cfg(target_feature = "avx512bw")]
+    #[cfg(any())]
     wmul_impl_16! { u16x32, _mm512_mulhi_epu16, _mm512_mullo_epi16 }
 
     wmul_impl! {

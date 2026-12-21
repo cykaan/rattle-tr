@@ -13,31 +13,67 @@ impl<'a, T: Error + 'a> AsDynError<'a> for T {
     }
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
 impl<'a> AsDynError<'a> for dyn Error + 'a {
     #[inline]
     fn as_dyn_error(&self) -> &(dyn Error + 'a) {
         self
     }
 }
+// rattle-tr: Rattle `dyn` tipi için impl istemiyor, referansı için istiyor; impl onun için.
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+impl<'r2r, 'a> AsDynError<'a>  for &'r2r (dyn Error + 'a) {
+    #[inline]
+    fn as_dyn_error(&self) -> &(dyn Error + 'a) {
+        *self
+    }
+}
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
 impl<'a> AsDynError<'a> for dyn Error + Send + 'a {
     #[inline]
     fn as_dyn_error(&self) -> &(dyn Error + 'a) {
         self
     }
 }
+// rattle-tr: Rattle `dyn` tipi için impl istemiyor, referansı için istiyor; impl onun için.
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+impl<'r2r, 'a> AsDynError<'a>  for &'r2r (dyn Error + Send + 'a) {
+    #[inline]
+    fn as_dyn_error(&self) -> &(dyn Error + 'a) {
+        *self
+    }
+}
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
 impl<'a> AsDynError<'a> for dyn Error + Send + Sync + 'a {
     #[inline]
     fn as_dyn_error(&self) -> &(dyn Error + 'a) {
         self
     }
 }
+// rattle-tr: Rattle `dyn` tipi için impl istemiyor, referansı için istiyor; impl onun için.
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+impl<'r2r, 'a> AsDynError<'a>  for &'r2r (dyn Error + Send + Sync + 'a) {
+    #[inline]
+    fn as_dyn_error(&self) -> &(dyn Error + 'a) {
+        *self
+    }
+}
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
 impl<'a> AsDynError<'a> for dyn Error + Send + Sync + UnwindSafe + 'a {
     #[inline]
     fn as_dyn_error(&self) -> &(dyn Error + 'a) {
         self
+    }
+}
+// rattle-tr: Rattle `dyn` tipi için impl istemiyor, referansı için istiyor; impl onun için.
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+impl<'r2r, 'a> AsDynError<'a>  for &'r2r (dyn Error + Send + Sync + UnwindSafe + 'a) {
+    #[inline]
+    fn as_dyn_error(&self) -> &(dyn Error + 'a) {
+        *self
     }
 }
 

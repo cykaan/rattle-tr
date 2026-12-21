@@ -36,7 +36,7 @@
 #![no_std]
 #![cfg_attr(feature = "simd_support", feature(portable_simd))]
 #![cfg_attr(
-    all(feature = "simd_support", target_feature = "avx512bw"),
+    all(feature = "simd_support", any()),
     feature(stdarch_x86_avx512)
 )]
 #![cfg_attr(docsrs, feature(doc_cfg))]
