@@ -966,3 +966,15 @@ Yani ağaçlar bir kat aşağıda ayrılıyor. Seçenekler:
 3. İfadeler iç döngü metodunu da yakıtla sorsun: ifadeler yakıtı bilmiyor, en büyük iş.
 Tercih: 1 (tek kaynak, ses sağlamlığı açıklamadaki `by_fuel` kanıtına dayanır). Uygulanınca dene52.
 GEÇİCİ antt tanısı main'de kalıyor (birleşik dalda geri alındı).
+
+## Seçenek 1'in engeli (22 Ara, kod okuması)
+
+İfadeler tarafının yazdığı terimler `Rattle.<crate>.contracts` kütüphanesine girer. Açıklamalar
+(`Rattle.<crate>.descriptions`) bu kütüphaneyi içe aktarır (`descriptions/modules.rt:31`, `contents.rt:54`,
+`claims.rt:777`) ve projeye ondan SONRA eklenir (`prover/contracts.rt:206-210`). Yani sözleşmeler
+`serialize-picked 32`'yi anamaz: döngülü içe aktarma olur. Seçenek 1 ancak döngü ailesinin tanımları
+(`-picked`, `-picked-from`, `-picked-spent`, `-as-declared…`) sözleşmelerden ÖNCE gelen ayrı bir kütüphaneye
+taşınırsa olur; o tanımların gövdeleri yalnız mantık yardımcılarına ve sözleşmelerden önce gelenlere
+(types, specs) dayanıyorsa bu mümkün. Sıradaki iş: bu gövdelerin neye başvurduğunu çıkarmak
+(`claims.rt` 466-610, `generics/picked.rt` `describe_picked_method`). Dayanmıyorsa seçenek 2'ye (Top'ta iç döngü
+metodu atlanır; dongu geçer, impl Serialize'lar sonra) ya da 3'e (ifadeler yakıtı öğrenir) dönülür.
