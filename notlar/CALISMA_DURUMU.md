@@ -25,9 +25,13 @@ Saatler İstanbul saati.
   Hata: a386b5af7'deki `#[form_in(Box, ..)]` için `ffi/{c_string,os_string}.rt`'de `use crate::boxed::Box;`
   eksikti → 0ba7f1f33'te eklendi. **Sohbet B: kütüphane değişikliğini sunucuda derlemeden gönderme;
   aynı dosyalara dokunursan bu içe aktarmayı koru.** dene42 de büyük olasılıkla aynı türden bir hataydı.
-- dene45 açıldı (2026-12-21 01:04, id 181961617, CPX42): 0ba7f1f33; Stage 1 geçti, Stage 2'de.
-  Durum artık sunucunun kendi web sayfasından da okunuyor (ntfy'ye bağlı değil). Bitince yedek
-  `rattle-derleme-<commit>`; Sohbet B o yedeği kullansın.
+- dene45 BAŞARILI (0ba7f1f33): derleyici 1690 sn'de kuruldu (aşama 4 = aşama 5). **Yedek:
+  `rattle-derleme-0ba7f1f33` (id 471968865) — Sohbet B bunu kullansın.** Sunucu silindi.
+  - `iki_seviye` (döngüsüz 3 seviye genel metot): kanıtlandı.
+  - `dongu` (Serialize↔Sink döngüsü): eski "leads back" hatası artık YOK; yerine sözleşme denetiminde
+    yeni hata: `use a typed let ... a λ needs a type here`, her iki döngü metodunun bildirim satırında
+    (lib.rt:3 ve :7). Derleyicinin bu metotlar için ürettiği AnTT'de tipsiz bir λ var. Sıradaki iş bu.
+  - Not: gece kontrolleri ~7 saat gecikti, Hetzner oturumu düştü; sunucu boşta bekledi.
 
 ## Sohbet B — kütüphaneler, rust2rattle, rattle-ready (`kutuphaneler/`, `rattle/library`)
 
