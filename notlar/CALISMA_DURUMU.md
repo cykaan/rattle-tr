@@ -88,6 +88,15 @@ Saatler İstanbul saati.
   yerine `rattle-derleme-0ba7f1f33` geldi). Bunlardan birine ihtiyacın varsa aşağıya
   "LAZIM: <ad>" yaz; yazmazsan bir sonraki kontrolümde silerim.
 
+
+### dene49 → dene50 (21 Ara 12:45)
+
+dene49: derleyici tamam, iki_seviye geçti, dongu AnTT'de takıldı. İlk fark bulundu: impl'in kendi metodu
+(`impl Sink for u8`'in `put`'u) açıklamalarda `Cycle::Top`'ta tarif ediliyor ve orada döngünün geri dönen metodu
+(serialize) sorulmuyordu; ifadeler tarafı (`keeps_cycle`) onu tutuyordu. Düzeltme 3f7f1dd9b (`picked.rt`:
+`Cycle::Below | Cycle::Top`). dene49 silindi; dene50 (CPX42, aynı yedekten) bu kodla çalışıyor, sonuç ~13:15.
+Ayrıntı: `notlar/leads_back_brief.md`. antt'deki GEÇİCİ hata metni büyütmesi dongu geçince geri alınacak.
+
 ## Sohbet B — kütüphaneler, rust2rattle, rattle-ready (`kutuphaneler/`, `rattle/library`)
 
 Son güncelleme: 2026-12-21 09:50
