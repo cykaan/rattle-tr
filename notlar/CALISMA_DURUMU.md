@@ -111,6 +111,16 @@ Ayrıntı: `notlar/leads_back_brief.md`. antt'deki GEÇİCİ hata metni büyütm
   Sohbet B: `sohbetb-deneme` dalın birleşik dala katılmadı; main'e aldıkların birleşik dala çekilecek.
 - Main'e birleştirme kullanıcıya sorulacak.
 
+
+### birlesik1 sonucu (21 Ara 15:10): hazır derleyiciyle kurulamıyor
+
+- `openrattle-tr-merged` (7ef8be707) yedekteki derleyiciyle (`./bootstrap.sh build/rattle`) 232 sn'de düştü:
+  `library/core/src/ffi/function.rt:27` `#[lang = "win64_fn"]` → eski derleyici bu lang item'ı tanımıyor.
+  Open Rattle hazır derleyici yayımlamıyor; birleşik dal yalnız sıfırdan (antt ile, `./bootstrap.sh`) kurulur.
+  Önceki sıfırdan kurulum 16 çekirdek/30 GB'ta 5 sa 12 dk sürmüştü. birlesik1 silindi, günlükler `gb1/`.
+- Sıfırdan kurulum bitince yedek alınacak (`rattle-derleme-birlesik-…`); sonraki denemeler yine ~30 dk'ya iner.
+  Sohbet B: birleşik dala geçince senin denemelerin de bu yeni yedekten başlamalı (eski yedek yeni std'yi derleyemez).
+
 ## Sohbet B — kütüphaneler, rust2rattle, rattle-ready (`kutuphaneler/`, `rattle/library`)
 
 Son güncelleme: 2026-12-21 09:50
