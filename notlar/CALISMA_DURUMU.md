@@ -127,6 +127,9 @@ Ayrıntı: `notlar/leads_back_brief.md`. antt'deki GEÇİCİ hata metni büyütm
   boştu, CPX52 paylaşımlı kotaya sığmadı, limit artışı "hesap çok yeni" diye açılamıyor). Eski yedek 320 GB diskten
   olduğu için CCX33'e (240 GB) açılamadı → temiz Ubuntu + rustup + `git clone -b openrattle-tr-merged`.
   Tahmini 6–8 saat. Bitince yedek: `rattle-derleme-birlesik-7ef8be707` (240 GB disk → CPX42'de de açılır).
+- (16:50) **Kullanıcı kararıyla durduruldu**: birlesik2 1. aşamadayken (~1,5 sa) silindi; kota dolmak üzere, iş
+  **haftaya** devam edecek. Günlükler `gb2/`. Yeniden başlarken: aynı betik (`ci-birlesik2.yaml`, CCX33, temiz
+  Ubuntu); ayrılmış kota boş olmalı. Hetzner'de şu an sunucu yok; yedekler: 5398941b1, 0ba7f1f33.
 
 ## Sohbet B — kütüphaneler, rust2rattle, rattle-ready (`kutuphaneler/`, `rattle/library`)
 
