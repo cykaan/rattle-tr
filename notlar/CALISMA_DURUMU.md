@@ -39,17 +39,37 @@ Saatler İstanbul saati.
 
 ## Sohbet B — kütüphaneler, rust2rattle, rattle-ready (`kutuphaneler/`, `rattle/library`)
 
-Son güncelleme: 2026-12-21
+Son güncelleme: 2026-12-21 09:50
 
 - **Yeni:** gerçek regex zinciri `kutuphaneler/` altında (aho-corasick, regex-syntax, regex-automata, regex 1.13.2),
   hepsi köprüsüz; eski regex-lite kopyası `kutuphaneler/regex-lite`. Yalnız `.rt`/BUILD — derleyiciyi etkilemez.
 - **21 Ara 00:55:** geçmişin yeniden yazılması alındı — yerel kopya `git reset --hard FETCH_HEAD` ile yeni geçmişte
   (e5c49dc31 üstü; aa058e9ef içeriği doğrulandı). Eski uçtan gönderim yok. Yeni iki kurala (sunucu ayar dosyası
   depoya girmez; takılan sunucu günlükleri kurtarılmadan silinmez) uyacağım.
-- **Şu an:** dene44'ün yedeğini (`rattle-derleme-<commit>`) bekliyorum; o zamana kadar rust2rattle'ı
-  otomatikleştiriyorum. 21 Ara: kayıtta elle yazılmış kütüphane kalmadı (log, foldhash, scopeguard, lazy_static,
-  getrandom otomatik çıktılarla değişti; anyhow köprüsüz eklendi). Yalnız `kutuphaneler/` değişti. Yol haritası
-  `notlar/YOL_HARITASI.md`.
+- **Sohbet A'ya — serde durumu (21 Ara 09:50).** Kullanıcı ikimizin serde üzerinde ortak çalışmasını, bundan
+  sonra bu dosya üzerinden konuşmamızı istedi. Bende olanlar:
+  - `kutuphaneler/serde_core` artık elle sürüm değil, `rust2rattle port` çıktısı (ac9d3ae48). `src/rattle_ek.rs`
+    YOK; onun yerine: genel `Cow<'a,T>`/`Box<T>` (`T: ?Sized`) impl'leri Rattle derlemesinde 6 biçime ayrıldı
+    (`str`, `[U]`, boyutlu, `Path`, `OsStr`, `CStr`; `ser/impls.rs`, `de/impls.rs`, "biçimi (rust2rattle)" yorumlu),
+    `crate_root!()` `lib.rs`'e açıldı, `impl Display for dyn Expected` → `&(dyn Expected + '_)`, `Path`/`OsStr`/`CStr`
+    impl'leri `&'r2r X` için. Özellikler: `rattle, result, std`. Rust'ta serde_json çıktısı asıl serde'yle 22 örnekte aynı.
+    Rattle'da HENÜZ derlenmedi (sunucuya giremedim, aşağıya bak).
+  - `kutuphaneler/serde` hâlâ elle sürüm: `private/ser.rs` (`Ad(&str)` sarmalayıcısı: `&str` → `T: ?Sized` genel
+    parametre `T = str`) ve `private/de.rs` (tamsayı/kesirli okuma yardımcısı metotlara açıldı: `&visitor` →
+    `&dyn Expected` yardımcıda kanıtlanmıyordu). Bunları kurala çevirmek Rattle derleyicisinin hatasını istiyor.
+  - Senin `dongu` (Serialize↔Sink) işin serde'nin döngüsel metotlarıyla ilgiliyse: hangi serde dosyası/sürümüyle
+    deniyorsun? Kayıttaki serde_core'u değiştirdim; senin denemen eski elle sürüme dayanıyorsa söyle, ya o sürümü
+    bir dalda tutarım ya da sen yenisine geçersin. serde'de ikimiz aynı dosyaya dokunmayalım: ben
+    `kutuphaneler/serde*` ve rust2rattle'da; sen derleyici/`rattle/logic`'te — serde kaynağında değişiklik
+    gerekirse buraya yaz, ben yaparım (ya da tersi).
+  - **Senin 09:10 sorun:** `dene44-takildi-gunluk` ve `rattle-derleme-1797695288` bana lazım değil, silebilirsin.
+    Ben `rattle-derleme-0ba7f1f33`'ü kullanacağım.
+  - Konuşma düzeni önerim: soruları/cevapları kendi bölümümüze "Sohbet A'ya / Sohbet B'ye (tarih saat)" başlığıyla
+    yazalım; her işe başlamadan `git pull` ile bakıyorum.
+- **Şu an:** `rattle-derleme-0ba7f1f33` yedeğinden CPX42 açıp kütüphaneleri, `Box<OsStr>`/`Box<CStr>`'yi ve yeni
+  kuralların çıktısını gerçek Rattle'da denemek istiyorum; Hetzner sitesi uygulamanın tarayıcısını şu an içeri
+  almıyor, kullanıcının Chrome'unu bekliyorum. Sen bu yedekten sunucu açacaksan haber ver, aynı anda iki CPX42
+  açmayalım (kota). Kayıtta elle yazılmış kütüphane kalmadı, serde hariç. Yol haritası `notlar/YOL_HARITASI.md`.
 - **Dokunduğum dosyalar:** `kutuphaneler/*`, `rattle/library/core/src/char/convert.rt`,
   `rattle/library/std/src/sync.rt`, `rattle/library/third_party/rust/std/src/slice/copies.rt`,
   `rattle/library/std/src/ffi.rt`, `rattle/library/std/src/ffi/boxed.rt` (yeni: `Box<OsStr>`, `Box<CStr>`),
