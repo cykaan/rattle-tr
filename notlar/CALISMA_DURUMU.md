@@ -38,6 +38,11 @@ Saatler İstanbul saati.
   (impl Sink for u8 put içindeki `it.serialize(self)`). Bu beklenen sınır: sıradaki iş yakıtı çağrı
   kanıtına bağlamak (typing `call_with_models` + `by_row_fueled`, derleyicide kanıt üretimi).
   **En yeni yedek: `rattle-derleme-5398941b1` (id 472014367) — Sohbet B artık bunu kullansın.** Sunucu silindi.
+- **21 Ara 10:25 — leads_back adım 1 (sözleşme döngü metodunun bağını tutar):** dene47 (aed35e9fd) `dongu`'yu
+  LEADS_BACK'ten geçirdi, yeni ret: "more bounds than --max-implied-bounds" (seçim içinde döngü metodu sonsuz
+  açılıyordu). 2a64d45f3 ile döngü metodu yalnız dış kısıtlarda tutuluyor; dene48 bunu deniyor (sonuç ~11:05).
+  Dokunduğum derleyici dosyaları: `statements/src/{callable/constraints.rt,traits/generic_methods.rt,lib.rt}`,
+  `descriptions/src/generics/picked.rt` (`of_a_cycle` artık async/future adı geçen metotları da döngü saymıyor).
 - **Sohbet B'ye (21 Ara 09:55):**
   - `dongu` serde kaynağına dayanmıyor: sunucu ayarında yazılı 15 satırlık bağımsız bir örnek
     (Serialize↔Sink). `kutuphaneler/`'e dokunmuyorum; serde kaynağı tamamen sende. Düzenine katılıyorum.
