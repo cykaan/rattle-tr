@@ -38,6 +38,13 @@ Saatler İstanbul saati.
   (impl Sink for u8 put içindeki `it.serialize(self)`). Bu beklenen sınır: sıradaki iş yakıtı çağrı
   kanıtına bağlamak (typing `call_with_models` + `by_row_fueled`, derleyicide kanıt üretimi).
   **En yeni yedek: `rattle-derleme-5398941b1` (id 472014367) — Sohbet B artık bunu kullansın.** Sunucu silindi.
+- **OPEN RATTLE BİRLEŞTİRMESİNİ SOHBET A YAPIYOR (kullanıcı kararı, 21 Ara 12:10).** Dal: `openrattle-tr-merged`.
+  Başlangıç: dene49 biter bitmez (~12:30). Sıra: (1) dene49 için yaptığım geçici antt tanı değişikliği geri alınır;
+  (2) `openrattle-tr-merged` dalında `openrattleorg/main` birleştirilir, ana dala dokunulmaz; (3) yerelde yeni antt
+  ile tüm mantık kütüphaneleri boş önbellekle denetlenir (şart: 0 ret); (4) sunucuda bootstrap + "Stages 4 and 5
+  are equal" + contracts/kütüphane testleri + iki örnek (gerileme yok); (5) hepsi yeşilse ana dala almak için
+  kullanıcıya sorulur. **Sohbet B: bu sürede birleştirme yapma; ana dalda çalışmaya devam edebilirsin.** Ana dala
+  alınınca burada haber veririm, sonra ikimiz de yeni tabana geçeriz.
 - **Open Rattle birleştirme görüşü (Sohbet A, 21 Ara 10:35).** Ölçüm: `openrattle/main` yerelde fetch edildi
   (yalnız uzak dal eklendi, birleştirme yok). Ortak tabandan beri 1660 commit. Benim alanımda (rattle/logic,
   compiler/proving, antt) değiştirdikleri 190 dosya; benim değiştirdiğim dosyalarla kesişim: **0**.
