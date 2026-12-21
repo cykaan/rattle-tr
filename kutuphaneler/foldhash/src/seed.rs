@@ -34,7 +34,7 @@ pub(crate) fn gen_per_hasher_seed() -> u64 {
     {
         use std::cell::Cell;
         thread_local! {
-            static PER_HASHER_NONDETERMINISM: Cell<u64> = const { Cell::new(0) };
+            static PER_HASHER_NONDETERMINISM: ::std::cell::Cell<u64> = const { ::std::cell::Cell::new(0) };
         }
 
         PER_HASHER_NONDETERMINISM.with(|cell| {
@@ -146,7 +146,11 @@ mod global {
         // no dependencies.
         let mut seed = 0;
         let stack_ptr = core::ptr::from_ref(& seed);
+        #[cfg(any(not(feature = "rattle"), r2r_rustc))]
         let func_ptr = generate_global_seed;
+        // rattle-tr: Rattle'da fonksiyon sayıya çevrilemez; adres yerine yoldan türeyen sabit (yalnız sayı olarak kullanılıyor).
+        #[cfg(all(feature = "rattle", not(r2r_rustc)))]
+        let func_ptr: usize = 0x626bce469d37b8c8u64 as usize;
         let static_ptr = core::ptr::from_ref(& GLOBAL_SEED_STORAGE);
         seed = mix(seed, stack_ptr as usize as u64);
         seed = mix(seed, func_ptr as usize as u64);
