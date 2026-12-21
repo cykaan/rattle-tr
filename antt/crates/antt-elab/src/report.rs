@@ -30,7 +30,8 @@ pub(crate) fn say(line: std::fmt::Arguments<'_>) {
 /// The most bytes of one printed term that a message carries (§7.2: "size-capped at 4 KiB with an explicit
 /// marker"); the rest is replaced by `…[+N bytes]`. It is also what `antt check`'s text shows of a term of a goal's record that is too long to be shown
 /// whole ([`WHOLE_IN_TEXT`]). A goal's record itself holds more: [`GOAL_CAP`].
-pub const SHOWN_CAP: usize = 4096;
+// rattle-tr GEÇİCİ TANI (leads_back, dene49): uzun tip uyuşmazlıklarının farkını görmek için 4096'dan büyütüldü; iş bitince geri alınacak.
+pub const SHOWN_CAP: usize = 262144;
 
 /// Where a display's PRINTER stops (`Printer::with_output_cap`): under [`SHOWN_CAP`] by the
 /// printer's marker and the space before it, so that the text it cuts — at most this many bytes
