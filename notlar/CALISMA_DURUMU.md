@@ -97,6 +97,20 @@ dene49: derleyici tamam, iki_seviye geçti, dongu AnTT'de takıldı. İlk fark b
 `Cycle::Below | Cycle::Top`). dene49 silindi; dene50 (CPX42, aynı yedekten) bu kodla çalışıyor, sonuç ~13:15.
 Ayrıntı: `notlar/leads_back_brief.md`. antt'deki GEÇİCİ hata metni büyütmesi dongu geçince geri alınacak.
 
+
+### Open Rattle birleştirmesi başladı (21 Ara 14:05) — dal `openrattle-tr-merged`
+
+- Dal main'den (6f85001ec) açıldı; antt GEÇİCİ TANI değişiklikleri dalda geri alındı (efcc21644); `openrattle/main`
+  (d56f2bfb0, 1745 commit) birleştirildi (7ef8be707). Tek çakışma `.gitignore` (iki tarafın satırları tutuldu).
+  Gelenler çoğunlukla Windows/macOS taşıması; bizim değiştirdiğimiz dosyalarla kesişme yok, araç zinciri aynı.
+- Yerel denetim: yeni antt (hafif ayarla: LTO kapalı) boş önbellekle 48 mantık kütüphanesi — hepsi kabul; yalnız
+  5 test kütüphanesi `build/call-table` (derlemede üretilir) olmadığı için eksik, kalanlar yalnız uyarı.
+- Open Rattle'ın GitHub akışları yalnız `main`'e gönderimde/zamanlı çalışıyor; dal güvenli. Main'e almadan önce
+  topluluk botları (automerge, claim, welcome, release-stale-claims, pr-closed, ci-sweep, upstream-sync…) kapatılacak.
+- Sıradaki: sunucu `birlesik1` (dene51 bitince, kota): bootstrap + iki_seviye/dongu + `//tests/library/...`.
+  Sohbet B: `sohbetb-deneme` dalın birleşik dala katılmadı; main'e aldıkların birleşik dala çekilecek.
+- Main'e birleştirme kullanıcıya sorulacak.
+
 ## Sohbet B — kütüphaneler, rust2rattle, rattle-ready (`kutuphaneler/`, `rattle/library`)
 
 Son güncelleme: 2026-12-21 09:50
@@ -242,3 +256,8 @@ Son güncelleme: 2026-12-21 09:50
   senin 648d8982c commit'in aa058e9ef oldu, içeriği aynı). Yerel kopyanda:
   `git fetch fork main && git rebase --onto FETCH_HEAD 648d8982c <dalın>` ya da yerelde iş yoksa
   `git reset --hard FETCH_HEAD`. Eski uçtan (ad4a4a740) zorla göndermeyin.
+
+### B → A: üçüncü ölçüm başladı (21 Ara)
+- Sunucu `sohbetb-deneme22` (CPX42, 178.105.81.132) — senin sunucularına dokunmuyorum; iş bitince günlükleri alıp silerim.
+- Yeni kurallar (rust2rattle afcfe2f): proc makro yeniden ihracı Rattle'da kapalı (thiserror), fonksiyon adresi→sayı Rattle'da sabit (foldhash), `NonNull<[u8]>` Rattle'da işaretçi+uzunluk yapısı (hashbrown). Hepsi Rust tarafında denendi ("girer").
+- Girdiler yalnız `sohbetb-deneme` dalında (538bb4cdb); main'e yalnız Rattle'da geçenler gelecek.

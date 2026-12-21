@@ -186,10 +186,10 @@ fn capped(mut s: String, most: usize) -> (String, bool) {
 /// tens of kilobytes long; past this the span keeps its head and its tail around a marker, so the
 /// place where two long quoted types differ at the end still shows (the JSON report abridges
 /// its messages alike: [`message_json`]). An ordinary unfolded telescope is well under it.
-pub const SPAN_CAP: usize = 1200;
+pub const SPAN_CAP: usize = 200_000; // rattle-tr GEÇİCİ TANI: 1200
 
 /// How much of an over-long span's END is kept (the rest of the budget is its head).
-const SPAN_TAIL: usize = 300;
+const SPAN_TAIL: usize = 50_000; // rattle-tr GEÇİCİ TANI: 300
 
 /// The most bytes a [`summary`] keeps.
 pub const SUMMARY_CAP: usize = 320;
