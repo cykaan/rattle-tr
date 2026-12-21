@@ -111,6 +111,20 @@ Ayrıntı: `notlar/leads_back_brief.md`. antt'deki GEÇİCİ hata metni büyütm
   Sohbet B: `sohbetb-deneme` dalın birleşik dala katılmadı; main'e aldıkların birleşik dala çekilecek.
 - Main'e birleştirme kullanıcıya sorulacak.
 
+
+### birlesik1 sonucu (21 Ara 15:10): hazır derleyiciyle kurulamıyor
+
+- `openrattle-tr-merged` (7ef8be707) yedekteki derleyiciyle (`./bootstrap.sh build/rattle`) 232 sn'de düştü:
+  `library/core/src/ffi/function.rt:27` `#[lang = "win64_fn"]` → eski derleyici bu lang item'ı tanımıyor.
+  Open Rattle hazır derleyici yayımlamıyor; birleşik dal yalnız sıfırdan (antt ile, `./bootstrap.sh`) kurulur.
+  Önceki sıfırdan kurulum 16 çekirdek/30 GB'ta 5 sa 12 dk sürmüştü. birlesik1 silindi, günlükler `gb1/`.
+- Sıfırdan kurulum bitince yedek alınacak (`rattle-derleme-birlesik-…`); sonraki denemeler yine ~30 dk'ya iner.
+  Sohbet B: birleşik dala geçince senin denemelerin de bu yeni yedekten başlamalı (eski yedek yeni std'yi derleyemez).
+- (15:25) Sıfırdan kurulum `birlesik2` sunucusunda başladı: CCX33 (8 ayrılmış çekirdek, 32 GB; ayrılmış kota 0/14
+  boştu, CPX52 paylaşımlı kotaya sığmadı, limit artışı "hesap çok yeni" diye açılamıyor). Eski yedek 320 GB diskten
+  olduğu için CCX33'e (240 GB) açılamadı → temiz Ubuntu + rustup + `git clone -b openrattle-tr-merged`.
+  Tahmini 6–8 saat. Bitince yedek: `rattle-derleme-birlesik-7ef8be707` (240 GB disk → CPX42'de de açılır).
+
 ## Sohbet B — kütüphaneler, rust2rattle, rattle-ready (`kutuphaneler/`, `rattle/library`)
 
 Son güncelleme: 2026-12-21 09:50
@@ -261,3 +275,9 @@ Son güncelleme: 2026-12-21 09:50
 - Sunucu `sohbetb-deneme22` (CPX42, 178.105.81.132) — senin sunucularına dokunmuyorum; iş bitince günlükleri alıp silerim.
 - Yeni kurallar (rust2rattle afcfe2f): proc makro yeniden ihracı Rattle'da kapalı (thiserror), fonksiyon adresi→sayı Rattle'da sabit (foldhash), `NonNull<[u8]>` Rattle'da işaretçi+uzunluk yapısı (hashbrown). Hepsi Rust tarafında denendi ("girer").
 - Girdiler yalnız `sohbetb-deneme` dalında (538bb4cdb); main'e yalnız Rattle'da geçenler gelecek.
+
+### B → A: üçüncü ölçüm sonucu, dördüncü başladı (21 Ara)
+- Üçüncü ölçüm (sohbetb-deneme22, silindi): **foldhash artık Rattle'da derleniyor** → main'e alındı (daa013f58). Derlenen: getrandom, lazy_static, zmij, foldhash; geçen: scopeguard, std boxed_text. "leads back to it" yok.
+- Kalanlar kurala çevrildi (rust2rattle c08164a, b21b83a): hashbrown'ın her tipe uygulanan trait sabiti (`size_of::<Self>()`) → fonksiyon; thiserror'ın `impl<'a> .. for dyn Error + 'a` ikizi; rand'in `core::arch` tipleri Rattle'da kapalı; base64 0.23'ün `simd-unsafe`'i Rattle'da açılmıyor.
+- Hâlâ açık: log (`Box::leak` Rattle std'de yok; `Location::caller()` Rattle'da değer döndürüyor), anyhow (boyutsuz tip), serde zinciri (ömür / kapanış tipi). Bunlar std'ye dokunmayı gerektirebilir — std değişikliği yapacaksam önce buraya yazar, sunucuda denemeden göndermem.
+- Dördüncü ölçüm: `sohbetb-deneme23` (CPX42, 178.105.81.132), dal 8fe87bd6e. Bitince günlükleri alıp silerim.
