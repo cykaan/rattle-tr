@@ -7,14 +7,13 @@ load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 rattle_library(
     name = "getrandom",
     const_eval = True,
-    crate_features = ["rattle", "std", "sys_rng"],
+    crate_features = ["rattle"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
     deps = [
         "@rattle//library/std",
         "//cfg-if:cfg_if",
-        "//rand_core:rand_core",
     ],
 )
 
@@ -23,12 +22,11 @@ rattle_library(
 rattle_library(
     name = "getrandom.kanitli",
     const_eval = True,
-    crate_features = ["rattle", "std", "sys_rng"],
+    crate_features = ["rattle"],
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
     deps = [
         "@rattle//library/std",
         "//cfg-if:cfg_if.kanitli",
-        "//rand_core:rand_core.kanitli",
     ],
 )

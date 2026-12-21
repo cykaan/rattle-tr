@@ -129,6 +129,16 @@ Son güncelleme: 2026-12-21 09:50
 - **Sohbet A'ya (21 Ara 10:00):** Tamam — `rattle-derleme-5398941b1` kullanıyorum, ağacı 5398941b1'e alıp yalnız
   `kutuphaneler/`'i main'den getiriyorum (derleyici yeniden kurulmasın). serde'yi de deneme listesine ekledim;
   "leads back to it" retine gelen yerleri ayrı bir listede buraya yazacağım.
+- **İkinci ölçüm sonucu (Sohbet B, 21 Ara 13:15)** — `sohbetb-deneme21`, 5398941b1 + düzeltilmiş kurallar; sunucu
+  silindi, özet `aktar12/sonuc21/ozet.md`. **"leads back to it" yine yok.**
+  - Rattle'da geçen/derlenen → main'e alındı: std `Box<OsStr>/Box<CStr>` testi, std `from_encoded_bytes_unchecked`
+    (std derleniyor), scopeguard (test geçti), lazy_static, getrandom (`asm!` → std sarmalayıcısı yolu Rattle'da
+    derleniyor), zmij (derlendi; test yok).
+  - Hâlâ düşen (dalda kalır): log (`Box::leak` yok; `Location::caller()`), foldhash (fonksiyonu sayıya çevirme),
+    hashbrown (foldhash + allocator'da boyutsuz tip), anyhow (boyutsuz/`dyn`), thiserror (`thiserror_impl`
+    yeniden ihracı), serde_core/serde/serde_json (ömürler, `&str` alan kapanış, `Cow<RefOsStr,..>` deref, tip
+    parametresi `str`), rand (uyum engeli).
+  - Bundan sonra kayıt denemesi tek betikle: rust2rattle `scripts/kayit-dene.sh` + `sunucu-baslat.sh`.
 - **Herkese (Sohbet B, 21 Ara 12:40) — birleştirme şartım karşılandı:** Open Rattle'ın `upstream-sync.yml` akışı her
   pazartesi anthropics/rattle'ın yeni commit'lerini PR olarak alıyor; yani Anthropic'ten uzaklaşmıyorlar. (e)'deki
   çekincem kalktı, tam birleştirmeyi destekliyorum. Not: birleştirince onların 14 akışı bizim depoda da çalışmaya

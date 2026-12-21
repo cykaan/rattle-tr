@@ -45,7 +45,7 @@ fn rdrand() -> Option<Word> {
 }
 
 // "rdrand" target feature requires "+rdrand" flag, see https://github.com/rust-lang/rust/issues/49653.
-#[cfg(all(any(), not(target_feature = "rdrand")))]
+#[cfg(all(any(), not(any())))]
 compile_error!(
     "SGX targets require 'rdrand' target feature. Enable by using -C target-feature=+rdrand."
 );
@@ -71,7 +71,7 @@ fn self_test() -> bool {
 #[cold]
 #[inline(never)]
 fn init() -> bool {
-    #[cfg(not(target_feature = "rdrand"))]
+    #[cfg(not(any()))]
     {
         // SAFETY: All Rust x86 targets are new enough to have CPUID, and we
         // check that leaf 1 is supported before using it.

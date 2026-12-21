@@ -13,7 +13,7 @@ use wasm_bindgen::{JsValue, prelude::wasm_bindgen};
 // See https://developer.mozilla.org/en-US/docs/Web/API/Crypto/getRandomValues
 const MAX_BUFFER_SIZE: usize = 65536;
 
-#[cfg(not(target_feature = "atomics"))]
+#[cfg(not(any()))]
 #[inline]
 pub fn fill_inner(dest: &mut [MaybeUninit<u8>]) -> Result<(), Error> {
     for chunk in dest.chunks_mut(MAX_BUFFER_SIZE) {
@@ -24,7 +24,7 @@ pub fn fill_inner(dest: &mut [MaybeUninit<u8>]) -> Result<(), Error> {
     Ok(())
 }
 
-#[cfg(target_feature = "atomics")]
+#[cfg(any())]
 pub fn fill_inner(dest: &mut [MaybeUninit<u8>]) -> Result<(), Error> {
     // getRandomValues does not work with all types of WASM memory,
     // so we initially write to browser memory to avoid exceptions.
@@ -58,10 +58,10 @@ pub fn fill_inner(dest: &mut [MaybeUninit<u8>]) -> Result<(), Error> {
 #[wasm_bindgen]
 unsafe extern "C" {
     // Crypto.getRandomValues()
-    #[cfg(not(target_feature = "atomics"))]
+    #[cfg(not(any()))]
     #[wasm_bindgen(js_namespace = ["globalThis", "crypto"], js_name = getRandomValues, catch)]
     fn get_random_values(buf: &mut [MaybeUninit<u8>]) -> Result<(), JsValue>;
-    #[cfg(target_feature = "atomics")]
+    #[cfg(any())]
     #[wasm_bindgen(js_namespace = ["globalThis", "crypto"], js_name = getRandomValues, catch)]
     fn get_random_values(buf: &js_sys::Uint8Array) -> Result<(), JsValue>;
 }
