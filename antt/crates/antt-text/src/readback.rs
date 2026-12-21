@@ -8,8 +8,7 @@ use antt_terms::syntax::{Terms, Tm, TmId};
 
 /// How many steps the read-back of one value for a refusal's message is granted. A value that needs more is not shown. The bound is needed
 /// because read-back walks a shared part once for each mention: a value of forty shared nodes can take 2⁴⁰ steps.
-// rattle-tr GEÇİCİ TANI: report::SHOWN_CAP ile birlikte büyütüldü.
-pub const SHOWN_STEPS: u64 = 16 * 262_144;
+pub const SHOWN_STEPS: u64 = 65_536;
 
 /// Once a clause of a function has been taken, its recursive call is the eliminator's induction hypothesis, and a match that is left over is a stuck eliminator. Neither has a name.
 /// A hypothesis at a constructor runs wherever it is read, under binders too, so written out it can double with each constructor. So a reading that leaves definitions folded

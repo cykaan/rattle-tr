@@ -30,8 +30,7 @@ pub(crate) fn say(line: std::fmt::Arguments<'_>) {
 /// The most bytes of one printed term that a message carries (§7.2: "size-capped at 4 KiB with an explicit
 /// marker"); the rest is replaced by `…[+N bytes]`. It is also what `antt check`'s text shows of a term of a goal's record that is too long to be shown
 /// whole ([`WHOLE_IN_TEXT`]). A goal's record itself holds more: [`GOAL_CAP`].
-// rattle-tr GEÇİCİ TANI (leads_back, dene49): uzun tip uyuşmazlıklarının farkını görmek için 4096'dan büyütüldü; iş bitince geri alınacak.
-pub const SHOWN_CAP: usize = 262144;
+pub const SHOWN_CAP: usize = 4096;
 
 /// Where a display's PRINTER stops (`Printer::with_output_cap`): under [`SHOWN_CAP`] by the
 /// printer's marker and the space before it, so that the text it cuts — at most this many bytes
@@ -186,10 +185,10 @@ fn capped(mut s: String, most: usize) -> (String, bool) {
 /// tens of kilobytes long; past this the span keeps its head and its tail around a marker, so the
 /// place where two long quoted types differ at the end still shows (the JSON report abridges
 /// its messages alike: [`message_json`]). An ordinary unfolded telescope is well under it.
-pub const SPAN_CAP: usize = 200_000; // rattle-tr GEÇİCİ TANI: 1200
+pub const SPAN_CAP: usize = 1200;
 
 /// How much of an over-long span's END is kept (the rest of the budget is its head).
-const SPAN_TAIL: usize = 50_000; // rattle-tr GEÇİCİ TANI: 300
+const SPAN_TAIL: usize = 300;
 
 /// The most bytes a [`summary`] keeps.
 pub const SUMMARY_CAP: usize = 320;

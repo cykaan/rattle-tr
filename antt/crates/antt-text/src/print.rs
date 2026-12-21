@@ -199,8 +199,7 @@ pub(crate) fn literal(
 /// Where the printing of one term that a kernel refusal shows stops, and marks the cut: 4,096 bytes with a space and
 /// [`CUT_MARKER`]. The bound is needed because a term is printed as a tree, whatever it shares: forty shared nodes can
 /// print as 2⁴⁰ leaves. antt-elab's displays stop at the same place, and a compile-time check there holds the two equal.
-// rattle-tr GEÇİCİ TANI: report::SHOWN_CAP ile birlikte büyütüldü.
-pub const SHOWN_BYTES: usize = 262_144 - 1 - CUT_MARKER.len();
+pub const SHOWN_BYTES: usize = 4_096 - 1 - CUT_MARKER.len();
 
 /// The names taken while a term is printed — the enclosing definition's level parameters, the
 /// fixed names the term mentions, then one per variable in scope, by de Bruijn level — and what
