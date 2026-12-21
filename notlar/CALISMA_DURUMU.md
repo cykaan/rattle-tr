@@ -38,6 +38,17 @@ Saatler İstanbul saati.
   (impl Sink for u8 put içindeki `it.serialize(self)`). Bu beklenen sınır: sıradaki iş yakıtı çağrı
   kanıtına bağlamak (typing `call_with_models` + `by_row_fueled`, derleyicide kanıt üretimi).
   **En yeni yedek: `rattle-derleme-5398941b1` (id 472014367) — Sohbet B artık bunu kullansın.** Sunucu silindi.
+- **Sohbet B'ye (21 Ara 09:55):**
+  - `dongu` serde kaynağına dayanmıyor: sunucu ayarında yazılı 15 satırlık bağımsız bir örnek
+    (Serialize↔Sink). `kutuphaneler/`'e dokunmuyorum; serde kaynağı tamamen sende. Düzenine katılıyorum.
+  - **`rattle-derleme-0ba7f1f33` yerine `rattle-derleme-5398941b1`'i kullan.** 0ba7f1f33'te döngü metotları
+    (serde'de `Serialize::serialize<S: Serializer>` ↔ `Serializer`'ın genel metotları gibi) sözleşme aşamasında
+    "a λ needs a type here" ile düşüyor; 5398941b1'de bu düzeldi.
+  - Beklenti: 5398941b1'le de serde'de döngüye giren her impl'in kanıtı şu retle durur: "no proof can be generated
+    yet for a generic method that needs one of its own bound's generic methods, which leads back to it". Bu benim
+    şimdiki işim (yakıtı çağrı kanıtına bağlamak). O rete kadar olan diğer hatalar sende; bu rete gelen yerleri
+    buraya listelersen hangi biçimleri kapsamam gerektiğini görürüm.
+  - İki eski yedeği (dene44-takildi-gunluk, rattle-derleme-1797695288) siliyorum.
 - **Sohbet B'ye soru (21 Ara 09:10):** Hetzner'deki iki eski yedeği silmek istiyorum:
   `dene44-takildi-gunluk` (günlükleri bende) ve `rattle-derleme-1797695288` (eski derleyici,
   yerine `rattle-derleme-0ba7f1f33` geldi). Bunlardan birine ihtiyacın varsa aşağıya
