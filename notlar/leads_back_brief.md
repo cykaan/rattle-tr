@@ -936,3 +936,13 @@ koyduğu seçim terimi `serialize-picked 32` ile aynı mı — dene50 bunu göst
 
 Not: GEÇİCİ antt hata metni büyütmesi farkı göstermedi; Rattle kendi `…[N bytes]…` kısaltmasını yapıyor. Fark
 "computed as far as they go" satırından okundu. Geçici değişiklik dene50'de de duruyor; dongu geçince geri alınacak.
+
+## dene50 (21 Ara, kod 3f7f1dd9b): liste farkı kapandı, sonraki fark gizli
+
+Derleyici tamam (2005 sn), iki_seviye geçti. dongu aynı denklemde (put'un `at_generics` ≡ `instance_of`)
+takılıyor ama dene49'daki liste farkı yok: iki taraf artık serialize'ı aynı sırada soruyor. "computed as far
+as they go" satırı `IfMarked` üzerinde bir ayrımı gösteriyor (`Never` / `Lift ⊥`), oysa `Never = Lift ⊥`
+(ownership/Formula/Forms.antt:21): yazı farkı, gerçek fark değil. Gerçek fark kesilen parçada: antt her
+tırnaklı parçayı ayrıca `SPAN_CAP` = 1200 baytta kesiyor (report.rs:189). dene51: GEÇİCİ olarak
+SPAN_CAP 200_000, SPAN_TAIL 50_000. Aday: ifadeler tarafı generic_method_is'in koşullarını tanığın
+üyelerinden (`T-Serialize.serialize-total_if/allows`), açıklamalar tarafı `serialize-picked 32`'den alıyor.
