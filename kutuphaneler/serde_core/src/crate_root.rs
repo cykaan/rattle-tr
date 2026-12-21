@@ -150,11 +150,12 @@ macro_rules! crate_root {
             pub use core::result::Result;
         }
 
-        #[cfg(not(feature = "rattle"))]
-include!(concat!(env!("OUT_DIR"), "/private.rs"));
-// rattle-tr: betiğin bu makinede ürettiği dosya (Rattle'da derleme betiği yok).
-#[cfg(feature = "rattle")]
-include!("__r2r_out/private.rs");
+        // rattle-tr: derleme betiğinin ürettiği `private.rs` buraya açıldı (Rattle'da derleme betiği ve `include!` yok).
+#[doc(hidden)]
+pub mod __private230 {
+    #[doc(hidden)]
+    pub use crate::private::*;
+}
 
         #[cfg(all(not(feature = "std"), no_core_error))]
         #[cfg_attr(all(docsrs, if_docsrs_then_no_serde_core), path = "core/std_error.rs")]

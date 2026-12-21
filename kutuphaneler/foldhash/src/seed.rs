@@ -34,7 +34,7 @@ pub(crate) fn gen_per_hasher_seed() -> u64 {
     {
         use std::cell::Cell;
         thread_local! {
-            static PER_HASHER_NONDETERMINISM: Cell<u64> = const { Cell::new(0) };
+            static PER_HASHER_NONDETERMINISM: ::std::cell::Cell<u64> = const { ::std::cell::Cell::new(0) };
         }
 
         PER_HASHER_NONDETERMINISM.with(|cell| {

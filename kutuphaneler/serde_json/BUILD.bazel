@@ -21,20 +21,4 @@ rattle_library(
     ],
 )
 
-# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
-# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
-rattle_library(
-    name = "serde_json.kanitli",
-    const_eval = True,
-    crate_features = ["rattle", "std"],
-    root = "src/lib.rs",
-    visibility = ["//visibility:public"],
-    deps = [
-        "@rattle//library/std",
-        "//itoa:itoa.kanitli",
-        "//memchr:memchr.kanitli",
-        "//serde_core:serde_core.kanitli",
-        "//zmij:zmij.kanitli",
-        "//serde:serde.kanitli",
-    ],
-)
+# Kanıtlı hedef yok: crate'te `unsafe` kod var, Rattle'ın kanıtı elle kanıt (proofs/) ister.

@@ -1,5 +1,5 @@
 # thiserror (2.0.21) — Rattle sürümü
 
-`rust2rattle port` çıktısı; köprü yok. Türetmelerin çalışma zamanı kısmı. dyn Error ve Path impl'leri Rattle'da referans için (yalnız Rattle'da).
+`rust2rattle port` çıktısı; köprü yok. Temel ölçümden (21 Ara) sonra düzeltilmiş kurallarla yeniden üretildi; Rattle'da denenecek.
 
 Rattle'da derleme yeni mantıkla derlenmiş derleyiciyi bekliyor.

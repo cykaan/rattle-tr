@@ -219,10 +219,20 @@ trait FloatTraits: traits::Float {
     const FIXED_DEC_EXP: RangeInclusive<i32>;
 
     const NUM_BITS: i32;
+#[cfg(feature = "rattle")] const NUM_SIG_BITS: i32;
+#[cfg(not(feature = "rattle"))]
     const NUM_SIG_BITS: i32 = Self::MANTISSA_DIGITS as i32 - 1;
+#[cfg(feature = "rattle")] const NUM_EXP_BITS: i32;
+#[cfg(not(feature = "rattle"))]
     const NUM_EXP_BITS: i32 = Self::NUM_BITS - Self::NUM_SIG_BITS - 1;
+#[cfg(feature = "rattle")] const EXP_MASK: i32;
+#[cfg(not(feature = "rattle"))]
     const EXP_MASK: i32 = (1 << Self::NUM_EXP_BITS) - 1;
+#[cfg(feature = "rattle")] const EXP_BIAS: i32;
+#[cfg(not(feature = "rattle"))]
     const EXP_BIAS: i32 = (1 << (Self::NUM_EXP_BITS - 1)) - 1;
+#[cfg(feature = "rattle")] const EXP_OFFSET: i32;
+#[cfg(not(feature = "rattle"))]
     const EXP_OFFSET: i32 = Self::EXP_BIAS + Self::NUM_SIG_BITS;
 
     type SigType: traits::UInt;
@@ -267,6 +277,12 @@ trait FloatTraits: traits::Float {
 }
 
 impl FloatTraits for f32 {
+    // rattle-tr: trait'in `Self`'e bağlı varsayılan sabitleri burada (rust2rattle).
+    #[cfg(feature = "rattle")] const NUM_SIG_BITS: i32 = Self :: MANTISSA_DIGITS as i32 - 1;
+    #[cfg(feature = "rattle")] const NUM_EXP_BITS: i32 = Self :: NUM_BITS - Self :: NUM_SIG_BITS - 1;
+    #[cfg(feature = "rattle")] const EXP_MASK: i32 = (1 << Self :: NUM_EXP_BITS) - 1;
+    #[cfg(feature = "rattle")] const EXP_BIAS: i32 = (1 << (Self :: NUM_EXP_BITS - 1)) - 1;
+    #[cfg(feature = "rattle")] const EXP_OFFSET: i32 = Self :: EXP_BIAS + Self :: NUM_SIG_BITS;
     // Upstream uses -4..=6.
     const FIXED_DEC_EXP: RangeInclusive<i32> = -6..=12;
 
@@ -317,6 +333,12 @@ impl FloatTraits for f32 {
 }
 
 impl FloatTraits for f64 {
+    // rattle-tr: trait'in `Self`'e bağlı varsayılan sabitleri burada (rust2rattle).
+    #[cfg(feature = "rattle")] const NUM_SIG_BITS: i32 = Self :: MANTISSA_DIGITS as i32 - 1;
+    #[cfg(feature = "rattle")] const NUM_EXP_BITS: i32 = Self :: NUM_BITS - Self :: NUM_SIG_BITS - 1;
+    #[cfg(feature = "rattle")] const EXP_MASK: i32 = (1 << Self :: NUM_EXP_BITS) - 1;
+    #[cfg(feature = "rattle")] const EXP_BIAS: i32 = (1 << (Self :: NUM_EXP_BITS - 1)) - 1;
+    #[cfg(feature = "rattle")] const EXP_OFFSET: i32 = Self :: EXP_BIAS + Self :: NUM_SIG_BITS;
     // Upstream uses -4..=15.
     const FIXED_DEC_EXP: RangeInclusive<i32> = -5..=15;
 

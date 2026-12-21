@@ -62,12 +62,12 @@ unsafe fn rndr_fill(dest: &mut [MaybeUninit<u8>]) -> Option<()> {
     Some(())
 }
 
-#[cfg(target_feature = "rand")]
+#[cfg(any())]
 fn is_rndr_available() -> bool {
     true
 }
 
-#[cfg(not(target_feature = "rand"))]
+#[cfg(not(any()))]
 fn is_rndr_available() -> bool {
     #[path = "../utils/lazy_bool.rs"]
     mod lazy;

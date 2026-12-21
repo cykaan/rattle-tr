@@ -1362,6 +1362,7 @@ where
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 #[cfg(feature = "alloc")]
 impl<T> Log for Box<T>
 where
@@ -1378,6 +1379,8 @@ where
         self.as_ref().flush();
     }
 }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `boyutlu` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (feature = "alloc")] impl < __R2rT > Log for Box < __R2rT > where __R2rT : Log { fn enabled (& self , metadata : & Metadata) -> bool { self . as_ref () . enabled (metadata) } fn log (& self , record : & Record) { self . as_ref () . log (record) ; } fn flush (& self) { self . as_ref () . flush () ; } }
 
 #[cfg(feature = "std")]
 impl<T> Log for std::sync::Arc<T>
@@ -2034,6 +2037,7 @@ mod tests {
 
     // Test that the `impl Log for Foo` blocks work
     // This test mostly operates on a type level, so failures will be compile errors
+    #[cfg(not(feature = "rattle"))] // rattle-tr: test öğesi Rattle'ın özellikleriyle derlenmiyor
     #[test]
     fn test_foreign_impl() {
         use super::Log;

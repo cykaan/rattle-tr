@@ -116,8 +116,7 @@ macro_rules ! tri { ($ expr : expr) => { match $ expr { Ok (val) => val , Err (e
 # [doc (inline)] pub use crate :: ser :: { Serialize , Serializer } ;
 # [doc (hidden)] # [cfg_attr (all (docsrs , if_docsrs_then_no_serde_core) , path = "core/private/mod.rs")] mod private ;
 # [doc (hidden)] pub mod __private { # [doc (hidden)] pub use crate :: private :: doc ; # [doc (hidden)] pub use core :: result :: Result ; }
-# [cfg (not (feature = "rattle"))] include ! (concat ! (env ! ("OUT_DIR") , "/private.rs")) ;
-# [cfg (feature = "rattle")] include ! ("__r2r_out/private.rs") ;
+# [doc (hidden)] pub mod __private230 { # [doc (hidden)] pub use crate :: private :: * ; }
 # [cfg (all (not (feature = "std") , no_core_error))] # [cfg_attr (all (docsrs , if_docsrs_then_no_serde_core) , path = "core/std_error.rs")] mod std_error ;
 
 #[macro_export]

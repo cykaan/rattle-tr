@@ -6781,7 +6781,6 @@ mod test_map {
         }
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `clone_from` final; varsayılanı aynı sonucu verir
     /// We check that we have a working table if the clone operation from another
     /// thread ended in a panic (when buckets of maps are equal to each other).
     #[test]
@@ -6848,7 +6847,6 @@ mod test_map {
         assert_eq!(dropped.load(Ordering::SeqCst), 0);
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `clone_from` final; varsayılanı aynı sonucu verir
     /// We check that we have a working table if the clone operation from another
     /// thread ended in a panic (when buckets of maps are not equal to each other).
     #[test]
@@ -6926,7 +6924,7 @@ mod test_map {
     }
 }
 
-#[cfg(all(test, unix, any(feature = "nightly", feature = "allocator-api2")))]
+#[cfg(all(all(test, unix, any(feature = "nightly", feature = "allocator-api2")), not(feature = "rattle")))] // rattle-tr: Rattle'da olmayan test bağımlılığı
 mod test_map_with_mmap_allocations {
     use super::HashMap;
     use crate::raw::prev_pow2;

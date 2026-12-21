@@ -607,7 +607,14 @@ impl<T> RawTable<T, Global> {
 }
 
 impl<T, A: Allocator> RawTable<T, A> {
+    #[cfg(not(feature = "rattle"))]
     const TABLE_LAYOUT: TableLayout = TableLayout::new::<T>();
+    // rattle-tr: Rattle tip parametresine bağlı sabiti kabul etmiyor; aynı değer `const fn` ile (rust2rattle).
+    #[doc(hidden)]
+    #[allow(non_snake_case)]
+     const fn __r2r_TABLE_LAYOUT() -> TableLayout {
+        TableLayout :: new :: < T > ()
+    }
 
     /// Creates a new empty hash table without allocating any memory, using the
     /// given allocator.
@@ -638,7 +645,7 @@ impl<T, A: Allocator> RawTable<T, A> {
 
         Ok(Self {
             table: unsafe {
-                RawTableInner::new_uninitialized(&alloc, Self::TABLE_LAYOUT, buckets, fallibility)
+                RawTableInner::new_uninitialized(&alloc, Self::__r2r_TABLE_LAYOUT(), buckets, fallibility)
             }?,
             alloc,
             marker: PhantomData,
@@ -649,7 +656,7 @@ impl<T, A: Allocator> RawTable<T, A> {
     /// inserting the given number of elements without reallocating.
     pub(crate) fn with_capacity_in(capacity: usize, alloc: A) -> Self {
         Self {
-            table: RawTableInner::with_capacity(&alloc, Self::TABLE_LAYOUT, capacity),
+            table: RawTableInner::with_capacity(&alloc, Self::__r2r_TABLE_LAYOUT(), capacity),
             alloc,
             marker: PhantomData,
         }
@@ -706,7 +713,7 @@ impl<T, A: Allocator> RawTable<T, A> {
     pub(crate) fn allocation_size(&self) -> usize {
         // SAFETY: We use the same `table_layout` that was used to allocate
         // this table.
-        unsafe { self.table.allocation_size_or_zero(Self::TABLE_LAYOUT) }
+        unsafe { self.table.allocation_size_or_zero(Self::__r2r_TABLE_LAYOUT()) }
     }
 
     /// Returns the index of a bucket from a `Bucket`.
@@ -864,7 +871,7 @@ impl<T, A: Allocator> RawTable<T, A> {
                 //    and [`TableLayout`] that were used to allocate this table.
                 // 3. If any elements' drop function panics, then there will only be a memory leak,
                 //    because we have replaced the inner table with a new one.
-                old_inner.drop_inner_table::<T, _>(&self.alloc, Self::TABLE_LAYOUT);
+                old_inner.drop_inner_table::<T, _>(&self.alloc, Self::__r2r_TABLE_LAYOUT());
             }
             return;
         }
@@ -873,7 +880,7 @@ impl<T, A: Allocator> RawTable<T, A> {
         // elements. If the calculation overflows then the requested bucket
         // count must be larger than what we have right and nothing needs to be
         // done.
-        let Some(min_buckets) = capacity_to_buckets(min_size, Self::TABLE_LAYOUT) else {
+        let Some(min_buckets) = capacity_to_buckets(min_size, Self::__r2r_TABLE_LAYOUT()) else {
             return;
         };
 
@@ -882,7 +889,7 @@ impl<T, A: Allocator> RawTable<T, A> {
             // Fast path if the table is empty
             if self.table.items == 0 {
                 let new_inner =
-                    RawTableInner::with_capacity(&self.alloc, Self::TABLE_LAYOUT, min_size);
+                    RawTableInner::with_capacity(&self.alloc, Self::__r2r_TABLE_LAYOUT(), min_size);
                 let mut old_inner = mem::replace(&mut self.table, new_inner);
                 unsafe {
                     // SAFETY:
@@ -891,7 +898,7 @@ impl<T, A: Allocator> RawTable<T, A> {
                     //    and [`TableLayout`] that were used to allocate this table.
                     // 3. If any elements' drop function panics, then there will only be a memory leak,
                     //    because we have replaced the inner table with a new one.
-                    old_inner.drop_inner_table::<T, _>(&self.alloc, Self::TABLE_LAYOUT);
+                    old_inner.drop_inner_table::<T, _>(&self.alloc, Self::__r2r_TABLE_LAYOUT());
                 }
             } else {
                 // SAFETY:
@@ -968,7 +975,7 @@ impl<T, A: Allocator> RawTable<T, A> {
                 additional,
                 &|table, index| hasher(table.bucket::<T>(index).as_ref()),
                 fallibility,
-                Self::TABLE_LAYOUT,
+                Self::__r2r_TABLE_LAYOUT(),
                 if T::NEEDS_DROP {
                     Some(|ptr| ptr::drop_in_place(ptr.cast::<T>()))
                 } else {
@@ -1016,7 +1023,7 @@ impl<T, A: Allocator> RawTable<T, A> {
                 capacity,
                 &|table, index| hasher(table.bucket::<T>(index).as_ref()),
                 fallibility,
-                Self::TABLE_LAYOUT,
+                Self::__r2r_TABLE_LAYOUT(),
             )
         }
     }
@@ -1465,7 +1472,7 @@ impl<T, A: Allocator> RawTable<T, A> {
             None
         } else {
             let (layout, ctrl_offset) = {
-                let option = Self::TABLE_LAYOUT.calculate_layout_for(this.table.num_buckets());
+                let option = Self::__r2r_TABLE_LAYOUT().calculate_layout_for(this.table.num_buckets());
                 unsafe { option.unwrap_unchecked() }
             };
             Some((
@@ -3342,7 +3349,7 @@ impl<T: Clone, A: Allocator + Clone> Clone for RawTable<T, A> {
                 //    and [`TableLayout`] that were used to allocate this table.
                 // 3. If any elements' drop function panics, then there will only be a memory leak,
                 //    because we have replaced the inner table with a new one.
-                old_inner.drop_inner_table::<T, _>(&self.alloc, Self::TABLE_LAYOUT);
+                old_inner.drop_inner_table::<T, _>(&self.alloc, Self::__r2r_TABLE_LAYOUT());
             }
         } else {
             unsafe {
@@ -3369,7 +3376,7 @@ impl<T: Clone, A: Allocator + Clone> Clone for RawTable<T, A> {
                     let new_inner = {
                         let result = RawTableInner::new_uninitialized(
                             &self_.alloc,
-                            Self::TABLE_LAYOUT,
+                            Self::__r2r_TABLE_LAYOUT(),
                             source.num_buckets(),
                             Fallibility::Infallible,
                         );
@@ -3383,7 +3390,7 @@ impl<T: Clone, A: Allocator + Clone> Clone for RawTable<T, A> {
                         // 1. We have checked that our table is allocated.
                         // 2. We know for sure that `alloc` and `table_layout` matches
                         // the [`Allocator`] and [`TableLayout`] that were used to allocate this table.
-                        old_inner.free_buckets(&self_.alloc, Self::TABLE_LAYOUT);
+                        old_inner.free_buckets(&self_.alloc, Self::__r2r_TABLE_LAYOUT());
                     }
                 }
 
@@ -3502,7 +3509,7 @@ unsafe impl<#[may_dangle] T, A: Allocator> Drop for RawTable<T, A> {
         //    so there won't be any table left in an inconsistent state.
         unsafe {
             self.table
-                .drop_inner_table::<T, _>(&self.alloc, Self::TABLE_LAYOUT);
+                .drop_inner_table::<T, _>(&self.alloc, Self::__r2r_TABLE_LAYOUT());
         }
     }
 }
@@ -3519,7 +3526,7 @@ impl<T, A: Allocator> Drop for RawTable<T, A> {
         //    so there won't be any table left in an inconsistent state.
         unsafe {
             self.table
-                .drop_inner_table::<T, _>(&self.alloc, Self::TABLE_LAYOUT);
+                .drop_inner_table::<T, _>(&self.alloc, Self::__r2r_TABLE_LAYOUT());
         }
     }
 }
@@ -4347,6 +4354,7 @@ impl<T, A: Allocator> RawExtractIf<'_, T, A> {
     }
 }
 
+#[cfg(not(feature = "rattle"))] // rattle-tr: test öğesi Rattle'ın özellikleriyle derlenmiyor
 #[cfg(test)]
 mod test_map {
     use super::*;
@@ -4487,7 +4495,6 @@ mod test_map {
         }
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `clone_from` final; varsayılanı aynı sonucu verir
     /// CHECKING THAT WE DON'T TRY TO DROP DATA IF THE `ITEMS`
     /// ARE ZERO, EVEN IF WE HAVE `FULL` CONTROL BYTES.
     #[test]

@@ -393,11 +393,13 @@ mod private {
     pub use crate::number::NumberTestingExt;
 }
 
-#[cfg(not(feature = "rattle"))]
-include!(concat!(env!("OUT_DIR"), "/private.rs"));
-// rattle-tr: betiğin bu makinede ürettiği dosya (Rattle'da derleme betiği yok).
-#[cfg(feature = "rattle")]
-include!("__r2r_out/private.rs");
+// rattle-tr: derleme betiğinin ürettiği `private.rs` buraya açıldı (Rattle'da derleme betiği ve `include!` yok).
+#[doc(hidden)]
+pub mod __private157 {
+    #[allow(unused_imports)]
+    #[doc(hidden)]
+    pub use crate::private::*;
+}
 
 #[cfg(feature = "std")]
 #[cfg_attr(docsrs, doc(cfg(feature = "std")))]

@@ -156,7 +156,7 @@ const fn folded_multiply(x: u64, y: u64) -> u64 {
         ),
         target_arch = "aarch64",
         target_arch = "x86_64",
-        all(target_family = "wasm", target_feature = "wide-arithmetic"),
+        all(target_family = "wasm", any()),
     ))]
     {
         // We compute the full u64 x u64 -> u128 product, this is a single mul
@@ -179,7 +179,7 @@ const fn folded_multiply(x: u64, y: u64) -> u64 {
         ),
         target_arch = "aarch64",
         target_arch = "x86_64",
-        all(target_family = "wasm", target_feature = "wide-arithmetic"),
+        all(target_family = "wasm", any()),
     )))]
     {
         // u64 x u64 -> u128 product is quite expensive on 32-bit.

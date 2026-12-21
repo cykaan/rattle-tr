@@ -1,5 +1,5 @@
 # anyhow (1.0.105) — Rattle sürümü
 
-`rust2rattle port` çıktısı; köprü yok. Önceden 1 köprü parçası gerekiyordu; kapalı modüllerin alt modülleri de kapanınca köprüsüz.
+`rust2rattle port` çıktısı; köprü yok. Temel ölçümden (21 Ara) sonra düzeltilmiş kurallarla yeniden üretildi; Rattle'da denenecek.
 
 Rattle'da derleme yeni mantıkla derlenmiş derleyiciyi bekliyor.
