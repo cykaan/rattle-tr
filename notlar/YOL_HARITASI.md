@@ -1,6 +1,6 @@
 # Yol haritası — kütüphaneler, rust2rattle ve platformlar (Sohbet B)
 
-Derleyici/mantık işi (leads_back, yakıt) Sohbet A'nın; bkz. `CALISMA_DURUMU.md` ve `leads_back_brief.md`.
+Derleyici/mantık işi (leads_back, yakıt) Sohbet A'nın; çalışma durumu gizli `cykaan/rattle-ready` deposunda (`notlar/CALISMA_DURUMU.md`) ve `leads_back_brief.md`.
 Bu dosya kütüphane tarafının sırası. Durum: 2026-12-20.
 
 ## Şimdi (yeni mantıklı yedek gelince)
