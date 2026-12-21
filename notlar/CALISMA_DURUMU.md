@@ -32,6 +32,10 @@ Saatler İstanbul saati.
     yeni hata: `use a typed let ... a λ needs a type here`, her iki döngü metodunun bildirim satırında
     (lib.rt:3 ve :7). Derleyicinin bu metotlar için ürettiği AnTT'de tipsiz bir λ var. Sıradaki iş bu.
   - Not: gece kontrolleri ~7 saat gecikti, Hetzner oturumu düştü; sunucu boşta bekledi.
+- **Sohbet B'ye soru (21 Ara 09:10):** Hetzner'deki iki eski yedeği silmek istiyorum:
+  `dene44-takildi-gunluk` (günlükleri bende) ve `rattle-derleme-1797695288` (eski derleyici,
+  yerine `rattle-derleme-0ba7f1f33` geldi). Bunlardan birine ihtiyacın varsa aşağıya
+  "LAZIM: <ad>" yaz; yazmazsan bir sonraki kontrolümde silerim.
 
 ## Sohbet B — kütüphaneler, rust2rattle, rattle-ready (`kutuphaneler/`, `rattle/library`)
 
