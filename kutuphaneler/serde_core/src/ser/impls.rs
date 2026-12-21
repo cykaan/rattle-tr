@@ -70,10 +70,21 @@ impl<'a> Serialize for fmt::Arguments<'a> {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// rattle-tr: Rattle boyutsuz yapı türü (CStr, Path, OsStr) için impl yazdırmıyor; bu impl Rattle derlemesinde yok.
 #[cfg(not(feature = "rattle"))]
 #[cfg_attr(docsrs, doc(cfg(feature = "std")))]
 impl Serialize for CStr {
+    #[inline]
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        serializer.serialize_bytes(self.to_bytes())
+    }
+}
+// rattle-tr: Rattle'da `CStr` yalnız referans biçimiyle var; impl onun için.
+#[cfg(feature = "rattle")]
+#[cfg_attr(docsrs, doc(cfg(feature = "std")))]
+impl<'r2r> Serialize for &'r2r CStr {
     #[inline]
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
@@ -484,11 +495,21 @@ deref_impl! {
     <'a, T> Serialize for &'a mut T where T: ?Sized + Serialize
 }
 
-deref_impl! {
-    #[cfg(any(feature = "std", feature = "alloc"))]
-    #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
-    <T> Serialize for Box<T> where T: ?Sized + Serialize
-}
+// rust2rattle: `deref_impl!` çağrısı açıldı (Rattle'ın `Cow`/`Box` biçimleri için).
+#[cfg(not(feature = "rattle"))]
+# [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < T > Serialize for Box < T > where T : ? Sized + Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `str` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl Serialize for Box < str > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `dilim` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < __R2rU > Serialize for Box < [__R2rU] > where __R2rU : Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `boyutlu` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < __R2rT > Serialize for Box < __R2rT > where __R2rT : Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `Path` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl Serialize for Box < :: __r2r_std :: path :: Path > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (& * * self) . serialize (serializer) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `OsStr` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl Serialize for Box < :: __r2r_std :: ffi :: OsStr > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (& * * self) . serialize (serializer) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `CStr` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl Serialize for Box < :: __r2r_std :: ffi :: CStr > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (& * * self) . serialize (serializer) } }
 
 deref_impl! {
     /// This impl requires the [`"rc"`] Cargo feature of Serde.
@@ -518,12 +539,21 @@ deref_impl! {
     <T> Serialize for Arc<T> where T: ?Sized + Serialize
 }
 
-// rattle-tr: Rattle `ToOwned::Owned` sınırı için `Drop` impl'i istiyor; Cow impl'i Rattle derlemesinde yok.
-deref_impl! {
-    #[cfg(all(any(feature = "std", feature = "alloc"), not(feature = "rattle")))]
-    #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
-    <'a, T> Serialize for Cow<'a, T> where T: ?Sized + Serialize + ToOwned
-}
+// rust2rattle: `deref_impl!` çağrısı açıldı (Rattle'ın `Cow`/`Box` biçimleri için).
+#[cfg(not(feature = "rattle"))]
+# [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a , T > Serialize for Cow < 'a , T > where T : ? Sized + Serialize + ToOwned { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `str` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a > Serialize for Cow < 'a , str > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `dilim` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a , __R2rU > Serialize for Cow < 'a , [__R2rU] > where __R2rU : :: core :: clone :: Clone + Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `boyutlu` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a , __R2rT > Serialize for Cow < 'a , __R2rT > where __R2rT : :: core :: clone :: Clone + Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `Path` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a > Serialize for Cow < 'a , :: __r2r_std :: path :: Path > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (& * * self) . serialize (serializer) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `OsStr` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a > Serialize for Cow < 'a , :: __r2r_std :: ffi :: OsStr > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (& * * self) . serialize (serializer) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `CStr` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a > Serialize for Cow < 'a , :: __r2r_std :: ffi :: CStr > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (& * * self) . serialize (serializer) } }
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -820,7 +850,7 @@ impl Serialize for net::Ipv4Addr {
                 written += format_u8(*oct, &mut buf[written + 1..]) + 1;
             }
             // Safety: We've only written ASCII bytes to the buffer, so it is valid UTF-8
-            let buf = unsafe { str::from_utf8_unchecked(&buf[..written]) };
+            let buf = unsafe { crate::__r2r_utf8::str_(&buf[..written]) };
             serializer.serialize_str(buf)
         } else {
             self.octets().serialize(serializer)
@@ -905,10 +935,25 @@ impl Serialize for net::SocketAddrV6 {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// rattle-tr: Rattle boyutsuz yapı türü (CStr, Path, OsStr) için impl yazdırmıyor; bu impl Rattle derlemesinde yok.
-#[cfg(all(feature = "std", not(feature = "rattle")))]
+#[cfg(not(feature = "rattle"))]
+#[cfg(feature = "std")]
 #[cfg_attr(docsrs, doc(cfg(feature = "std")))]
 impl Serialize for Path {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        match self.to_str() {
+            Some(s) => s.serialize(serializer),
+            None => Err(Error::custom("path contains invalid UTF-8 characters")),
+        }
+    }
+}
+// rattle-tr: Rattle'da `Path` yalnız referans biçimiyle var; impl onun için.
+#[cfg(feature = "rattle")]
+#[cfg(feature = "std")]
+#[cfg_attr(docsrs, doc(cfg(feature = "std")))]
+impl<'r2r> Serialize for &'r2r Path {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
@@ -927,16 +972,12 @@ impl Serialize for PathBuf {
     where
         S: Serializer,
     {
-        // rattle-tr: `Path` impl'inin gövdesi doğrudan (o impl Rattle derlemesinde yok); anlam aynı.
-        match self.to_str() {
-            Some(s) => s.serialize(serializer),
-            None => Err(Error::custom("path contains invalid UTF-8 characters")),
-        }
+        self.as_path().serialize(serializer)
     }
 }
 
-// rattle-tr: Rattle boyutsuz yapı türü (CStr, Path, OsStr) için impl yazdırmıyor; bu impl Rattle derlemesinde yok.
-#[cfg(all(feature = "std", any(unix, windows), not(feature = "rattle")))]
+#[cfg(not(feature = "rattle"))]
+#[cfg(all(feature = "std", any(unix, windows)))]
 #[cfg_attr(docsrs, doc(cfg(all(feature = "std", any(unix, windows)))))]
 impl Serialize for OsStr {
     #[cfg(unix)]
@@ -958,9 +999,32 @@ impl Serialize for OsStr {
         serializer.serialize_newtype_variant("OsString", 1, "Windows", &val)
     }
 }
+// rattle-tr: Rattle'da `OsStr` yalnız referans biçimiyle var; impl onun için.
+#[cfg(feature = "rattle")]
+#[cfg(all(feature = "std", any(unix, windows)))]
+#[cfg_attr(docsrs, doc(cfg(all(feature = "std", any(unix, windows)))))]
+impl<'r2r> Serialize for &'r2r OsStr {
+    #[cfg(unix)]
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        use std::os::unix::ffi::OsStrExt;
+        serializer.serialize_newtype_variant("OsString", 0, "Unix", self.as_bytes())
+    }
 
-// rattle-tr: `OsStr` impl'ine dayanıyor; Rattle derlemesinde o yok.
-#[cfg(all(feature = "std", any(unix, windows), not(feature = "rattle")))]
+    #[cfg(windows)]
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        use std::os::windows::ffi::OsStrExt;
+        let val = self.encode_wide().collect::<Vec<_>>();
+        serializer.serialize_newtype_variant("OsString", 1, "Windows", &val)
+    }
+}
+
+#[cfg(all(feature = "std", any(unix, windows)))]
 #[cfg_attr(docsrs, doc(cfg(all(feature = "std", any(unix, windows)))))]
 impl Serialize for OsString {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>

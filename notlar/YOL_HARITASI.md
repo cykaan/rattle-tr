@@ -137,8 +137,21 @@ log 59 test, lazy_static 9, getrandom 20 (Rattle özellikleriyle), rand 14 (Ratt
 kurallar: Rattle'ın `cfg` tablosunun birebir kopyası (bilinmeyen `cfg` kapalı), `target_env`'in Rattle'ınkine
 sabitlenmesi (Rust da Rattle'ın seçeceği `linux_raw` arka ucunu derler), kapalı modülün yalnız ondan bildirilen alt
 modüllerinin de kapanması, `asm!` sistem çağrısının std sarmalayıcısına çevrilmesi (Rust denetimleri `--cfg r2r_rustc`
-ile asıl `asm!`'i görür). Rattle'da derleme/kanıt yeni anlık görüntüyü bekliyor. Kalan elle iş: serde_core `Cow<T>`
-biçimleri ve kripto zinciri düzenlemeleri — bunlar da kurala çevrilecek.
+ile asıl `asm!`'i görür). Rattle'da derleme/kanıt yeni anlık görüntüyü bekliyor.
+
+serde_core da otomatik (21 Ara): genel `Cow`/`Box` impl'leri Rattle biçimlerine ayrılıyor (`inek`), modül tanımlayan
+makrolar port sırasında açılıyor (`acici`, küçük `macro_rules!` yorumlayıcısı), `impl .. for dyn X` referansa
+taşınıyor, Rattle hedefinde kapalı üyeler (`#[cfg(windows)]`) engel sayılmıyor. serde_json çıktıları asıl serde'yle
+22 örnekte birebir aynı.
+
+Kalan elle iş — gerçek Rattle derleyicisinin geri bildirimini istiyor (Rust'ta görünmüyor):
+- serde `private/ser.rs`: `&str` değeri `T: ?Sized` genel parametreye gidince `T = str` oluyor; Rattle bunu
+  reddediyor → `Ad(&str)` sarmalayıcısı. Kural adayı: rust-analyzer'la tip çıkarımı, `T = str`/dilim olan
+  çağrıları sarmalayıcıya çevirmek.
+- serde `private/de.rs`: genel yardımcı fonksiyonda `&visitor` → `&dyn Expected` kanıtlanamıyor, trait metodunda
+  kanıtlanıyor → yardımcı çağıranlara açıldı. Kural adayı: Rattle hatası gelince yardımcıyı satır içine almak.
+- Kripto zinciri düzenlemeleri (typenum, digest, sha2).
+Bunlar için asıl gereken: port döngüsünün Rattle derleyicisinin hatalarını da okuması (yedek gelince kurulacak).
 
 Sıra önerisi (ilk hâli): önce en çok tekrar edecek kalıplar (küresel `static mut` → `OnceLock`, ham okuma → güvenli okuma,
 bilinen sistem çağrıları tablosu), her biri elle yapılmış sürümle karşılaştırılarak sınanır (aynı testler).

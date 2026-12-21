@@ -92,185 +92,33 @@
 #![deny(clippy::question_mark_used)]
 // Rustc lints.
 #![deny(missing_docs, unused_imports)]
+// rust2rattle: kilitli küreseller için std (Rattle derlemesi; crate'in kendi `std` adıyla çakışmasın diye ayrı ad).
+#[cfg(feature = "rattle")]
+extern crate std as __r2r_std;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 #[cfg(feature = "alloc")]
 extern crate alloc;
 
-// rattle-tr: `crate_root!` makrosunun gövdesi aşağıda doğrudan yazılı (bkz. crate_root!() yerindeki not).
+#[macro_use]
+mod crate_root;
 #[macro_use]
 mod macros;
 
-// rattle-tr: `crate_root!()` (src/crate_root.rs) burada açıldı. Rattle, başka bir dosyadaki makronun
-// bildirdiği modül dosyalarını (`mod de;` gibi) okumuyor (rattle/docs/MACROS.md, "Modules with files").
-/// A facade around all the types we need from the `std`, `core`, and `alloc`
-/// crates. This avoids elaborate import wrangling having to happen in every
-/// module.
-mod lib {
-    mod core {
-        #[cfg(not(feature = "std"))]
-        pub use core::*;
-        #[cfg(feature = "std")]
-        pub use std::*;
-    }
-
-    pub use self::core::{f32, f64};
-    pub use self::core::{iter, num, str};
-
-    #[cfg(any(feature = "std", feature = "alloc"))]
-    pub use self::core::{cmp, mem};
-
-    pub use self::core::cell::{Cell, RefCell};
-    pub use self::core::cmp::Reverse;
-    pub use self::core::ffi::CStr;
-    pub use self::core::fmt::{self, Debug, Display, Write as FmtWrite};
-    pub use self::core::marker::PhantomData;
-    pub use self::core::num::Wrapping;
-    pub use self::core::ops::{Bound, Range, RangeFrom, RangeInclusive, RangeTo};
-    pub use self::core::result;
-    pub use self::core::time::Duration;
-
-    #[cfg(all(feature = "alloc", not(feature = "std")))]
-    pub use alloc::borrow::{Cow, ToOwned};
-    #[cfg(feature = "std")]
-    pub use std::borrow::{Cow, ToOwned};
-
-    #[cfg(all(feature = "alloc", not(feature = "std")))]
-    pub use alloc::string::{String, ToString};
-    #[cfg(feature = "std")]
-    pub use std::string::{String, ToString};
-
-    #[cfg(all(feature = "alloc", not(feature = "std")))]
-    pub use alloc::vec::Vec;
-    #[cfg(feature = "std")]
-    pub use std::vec::Vec;
-
-    #[cfg(all(feature = "alloc", not(feature = "std")))]
-    pub use alloc::boxed::Box;
-    #[cfg(feature = "std")]
-    pub use std::boxed::Box;
-
-    #[cfg(all(feature = "rc", feature = "alloc", not(feature = "std")))]
-    pub use alloc::rc::{Rc, Weak as RcWeak};
-    #[cfg(all(feature = "rc", feature = "std"))]
-    pub use std::rc::{Rc, Weak as RcWeak};
-
-    #[cfg(all(feature = "rc", feature = "alloc", not(feature = "std")))]
-    pub use alloc::sync::{Arc, Weak as ArcWeak};
-    #[cfg(all(feature = "rc", feature = "std"))]
-    pub use std::sync::{Arc, Weak as ArcWeak};
-
-    #[cfg(all(feature = "alloc", not(feature = "std")))]
-    pub use alloc::collections::{BTreeMap, BTreeSet, BinaryHeap, LinkedList, VecDeque};
-    #[cfg(feature = "std")]
-    pub use std::collections::{BTreeMap, BTreeSet, BinaryHeap, LinkedList, VecDeque};
-
-    #[cfg(all(feature = "alloc", not(feature = "std")))]
-    pub use alloc::ffi::CString;
-    #[cfg(feature = "std")]
-    pub use std::ffi::CString;
-
-    #[cfg(all(not(no_core_net), not(feature = "std")))]
-    pub use self::core::net;
-    #[cfg(feature = "std")]
-    pub use std::net;
-
-    #[cfg(feature = "std")]
-    pub use std::error;
-
-    #[cfg(feature = "std")]
-    pub use std::collections::{HashMap, HashSet};
-    #[cfg(feature = "std")]
-    pub use std::ffi::OsString;
-    #[cfg(feature = "std")]
-    pub use std::ffi::OsStr;
-    #[cfg(feature = "std")]
-    pub use std::hash::{BuildHasher, Hash};
-    #[cfg(feature = "std")]
-    pub use std::io::Write;
-    #[cfg(feature = "std")]
-    pub use std::path::{Path, PathBuf};
-    #[cfg(feature = "std")]
-    pub use std::sync::{Mutex, RwLock};
-    #[cfg(feature = "std")]
-    pub use std::time::{SystemTime, UNIX_EPOCH};
-
-    #[cfg(feature = "std")]
-    pub use std::sync::atomic::Ordering;
-    #[cfg(all(feature = "std", target_has_atomic = "8"))]
-    pub use std::sync::atomic::{AtomicBool, AtomicI8, AtomicU8};
-    #[cfg(all(feature = "std", target_has_atomic = "16"))]
-    pub use std::sync::atomic::{AtomicI16, AtomicU16};
-    #[cfg(all(feature = "std", target_has_atomic = "32"))]
-    pub use std::sync::atomic::{AtomicI32, AtomicU32};
-    #[cfg(all(feature = "std", target_has_atomic = "64"))]
-    pub use std::sync::atomic::{AtomicI64, AtomicU64};
-    #[cfg(all(feature = "std", target_has_atomic = "ptr"))]
-    pub use std::sync::atomic::{AtomicIsize, AtomicUsize};
-
-    #[cfg(not(no_core_num_saturating))]
-    pub use self::core::num::Saturating;
-}
-
-// None of this crate's error handling needs the `From::from` error conversion
-// performed implicitly by the `?` operator or the standard library's `try!`
-// macro. This simplified macro gives a 5.5% improvement in compile time
-// compared to standard `try!`, and 9% improvement compared to `?`.
-macro_rules! tri {
-    ($expr:expr) => {
-        match $expr {
-            Ok(val) => val,
-            Err(err) => return Err(err),
-        }
-    };
-}
-
-#[cfg_attr(all(docsrs, if_docsrs_then_no_serde_core), path = "core/de/mod.rs")]
-pub mod de;
-#[cfg_attr(all(docsrs, if_docsrs_then_no_serde_core), path = "core/ser/mod.rs")]
-pub mod ser;
-
-#[cfg_attr(all(docsrs, if_docsrs_then_no_serde_core), path = "core/format.rs")]
-mod format;
-
-// rattle-tr: Rattle derlemesinde kapalı impl'lerin (Path, OsStr, CStr, Cow) Rattle biçimleri.
-#[cfg(feature = "rattle")]
-mod rattle_ek;
-
-#[doc(inline)]
-pub use crate::de::{Deserialize, Deserializer};
-#[doc(inline)]
-pub use crate::ser::{Serialize, Serializer};
-
-// Used by generated code. Not public API.
-#[doc(hidden)]
-#[cfg_attr(
-    all(docsrs, if_docsrs_then_no_serde_core),
-    path = "core/private/mod.rs"
-)]
-mod private;
-
-// Used by declarative macro generated code. Not public API.
-#[doc(hidden)]
-pub mod __private {
-    #[doc(hidden)]
-    pub use crate::private::doc;
-    #[doc(hidden)]
-    pub use core::result::Result;
-}
-
-// rattle-tr: build.rs'in OUT_DIR'e yazdığı modül (Rattle'da derleme betiği yok), sürüm 1.0.230 için.
-#[doc(hidden)]
-pub mod __private230 {
-    #[doc(hidden)]
-    pub use crate::private::*;
-}
-
-#[cfg(all(not(feature = "std"), no_core_error))]
-#[cfg_attr(all(docsrs, if_docsrs_then_no_serde_core), path = "core/std_error.rs")]
-mod std_error;
-
+// rust2rattle: `crate_root!` çağrısı açıldı (Rattle makronun tanımladığı modülleri okumuyor).
+# [doc = " A facade around all the types we need from the `std`, `core`, and `alloc`"] # [doc = " crates. This avoids elaborate import wrangling having to happen in every"] # [doc = " module."] mod lib { mod core { # [cfg (not (feature = "std"))] pub use core :: * ; # [cfg (feature = "std")] pub use std :: * ; } pub use self :: core :: { f32 , f64 } ; pub use self :: core :: { iter , num , str } ; # [cfg (any (feature = "std" , feature = "alloc"))] pub use self :: core :: { cmp , mem } ; pub use self :: core :: cell :: { Cell , RefCell } ; pub use self :: core :: cmp :: Reverse ; pub use self :: core :: ffi :: CStr ; pub use self :: core :: fmt :: { self , Debug , Display , Write as FmtWrite } ; pub use self :: core :: marker :: PhantomData ; pub use self :: core :: num :: Wrapping ; pub use self :: core :: ops :: { Bound , Range , RangeFrom , RangeInclusive , RangeTo } ; pub use self :: core :: result ; pub use self :: core :: time :: Duration ; # [cfg (all (feature = "alloc" , not (feature = "std")))] pub use alloc :: borrow :: { Cow , ToOwned } ; # [cfg (feature = "std")] pub use std :: borrow :: { Cow , ToOwned } ; # [cfg (all (feature = "alloc" , not (feature = "std")))] pub use alloc :: string :: { String , ToString } ; # [cfg (feature = "std")] pub use std :: string :: { String , ToString } ; # [cfg (all (feature = "alloc" , not (feature = "std")))] pub use alloc :: vec :: Vec ; # [cfg (feature = "std")] pub use std :: vec :: Vec ; # [cfg (all (feature = "alloc" , not (feature = "std")))] pub use alloc :: boxed :: Box ; # [cfg (feature = "std")] pub use std :: boxed :: Box ; # [cfg (all (feature = "rc" , feature = "alloc" , not (feature = "std")))] pub use alloc :: rc :: { Rc , Weak as RcWeak } ; # [cfg (all (feature = "rc" , feature = "std"))] pub use std :: rc :: { Rc , Weak as RcWeak } ; # [cfg (all (feature = "rc" , feature = "alloc" , not (feature = "std")))] pub use alloc :: sync :: { Arc , Weak as ArcWeak } ; # [cfg (all (feature = "rc" , feature = "std"))] pub use std :: sync :: { Arc , Weak as ArcWeak } ; # [cfg (all (feature = "alloc" , not (feature = "std")))] pub use alloc :: collections :: { BTreeMap , BTreeSet , BinaryHeap , LinkedList , VecDeque } ; # [cfg (feature = "std")] pub use std :: collections :: { BTreeMap , BTreeSet , BinaryHeap , LinkedList , VecDeque } ; # [cfg (all (feature = "alloc" , not (feature = "std")))] pub use alloc :: ffi :: CString ; # [cfg (feature = "std")] pub use std :: ffi :: CString ; # [cfg (all (not (no_core_net) , not (feature = "std")))] pub use self :: core :: net ; # [cfg (feature = "std")] pub use std :: net ; # [cfg (feature = "std")] pub use std :: error ; # [cfg (feature = "std")] pub use std :: collections :: { HashMap , HashSet } ; # [cfg (feature = "std")] pub use std :: ffi :: { OsStr , OsString } ; # [cfg (feature = "std")] pub use std :: hash :: { BuildHasher , Hash } ; # [cfg (feature = "std")] pub use std :: io :: Write ; # [cfg (feature = "std")] pub use std :: path :: { Path , PathBuf } ; # [cfg (feature = "std")] pub use std :: sync :: { Mutex , RwLock } ; # [cfg (feature = "std")] pub use std :: time :: { SystemTime , UNIX_EPOCH } ; # [cfg (feature = "std")] pub use std :: sync :: atomic :: Ordering ; # [cfg (all (feature = "std" , target_has_atomic = "8"))] pub use std :: sync :: atomic :: { AtomicBool , AtomicI8 , AtomicU8 } ; # [cfg (all (feature = "std" , target_has_atomic = "16"))] pub use std :: sync :: atomic :: { AtomicI16 , AtomicU16 } ; # [cfg (all (feature = "std" , target_has_atomic = "32"))] pub use std :: sync :: atomic :: { AtomicI32 , AtomicU32 } ; # [cfg (all (feature = "std" , target_has_atomic = "64"))] pub use std :: sync :: atomic :: { AtomicI64 , AtomicU64 } ; # [cfg (all (feature = "std" , target_has_atomic = "ptr"))] pub use std :: sync :: atomic :: { AtomicIsize , AtomicUsize } ; # [cfg (not (no_core_num_saturating))] pub use self :: core :: num :: Saturating ; }
+macro_rules ! tri { ($ expr : expr) => { match $ expr { Ok (val) => val , Err (err) => return Err (err) , } } ; }
+# [cfg_attr (all (docsrs , if_docsrs_then_no_serde_core) , path = "core/de/mod.rs")] pub mod de ;
+# [cfg_attr (all (docsrs , if_docsrs_then_no_serde_core) , path = "core/ser/mod.rs")] pub mod ser ;
+# [cfg_attr (all (docsrs , if_docsrs_then_no_serde_core) , path = "core/format.rs")] mod format ;
+# [doc (inline)] pub use crate :: de :: { Deserialize , Deserializer } ;
+# [doc (inline)] pub use crate :: ser :: { Serialize , Serializer } ;
+# [doc (hidden)] # [cfg_attr (all (docsrs , if_docsrs_then_no_serde_core) , path = "core/private/mod.rs")] mod private ;
+# [doc (hidden)] pub mod __private { # [doc (hidden)] pub use crate :: private :: doc ; # [doc (hidden)] pub use core :: result :: Result ; }
+# [cfg (not (feature = "rattle"))] include ! (concat ! (env ! ("OUT_DIR") , "/private.rs")) ;
+# [cfg (feature = "rattle")] include ! ("__r2r_out/private.rs") ;
+# [cfg (all (not (feature = "std") , no_core_error))] # [cfg_attr (all (docsrs , if_docsrs_then_no_serde_core) , path = "core/std_error.rs")] mod std_error ;
 
 #[macro_export]
 #[doc(hidden)]
@@ -280,4 +128,25 @@ macro_rules! __require_serde_not_serde_core {
             "Serde derive requires a dependency on the serde crate, not serde_core"
         );
     };
+}
+
+// rust2rattle: denetimsiz UTF-8 dönüşümleri. Rust'ta aynı çağrı; Rattle derlemesinde denetimli
+// `from_utf8` (girdi geçerli UTF-8, sonuç aynı; denetimsiz yol Rattle'da elle kanıt istiyor).
+#[doc(hidden)]
+#[allow(dead_code, unused_unsafe)]
+pub(crate) mod __r2r_utf8 {
+    #[cfg(not(feature = "rattle"))]
+    #[inline]
+    pub(crate) unsafe fn str_(bytes: &[u8]) -> &str {
+        unsafe { core::str::from_utf8_unchecked(bytes) }
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    pub(crate) fn str_(bytes: &[u8]) -> &str {
+        match core::str::from_utf8(bytes) {
+            Ok(text) => text,
+            Err(_) => unreachable!(),
+        }
+    }
 }

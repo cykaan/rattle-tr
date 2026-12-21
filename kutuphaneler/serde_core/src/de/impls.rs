@@ -856,7 +856,6 @@ macro_rules! forwarded_impl {
 }
 
 forwarded_impl! {
-    // rattle-tr: Rattle'da `Box<CStr>` kütüphanenin `BoxCStr`'i (`std/src/ffi/boxed.rt`).
     #[cfg(any(feature = "std", feature = "alloc"))]
     #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
     (), Box<CStr>, CString::into_boxed_c_str
@@ -1782,11 +1781,10 @@ parse_socket_impl! {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// rattle-tr: Rattle `Path` (boyutsuz yapı türü) için impl yazdırmıyor; `&Path` okuma Rattle derlemesinde yok.
-#[cfg(all(feature = "std", not(feature = "rattle")))]
+#[cfg(feature = "std")]
 struct PathVisitor;
 
-#[cfg(all(feature = "std", not(feature = "rattle")))]
+#[cfg(feature = "std")]
 impl<'a> Visitor<'a> for PathVisitor {
     type Value = &'a Path;
 
@@ -1811,7 +1809,7 @@ impl<'a> Visitor<'a> for PathVisitor {
     }
 }
 
-#[cfg(all(feature = "std", not(feature = "rattle")))]
+#[cfg(feature = "std")]
 #[cfg_attr(docsrs, doc(cfg(feature = "std")))]
 impl<'de: 'a, 'a> Deserialize<'de> for &'a Path {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
@@ -1972,14 +1970,13 @@ forwarded_impl! {
 }
 
 forwarded_impl! {
-    // rattle-tr: Rattle'da `Box<OsStr>` kütüphanenin `BoxOsStr`'i (`std/src/ffi/boxed.rt`).
     #[cfg(all(feature = "std", any(unix, windows)))]
     #[cfg_attr(docsrs, doc(cfg(all(feature = "std", any(unix, windows)))))]
     (), Box<OsStr>, OsString::into_boxed_os_str
 }
 
-// rattle-tr: Rattle `ToOwned::Owned` sınırı için `Drop` impl'i istiyor; Cow impl'i Rattle derlemesinde yok.
-#[cfg(all(any(feature = "std", feature = "alloc"), not(feature = "rattle")))]
+#[cfg(not(feature = "rattle"))]
+#[cfg(any(feature = "std", feature = "alloc"))]
 #[cfg_attr(docsrs, doc(cfg(any(feature = "std", feature = "alloc"))))]
 impl<'de, 'a, T> Deserialize<'de> for Cow<'a, T>
 where
@@ -1994,6 +1991,18 @@ where
         T::Owned::deserialize(deserializer).map(Cow::Owned)
     }
 }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `str` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'de , 'a > Deserialize < 'de > for Cow < 'a , str > { # [inline] fn deserialize < D > (deserializer : D) -> Result < Self , D :: Error > where D : Deserializer < 'de > , { < :: __r2r_std :: string :: String > :: deserialize (deserializer) . map (Cow :: Owned) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `dilim` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'de , 'a , __R2rU > Deserialize < 'de > for Cow < 'a , [__R2rU] > where __R2rU : :: core :: clone :: Clone , :: __r2r_std :: vec :: Vec < __R2rU > : Deserialize < 'de > { # [inline] fn deserialize < D > (deserializer : D) -> Result < Self , D :: Error > where D : Deserializer < 'de > , { < :: __r2r_std :: vec :: Vec < __R2rU > > :: deserialize (deserializer) . map (Cow :: Owned) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `boyutlu` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'de , 'a , __R2rT > Deserialize < 'de > for Cow < 'a , __R2rT > where __R2rT : :: core :: clone :: Clone , __R2rT : Deserialize < 'de > { # [inline] fn deserialize < D > (deserializer : D) -> Result < Self , D :: Error > where D : Deserializer < 'de > , { < __R2rT > :: deserialize (deserializer) . map (Cow :: Owned) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `Path` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'de , 'a > Deserialize < 'de > for Cow < 'a , :: __r2r_std :: path :: Path > { # [inline] fn deserialize < D > (deserializer : D) -> Result < Self , D :: Error > where D : Deserializer < 'de > , { < :: __r2r_std :: path :: PathBuf > :: deserialize (deserializer) . map (Cow :: Owned) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `OsStr` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'de , 'a > Deserialize < 'de > for Cow < 'a , :: __r2r_std :: ffi :: OsStr > { # [inline] fn deserialize < D > (deserializer : D) -> Result < Self , D :: Error > where D : Deserializer < 'de > , { < :: __r2r_std :: ffi :: OsString > :: deserialize (deserializer) . map (Cow :: Owned) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `CStr` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'de , 'a > Deserialize < 'de > for Cow < 'a , :: __r2r_std :: ffi :: CStr > { # [inline] fn deserialize < D > (deserializer : D) -> Result < Self , D :: Error > where D : Deserializer < 'de > , { < :: __r2r_std :: ffi :: CString > :: deserialize (deserializer) . map (Cow :: Owned) } }
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -3114,8 +3123,7 @@ macro_rules! atomic_impl {
                 where
                     D: Deserializer<'de>,
                 {
-                    // rattle-tr: sözleşmeli (yıldızlı koşullu) `new` doğrudan kapanış olarak verilemez.
-                    Deserialize::deserialize(deserializer).map(|v| Self::new(v))
+                    Deserialize::deserialize(deserializer).map(Self::new)
                 }
             }
         )*

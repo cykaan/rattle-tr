@@ -13,7 +13,7 @@ impl<'a> Buf<'a> {
 
     pub fn as_str(&self) -> &str {
         let slice = &self.bytes[..self.offset];
-        unsafe { str::from_utf8_unchecked(slice) }
+        unsafe { crate::__r2r_utf8::str_(slice) }
     }
 }
 

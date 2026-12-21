@@ -18,7 +18,7 @@ authors = [
     "Erick Tryzelaar <erick.tryzelaar@gmail.com>",
     "David Tolnay <dtolnay@gmail.com>",
 ]
-build = false
+build = "build.rs"
 autolib = false
 autobins = false
 autoexamples = false
@@ -63,6 +63,7 @@ rustdoc-args = [
 ]
 
 [features]
+rattle = []
 alloc = []
 default = [
     "std",
@@ -72,8 +73,6 @@ rc = []
 result = []
 std = []
 unstable = []
-# rattle-tr: Rattle derlemesi (Rattle'ın desteklemediği birkaç impl kapanır).
-rattle = []
 
 [lib]
 name = "serde_core"
@@ -88,7 +87,5 @@ version = "1"
 [target."cfg(any())".dependencies.serde_derive]
 version = "=1.0.230"
 
-# rattle-tr: build.rs bu koşul adlarını derleyiciye bildiriyordu; kaldırıldığı için burada.
-[lints.rust.unexpected_cfgs]
-level = "warn"
-check-cfg = ["cfg(if_docsrs_then_no_serde_core)", "cfg(no_core_error)", "cfg(no_core_net)", "cfg(no_core_num_saturating)", "cfg(no_diagnostic_namespace)", "cfg(feature, values(\"result\"))"]
+[package.metadata.rust2rattle]
+build_rs = "pinned"

@@ -508,10 +508,9 @@ impl Display for dyn Expected + '_ {
         Expected::fmt(self, formatter)
     }
 }
-
-// rattle-tr: Rattle `dyn` için impl yazdırmıyor, işaretçi için istiyor. `{}` ile biçimlenen hep `&dyn Expected`.
+// rattle-tr: Rattle `dyn` tipi için impl istemiyor, referansı için istiyor; impl onun için.
 #[cfg(feature = "rattle")]
-impl Display for &(dyn Expected + '_) {
+impl<'r2r> Display  for &'r2r (dyn Expected + '_) {
     fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
         Expected::fmt(*self, formatter)
     }
