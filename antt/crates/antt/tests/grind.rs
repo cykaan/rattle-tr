@@ -233,7 +233,8 @@ fn run_with(words: &[&str], tag: &str, files: &[(&str, &str)]) -> std::process::
     let dir = tmp.join(format!("grind-{tag}-{}", common::unique()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let at = |p: &str| root.join(p).display().to_string();
+    // (slashes: a backslash is no letter of a JSON string)
+    let at = |p: &str| root.join(p).display().to_string().replace('\\', "/");
     let project = format!(
         r#"{{ "name": "scratch", "src": ".", "native-extensions": ["nat"],
   "mounts": {{ "native": "{}", "std": "{}" }} }}"#,
@@ -2024,6 +2025,58 @@ v x y a b h k q = search (arith, base, step, lift) steps 4700
     for name in ["t", "u", "v"] {
         assert_eq!(said[name].0, "admitted", "{name}: {}", said[name].2);
     }
+}
+
+/// The guard is the only difference between the two functions. Keep its value
+/// in both the text and the structured refusal even when the list is cut.
+#[test]
+fn a_refusal_keeps_the_fields_before_their_combinations() {
+    let source = r#"from std.Bool use Bool, false, not, ◌&&◌, ◌||◌
+from std.Path use ◌≡◌
+
+record Flags : Type 0 where
+  a : Bool
+  b : Bool
+  c : Bool
+  d : Bool
+  e : Bool
+  f : Bool
+  enabled : Bool
+
+active : Flags → Bool
+active s = (s.a && not s.b) || (s.c && not s.d) || (s.e && not s.f)
+
+guarded : Flags → Bool
+guarded s = active s && s.enabled
+
+same : (s : Flags) → guarded s ≡ false → active s ≡ false
+unfolding active guarded
+same s h = grind_qf
+"#;
+    let out = run("guard", &[("Lib.antt", source)]);
+    assert_eq!(out.status.code(), Some(1));
+    let doc: serde_json::Value = serde_json::from_slice(&out.stdout).expect("a report");
+    let last = doc["declarations"].as_array().unwrap().last().unwrap();
+    let err = &last["errors"][0];
+    assert_eq!(err["matter"]["code"], "grind-goal-fails");
+    let at = &err["matter"]["found"]["at"];
+    let rows = at["values"].as_array().unwrap();
+    assert_eq!(rows.len(), 12);
+    assert!(at["more"].as_u64().unwrap() > 0);
+    let text = |part: &serde_json::Value| {
+        let i = part["term"].as_u64().unwrap() as usize;
+        err["terms"][i]["text"].as_str().unwrap()
+    };
+    let values: BTreeMap<_, _> = rows
+        .iter()
+        .map(|pair| (text(&pair["term"]), text(&pair["value"])))
+        .collect();
+    assert_eq!(values.get("s.enabled"), Some(&"false"), "{values:?}");
+    for name in ["s.a", "s.b", "s.c", "s.d", "s.e", "s.f"] {
+        assert!(values.contains_key(name), "{values:?}");
+    }
+    let message = err["message"].as_str().unwrap();
+    assert!(message.contains("`s.enabled` = `false`"), "{message}");
 }
 
 #[test]

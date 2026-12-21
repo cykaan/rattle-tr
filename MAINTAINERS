@@ -1,0 +1,211 @@
+Open Rattle maintainers
+========================
+
+This file works like the Linux kernel's MAINTAINERS file: it says who looks
+after each part of the tree, and how well it is looked after. To find who
+reviews a change, match its paths against the F: lines below.
+.github/CODEOWNERS is what GitHub enforces; this file is the human map.
+
+Want to maintain an area? Contribute to it for a while, then open a PR that
+adds yourself under M:. Areas marked "Orphan" have nobody and are the best
+place to start. Rust's teams and Linux's subsystems both grew this way.
+
+Fields:
+  M: Maintainer (GitHub handle). Reviews and merges changes to the area.
+  R: Designated reviewer. Asked to review, does not merge.
+  S: Status, one of:
+       Maintained   Someone looks after it.
+       Odd fixes    Someone will merge fixes, but nobody is working on it.
+       Orphan       No maintainer. Volunteers welcome.
+       Planned      Doesn't exist yet: see ROADMAP.yaml and the issue.
+  L: Where to discuss (issue label or tracking issue).
+  F: Files and folders (a trailing / means everything below). A leading /
+     or **/ marks an exact owned CODEOWNERS rule for the drift check. Plain
+     paths are the human map, not new review rules. The * entry is the fallback.
+
+Lines in .github/CODEOWNERS with no owner are the open paths: a PR touching
+only those merges through the merge bot (.github/workflows/automerge.yml)
+once CI is green and the static gate finds nothing. For example, stack/ is
+maintained by @noler-projects but stays open except for its explicit owned subpaths.
+
+Which paths are trusted base is in .github/CODEOWNERS alone, not here:
+the trusted-base check reads that list (CONTRIBUTING.yaml, "The trusted base").
+The drift check reads its ownerless exceptions and existing rule order as-is;
+rooted F: entries mirror the owned selectors so missing rules are detectable.
+
+Core maintainers are the GitHub team @openrattleorg/core-maintainers, which
+only the owner changes. On the core paths that CODEOWNERS gives them, a core
+maintainer's approval is enough for another person's PR, and a core
+maintainer may merge their own core PR once CI is green, with no second
+review. Build files, toolchain pins, vendored code, .github/ and tools/ stay
+the owner's alone: the trusted-base check fails a core maintainer's PR that
+touches them, and the owner lands it.
+Core maintainers: @AlxcBTW @THEMANnt @ethaenall @DavidNiessen @PrivacyOnion
+
+THE WHOLE TREE (fallback)
+M:	@noler-projects
+S:	Maintained
+F:	*
+
+PROJECT PROCESS AND DOCS
+M:	@noler-projects
+S:	Maintained
+L:	A-docs
+F:	README.md
+F:	CONTRIBUTING.yaml
+F:	ROADMAP.yaml
+F:	SECURITY.yaml
+F:	MAINTAINERS
+F:	rfcs/
+F:	site/
+
+STACK: UI, SERVER AND CLOUD LIBRARIES
+M:	@noler-projects
+M:	@openrattleorg/core-maintainers
+S:	Maintained
+L:	A-ui
+F:	stack/
+F:	/stack/crypto/
+F:	/stack/tls/
+F:	/stack/controls.py
+
+CI AND GITHUB ACTIONS
+M:	@noler-projects
+S:	Maintained
+L:	A-ci
+F:	/.github/
+
+ANTT KERNELS AND CORE
+M:	@noler-projects
+M:	@openrattleorg/core-maintainers
+S:	Odd fixes
+L:	A-antt
+F:	/antt/kernels/
+F:	/antt/crates/antt-core/
+F:	/antt/crates/antt-terms/
+F:	/antt/crates/antt-formats/
+F:	/antt/lib/
+F:	/antt/tools/
+
+ANTT ELABORATOR AND NATIVE EXTENSIONS
+M:	@noler-projects
+M:	@openrattleorg/core-maintainers
+S:	Odd fixes
+L:	A-antt
+F:	/antt/crates/antt-elab/
+F:	/antt/crates/antt-native/
+
+ANTT TOOLS, LIBRARY AND DOCS
+S:	Orphan
+L:	A-antt
+F:	antt/crates/
+F:	antt/mathlib/
+F:	antt/docs/
+F:	antt/editors/
+
+RATTLE PROGRAM LOGIC AND LIBRARY CONTRACTS
+M:	@noler-projects
+M:	@openrattleorg/core-maintainers
+S:	Odd fixes
+L:	A-rattle
+F:	/rattle/logic/
+F:	/rattle/library/
+
+RATTLE COMPILER, BOOTSTRAP AND BUILD
+M:	@noler-projects
+M:	@openrattleorg/core-maintainers
+S:	Odd fixes
+L:	A-rattle
+F:	/rattle/compiler/
+F:	/rattle/bootstrap/
+F:	/rattle/reference/
+
+RATTLE EXAMPLES, TESTS AND DOCS
+S:	Orphan
+L:	A-rattle
+F:	rattle/examples/
+F:	rattle/tests/
+F:	rattle/docs/
+
+X86-64 PROCESSOR AND LINUX MODELS
+M:	@noler-projects
+M:	@openrattleorg/core-maintainers
+S:	Odd fixes
+L:	O-linux
+F:	/x86-model/x86/
+F:	/x86-model/x86-user/
+F:	x86-model/x86-run/
+
+X86 DEMOS AND EXAMPLES
+S:	Orphan
+F:	x86-model/x86-demo/
+F:	x86-model/x86-examples/
+
+ARM64 PROCESSOR MODEL
+M:	@noler-projects
+S:	Odd fixes
+L:	O-arm64
+F:	arm64-model/
+
+CORE BUILD FILES AND PINS (owner only)
+M:	@noler-projects
+S:	Maintained
+F:	/antt/devloop.sh
+F:	/antt/Cargo.lock
+F:	/antt/rust-toolchain.toml
+F:	/rattle/bazel/
+F:	/x86-model/lakefile.lean
+
+REPOSITORY TOOLS AND SKILLS
+M:	@noler-projects
+S:	Maintained
+L:	A-ci
+F:	/tools/
+F:	skills/
+
+CROSS-TREE TOOLCHAINS AND VENDORED SOURCES
+M:	@noler-projects
+S:	Maintained
+L:	A-ci
+F:	**/lean-toolchain
+F:	**/third_party/
+
+ARM64 (AARCH64) TARGET
+S:	Planned
+L:	O-arm64, #1, #7, #21
+
+RISC-V TARGET
+S:	Planned
+L:	O-riscv, #14
+
+MACOS (APPLE SILICON)
+S:	Planned
+L:	O-macos, #15
+
+WINDOWS (X86-64 AND ARM64)
+S:	Planned
+L:	O-windows, #16, #17
+
+IOS AND IPADOS
+S:	Planned
+L:	O-ios, #18
+
+ANDROID
+S:	Planned
+L:	O-android, #19
+
+WEBASSEMBLY
+S:	Planned
+L:	O-wasm, #20
+
+GPU COMPUTE (CUDA-COMPATIBLE, ROCM, VULKAN, OPENCL/SYCL, METAL)
+S:	Planned
+L:	A-gpu, #22
+
+ML ACCELERATORS (TPU, TRAINIUM)
+S:	Planned
+L:	A-accelerator, #24
+
+PYTHON AND PYTORCH INTEROP
+S:	Planned
+L:	A-python, #26

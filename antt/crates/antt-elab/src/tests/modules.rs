@@ -16134,6 +16134,10 @@ fn a_name_that_cannot_be_read_by_eye_is_an_error_not_a_skip() {
         ("tail", "src/Thm.antt ", r#""Thm.antt ""#, space),
         ("head", "src/ Thm.antt", r#"" Thm.antt""#, space),
     ] {
+        // (Windows has no file whose name ends in a space or holds a line break; the other names are made there)
+        if cfg!(windows) && (extra.ends_with(' ') || extra.contains(['\n', '\r'])) {
+            continue;
+        }
         let e = check(tag, plain, extra).expect_err(extra);
         assert!(e.contains(shown) && e.contains(why), "{extra:?}: {e}");
         assert!(
@@ -16145,7 +16149,16 @@ fn a_name_that_cannot_be_read_by_eye_is_an_error_not_a_skip() {
             "a character that does not show is printed: {e:?}"
         );
     }
-    #[cfg(unix)]
+    // (APFS refuses a name that is not UTF-8 with EILSEQ, so on macOS no such entry can be listed)
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let tree = Tree::new("bytes", &[("src/Two.antt", two)]);
+        let name = std::ffi::OsStr::from_bytes(b"Thm\xd7\x90.antt\xff");
+        let made = std::fs::write(tree.path("src").join(name), "");
+        assert_eq!(made.map_err(|e| e.raw_os_error()), Err(Some(92)), "EILSEQ");
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
     {
         use std::os::unix::ffi::OsStrExt;
         let tree = Tree::new("bytes", &[("src/Two.antt", two)]);
@@ -16660,9 +16673,12 @@ fn a_check_of_modules_lists_those_whose_elaboration_came_from_the_cache() {
         (listed.into_iter().map(String::from).collect(), loaded)
     };
     let names = |names: &[&str]| -> Vec<String> { names.iter().map(|n| n.to_string()).collect() };
-    let all = names(&["Prim.Derive", "Nat", "Bare", "M"]);
+    // (a program with no build id, as the tests are on Windows, keeps no built-in modules)
+    let derive = crate::tests::has_a_build_id().then_some("Prim.Derive");
+    let own = names(&["Nat", "Bare", "M"]);
+    let all = Vec::from_iter(derive.map(String::from).into_iter().chain(own.clone()));
     assert_eq!(run(m("Nat.suc one")), (vec![], vec![]));
-    assert_eq!(run(m("Nat.suc one")), (all.clone(), all[1..].to_vec()));
+    assert_eq!(run(m("Nat.suc one")), (all.clone(), own));
     assert_eq!(run(m("one")), (all, names(&["Nat", "Bare"])));
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -17090,12 +17106,16 @@ fn one_artifact_per_module_across_library_sessions() {
         );
         assert_eq!(
             held(cache.join("records")),
-            [
-                "app.Main.decls.oantt",
-                "base.Data.Flip.decls.oantt",
-                "base.Data.Two.decls.oantt",
-                "built-in",
-            ]
+            // (a program with no build id, as the tests are on Windows, keeps no built-in modules)
+            Vec::from_iter(
+                [
+                    "app.Main.decls.oantt",
+                    "base.Data.Flip.decls.oantt",
+                    "base.Data.Two.decls.oantt",
+                ]
+                .into_iter()
+                .chain(crate::tests::has_a_build_id().then_some("built-in"))
+            )
         );
     }
 
@@ -21568,14 +21588,16 @@ fn an_artifact_that_failed_to_load_is_marked_or_removed_and_the_words_say_which(
     assert!(retired_words(&retired).contains("recorded source-only"));
     // through a symbolic link nothing is written, whichever way the artifact goes: the link goes, and the file
     // behind it keeps its bytes
-    let behind = dir.join("somebody-elses");
     for (name, marked) in [
         ("L.oantt".to_string(), true),
         (format!("{}.oantt", "L".repeat(249)), false),
     ] {
+        let behind = dir.join("somebody-elses");
         std::fs::write(&behind, b"somebody else's file").unwrap();
         let link = dir.join(name);
-        std::os::unix::fs::symlink(&behind, &link).unwrap();
+        if !crate::tests::try_link(&behind, &link) {
+            continue;
+        }
         let retired = retire_artifact(&link, "sha256:0", why, false);
         match marked {
             true => assert!(matches!(retired, Retired::Marked), "{retired:?}"),
@@ -24815,18 +24837,25 @@ fn most_blocks_followed(most: usize, admitted: impl Fn(usize) -> bool) -> usize 
 fn a_declaration_keyed_inside_many_blocks_does_not_overflow_the_stack() {
     // (sized for the dev profile)
     const STACK: usize = 64 << 20;
+    // With incremental compilation off, 8,000 calls can still fit 512 blocks
+    // below the limit. Check the same, deeper term near the top and at each offset.
+    const DEPTH: usize = 12_000;
     let t = ["open r use x as y".to_string()];
     let run = |blocks: usize, deep: usize| {
         let f = format!("{}zero{}", "suc (".repeat(deep), ")".repeat(deep));
         inside_blocks(STACK, blocks, &format!("abbrev f : N\nf = {f}\n\n"), &t)
     };
     let followed = most_blocks_followed(1 << 17, |n| run(n, 2).1);
-    assert!(run(2, 8_000).1, "near the top there is stack enough for f");
+    assert!(run(2, DEPTH).1, "near the top there is stack enough for f");
     for back in [0, 8, 64, 512] {
-        let (origin, admitted, _) = run(followed - back, 8_000);
+        let (origin, admitted, said) = run(followed - back, DEPTH);
         assert!(
             !admitted,
-            "f should find too little stack inside the blocks"
+            "f should find too little stack at {back} blocks back from {followed}"
+        );
+        assert!(
+            said.iter().any(|s| s.contains("deep recursion")),
+            "expected a stack refusal at {back} blocks back from {followed}: {said:?}"
         );
         assert!(!origin.contains("bug in antt"), "{origin:.300}");
     }

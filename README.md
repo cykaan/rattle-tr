@@ -1,6 +1,132 @@
-# Rattle
+# Open Rattle: open source Rattle you can contribute to
 
-Research preview. Not maintained and not accepting contributions.
+[![GitHub stars](https://img.shields.io/github/stars/openrattleorg/rattle?style=flat)](https://github.com/openrattleorg/rattle/stargazers) [![Website](https://img.shields.io/badge/web-openrattle.org-c2410c)](https://openrattle.org/)
+
+<p align="center">
+  <a href="https://discord.gg/gbQxNXMdR2"><img alt="Join the Open Rattle Discord" height="60" src="https://img.shields.io/badge/Join%20our%20Discord-chat%20with%20contributors-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
+</p>
+
+**Welcome!** Open Rattle is the open source community fork of [Rattle](https://github.com/anthropics/rattle), the Rust-like language from Anthropic whose programs come with machine-checked proofs. Upstream is a research preview that does not take contributions. Here, we do: from people, from AI agents, and from people working with agents. Website: [openrattle.org](https://openrattle.org/). Chat: [Discord](https://discord.gg/gbQxNXMdR2). Reddit: [r/openrattle](https://www.reddit.com/r/openrattle/).
+
+**Funding secured: Open Rattle is fully sustainable for the next two years.** Every pull request is checked and gets a decision within 24 hours.
+
+Feel free to submit any issue or pull request. A small mistake is fine: other contributors and our own AI checks will catch it and fix it with you, so don't worry, just submit. We never ban anyone for an honest mistake, only for code that is malicious on purpose. We merge most of what comes in and move fast, so contributions add up quickly here. No need for an expensive self-audit: write it with Claude Opus or a GPT model and submit, and save your tokens. Do run the tests for what you changed and say in the PR what you did not check; for the core (the paths in `.github/CODEOWNERS`) that is required. Automatic checks read every pull request, and a core maintainer reviews any that touch the core; nobody expects perfection. The maintainers' own notes (`MISTAKES.yaml`, `TODO.yaml`, `OPTIMIZE.yaml` and `reviews/`) are public, so your AI can learn from them. Anthropic and OpenAI run programs that give open-source contributors free Claude and Codex plans: your work here can back your application.
+
+> [!NOTE]
+> Open Rattle is not affiliated with or endorsed by Anthropic. "Rattle" is the name of Anthropic's upstream project. This fork is run by its contributors, and our changes to upstream files are in the Git history.
+
+## Start here
+
+| You are | Start with |
+|---|---|
+| New to Rattle | [The guide](rattle/docs/GUIDE.md), then [the AnTT primer](antt/docs/primer.md) |
+| Looking for something to do | [Start here (#66)](https://github.com/openrattleorg/rattle/issues/66): issues by time and skill, in order, and what maintainers are on now |
+| Ready to contribute | [CONTRIBUTING.yaml](CONTRIBUTING.yaml): how a change gets in |
+| Looking for a big goal | [ROADMAP.yaml](ROADMAP.yaml): Windows, macOS, iOS, Android, web, RISC-V, ARM64, GPUs |
+| How decisions are made | [GOVERNANCE.yaml](GOVERNANCE.yaml) and [MAINTAINERS](MAINTAINERS) |
+| An AI agent (or driving one) | [AGENTS.md](AGENTS.md) and the [skills](skills), then CONTRIBUTING.yaml |
+| Someone with a PR on upstream | Open it here instead. We would love to review it |
+| Someone with a question or idea | [Open an issue](https://github.com/openrattleorg/rattle/issues/new) |
+
+## Try it in ten minutes
+
+AnTT, the proof checker, builds with Cargo on Linux and on Apple silicon Macs. You need Git and [rustup](https://rustup.rs); the first `cargo` run installs the pinned toolchain.
+
+```sh
+git clone https://github.com/openrattleorg/rattle
+cd rattle/antt
+cargo build --release -p antt -p antt-core
+target/release/antt check lib
+```
+
+The last command checks AnTT's standard library. Its last line should say how many declarations were admitted, and `0 not`. Now you can change a proof under `antt/lib` and check it again. [Building AnTT on macOS](antt/docs/building-on-macos.md) has the details, and [the primer](antt/docs/primer.md) teaches the language. The Rattle compiler is a longer build, on x86-64 Linux: see [building from source](rattle/README.md#building-from-source).
+
+## Your first pull request
+
+| Step | What to do |
+|---|---|
+| 1. Pick one small thing | A typo, an unclear step in a doc, or an issue from [Start here (#66)](https://github.com/openrattleorg/rattle/issues/66) |
+| 2. Fork and branch | Fork this repository on GitHub and make a branch named for the change |
+| 3. Make the change | One topic. Run the [checks](CONTRIBUTING.yaml) for what you touched if you can; CI runs them all anyway |
+| 4. Open the pull request | Into `main`. Fill in the template, and say which AI model helped, if one did |
+| 5. Read the answer | Checks and a review come back, and we help fix what they find |
+
+## How Open Rattle compares
+
+Every fork of Rattle, ranked by its own commits: for Open Rattle, the commits upstream doesn't have; for any other fork, the commits neither upstream nor Open Rattle has, so a fork that merged our work is not credited with it. Contributors are the people who wrote those commits, bots left out. Built by `.github/scripts/fork_table.py`, the same script that writes the table on the website.
+
+<!-- forks:start -->
+
+| Open Rattle against upstream Rattle | Count |
+|---|---|
+| Commits upstream doesn't have | 1436 |
+| Contributors to those commits | 27 |
+| Pull requests merged | 609 |
+| Stars | 40 |
+
+| <sub>Fork</sub> | <sub>Commits</sub> | <sub>People</sub> | <sub>Stars</sub> |
+|---|--:|--:|--:|
+| <sub>1. **[openrattleorg](https://github.com/openrattleorg/rattle)**</sub> | <sub>1436</sub> | <sub>27</sub> | <sub>40</sub> |
+| <sub>2. [cykaan/rattle-tr](https://github.com/cykaan/rattle-tr)</sub> | <sub>131</sub> | <sub>1</sub> | <sub>1</sub> |
+| <sub>3. [BppAur/rattle-macosx](https://github.com/BppAur/rattle-macosx)</sub> | <sub>82</sub> | <sub>1</sub> | <sub>0</sub> |
+| <sub>4. [xymoxy](https://github.com/xymoxy/rattle)</sub> | <sub>59</sub> | <sub>3</sub> | <sub>6</sub> |
+| <sub>5. [0xSufi](https://github.com/0xSufi/rattle)</sub> | <sub>48</sub> | <sub>1</sub> | <sub>0</sub> |
+| <sub>6. [wcygan](https://github.com/wcygan/rattle)</sub> | <sub>46</sub> | <sub>1</sub> | <sub>0</sub> |
+| <sub>7. [and3rn3t](https://github.com/and3rn3t/rattle)</sub> | <sub>41</sub> | <sub>2</sub> | <sub>0</sub> |
+| <sub>8. [irvinebroque](https://github.com/irvinebroque/rattle)</sub> | <sub>33</sub> | <sub>2</sub> | <sub>0</sub> |
+| <sub>9. [orbitalronin94](https://github.com/orbitalronin94/rattle)</sub> | <sub>24</sub> | <sub>1</sub> | <sub>1</sub> |
+| <sub>10. [rattlelang](https://github.com/rattlelang/rattle)</sub> | <sub>22</sub> | <sub>2</sub> | <sub>5</sub> |
+
+<sub>A fork still named rattle is shown by its owner. Commits: the fork's own commits. People: who wrote them, bots left out. Numbers from GitHub as of 20 December 2026; [openrattle.org](https://openrattle.org/#forks) refreshes them every five minutes.</sub>
+
+<!-- forks:end -->
+
+## Platform support
+
+Platforms across, capabilities down. On [openrattle.org](https://openrattle.org/#support) each cell links to its tracking issue; [ROADMAP.yaml](ROADMAP.yaml) explains the proof levels A1 to A3. Generated from [site/support.json](site/support.json).
+
+<!-- support:start -->
+
+🟢 Works today · 🟡 In development · 🟤 On the roadmap · 🟣 Research · 🔴 Not planned
+
+**Operating systems and processors**
+
+<a href="site/support-platforms.svg"><img src="site/support-platforms.svg" alt="Operating systems and processors" width="100%"></a>
+
+**GPUs, AI accelerators and Python**
+
+<a href="site/support-compute.svg"><img src="site/support-compute.svg" alt="GPUs, AI accelerators and Python" width="100%"></a>
+
+**Across the stack**
+
+<a href="site/support-stack.svg"><img src="site/support-stack.svg" alt="Across the stack" width="100%"></a>
+
+<!-- support:end -->
+
+## Good places to help
+
+| Area | Examples | Needs a Rattle build? |
+|---|---|---|
+| Docs | Typos, unclear steps, more examples in the guide | No |
+| AnTT tooling | `antt-lsp`, formatter, error messages | No, AnTT builds with Cargo |
+| Mac | AnTT builds and caches on Apple silicon: [how](antt/docs/building-on-macos.md) | No |
+| Proofs and examples | New verified programs under `rattle/examples` | Yes |
+| Compiler and library | Diagnostics, library functions with contracts | Yes |
+| Research | The [open questions](#open-questions) below | Open an issue first |
+
+On a Mac, start with [AnTT](antt/docs/building-on-macos.md): it builds in about ten minutes. The full Rattle compiler builds on x86-64 Linux and takes hours; Linux contributors are just as welcome, and on a Mac an x86-64 Linux VM works. We want Rattle on every current platform: ARM64, RISC-V, macOS, Windows, iOS, Android, the web and GPUs. [The roadmap](ROADMAP.yaml) has a tracking issue for each.
+
+## How we work
+
+- Every contribution is welcome, whoever or whatever wrote it. Say if an LLM helped. The PR template asks.
+- You are responsible for your PR. Be ready to explain it.
+- Proofs are checked by AnTT, so a proof that passes counts, however it was written.
+- Changes to the [trusted base](CONTRIBUTING.yaml) get a careful human review, because one bug there can make false proofs pass.
+- Be kind. Many people here are new to formal verification.
+
+---
+
+*The rest of this README is from upstream and describes Rattle as Anthropic released it.*
 
 > [!WARNING]
 > Rattle is not security audited, so it should not be used for deployment or verification of untrusted or malicious code.

@@ -11,7 +11,15 @@ use std::process::{Command, Output};
 /// Runs antt with a cache directory that does not exist, so that the caller's own is not touched.
 fn antt(args: &[&str]) -> Output {
     Command::new(common::antt_program())
-        .env("ANTT_CACHE_DIR", "/nonexistent/antt-cli-flags")
+        // (a path that is absolute where it is read: a drive letter is needed on Windows)
+        .env(
+            "ANTT_CACHE_DIR",
+            if cfg!(windows) {
+                "Z:/nonexistent/antt-cli-flags"
+            } else {
+                "/nonexistent/antt-cli-flags"
+            },
+        )
         .args(args)
         .output()
         .expect("antt runs")
@@ -146,6 +154,14 @@ fn a_command_has_a_help_of_its_own() {
     // (the whole text is still there, and a word that is no command has no help)
     assert!(antt(&["help"]).stdout.len() > 4 * check.stdout.len());
     assert!(is_usage_error(&antt(&["frobnicate", "--help"])));
+    // and asked for by name first, a word that is no command is the same usage error (#130)
+    for args in [
+        ["help", "frobnicate"],
+        ["--help", "frobnicate"],
+        ["-h", "frobnicate"],
+    ] {
+        assert!(is_usage_error(&antt(&args)), "{args:?}");
+    }
 }
 
 /// A command that is given too few arguments or too many says what it takes and what it was given, in two lines, and not the whole
@@ -299,7 +315,7 @@ fn each_command_takes_its_own_flags_and_no_others() {
         (&["--no-cache"], [true; 7]),
         (
             &["--goals"],
-            [true, false, false, false, false, false, false],
+            [true, false, false, false, true, false, false],
         ),
         (
             &["--timings"],
