@@ -311,7 +311,7 @@ fn add_table<'a>(
     }
     for (index, method) in of.methods().iter().enumerate() {
         if is_generic_method(*method)
-            && !matches!(bounded, Some(it) if method.leads_to(it))
+            && (!matches!(bounded, Some(it) if method.leads_to(it)) || crate::is_cycle_method(*method))
             && !crate::is_among(&left_out, *method)
         {
             constraints.push(Constraint::GenericMethod(

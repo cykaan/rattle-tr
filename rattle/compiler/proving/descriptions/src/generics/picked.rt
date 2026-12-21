@@ -13,7 +13,6 @@ use super::exact_clones::{exact_names, with_equality};
 use super::{Assumed, Binder, Generics};
 use crate::clauses::Clauses;
 use crate::functions::{Method, describe_signature};
-use crate::futures::defined_futures;
 use crate::terms::{call, lets, library, list, name_of, opening, record, variable, word};
 use crate::traits::picking::has_picked_ghosts;
 use crate::traits::{declared_members, ending_with, hiding_one, no_guarantee};
@@ -47,14 +46,17 @@ pub fn is_in_a_cycle(method: FunctionRef<'_>) -> bool {
     false
 }
 
-/// A trait's generic method of a cycle, which is picked and declared at a fuel. One that defines a
-/// future is left as it was.
+/// A trait's generic method of a cycle, which is picked and declared at a fuel. One that is async or
+/// names a future is left as it was. `statements::is_cycle_method` decides the same, and has to: it
+/// keeps such a method's bound in the contract, where this puts it at the fuel below.
 pub fn of_a_cycle(item: ItemRef<'_>) -> Option<FunctionRef<'_>> {
     let types::KindRef::Function(it) = item.kind() else {
         return None;
     };
     let is_of_trait = matches!(it.owner(), types::OwnerRef::Trait(..));
-    if is_of_trait && is_generic_method(item) && is_in_a_cycle(it) && defined_futures(item).is_empty() {
+    let names_no_future =
+        !it.get().is_async() && item.futures().is_empty() && item.impl_results().is_empty();
+    if is_of_trait && is_generic_method(item) && is_in_a_cycle(it) && names_no_future {
         Some(it)
     } else {
         None

@@ -22,6 +22,34 @@ pub fn is_generic_method(method: FunctionRef<'_>) -> bool {
     generics.parameters().len() > generics.inherited() as usize
 }
 
+/// A trait's generic method one of whose own bounds has a generic method that leads back to it, and
+/// that is not async and names no future: one of a cycle. Its declaration is at a fuel, and asks the
+/// bound's methods that lead back at the fuel below, so its contract keeps them as constraints.
+/// `descriptions::generics::picked::of_a_cycle` decides the same, and has to.
+pub fn is_cycle_method(method: FunctionRef<'_>) -> bool {
+    let item = method.item();
+    let names_no_future =
+        !method.get().is_async() && item.futures().is_empty() && item.impl_results().is_empty();
+    matches!(method.owner(), OwnerRef::Trait(..))
+        && is_generic_method(method)
+        && names_no_future
+        && leads_back_to(method)
+}
+
+fn leads_back_to(method: FunctionRef<'_>) -> bool {
+    let inherited = method.item().generics().inherited() as usize;
+    for parameter in method.item().parameters().into_iter().skip(inherited) {
+        if let ParameterRef::Witness(bound) = parameter {
+            for other in bound.of.methods() {
+                if is_generic_method(other) && other.leads_to(method) {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
 /// The generic methods that an impl may mark as total or as never panicking. Each has two members.
 pub fn markable_methods<'a>(of: TraitRef<'a>) -> Vec<FunctionRef<'a>> {
     let mut markable = Vec::new();
