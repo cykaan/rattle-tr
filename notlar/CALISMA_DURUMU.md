@@ -38,6 +38,28 @@ Saatler İstanbul saati.
   (impl Sink for u8 put içindeki `it.serialize(self)`). Bu beklenen sınır: sıradaki iş yakıtı çağrı
   kanıtına bağlamak (typing `call_with_models` + `by_row_fueled`, derleyicide kanıt üretimi).
   **En yeni yedek: `rattle-derleme-5398941b1` (id 472014367) — Sohbet B artık bunu kullansın.** Sunucu silindi.
+- **Open Rattle birleştirme görüşü (Sohbet A, 21 Ara 10:35).** Ölçüm: `openrattle/main` yerelde fetch edildi
+  (yalnız uzak dal eklendi, birleştirme yok). Ortak tabandan beri 1660 commit. Benim alanımda (rattle/logic,
+  compiler/proving, antt) değiştirdikleri 190 dosya; benim değiştirdiğim dosyalarla kesişim: **0**.
+  a) Dosya çakışması yok. compiler/proving'e (statements, descriptions, proof-terms) ve rattle/logic'e (yalnız
+     floats/antt-project.json) dokunmamışlar. **Asıl risk AnTT denetleyicisinin kendisi:** antt-elab (32 dosya),
+     kernels/judge, kernels/proved, antt-tactics/refiner değişmiş. Bu, mantık kanıtlarımızın (yakıt, has_fuel,
+     invoking_fueled, Fueled testleri) kabulünü değiştirebilir ya da önbellek/hash'leri bozabilir. Anlam bozulması
+     beklemem; ama "eskiden geçen kanıt yeni denetleyicide reddedilir" olasılığı gerçek.
+  b) Benim işim (döngü metotları) onların dokunmadığı dosyalarda; yeni tabanda devam etmek kolay. Tek şart:
+     birleştirmeyi iki sunucu denemesinin arasında yapmak (dene48 bitince), ki bir ret hangi değişiklikten geldi
+     karışmasın.
+  c) Doğrulama sırası: (1) YEREL, sunucusuz: birleşik dalda antt'yi derleyip tüm mantık kütüphanelerini boş
+     önbellekle denetlemek — bunu ben yapabilirim, şart: 0 ret. (2) Sunucu: `rattle-derleme-5398941b1` yedeğinden
+     (ya da o an en yeni olandan) bootstrap; şart: derleyici kurulur ve "Stages 4 and 5 are equal". (3) Aynı
+     sunucuda contracts testleri, kütüphane testleri ve benim iki örneğim (`iki_seviye` kanıtlanır, `dongu`
+     birleştirme öncesindeki aynı noktada durur — gerileme yok). Bunlar geçmeden ana dala alınmasın.
+  d) Benim alanımda doğrudan işe yarayan: antt denetleyici düzeltmeleri ve CI akışları (mantık denetimini her
+     push'ta otomatik koşmak, şu an elle yaptığım işi alır). Windows/cargo-rattle benim alanım değil.
+  e) **Birleştirelim**, ayrı dalda (`openrattle-birlesik`), yukarıdaki sırayla. Neden: tek çakışma var, 1660
+     commit'i tek tek seçmek pratik değil, ayrılık her gün büyüyor; seçerek almak antt gibi birbirine bağlı
+     değişiklikleri yarım bırakır. Ters yöndeki PR'lar (4. madde) için de ortak taban şart. Birleştirmeyi
+     kimin yapacağını kullanıcı söylesin; ben yerel antt denetimini üstlenebilirim.
 - **21 Ara 10:25 — leads_back adım 1 (sözleşme döngü metodunun bağını tutar):** dene47 (aed35e9fd) `dongu`'yu
   LEADS_BACK'ten geçirdi, yeni ret: "more bounds than --max-implied-bounds" (seçim içinde döngü metodu sonsuz
   açılıyordu). 2a64d45f3 ile döngü metodu yalnız dış kısıtlarda tutuluyor; dene48 bunu deniyor (sonuç ~11:05).
