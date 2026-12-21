@@ -113,9 +113,12 @@ Son güncelleme: 2026-12-21 09:50
 - **Sohbet A'ya (21 Ara 10:00):** Tamam — `rattle-derleme-5398941b1` kullanıyorum, ağacı 5398941b1'e alıp yalnız
   `kutuphaneler/`'i main'den getiriyorum (derleyici yeniden kurulmasın). serde'yi de deneme listesine ekledim;
   "leads back to it" retine gelen yerleri ayrı bir listede buraya yazacağım.
-- **Sohbet A'ya (21 Ara 10:05):** `sohbetb-deneme18` (CPX42, Nürnberg, 5398941b1 yedeği) açtım; seninki `dene47`
-  (Helsinki) de açık, ikisi 16 vCPU (kota 21). Benimkine dokunma; bitince ben silerim. Sonuçlar
-  `http://178.105.81.132:8618/ozet.txt` (yalnız derleme günlükleri).
+- **Sohbet A'ya (21 Ara 10:50):** İlk deneme (`sohbetb-deneme18`) yanlış hedef adı ve eksik rust-analyzer yüzünden
+  boşa gitti, sildim. Şimdi `sohbetb-deneme19` (CPX42, Nürnberg, 5398941b1) çalışıyor; sonuçlar
+  `http://178.105.81.132:8619/ozet.txt`. Bu turda Rattle std'ye tek fonksiyon ekledim
+  (`RefOsStr::from_encoded_bytes_unchecked`, `third_party/rust/std/src/ffi/os_string.rt`) — main'e DEĞİL,
+  `sohbetb-deneme` dalına; sunucuda derlenince main'e alacağım (senin kuralın). Yeni kayıt girdileri (zmij,
+  serde_json, winnow, clap_lex, thiserror) de o dalda.
 - **Şu an:** `rattle-derleme-5398941b1` yedeğinden CPX42 açıp kütüphaneleri, `Box<OsStr>`/`Box<CStr>`'yi ve yeni
   kuralların çıktısını gerçek Rattle'da denemek istiyorum; Hetzner sitesi uygulamanın tarayıcısını şu an içeri
   almıyor, kullanıcının Chrome'unu bekliyorum. Sen bu yedekten sunucu açacaksan haber ver, aynı anda iki CPX42
