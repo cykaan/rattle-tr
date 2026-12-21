@@ -904,3 +904,14 @@ Adımlar:
    yakıttaki hâliyle anar (bugün kendi kanıtını aynı yakıtta anmak sonsuz geri dönüş olurdu).
 Ara çare (Sohbet B için): ret mesajının önerdiği gibi tek tek impl'ler `proofs/` altında
 `...-by_hand` ile elle kanıtlanabilir; serde'de çok impl olduğu için yalnız acil durumlar için.
+
+## dene47–48 (21 Ara)
+
+- dene47 (aed35e9fd, adım 1): LEADS_BACK geçildi; yeni ret "more bounds than --max-implied-bounds":
+  döngü metodu seçim (pick) içinde de tutulunca `serialize`→`put`→`serialize` sonsuz açılıyordu.
+- dene48 (2a64d45f3, adım 1b: yalnız dış kısıtlarda tut, `terms.picked.is_empty()`): o ret de geçti.
+  Kanıt artık AnTT denetimine ulaşıyor; ret: `impl-Sink-for-u8-put-contract.at_generics … ≡ instance_of …`
+  tip uyuşmazlığı (sözleşme tarafının kısıt terimi ile açıklamanın yakıtlı bildirimi hesaplanınca eşit
+  çıkmıyor). Farkın yeri 4 KiB'tan sonra; dene49 antt hata metni sınırı geçici 256 KiB ile bunu gösterecek.
+  Tahmin: açıklama `-as-declared 32 = from 31 (by_fuel 31)` ile `lower.serialize`'ı by_fuel üzerinden
+  verir; sözleşme tarafı aynı kısıtı başka bir terimle (ör. `serialize-picked 32`) yazıyor.
