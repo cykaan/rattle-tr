@@ -1,4 +1,4 @@
-# base64'ün Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
+# base64: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
 
 load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 

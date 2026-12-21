@@ -18,7 +18,7 @@ pub mod general_purpose;
     feature = "simd-unsafe",
     any(
         target_arch = "x86_64",
-        all(target_arch = "aarch64", target_feature = "neon")
+        all(target_arch = "aarch64", any())
     )
 ))]
 pub mod simd;
@@ -37,7 +37,7 @@ pub use general_purpose::{GeneralPurpose, GeneralPurposeConfig, Scalar};
     feature = "std",
     any(
         target_arch = "x86_64",
-        all(target_arch = "aarch64", target_feature = "neon")
+        all(target_arch = "aarch64", any())
     )
 ))]
 pub use simd::Simd;
@@ -50,7 +50,7 @@ pub use simd::Avx2;
 #[cfg(all(
     feature = "simd-unsafe",
     target_arch = "aarch64",
-    target_feature = "neon"
+    any()
 ))]
 pub use simd::Neon;
 
