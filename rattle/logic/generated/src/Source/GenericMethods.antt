@@ -135,6 +135,11 @@ generic_method witness trait index binds at implied also context =
 abbrev pub unmet : Requirement
 unmet _ = [ other_bound (fact_bound ⊥) ]
 
+-- `unmet` where a bound lists what it asks of each method (`generic_method`'s place). A typed name, so
+-- that the list needs no type of its elements to be inferred.
+abbrev pub unmet_method : Implied → List Also → Requirement
+unmet_method _ _ = unmet
+
 -- A cycle's methods at a fuel: `base` at none, and each unit one more `step`, which builds them from
 -- those a unit below, at the fuel below. So no bound contains itself, and a bound at fuel `suc n` holds
 -- the others at `n`.

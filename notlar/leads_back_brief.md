@@ -873,3 +873,11 @@ Yani yakıtın derleyiciye giden yolu:
 - `contracts/Steps` `by_row_fueled`: `by_row`'un yakıtlı eşi (aynı `Caller k`, aynı `P ⊢ mean (pre)`,
   çerçevede `fuel n ∗ P`; dönüş düz satırın son koşulu). typing'deki `call_with_models`'in yakıtlı
   eşi yalnız bu parçayı değiştirerek yazılacak (sıradaki).
+
+## dene45 sonucu ve tipsiz λ (21 Ara)
+
+dene45 (0ba7f1f33) derleyiciyi kurdu; `iki_seviye` kanıtlandı. `dongu` eski "leads back" reddini
+geçti ama sözleşme denetiminde "a λ needs a type here" verdi (iki döngü metodunun bildirim satırı).
+Kaynak: `descriptions/src/generics/picked.rt`, `Cycle::Spent` dalı listeye `λ _. λ _. unmet` koyuyordu;
+liste öğesinin tipi çıkarılamaz. Düzeltme: mantıkta tipli `unmet_method : Implied → List Also →
+Requirement` (`generated/Source/GenericMethods.antt`), derleyici onu adıyla yazar. Sunucuda doğrulanmadı.

@@ -319,7 +319,7 @@ impl<'a> Values<'a> {
             // A method of a cycle is cited by fuel; outside a cycle's own picks, what leads back is left out.
             let in_cycle = of_a_cycle(it.item()).is_some();
             if in_cycle && matches!(self.cycle, Cycle::Spent) {
-                all.push(Term::lambda("_", Term::lambda("_", word("unmet"))));
+                all.push(word("unmet_method"));
                 continue;
             }
             if is_generic_method(it.item())
