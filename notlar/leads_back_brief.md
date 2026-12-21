@@ -881,3 +881,26 @@ geçti ama sözleşme denetiminde "a λ needs a type here" verdi (iki döngü me
 Kaynak: `descriptions/src/generics/picked.rt`, `Cycle::Spent` dalı listeye `λ _. λ _. unmet` koyuyordu;
 liste öğesinin tipi çıkarılamaz. Düzeltme: mantıkta tipli `unmet_method : Implied → List Also →
 Requirement` (`generated/Source/GenericMethods.antt`), derleyici onu adıyla yazar. Sunucuda doğrulanmadı.
+
+## dene46: kanıt üretimindeki ret ve sonraki üç adım (21 Ara)
+
+dene46 (5398941b1): `dongu` bildirim + sözleşmeyi geçti; `impl Sink for u8 { put }` içindeki
+`it.serialize(self)` kanıt üretiminde reddedildi (`proof-terms/src/callees/calls/methods.rt`, LEADS_BACK).
+
+Neden: iki taraf döngü metotlarında anlaşmıyor.
+- Açıklama (`descriptions/.../generics/picked.rt` `generic_methods`): `Cycle::Below`'da döngü metodunu
+  `lower.<ad>` ile listeye KOYAR; impl'in sözleşmesi `put-as-declared TOP_FUEL` = `-as-declared-from`
+  (Below) olduğu için impl'den istenen sözleşmede `T::serialize` bir alt yakıtta vardır.
+- Sözleşme (`statements/src/callable/constraints.rt` `add_table`): `method.leads_to(bounded)` olanı
+  listeden ATAR. Kanıt üretici `position_of_need(GenericMethod(T, serialize))`'ı bulamaz → LEADS_BACK.
+
+Adımlar:
+1. statements: döngü metodu (`descriptions::generics::picked::of_a_cycle`'ın gördüğü) için
+   `GenericMethod` kısıtını atma; sıra açıklamadaki `generic_methods` ile aynı olmalı.
+2. impl kanıtları yakıta göre: döngüdeki bir impl metodu her yakıt için kanıtlanır (`on_fuel`):
+   yakıt 0'da `unmet` (bağ karşılanamaz, kanıt boş), `suc n`'de gövde, çağırdığı döngü metotlarını
+   `n`'deki kanıtlarla (`lower`) kullanır. Şu an impl'ler yalnız TOP_FUEL'de (picked.rt'deki shortcut).
+3. proof-terms `show_by_impl`: somut tanık (u8) için döngü metodunun impl'ini, kendi kanıtının bir alt
+   yakıttaki hâliyle anar (bugün kendi kanıtını aynı yakıtta anmak sonsuz geri dönüş olurdu).
+Ara çare (Sohbet B için): ret mesajının önerdiği gibi tek tek impl'ler `proofs/` altında
+`...-by_hand` ile elle kanıtlanabilir; serde'de çok impl olduğu için yalnız acil durumlar için.
