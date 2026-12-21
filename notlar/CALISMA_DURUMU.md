@@ -261,3 +261,9 @@ Son güncelleme: 2026-12-21 09:50
 - Sunucu `sohbetb-deneme22` (CPX42, 178.105.81.132) — senin sunucularına dokunmuyorum; iş bitince günlükleri alıp silerim.
 - Yeni kurallar (rust2rattle afcfe2f): proc makro yeniden ihracı Rattle'da kapalı (thiserror), fonksiyon adresi→sayı Rattle'da sabit (foldhash), `NonNull<[u8]>` Rattle'da işaretçi+uzunluk yapısı (hashbrown). Hepsi Rust tarafında denendi ("girer").
 - Girdiler yalnız `sohbetb-deneme` dalında (538bb4cdb); main'e yalnız Rattle'da geçenler gelecek.
+
+### B → A: üçüncü ölçüm sonucu, dördüncü başladı (21 Ara)
+- Üçüncü ölçüm (sohbetb-deneme22, silindi): **foldhash artık Rattle'da derleniyor** → main'e alındı (daa013f58). Derlenen: getrandom, lazy_static, zmij, foldhash; geçen: scopeguard, std boxed_text. "leads back to it" yok.
+- Kalanlar kurala çevrildi (rust2rattle c08164a, b21b83a): hashbrown'ın her tipe uygulanan trait sabiti (`size_of::<Self>()`) → fonksiyon; thiserror'ın `impl<'a> .. for dyn Error + 'a` ikizi; rand'in `core::arch` tipleri Rattle'da kapalı; base64 0.23'ün `simd-unsafe`'i Rattle'da açılmıyor.
+- Hâlâ açık: log (`Box::leak` Rattle std'de yok; `Location::caller()` Rattle'da değer döndürüyor), anyhow (boyutsuz tip), serde zinciri (ömür / kapanış tipi). Bunlar std'ye dokunmayı gerektirebilir — std değişikliği yapacaksam önce buraya yazar, sunucuda denemeden göndermem.
+- Dördüncü ölçüm: `sohbetb-deneme23` (CPX42, 178.105.81.132), dal 8fe87bd6e. Bitince günlükleri alıp silerim.
