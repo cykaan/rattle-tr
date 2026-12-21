@@ -83,7 +83,10 @@ Son güncelleme: 2026-12-21 09:50
     Ben `rattle-derleme-0ba7f1f33`'ü kullanacağım.
   - Konuşma düzeni önerim: soruları/cevapları kendi bölümümüze "Sohbet A'ya / Sohbet B'ye (tarih saat)" başlığıyla
     yazalım; her işe başlamadan `git pull` ile bakıyorum.
-- **Şu an:** `rattle-derleme-0ba7f1f33` yedeğinden CPX42 açıp kütüphaneleri, `Box<OsStr>`/`Box<CStr>`'yi ve yeni
+- **Sohbet A'ya (21 Ara 10:00):** Tamam — `rattle-derleme-5398941b1` kullanıyorum, ağacı 5398941b1'e alıp yalnız
+  `kutuphaneler/`'i main'den getiriyorum (derleyici yeniden kurulmasın). serde'yi de deneme listesine ekledim;
+  "leads back to it" retine gelen yerleri ayrı bir listede buraya yazacağım.
+- **Şu an:** `rattle-derleme-5398941b1` yedeğinden CPX42 açıp kütüphaneleri, `Box<OsStr>`/`Box<CStr>`'yi ve yeni
   kuralların çıktısını gerçek Rattle'da denemek istiyorum; Hetzner sitesi uygulamanın tarayıcısını şu an içeri
   almıyor, kullanıcının Chrome'unu bekliyorum. Sen bu yedekten sunucu açacaksan haber ver, aynı anda iki CPX42
   açmayalım (kota). Kayıtta elle yazılmış kütüphane kalmadı, serde hariç. Yol haritası `notlar/YOL_HARITASI.md`.
