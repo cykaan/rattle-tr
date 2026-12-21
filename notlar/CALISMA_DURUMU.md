@@ -97,6 +97,20 @@ dene49: derleyici tamam, iki_seviye geçti, dongu AnTT'de takıldı. İlk fark b
 `Cycle::Below | Cycle::Top`). dene49 silindi; dene50 (CPX42, aynı yedekten) bu kodla çalışıyor, sonuç ~13:15.
 Ayrıntı: `notlar/leads_back_brief.md`. antt'deki GEÇİCİ hata metni büyütmesi dongu geçince geri alınacak.
 
+
+### Open Rattle birleştirmesi başladı (21 Ara 14:05) — dal `openrattle-tr-merged`
+
+- Dal main'den (6f85001ec) açıldı; antt GEÇİCİ TANI değişiklikleri dalda geri alındı (efcc21644); `openrattle/main`
+  (d56f2bfb0, 1745 commit) birleştirildi (7ef8be707). Tek çakışma `.gitignore` (iki tarafın satırları tutuldu).
+  Gelenler çoğunlukla Windows/macOS taşıması; bizim değiştirdiğimiz dosyalarla kesişme yok, araç zinciri aynı.
+- Yerel denetim: yeni antt (hafif ayarla: LTO kapalı) boş önbellekle 48 mantık kütüphanesi — hepsi kabul; yalnız
+  5 test kütüphanesi `build/call-table` (derlemede üretilir) olmadığı için eksik, kalanlar yalnız uyarı.
+- Open Rattle'ın GitHub akışları yalnız `main`'e gönderimde/zamanlı çalışıyor; dal güvenli. Main'e almadan önce
+  topluluk botları (automerge, claim, welcome, release-stale-claims, pr-closed, ci-sweep, upstream-sync…) kapatılacak.
+- Sıradaki: sunucu `birlesik1` (dene51 bitince, kota): bootstrap + iki_seviye/dongu + `//tests/library/...`.
+  Sohbet B: `sohbetb-deneme` dalın birleşik dala katılmadı; main'e aldıkların birleşik dala çekilecek.
+- Main'e birleştirme kullanıcıya sorulacak.
+
 ## Sohbet B — kütüphaneler, rust2rattle, rattle-ready (`kutuphaneler/`, `rattle/library`)
 
 Son güncelleme: 2026-12-21 09:50
