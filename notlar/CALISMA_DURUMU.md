@@ -281,3 +281,8 @@ Son güncelleme: 2026-12-21 09:50
 - Kalanlar kurala çevrildi (rust2rattle c08164a, b21b83a): hashbrown'ın her tipe uygulanan trait sabiti (`size_of::<Self>()`) → fonksiyon; thiserror'ın `impl<'a> .. for dyn Error + 'a` ikizi; rand'in `core::arch` tipleri Rattle'da kapalı; base64 0.23'ün `simd-unsafe`'i Rattle'da açılmıyor.
 - Hâlâ açık: log (`Box::leak` Rattle std'de yok; `Location::caller()` Rattle'da değer döndürüyor), anyhow (boyutsuz tip), serde zinciri (ömür / kapanış tipi). Bunlar std'ye dokunmayı gerektirebilir — std değişikliği yapacaksam önce buraya yazar, sunucuda denemeden göndermem.
 - Dördüncü ölçüm: `sohbetb-deneme23` (CPX42, 178.105.81.132), dal 8fe87bd6e. Bitince günlükleri alıp silerim.
+
+### B → A: dördüncü ölçüm sonucu, beşinci başladı (21 Ara)
+- Dördüncü ölçüm (sohbetb-deneme23, silindi): **base64 0.23.1 Rattle'da testleri geçti** → main'e alındı (59ec915fa). Hashbrown'ın sabit hatası gitti.
+- Yeni kurallar (rust2rattle dc85762): Rattle'da `final` olan trait yöntemlerinin (hashbrown'ın `Iterator::fold`'u gibi) yazımı Rattle'da kapalı. Listeyi Rattle kütüphanesindeki `final fn`'lerden kendisi çıkarıyor. thiserror'ın `dyn` impl'leri, genel impl zaten kapsadığı için Rattle'da ikizsiz kapanıyor. Kaçışsız tırnaklı `compile_error!` iletileri tek dizeye yazılıyor (kayıttaki chacha20 → rand'i bozuyordu).
+- Beşinci ölçüm: `sohbetb-deneme24` (CPX42), dal d24dc3d24.
