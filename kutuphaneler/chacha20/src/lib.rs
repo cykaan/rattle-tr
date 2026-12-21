@@ -1,10 +1,26 @@
 #![no_std]
-#![doc = include_str!("../README.md")]
 #![doc(
     html_logo_url = "https://raw.githubusercontent.com/RustCrypto/media/8f1a9894/logo.svg",
     html_favicon_url = "https://raw.githubusercontent.com/RustCrypto/media/8f1a9894/logo.svg"
 )]
 #![cfg_attr(docsrs, feature(doc_cfg))]
+// rust2rattle: Rattle'ın `size_of_val`'i dilim almıyor (tip parametresi boyutsuz olamaz).
+#[doc(hidden)]
+#[allow(dead_code)]
+pub(crate) mod __r2r_dilim {
+    // Rust derlemesinde argümanın tam bir dilim olduğu denetlenir (`&Vec<T>` ya da `&&[T]` burada derlenmez).
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+    pub(crate) trait Dilim {}
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+    impl<T> Dilim for [T] {}
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+    #[inline]
+    pub(crate) fn size_of_val<S: Dilim + ?Sized>(s: &S) -> usize { core::mem::size_of_val(s) }
+    // Bellekteki bir dilimin boyu `isize::MAX`'ı aşamaz: çarpma taşmaz.
+    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
+    #[inline]
+    pub(crate) fn size_of_val<T>(s: &[T]) -> usize { s.len().wrapping_mul(core::mem::size_of::<T>()) }
+}
 
 pub mod variants;
 
@@ -82,17 +98,17 @@ impl Rounds for R20 {
         #[cfg(any (chacha20_backend = "soft" , feature = "rattle"))]
         type Tokens = ();
                 #[cfg(all(all (any (target_arch = "x86" , target_arch = "x86_64") , not (any (any (chacha20_backend = "soft" , feature = "rattle")))), all (chacha20_avx512 , chacha20_backend = "avx512")))]
-                #[cfg(not(all(target_feature = "avx512f", target_feature = "avx512vl")))]
+                #[cfg(not(all(any(), any())))]
                 compile_error!("You must enable `avx512f` and `avx512vl` target features with `chacha20_backend = \"avx512\"` configuration option");
                 #[cfg(all(all (any (target_arch = "x86" , target_arch = "x86_64") , not (any (any (chacha20_backend = "soft" , feature = "rattle")))), all (chacha20_avx512 , chacha20_backend = "avx512")))]
                 type Tokens = ();
                 #[cfg(all(all (any (target_arch = "x86" , target_arch = "x86_64") , not (any (any (chacha20_backend = "soft" , feature = "rattle")))), all(chacha20_backend = "avx2", not(any(all (chacha20_avx512 , chacha20_backend = "avx512"))))))]
-                #[cfg(not(target_feature = "avx2"))]
+                #[cfg(not(any()))]
                 compile_error!("You must enable `avx2` target feature with `chacha20_backend = \"avx2\"` configuration option");
                 #[cfg(all(all (any (target_arch = "x86" , target_arch = "x86_64") , not (any (any (chacha20_backend = "soft" , feature = "rattle")))), all(chacha20_backend = "avx2", not(any(all (chacha20_avx512 , chacha20_backend = "avx512"))))))]
                 type Tokens = ();
                 #[cfg(all(all (any (target_arch = "x86" , target_arch = "x86_64") , not (any (any (chacha20_backend = "soft" , feature = "rattle")))), all(chacha20_backend = "sse2", not(any(all (chacha20_avx512 , chacha20_backend = "avx512"), chacha20_backend = "avx2")))))]
-                #[cfg(not(target_feature = "sse2"))]
+                #[cfg(not(any()))]
                 compile_error!("You must enable `sse2` target feature with `chacha20_backend = \"sse2\"` configuration option");
                 #[cfg(all(all (any (target_arch = "x86" , target_arch = "x86_64") , not (any (any (chacha20_backend = "soft" , feature = "rattle")))), all(chacha20_backend = "sse2", not(any(all (chacha20_avx512 , chacha20_backend = "avx512"), chacha20_backend = "avx2")))))]
                 type Tokens = ();
@@ -152,7 +168,7 @@ impl<R: Rounds, V: Variant> ChaChaCore<R, V> {
                 *dst = u32::from_le_bytes(src.try_into().unwrap());
             }
 
-            assert_eq!(size_of_val(iv_dst), size_of_val(iv));
+            assert_eq!(crate::__r2r_dilim::size_of_val(iv_dst), crate::__r2r_dilim::size_of_val(iv));
             for (src, dst) in iv.chunks_exact(4).zip(iv_dst) {
                 *dst = u32::from_le_bytes(src.try_into().unwrap());
             }
@@ -283,7 +299,7 @@ impl<R: Rounds, V: Variant> StreamCipherCore for ChaChaCore<R, V> {
                         }
                     }
                 }
-            } else if #[cfg(all(target_arch = "aarch64", target_feature = "neon"))] {
+            } else if #[cfg(all(target_arch = "aarch64", any()))] {
                 // SAFETY: we have used conditional compilation to ensure NEON is available
                 unsafe {
                     backends::neon::inner::<R, _, V>(&mut self.state, f);

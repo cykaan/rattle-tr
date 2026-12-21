@@ -79,4 +79,12 @@ impl TagSliceExt for [mem::MaybeUninit<Tag>] {
         // SAFETY: We have access to the entire slice, so, we can write to the entire slice.
         unsafe { self.as_mut_ptr().write_bytes(tag.0, self.len()) }
     }
+
+    // rattle-tr: `TagSliceExt::fill_empty`'in hazır gövdesi; Rattle dilim/`str` impl'inde hazır yöntemi desteklemiyor (rust2rattle).
+    #[cfg(feature = "rattle")]
+    /// Clears out the control.
+    #[inline]
+    fn fill_empty(&mut self) {
+        self.fill_tag(Tag::EMPTY);
+    }
 }

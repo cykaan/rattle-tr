@@ -463,6 +463,14 @@ impl<T> IndexedRandom for [T] {
     fn len(&self) -> usize {
         self.len()
     }
+
+    // rattle-tr: `IndexedRandom::is_empty`'in hazır gövdesi; Rattle dilim/`str` impl'inde hazır yöntemi desteklemiyor (rust2rattle).
+    #[cfg(feature = "rattle")]
+    /// True when the length is zero
+    #[inline]
+    fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
 }
 
 impl<IR: IndexedRandom + IndexMut<usize> + ?Sized> IndexedMutRandom for IR {}

@@ -46,6 +46,23 @@
     clippy::nonminimal_bool
 )]
 #![deny(clippy::undocumented_unsafe_blocks)]
+// rust2rattle: Rattle'ın `size_of_val`'i dilim almıyor (tip parametresi boyutsuz olamaz).
+#[doc(hidden)]
+#[allow(dead_code)]
+pub(crate) mod __r2r_dilim {
+    // Rust derlemesinde argümanın tam bir dilim olduğu denetlenir (`&Vec<T>` ya da `&&[T]` burada derlenmez).
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+    pub(crate) trait Dilim {}
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+    impl<T> Dilim for [T] {}
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+    #[inline]
+    pub(crate) fn size_of_val<S: Dilim + ?Sized>(s: &S) -> usize { core::mem::size_of_val(s) }
+    // Bellekteki bir dilimin boyu `isize::MAX`'ı aşamaz: çarpma taşmaz.
+    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
+    #[inline]
+    pub(crate) fn size_of_val<T>(s: &[T]) -> usize { s.len().wrapping_mul(core::mem::size_of::<T>()) }
+}
 
 #[cfg(feature = "alloc")]
 extern crate alloc;
