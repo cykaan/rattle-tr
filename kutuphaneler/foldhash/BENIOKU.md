@@ -1,5 +1,5 @@
 # foldhash (0.2.0) — Rattle sürümü
 
-`rust2rattle port` çıktısı; köprü yok. Temel ölçümden (21 Ara) sonra düzeltilmiş kurallarla yeniden üretildi; Rattle'da denenecek.
+`rust2rattle port` çıktısı; köprü yok. Üçüncü ölçüm için düzeltilmiş kurallarla yeniden üretildi; Rattle'da denenecek.
 
 Rattle'da derleme yeni mantıkla derlenmiş derleyiciyi bekliyor.

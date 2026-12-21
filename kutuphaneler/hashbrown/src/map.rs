@@ -6528,7 +6528,7 @@ mod test_map {
     }
 
     unsafe impl Allocator for MyAlloc {
-        fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        fn allocate(&self, layout: Layout) -> Result<crate::__r2r_bytes::Bytes, AllocError> {
             let g = Global;
             g.allocate(layout)
         }
@@ -6972,7 +6972,7 @@ mod test_map_with_mmap_allocations {
     }
 
     unsafe impl Allocator for MmapAllocator {
-        fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        fn allocate(&self, layout: Layout) -> Result<crate::__r2r_bytes::Bytes, AllocError> {
             if layout.align() > self.page_size {
                 return Err(AllocError);
             }
@@ -6991,7 +6991,7 @@ mod test_map_with_mmap_allocations {
             if let Some(data) = NonNull::new(addr.cast()) {
                 // SAFETY: this is NonNull::slice_from_raw_parts.
                 Ok(unsafe {
-                    NonNull::new_unchecked(core::ptr::slice_from_raw_parts_mut(data.as_ptr(), len))
+                    <crate::__r2r_bytes::Bytes as crate::__r2r_bytes::New>::from_raw_len(data.as_ptr(), len)
                 })
             } else {
                 // This branch shouldn't be taken in practice, but since we

@@ -284,6 +284,7 @@ mod display;
 mod provide;
 mod var;
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: proc makro crate'i Rattle'da yok
 pub use thiserror_impl::*;
 
 mod private;

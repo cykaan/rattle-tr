@@ -28,6 +28,37 @@
     all(feature = "nightly", feature = "default-hasher"),
     feature(hasher_prefixfree_extras)
 )]
+// rust2rattle: `NonNull<[u8]>` Rattle'da yok (boyutsuz tipe işaretçi); Rattle'da işaretçi + uzunluk.
+#[doc(hidden)]
+#[allow(dead_code, unused_imports)]
+pub(crate) mod __r2r_bytes {
+    use core::ptr::NonNull;
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+    pub(crate) type Bytes = NonNull<[u8]>;
+    pub(crate) trait New { unsafe fn from_raw_len(p: *mut u8, n: usize) -> Self; }
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+    impl New for NonNull<[u8]> {
+        #[inline]
+        unsafe fn from_raw_len(p: *mut u8, n: usize) -> Self {
+            unsafe { NonNull::new_unchecked(core::ptr::slice_from_raw_parts_mut(p, n)) }
+        }
+    }
+    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
+    #[derive(Clone, Copy)]
+    pub(crate) struct Bytes { ptr: NonNull<u8>, len: usize }
+    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
+    impl New for Bytes {
+        #[inline]
+        unsafe fn from_raw_len(p: *mut u8, n: usize) -> Self { Bytes { ptr: unsafe { NonNull::new_unchecked(p) }, len: n } }
+    }
+    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
+    impl Bytes {
+        #[inline]
+        pub(crate) fn len(self) -> usize { self.len }
+        #[inline]
+        pub(crate) fn cast<T>(self) -> NonNull<T> { self.ptr.cast() }
+    }
+}
 
 #[cfg(test)]
 #[macro_use]
