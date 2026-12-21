@@ -227,6 +227,9 @@ pub enum Cycle {
     Spent,
     /// In a cycle's pick a unit above `lower`: cite from `lower`.
     Below,
+    /// In `-picked-own`, a cycle method's pick as a function's own bound asks it (an impl's method): what
+    /// leads back is left out, as `statements` opens it there. No fuel.
+    Own,
 }
 
 impl<'a> Values<'a> {

@@ -987,3 +987,14 @@ o açıklamalar sözleşmelere dayanır. Seçenek 1 kapandı. Kalanlar:
   sorarak açsın. `open_method`'a bir yakıt düzeyi eklemek; terimler açıklamanın `by_fuel` açılımıyla aynı olmalı.
   En doğru ama en büyük iş; tasarımı ayrı yazılmalı.
 Öneri: önce 2 ile dongu'yu geçir (hangi denklemlerin tuttuğunu görmek için), 3'ün tasarımını ayrı not olarak yaz.
+
+## Seçenek 2 uygulandı (22 Ara, dene52 bekliyor)
+
+- `Cycle::Own` (values.rt): döngü metodunun yakıtsız "kendi seçimi"; içinde geri dönen metot atlanır (ifadelerin
+  `open_method`'u gibi).
+- `claims.rt` `add_generic_method`: döngü metodu için `<ad>-picked-own` tanımı (`describe_picked_method(.., Own)`).
+- `picked.rt` `generic_methods`: Top'ta (impl'in kendi metodu) geri dönen döngü metodu `<ad>-picked-own` ile
+  sorulur (dene50'de `-picked 32` idi → dene51 farkı). Below/Spent ve döngü içi tanımlar değişmedi.
+- Beklenen: dongu'da put'un `at_generics ≡ instance_of` denklemi tutar. Ses sağlamlığı: impl'in kendi sınırı daha
+  az şey sorar (iç put yok); bu, Serialize'ı uygulayan bir impl'in `sink.put` çağrısında LEADS_BACK olarak geri
+  gelir — orası seçenek 3'ün (ifadelerde yakıt) işi. Sunucu denemesi: main tabanında (5398941b1 yedeği, CPX42).
