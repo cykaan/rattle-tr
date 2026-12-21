@@ -1,5 +1,5 @@
 // Modified by Anthropic, 2026-12-14
-// Modified by rattle-tr: `Box<OsStr>` biçimi (`into_boxed_os_str`, `form_in(Box, ..)`).
+// Modified by rattle-tr: `Box<OsStr>` biçimi (`into_boxed_os_str`, `form_in(Box, ..)`); `from_encoded_bytes_unchecked`.
 
 //! Strings as Linux has them: any bytes, which are usually UTF-8.
 
@@ -33,6 +33,14 @@ impl<'a> RefOsStr<'a> {
 
     #[inline]
     pub fn from_bytes(bytes: &'a [u8]) -> RefOsStr<'a>
+        ensures { result.bytes.now ≡ bytes.now }
+    {
+        RefOsStr { bytes }
+    }
+
+    /// rattle-tr: Rust'ta `unsafe`; Linux'ta her bayt dizisi geçerli bir `OsStr`, burada güvenli (clap_lex).
+    #[inline]
+    pub fn from_encoded_bytes_unchecked(bytes: &'a [u8]) -> RefOsStr<'a>
         ensures { result.bytes.now ≡ bytes.now }
     {
         RefOsStr { bytes }
