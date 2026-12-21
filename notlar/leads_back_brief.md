@@ -966,3 +966,42 @@ Yani ağaçlar bir kat aşağıda ayrılıyor. Seçenekler:
 3. İfadeler iç döngü metodunu da yakıtla sorsun: ifadeler yakıtı bilmiyor, en büyük iş.
 Tercih: 1 (tek kaynak, ses sağlamlığı açıklamadaki `by_fuel` kanıtına dayanır). Uygulanınca dene52.
 GEÇİCİ antt tanısı main'de kalıyor (birleşik dalda geri alındı).
+
+## Seçenek 1'in engeli (22 Ara, kod okuması)
+
+İfadeler tarafının yazdığı terimler `Rattle.<crate>.contracts` kütüphanesine girer. Açıklamalar
+(`Rattle.<crate>.descriptions`) bu kütüphaneyi içe aktarır (`descriptions/modules.rt:31`, `contents.rt:54`,
+`claims.rt:777`) ve projeye ondan SONRA eklenir (`prover/contracts.rt:206-210`). Yani sözleşmeler
+`serialize-picked 32`'yi anamaz: döngülü içe aktarma olur. Seçenek 1 ancak döngü ailesinin tanımları
+(`-picked`, `-picked-from`, `-picked-spent`, `-as-declared…`) sözleşmelerden ÖNCE gelen ayrı bir kütüphaneye
+taşınırsa olur; o tanımların gövdeleri yalnız mantık yardımcılarına ve sözleşmelerden önce gelenlere
+(types, specs) dayanıyorsa bu mümkün. Sıradaki iş: bu gövdelerin neye başvurduğunu çıkarmak
+(`claims.rt` 466-610, `generics/picked.rt` `describe_picked_method`). Dayanmıyorsa seçenek 2'ye (Top'ta iç döngü
+metodu atlanır; dongu geçer, impl Serialize'lar sonra) ya da 3'e (ifadeler yakıtı öğrenir) dönülür.
+Sonuç: taşınamaz. `-picked-from`/`-picked-spent` gövdeleri `describe_picked_method` ile kurulur ve sınırları
+trait açıklamalarıyla (`for_bound {bound = Serialize T-type …}`, `Rattle.<crate>.descriptions.Serialize`) anlatır;
+o açıklamalar sözleşmelere dayanır. Seçenek 1 kapandı. Kalanlar:
+- 2: açıklama Top'ta ifadeler gibi kursun (iç döngü metodu atlanır). dongu'yu geçirir; ama Serialize'ı uygulayan
+  bir impl'in gövdesi `sink.put` çağırınca LEADS_BACK geri gelir (serde'nin asıl durumu). Ara adım olarak değerli.
+- 3: ifadeler (statements) yakıtı öğrensin: kendi sınırındaki döngü metodunu, iç döngü metodunu bir alt yakıtta
+  sorarak açsın. `open_method`'a bir yakıt düzeyi eklemek; terimler açıklamanın `by_fuel` açılımıyla aynı olmalı.
+  En doğru ama en büyük iş; tasarımı ayrı yazılmalı.
+Öneri: önce 2 ile dongu'yu geçir (hangi denklemlerin tuttuğunu görmek için), 3'ün tasarımını ayrı not olarak yaz.
+
+## Seçenek 2 uygulandı (22 Ara, dene52 bekliyor)
+
+- `Cycle::Own` (values.rt): döngü metodunun yakıtsız "kendi seçimi"; içinde geri dönen metot atlanır (ifadelerin
+  `open_method`'u gibi).
+- `claims.rt` `add_generic_method`: döngü metodu için `<ad>-picked-own` tanımı (`describe_picked_method(.., Own)`).
+- `picked.rt` `generic_methods`: Top'ta (impl'in kendi metodu) geri dönen döngü metodu `<ad>-picked-own` ile
+  sorulur (dene50'de `-picked 32` idi → dene51 farkı). Below/Spent ve döngü içi tanımlar değişmedi.
+- Beklenen: dongu'da put'un `at_generics ≡ instance_of` denklemi tutar. Ses sağlamlığı: impl'in kendi sınırı daha
+  az şey sorar (iç put yok); bu, Serialize'ı uygulayan bir impl'in `sink.put` çağrısında LEADS_BACK olarak geri
+  gelir — orası seçenek 3'ün (ifadelerde yakıt) işi. Sunucu denemesi: main tabanında (5398941b1 yedeği, CPX42).
+
+## Seçenek 3'ün ilk hâli çürütüldü, düzeltildi (22 Ara)
+
+`notlar/adim-model/src/Secenek3.antt`: yakıt yalnız sınırda sayılırsa (söz sınırsız) iki taban da (`unmet`, kesik)
+her yakıtta başarısız (`plain_never`, `cut_never`); söz de bütçeli olursa her yakıtta geçer (`main_safe`). Sabit
+TOP_FUEL başlık sınırlarına yetmez (`fixed_top_not_enough`). Derleyicinin hedefi: döngü metotlarına
+`fueled_contract`, çağrılara `invoking_method_fueled`. Ayrıntı: `leads_back_secenek3.md`.

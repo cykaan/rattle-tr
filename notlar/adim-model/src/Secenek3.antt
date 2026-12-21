@@ -1,0 +1,273 @@
+-- leads_back seçenek 3'ün iki biçimi, aynı küçük dilde karşılaştırılır.
+--
+--   Yalın:   yakıt yalnız sınırın ne sorduğunu sayar; söz "hiç hata vermez"dir. Yakıt bitince
+--            içteki metot karşılanamaz (`unmet`) ya da hiç sorulmaz (kesik hal).
+--   Bütçeli: söz de aynı yakıtla sayılır: "yakıt bitene kadar hata vermez, bitince durulur"
+--            (mantıktaki `fueled_contract`, `invoking_method_fueled`).
+--
+-- Sonuç: yalın biçimde, iki tabanın hiçbirinde ve hiçbir yakıtta, serde biçimli bir program
+-- kanıtlanamaz (`plain_never`, `cut_never`). Bütçelide her yakıtta kanıtlanır (`main_safe`).
+from Prim.Native.Nat use suc, zero, ℕ
+from std.Logic use inl, inr, ◌⊎◌
+from std.Path use refl, sym, ◌∙◌, ◌≡◌
+
+-- Serialize uygulayan tipler.
+pub data Item : Type 0 where
+  leaf : Item
+  -- Kendini ve bir yaprağı lavaboya koyar (serde'de iç içe değer).
+  again : Item
+  -- Yalnız `good` lavabosunda hata verir: sınırı yanlış yere sağlayan bir tip.
+  picky : Item
+  -- `impl<T: Serialize> Serialize for Option<T>`.
+  opt : Item → Item
+  -- d iç çağrıdan sonra hata verir.
+  deep : ℕ → Item
+
+-- Sink uygulayanlar.
+pub data Sink : Type 0 where
+  -- `it.serialize(self)`.
+  good : Sink
+  -- Yalnız `again` verilince hata verir.
+  fussy : Sink
+
+pub data Code : Type 0 where
+  done : Code
+  boom : Code
+  ser : Item → Sink → Code → Code
+  put : Sink → Item → Code → Code
+
+pub data Res : Type 0 where
+  ok : Res
+  err : Res
+  out : Res
+
+-- Bütçesi biten çağrıdan sonrası da izlenmez (mantıktaki durma kolu).
+abbrev pub then : Res → Res → Res
+then ok r = r
+then err _ = err
+then out _ = out
+
+abbrev pub ser_body : Item → Sink → Code
+ser_body leaf _ = done
+ser_body again s = put s again (put s leaf done)
+ser_body picky good = boom
+ser_body picky fussy = done
+ser_body (opt t) s = put s t done
+ser_body (deep zero) _ = boom
+ser_body (deep (suc d)) s = ser (deep d) s done
+
+abbrev pub put_body : Sink → Item → Code
+put_body good t = ser t good done
+put_body fussy leaf = done
+put_body fussy again = boom
+put_body fussy picky = done
+put_body fussy (opt _) = done
+put_body fussy (deep _) = done
+
+abbrev pub step : (Code → Res) → Code → Res
+step _ done = ok
+step _ boom = err
+step r (ser t s k) = then (r (ser_body t s)) (step r k)
+step r (put s t k) = then (r (put_body s t)) (step r k)
+
+-- En fazla n iç içe çağrı; daha derini izlenmez (`out`).
+abbrev pub run : ℕ → Code → Res
+run zero = step λ _. out
+run (suc n) = step (run n)
+
+abbrev pub Safe : ℕ → Code → Type 0
+Safe n c = run n c ≡ err → ⊥
+
+-- Sınırsız söz: hiçbir derinlikte hata yok.
+abbrev pub Always : Code → Type 0
+Always c = (n : ℕ) → Safe n c
+
+pub ok_err : ok ≡ err → ⊥
+ok_err h = absurd (cc h)
+
+pub out_err : out ≡ err → ⊥
+out_err h = absurd (cc h)
+
+pub then_err : (a b : Res) → then a b ≡ err → (a ≡ err) ⊎ (b ≡ err)
+then_err ok b h = inr h
+then_err err b h = inl refl
+then_err out b h = inl h
+
+run_done : (n : ℕ) → run n done ≡ ok
+run_done zero = refl
+run_done (suc n) = refl
+
+done_always : Always done
+done_always n h = ok_err (sym (run_done n) ∙ h)
+
+boom_not : Always boom → ⊥
+boom_not f = f zero refl
+
+-- Döngünün iki metodunun sözleri, tek yakıtta (derleyicideki `cycle-families`).
+pub record Families : Type 1 where
+  pub item : Item → Type 0
+  pub sink : Sink → Type 0
+
+-- ---- Yalın biçim
+--
+-- `Spent`: yakıt bitince metodun kendi sınırından geriye kalan: `⊥` (`unmet`) ya da `Unit` (kesik).
+
+abbrev pub Plain : Type 0 → ℕ → Families
+Plain Spent zero = record {
+  item = λ t. (s : Sink) → Spent → Always (ser_body t s);
+  sink = λ s. (t : Item) → Spent → Always (put_body s t);
+}
+Plain Spent (suc n) = record {
+  item = λ t. (s : Sink) → (Plain Spent n).sink s → Always (ser_body t s);
+  sink = λ s. (t : Item) → (Plain Spent n).item t → Always (put_body s t);
+}
+
+-- `again.serialize(good)` çağrısı yakıt n'de: metodun sözü ve onun kendi sınırı kanıtlanmalı.
+abbrev pub Program : Type 0 → ℕ → Type 0
+Program Spent zero = (Plain Spent zero).item again × Spent
+Program Spent (suc n) = (Plain Spent (suc n)).item again × (Plain Spent n).sink good
+
+-- Bir yakıtta tutmayan söz, iki üstünde de tutmaz: `fussy` ve `picky` o yakıttaki boşluğa sığar.
+item_up : (Spent : Type 0) (n : ℕ)
+    → ((Plain Spent n).item again → ⊥)
+    → (Plain Spent (suc (suc n))).item again
+    → ⊥
+item_up Spent n not f = f fussy fits (suc zero) refl
+  where
+    fits : (t : Item) → (Plain Spent n).item t → Always (put_body fussy t)
+    fits leaf _ = done_always
+    fits again a = absurd (not a)
+    fits picky _ = done_always
+    fits (opt _) _ = done_always
+    fits (deep _) _ = done_always
+
+sink_up : (Spent : Type 0) (n : ℕ)
+    → ((Plain Spent n).sink good → ⊥)
+    → (Plain Spent (suc (suc n))).sink good
+    → ⊥
+sink_up Spent n not f = f picky fits (suc zero) refl
+  where
+    fits : (s : Sink) → (Plain Spent n).sink s → Always (ser_body picky s)
+    fits good a = absurd (not a)
+    fits fussy _ = done_always
+
+-- Her yakıtta ikisinden biri tutmaz.
+abbrev Broken : Type 0 → ℕ → Type 0
+Broken Spent n = ((Plain Spent (suc n)).item again → ⊥) ⊎ ((Plain Spent n).sink good → ⊥)
+
+broken_up : (Spent : Type 0) (n : ℕ) → Broken Spent n → Broken Spent (suc (suc n))
+broken_up Spent n (inl a) = inl (item_up Spent (suc n) a)
+broken_up Spent n (inr b) = inr (sink_up Spent n b)
+
+not_both : (Spent : Type 0) (n : ℕ) → Broken Spent n → Program Spent (suc n) → ⊥
+not_both Spent n (inl a) p = a p.0
+not_both Spent n (inr b) p = b p.1
+
+-- Taban `unmet`: yakıt 1'de gövde, yakıt 0'daki metodun karşılanamaz sınırını karşılayamaz.
+unmet_item : (Plain ⊥ (suc zero)).item again → ⊥
+unmet_item f = f fussy (λ t a. absurd a) (suc zero) refl
+
+unmet_sink : (Plain ⊥ (suc zero)).sink good → ⊥
+unmet_sink f = f picky (λ s a. absurd a) (suc zero) refl
+
+unmet_broken : (n : ℕ) → Broken ⊥ n
+unmet_broken zero = inl unmet_item
+unmet_broken (suc zero) = inr unmet_sink
+unmet_broken (suc (suc n)) = broken_up ⊥ n (unmet_broken n)
+
+pub plain_never : (fuel : ℕ) → Program ⊥ fuel → ⊥
+plain_never zero p = p.1
+plain_never (suc n) p = not_both ⊥ n (unmet_broken n) p
+
+-- Taban "sorulmaz" (seçenek 2'nin kesik hali): bu kez gövde yakıt 0'da kanıtsız.
+cut_item : (Plain (Unit {0}) zero).item again → ⊥
+cut_item f = f fussy tt (suc zero) refl
+
+cut_sink : (Plain (Unit {0}) zero).sink good → ⊥
+cut_sink f = f picky tt (suc zero) refl
+
+cut_broken : (n : ℕ) → Broken (Unit {0}) n
+cut_broken zero = inr cut_sink
+cut_broken (suc zero) = inl (item_up (Unit {0}) zero cut_item)
+cut_broken (suc (suc n)) = broken_up (Unit {0}) n (cut_broken n)
+
+pub cut_never : (fuel : ℕ) → Program (Unit {0}) fuel → ⊥
+cut_never zero p = cut_item p.0
+cut_never (suc n) p = not_both (Unit {0}) n (cut_broken n) p
+
+-- ---- Bütçeli biçim: söz de yakıtla sayılır, yakıt bitince iş parçacığı izlenmez
+
+abbrev pub Ok : ℕ → Families
+Ok zero = record { item = λ _. Unit {0}; sink = λ _. Unit {0} }
+Ok (suc n) = record {
+  item = λ t. (s : Sink) → (Ok n).sink s → Safe n (ser_body t s);
+  sink = λ s. (t : Item) → (Ok n).item t → Safe n (put_body s t);
+}
+
+-- Bir çağrı, ardından `done`.
+call_done : (r : Res) (n : ℕ) → (r ≡ err → ⊥) → then r (run n done) ≡ err → ⊥
+call_done r n safe h = elim (then_err _ _ h) [
+  | inl e ↦ safe e
+  | inr e ↦ ok_err (sym (run_done n) ∙ e)
+]
+
+pub good_ok : (n : ℕ) → (Ok n).sink good
+good_ok zero = tt
+good_ok (suc zero) = λ t _ h. out_err h
+good_ok (suc (suc m)) = λ t ht. call_done _ (suc m) (ht good (good_ok m))
+
+pub leaf_ok : (n : ℕ) → (Ok n).item leaf
+leaf_ok zero = tt
+leaf_ok (suc n) = λ s _ h. ok_err (sym (run_done n) ∙ h)
+
+-- Gövde yalnız kendi sınırını (`hs`) ve kendi kanıtının iki alt yakıttaki halini kullanır.
+pub again_ok : (n : ℕ) → (Ok n).item again
+again_ok zero = tt
+again_ok (suc zero) = λ s hs h. out_err h
+again_ok (suc (suc m)) = λ s hs h. elim (then_err _ _ h) [
+  | inl e ↦ hs again (again_ok m) e
+  | inr e ↦ call_done _ (suc m) (hs leaf (leaf_ok m)) e
+]
+
+-- `Option<T>`: T'nin sınırı döngünün dışındadır ve her yakıtta gerekir.
+pub opt_ok : (t : Item) → ((k : ℕ) → (Ok k).item t) → (n : ℕ) → (Ok n).item (opt t)
+opt_ok t ht zero = tt
+opt_ok t ht (suc zero) = λ s hs h. out_err h
+opt_ok t ht (suc (suc m)) = λ s hs. call_done _ (suc m) (hs t (ht m))
+
+-- Aynı program: her yakıtta kanıtlanır, yani hiçbir derinlikte hata vermez.
+pub main_safe : Always (ser again good done)
+main_safe zero h = out_err h
+main_safe (suc n) h = call_done _ (suc n) (again_ok (suc n) good (good_ok n)) h
+
+-- ---- Bütçeli biçim her şeyi kabul etmez
+
+pub picky_not : (n : ℕ) → (Ok (suc n)).item picky → ⊥
+picky_not zero f = f good tt refl
+picky_not (suc n) f = f good (good_ok (suc n)) refl
+
+pub fussy_not : (n : ℕ) → (Ok (suc n)).sink fussy → ⊥
+fussy_not zero f = f again tt refl
+fussy_not (suc n) f = f again (again_ok (suc n)) refl
+
+-- ---- Döngü dışındaki sınır tek bir yakıtta (bugünkü TOP_FUEL) istenirse yetmez
+
+deep_waits : (n : ℕ) (s : Sink) → Safe n (ser (deep n) s done)
+deep_waits zero s h = out_err h
+deep_waits (suc n) s h = call_done _ (suc n) (deep_waits n s) h
+
+deep_errs : (n : ℕ) (s : Sink) → run n (ser_body (deep n) s) ≡ err
+deep_errs zero s = refl
+deep_errs (suc n) s = rw (deep_errs n s) refl
+
+-- K hangi sayı olursa olsun, sınırı yakıt K'de sağlayan ama `Option`'ı hata veren bir tip var.
+pub fixed_top_not_enough :
+    (K : ℕ) → (Ok K).item (deep K) × ((Ok (suc (suc (suc K)))).item (opt (deep K)) → ⊥)
+fixed_top_not_enough K = (holds K, λ f. f good (good_ok (suc (suc K))) errs)
+  where
+    holds : (n : ℕ) → (Ok n).item (deep n)
+    holds zero = tt
+    holds (suc n) = λ s _. deep_waits n s
+
+    errs : run (suc (suc K)) (put good (deep K) done) ≡ err
+    errs = rw (deep_errs K good) refl

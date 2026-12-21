@@ -587,6 +587,9 @@ impl<'a> Described<'a> {
             Term::pi("fuel-below", word("ℕ"), Term::pi("lower", families(), ty)),
             Term::lambda("fuel-below", Term::lambda("lower", body)),
         );
+        // What an impl's own method asks of it (`Cycle::Own`): no fuel, what leads back left out.
+        let (ty, body) = describe_picked_method(written, owner.item, Cycle::Own)?;
+        self.define(written, "-picked-own", ty, body);
         let (ty, _) = describe_picked_method(written, owner.item, Cycle::Spent)?;
         let at_fuel = call(
             word("by_fuel"),
