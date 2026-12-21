@@ -66,19 +66,10 @@ geçiyor, uyum denetimi 0 engel). Köprü gerektiren üçü de bitti (20 Ara): o
 hashbrown (komutsuz `generic` tarama + Rattle sürümü yazılan `foldhash`). Hepsi Rust'ta sınandı; Rattle'da
 derleme yeni anlık görüntüyü bekliyor.
 
-## Windows
+## Windows — vazgeçildi (kullanıcı, 21 Ara)
 
-Ayrı sohbet (Sohbet C) ve özel repo: `cykaan/rattle-windows` (görev: `GOREV.md`). Aşağısı özet.
-
-Rattle yalnız x86-64 Linux'u destekliyor ve bu bir eksik değil, tasarım: derleyicinin kanıtı x86 ile Linux'un
-biçimsel modeline dayanıyor (`rattle/logic/linux`, `docs/THREAT_MODEL.md`).
-
-1. **WSL2 (hemen):** Windows'ta WSL2 içinde Ubuntu; Rattle ve rust2rattle olduğu gibi çalışır, çıkan programlar
-   WSL2'de çalışır. Yapılacak: Türkçe kurulum rehberi + tek komutluk kurulum betiği. Kanıt aynen geçerli
-   (gerçekte Linux çekirdeği).
-2. **Windows'ta çalışan program üretmek (araştırma):** Windows çekirdek çağrılarının (dosya, iş parçacığı,
-   `WaitOnAddress`) biçimsel modeli, PE dosya çıktısı ve std'nin `os::windows` katmanı. Mantıkta yeni bir model
-   demek; Sohbet A'nın alanına girer ve aylar sürer. Önce 1, sonra karar.
+Kullanıcı Windows projesinden vazgeçti; Sohbet C hiç açılmadı. `cykaan/rattle-windows` (özel repo) kullanılmıyor.
+Rattle yalnız x86-64 Linux'u hedefliyor. Open Rattle birleşirse onun Windows desteği gelir ama bizim işimiz değil.
 
 ## İlk 100'ün "yakın" ve "çok engelli" 34'ü, yeni araçla (20 Ara)
 

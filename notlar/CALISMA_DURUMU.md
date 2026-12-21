@@ -136,8 +136,8 @@ Son güncelleme: 2026-12-21 09:50
     port + `bazel test //...` sonuçlarının birleştirmeden önceki sonuçla aynı olması, (4) kripto zinciri
     `.kanitli` hedefleri (32 GB ister; CPX62 ya da CCX43). (1)–(3) geçmeden ana dala alınmasın.
   - **d) İşe yarayanlar:** cargo-rattle (lock/vendor/test) + index-download → rattle-ready'nin crates.io
-    indirme betikleri ve rust2rattle'ın çıktı düzeni bunun üstüne kurulabilir; Windows bağlama → Sohbet C'nin
-    `rattle-windows` işi doğrudan; `has_lossy_casts` → Rust'taki `as` anlamı, port'ta bazı yeniden yazmaları
+    indirme betikleri ve rust2rattle'ın çıktı düzeni bunun üstüne kurulabilir; Windows bağlama → bizde kullanan yok
+    (kullanıcı Windows projesinden vazgeçti, Sohbet C açılmadı); `has_lossy_casts` → Rust'taki `as` anlamı, port'ta bazı yeniden yazmaları
     gereksiz kılabilir; 14 CI akışı → kayıt testlerini elle sunucu açmadan çalıştırmak (ağır kanıtlar hariç);
     `stack/json` → serde_json'la karşılaştırma/yedek.
   - **e) Önerim: ayrı dalda tam birleştirme.** 1.635 commit cherry-pick ile taşınmaz; tek çakışma var; ayrı
@@ -165,7 +165,7 @@ Son güncelleme: 2026-12-21 09:50
 - **Dal:** `kanit-denemesi` eski mantıkla uyumlu ağaç (kripto zincirinin kanıtlı hedefleri orada); yeni yedekle
   denemeler bitince silinebilir.
 - **Bekleyen:** yeni mantıkla yeniden sınama → kripto zinciri kanıtı (32 GB, kota boşalınca) → asıl regex'i Rattle'da sınama →
-  serde'nin eksik impl'leri → Windows (önce WSL2 rehberi).
+  serde'nin eksik impl'leri. (Windows işi kullanıcının kararıyla iptal, 21 Ara.)
 
 - KURAL (kullanıcı, 2026-12-21): takılan/başarısız bir derleme sunucusu günlükleri kurtarılmadan
   silinmez. Yol (SSH gerekmez; bu ortamdan SSH zaten yok): sunucuyu kapat → yedeğini al →
