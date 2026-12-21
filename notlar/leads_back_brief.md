@@ -998,3 +998,10 @@ o açıklamalar sözleşmelere dayanır. Seçenek 1 kapandı. Kalanlar:
 - Beklenen: dongu'da put'un `at_generics ≡ instance_of` denklemi tutar. Ses sağlamlığı: impl'in kendi sınırı daha
   az şey sorar (iç put yok); bu, Serialize'ı uygulayan bir impl'in `sink.put` çağrısında LEADS_BACK olarak geri
   gelir — orası seçenek 3'ün (ifadelerde yakıt) işi. Sunucu denemesi: main tabanında (5398941b1 yedeği, CPX42).
+
+## Seçenek 3'ün ilk hâli çürütüldü, düzeltildi (22 Ara)
+
+`notlar/adim-model/src/Secenek3.antt`: yakıt yalnız sınırda sayılırsa (söz sınırsız) iki taban da (`unmet`, kesik)
+her yakıtta başarısız (`plain_never`, `cut_never`); söz de bütçeli olursa her yakıtta geçer (`main_safe`). Sabit
+TOP_FUEL başlık sınırlarına yetmez (`fixed_top_not_enough`). Derleyicinin hedefi: döngü metotlarına
+`fueled_contract`, çağrılara `invoking_method_fueled`. Ayrıntı: `leads_back_secenek3.md`.
