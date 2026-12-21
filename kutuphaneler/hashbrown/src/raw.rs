@@ -3888,6 +3888,7 @@ impl<T> Iterator for RawIter<T> {
         (self.items, Some(self.items))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     #[inline]
     fn fold<B, F>(self, init: B, f: F) -> B
     where

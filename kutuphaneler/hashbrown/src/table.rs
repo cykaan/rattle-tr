@@ -2563,6 +2563,7 @@ impl<'a, T> Iterator for Iter<'a, T> {
         self.inner.size_hint()
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<B, F>(self, init: B, mut f: F) -> B
     where
         Self: Sized,
@@ -2644,6 +2645,7 @@ impl<'a, T> Iterator for IterMut<'a, T> {
         self.inner.size_hint()
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<B, F>(self, init: B, mut f: F) -> B
     where
         Self: Sized,
@@ -2761,6 +2763,7 @@ impl<T> Iterator for UnsafeIter<'_, T> {
         self.inner.size_hint()
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<B, F>(self, init: B, mut f: F) -> B
     where
         Self: Sized,
@@ -2884,6 +2887,7 @@ impl<'a, T> Iterator for IterHash<'a, T> {
         }
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<B, F>(self, init: B, mut f: F) -> B
     where
         Self: Sized,
@@ -2949,6 +2953,7 @@ impl<'a, T> Iterator for IterHashMut<'a, T> {
         }
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<B, F>(self, init: B, mut f: F) -> B
     where
         Self: Sized,
@@ -3072,6 +3077,7 @@ where
         self.inner.size_hint()
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<B, F>(self, init: B, f: F) -> B
     where
         Self: Sized,
@@ -3133,6 +3139,7 @@ impl<T, A: Allocator> Iterator for Drain<'_, T, A> {
         self.inner.size_hint()
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<B, F>(self, init: B, f: F) -> B
     where
         Self: Sized,
