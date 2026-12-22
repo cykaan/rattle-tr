@@ -40,10 +40,6 @@ repository = "https://github.com/rust-random/rand_core"
 [package.metadata.docs.rs]
 rustdoc-args = ["--generate-link-to-definition"]
 
-[features]
-# rattle-tr: Rattle derlemesi (Rattle'ın desteklemediği bir kolaylık metodu kapanır).
-rattle = []
-
 [lib]
 name = "rand_core"
 path = "src/lib.rs"
@@ -66,3 +62,12 @@ undocumented_unsafe_blocks = "warn"
 [lints.rust]
 missing_debug_implementations = "warn"
 missing_docs = "warn"
+
+[features]
+rattle = []
+
+# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
+
+# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
+
+# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.

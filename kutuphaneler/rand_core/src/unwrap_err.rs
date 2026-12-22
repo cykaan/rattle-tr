@@ -48,16 +48,12 @@ impl<R: TryRng> TryRng for UnwrapErr<R> {
     }
 }
 
-// rattle-tr: `Display` açıkça yazılı (o `Error`'ın üst trait'i; anlam aynı). Rattle `impl Error`'dan
-// `Display`'i çıkaramıyor ("no bound in scope and no impl shows what this type needs").
-fn panic_msg(err: impl core::error::Error + core::fmt::Display) -> Infallible {
+fn panic_msg(err: impl core::error::Error) -> Infallible {
     panic!("rand_core::UnwrapErr: failed to unwrap: {err}")
 }
 
 impl<R: TryCryptoRng> TryCryptoRng for UnwrapErr<R> {}
 
-// rattle-tr: Rattle `&mut R: TryRng`'i (`DerefMut` üzerinden genel impl) burada göremiyor; yalnız kolaylık metodu.
-#[cfg(not(feature = "rattle"))]
 impl<'r, R: TryRng + ?Sized> UnwrapErr<&'r mut R> {
     /// Reborrow with a new lifetime
     ///

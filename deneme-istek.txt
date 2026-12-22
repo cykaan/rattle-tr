@@ -1,4 +1,3 @@
 r2r deneme
-hashbrown 0.17.2 -
-anyhow 1.0.105 -
+rand_core 0.10.1 -
 rand 0.10.5 -

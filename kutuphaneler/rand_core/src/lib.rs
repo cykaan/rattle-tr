@@ -2,11 +2,30 @@
 //! <style> .badges { display: none; } </style>
 
 #![no_std]
-#![doc = include_str!("../README.md")]
 #![doc(
     html_logo_url = "https://www.rust-lang.org/logos/rust-logo-128x128-blk.png",
     html_favicon_url = "https://www.rust-lang.org/favicon.ico"
 )]
+// rust2rattle: kilitli küreseller için std (Rattle derlemesi; crate'in kendi `std` adıyla çakışmasın diye ayrı ad).
+#[cfg(feature = "rattle")]
+extern crate std as __r2r_std;
+// rust2rattle: Rattle'ın `size_of_val`'i dilim almıyor (tip parametresi boyutsuz olamaz).
+#[doc(hidden)]
+#[allow(dead_code)]
+pub(crate) mod __r2r_dilim {
+    // Rust derlemesinde argümanın tam bir dilim olduğu denetlenir (`&Vec<T>` ya da `&&[T]` burada derlenmez).
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+    pub(crate) trait Dilim {}
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+    impl<T> Dilim for [T] {}
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+    #[inline]
+    pub(crate) fn size_of_val<S: Dilim + ?Sized>(s: &S) -> usize { core::mem::size_of_val(s) }
+    // Bellekteki bir dilimin boyu `isize::MAX`'ı aşamaz: çarpma taşmaz.
+    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
+    #[inline]
+    pub(crate) fn size_of_val<T>(s: &[T]) -> usize { s.len().wrapping_mul(core::mem::size_of::<T>()) }
+}
 
 use core::ops::DerefMut;
 
@@ -200,6 +219,7 @@ pub trait TryRng {
     fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), Self::Error>;
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: göstericiye genel impl Rattle'da tek tek yazılır (rust2rattle)
 impl<R: DerefMut> TryRng for R
 where
     R::Target: TryRng,
@@ -221,6 +241,52 @@ where
         self.deref_mut().try_fill_bytes(dst)
     }
 }
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+
+impl<'r2r, R2rT: ?Sized + TryRng> TryRng for &'r2r mut R2rT {
+    type Error = <R2rT as TryRng>::Error;
+
+    #[inline]
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
+        (&mut **self).try_next_u32()
+    }
+
+    #[inline]
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        (&mut **self).try_next_u64()
+    }
+
+    #[inline]
+    fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), Self::Error> {
+        (&mut **self).try_fill_bytes(dst)
+    }
+}
+
+#[cfg(not(feature = "rattle"))]
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+
+impl<R2rT: ?Sized + TryRng> TryRng for ::__r2r_std::boxed::Box<R2rT> {
+    type Error = <R2rT as TryRng>::Error;
+
+    #[inline]
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
+        (&mut **self).try_next_u32()
+    }
+
+    #[inline]
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        (&mut **self).try_next_u64()
+    }
+
+    #[inline]
+    fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), Self::Error> {
+        (&mut **self).try_fill_bytes(dst)
+    }
+}
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `boyutlu` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (all (feature = "rattle" , not (r2r_rustc)))] impl < __R2rT > TryRng for :: __r2r_std :: boxed :: Box < __R2rT > where __R2rT : TryRng { type Error = < __R2rT as TryRng > :: Error ; # [inline] fn try_next_u32 (& mut self) -> Result < u32 , Self :: Error > { (& mut * * self) . try_next_u32 () } # [inline] fn try_next_u64 (& mut self) -> Result < u64 , Self :: Error > { (& mut * * self) . try_next_u64 () } # [inline] fn try_fill_bytes (& mut self , dst : & mut [u8]) -> Result < () , Self :: Error > { (& mut * * self) . try_fill_bytes (dst) } }
+
 
 /// A marker trait over [`TryRng`] for securely unpredictable RNGs
 ///
@@ -248,7 +314,20 @@ where
 /// [`getrandom::SysRng`]: https://docs.rs/getrandom/latest/getrandom/struct.SysRng.html
 pub trait TryCryptoRng: TryRng {}
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: göstericiye genel impl Rattle'da tek tek yazılır (rust2rattle)
 impl<R: DerefMut> TryCryptoRng for R where R::Target: TryCryptoRng {}
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+
+impl<'r2r, R2rT: ?Sized + TryCryptoRng> TryCryptoRng for &'r2r mut R2rT {}
+
+#[cfg(not(feature = "rattle"))]
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+
+impl<R2rT: ?Sized + TryCryptoRng> TryCryptoRng for ::__r2r_std::boxed::Box<R2rT> {}
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `boyutlu` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (all (feature = "rattle" , not (r2r_rustc)))] impl < __R2rT > TryCryptoRng for :: __r2r_std :: boxed :: Box < __R2rT > where __R2rT : TryCryptoRng { }
+
 
 /// DEPRECATED: stub trait to print a deprecation warning and aid discovering that [`Rng`] is the
 /// replacement.
