@@ -148,7 +148,7 @@ use {
     alloc::{
         alloc::{
             Layout,
-            LayoutErr
+            LayoutError
         },
         boxed::Box,
         vec,
@@ -364,8 +364,8 @@ impl fmt::Display for CollectionAllocErr {
 }
 
 #[allow(deprecated)]
-impl From<LayoutErr> for CollectionAllocErr {
-    fn from(_: LayoutErr) -> Self { CollectionAllocErr::CapacityOverflow }
+impl From<LayoutError> for CollectionAllocErr {
+    fn from(_: LayoutError) -> Self { CollectionAllocErr::CapacityOverflow }
 }
 
 fn infallible<T>(result: Result<T, CollectionAllocErr>) -> T {

@@ -110,8 +110,9 @@ pub trait Comparable<K: ?Sized>: Equivalent<K> {
 #[cfg(any(not(feature = "rattle"), r2r_rustc))]
 impl<Q: ?Sized, K: ?Sized> Comparable<K> for Q
 where
-    Q: Ord + Eq,
+    Q: Ord,
     K: Borrow<Q>,
+    Q: Equivalent < K >,
 {
     #[inline]
     fn compare(&self, key: &K) -> Ordering {
@@ -119,4 +120,5 @@ where
     }
 }
 #[cfg(all(feature = "rattle", not(r2r_rustc)))]
-impl < Q , K : ? Sized > Comparable < K > for Q where Q : :: std :: lang :: rust :: collections :: LooseComparable < K > { # [inline] fn compare (& self , key : & K) -> Ordering { Ord :: cmp (self , key . borrow ()) } }
+impl < Q , K : ? Sized > Comparable < K > for Q where Q : :: std :: lang :: rust :: collections :: LooseComparable < K >,
+    Q: Equivalent < K > { # [inline] fn compare (& self , key : & K) -> Ordering { Ord :: cmp (self , key . borrow ()) } }
