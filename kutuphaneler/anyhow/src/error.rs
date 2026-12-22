@@ -1083,6 +1083,16 @@ impl AsRef<dyn StdError + Send + Sync> for Error {
     }
 }
 
+// rust2rattle: Rattle'da aynı iş tipin kendi yöntemiyle (trait'in argümanı boyutsuz olamıyor).
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+# [cfg (any (feature = "std" , not (anyhow_no_core_error)))]
+impl Error  {
+    #[allow(clippy::should_implement_trait)]
+    pub fn as_ref(&self) -> &(dyn StdError + Send + Sync + 'static) {
+        &**self
+    }
+}
+
 #[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: Rattle boyutsuz tipi bu trait'in argümanı olarak almıyor
 #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
 impl AsRef<dyn StdError> for Error {
