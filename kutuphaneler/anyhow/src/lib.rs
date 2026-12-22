@@ -235,6 +235,38 @@
     clippy::wrong_self_convention
 )]
 #![allow(unknown_lints, mismatched_lifetime_syntaxes)]
+// rust2rattle: kilitli küreseller için std (Rattle derlemesi; crate'in kendi `std` adıyla çakışmasın diye ayrı ad).
+#[cfg(feature = "rattle")]
+extern crate std as __r2r_std;
+// rust2rattle: Rattle genel tipli değeri `'static` ödünç veremiyor; tablo her tip için bir kez kurulup saklanır.
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
+macro_rules! __r2r_tablo {
+    ($t:ty, ($($g:ty),*), $e:expr) => { &$e };
+}
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+macro_rules! __r2r_tablo {
+    ($t:ty, ($($g:ty),*), $e:expr) => {{
+        static TABLOLAR: ::__r2r_std::sync::Mutex<Option<::__r2r_std::collections::BTreeMap<::__r2r_std::any::TypeId, &'static $t>>> =
+            ::__r2r_std::sync::Mutex::new(None);
+        let tip = ::__r2r_std::any::TypeId::of::<($($g,)*)>();
+        let mut kilit = match TABLOLAR.lock() {
+            Ok(k) => k,
+            Err(e) => e.into_inner(),
+        };
+        let mut tablolar = kilit.take().unwrap_or_default();
+        let bulunan = tablolar.get(&tip).copied();
+        let tablo: &'static $t = match bulunan {
+            Some(x) => x,
+            None => {
+                let x: &'static $t = ::__r2r_std::boxed::Box::leak(::__r2r_std::boxed::Box::new($e));
+                tablolar.insert(tip, x);
+                x
+            }
+        };
+        *kilit = Some(tablolar);
+        tablo
+    }};
+}
 
 #[cfg(all(
     anyhow_nightly_testing,
