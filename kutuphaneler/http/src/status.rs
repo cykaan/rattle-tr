@@ -278,6 +278,14 @@ impl From<&StatusCode> for StatusCode {
     }
 }
 
+#[cfg(all(feature = "rattle", not(r2r_rustc)))] // rattle-tr: `From`'dan gelen `TryFrom` Rattle'ın std'sinde yok
+impl ::core::convert::TryFrom<&StatusCode> for StatusCode {
+    type Error = ::core::convert::Infallible;
+    fn try_from(value: &StatusCode) -> ::core::result::Result<StatusCode, ::core::convert::Infallible> {
+        Ok(<StatusCode as ::core::convert::From<&StatusCode>>::from(value))
+    }
+}
+
 impl TryFrom<&[u8]> for StatusCode {
     type Error = InvalidStatusCode;
 

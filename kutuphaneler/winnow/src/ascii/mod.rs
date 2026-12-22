@@ -3,7 +3,7 @@
 //! Functions recognizing specific characters
 
 mod caseless;
-#[cfg(all(test, not(feature = "rattle")))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[cfg(test)]
 mod tests;
 
 pub use self::caseless::Caseless;
@@ -1400,7 +1400,6 @@ impl HexUint for u64 {
     }
 }
 
-#[cfg(not(feature = "rattle"))]
 impl HexUint for u128 {
     #[inline(always)]
     fn max_nibbles(_: sealed::SealedMarker) -> usize {

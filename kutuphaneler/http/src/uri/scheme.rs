@@ -360,6 +360,14 @@ impl From<Scheme2> for Scheme {
     }
 }
 
+#[cfg(all(feature = "rattle", not(r2r_rustc)))] // rattle-tr: `From`'dan gelen `TryFrom` Rattle'ın std'sinde yok
+impl ::core::convert::TryFrom<Scheme2> for Scheme {
+    type Error = ::core::convert::Infallible;
+    fn try_from(value: Scheme2) -> ::core::result::Result<Scheme, ::core::convert::Infallible> {
+        Ok(<Scheme as ::core::convert::From<Scheme2>>::from(value))
+    }
+}
+
 #[cfg(test)]
 mod test {
     use super::*;

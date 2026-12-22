@@ -614,7 +614,6 @@ pub trait Parser<I, O, E> {
         }
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Creates a parser from the output of this one
     ///
     /// # Example
@@ -665,7 +664,6 @@ pub trait Parser<I, O, E> {
         }
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Applies a second parser over the output of the first one
     ///
     /// # Example
@@ -950,7 +948,6 @@ pub trait Parser<I, O, E> {
         }
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Recover from an error by skipping everything `recover` consumes and trying again
     ///
     /// If `recover` consumes nothing, the error is returned, allowing an alternative recovery
@@ -976,7 +973,6 @@ pub trait Parser<I, O, E> {
         }
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Recover from an error by skipping this parse and everything `recover` consumes
     ///
     /// This commits the parse result, preventing alternative branch paths like with
@@ -1284,7 +1280,7 @@ where
     }
 }
 
-#[cfg(all(all(test, feature = "ascii", feature = "binary"), not(feature = "rattle")))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[cfg(all(test, feature = "ascii", feature = "binary"))]
 mod tests {
     use super::*;
 

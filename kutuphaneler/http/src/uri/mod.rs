@@ -788,6 +788,14 @@ impl From<Authority> for Uri {
     }
 }
 
+#[cfg(all(feature = "rattle", not(r2r_rustc)))] // rattle-tr: `From`'dan gelen `TryFrom` Rattle'ın std'sinde yok
+impl ::core::convert::TryFrom<Authority> for Uri {
+    type Error = ::core::convert::Infallible;
+    fn try_from(value: Authority) -> ::core::result::Result<Uri, ::core::convert::Infallible> {
+        Ok(<Uri as ::core::convert::From<Authority>>::from(value))
+    }
+}
+
 /// Convert a `PathAndQuery` into a `Uri`.
 impl From<PathAndQuery> for Uri {
     fn from(path_and_query: PathAndQuery) -> Self {
@@ -796,6 +804,14 @@ impl From<PathAndQuery> for Uri {
             authority: Authority::empty(),
             path_and_query,
         }
+    }
+}
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))] // rattle-tr: `From`'dan gelen `TryFrom` Rattle'ın std'sinde yok
+impl ::core::convert::TryFrom<PathAndQuery> for Uri {
+    type Error = ::core::convert::Infallible;
+    fn try_from(value: PathAndQuery) -> ::core::result::Result<Uri, ::core::convert::Infallible> {
+        Ok(<Uri as ::core::convert::From<PathAndQuery>>::from(value))
     }
 }
 

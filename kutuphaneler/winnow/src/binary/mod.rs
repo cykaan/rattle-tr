@@ -4,7 +4,7 @@
 
 pub mod bits;
 
-#[cfg(all(test, not(feature = "rattle")))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[cfg(test)]
 mod tests;
 
 use crate::combinator::repeat;

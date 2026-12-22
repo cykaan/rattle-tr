@@ -411,6 +411,14 @@ impl From<HeaderName> for HeaderValue {
     }
 }
 
+#[cfg(all(feature = "rattle", not(r2r_rustc)))] // rattle-tr: `From`'dan gelen `TryFrom` Rattle'ın std'sinde yok
+impl ::core::convert::TryFrom<HeaderName> for HeaderValue {
+    type Error = ::core::convert::Infallible;
+    fn try_from(value: HeaderName) -> ::core::result::Result<HeaderValue, ::core::convert::Infallible> {
+        Ok(<HeaderValue as ::core::convert::From<HeaderName>>::from(value))
+    }
+}
+
 macro_rules! from_integers {
     ($($name:ident: $t:ident),*) => {$(
         impl From<$t> for HeaderValue {
@@ -487,6 +495,14 @@ impl From<&HeaderValue> for HeaderValue {
     #[inline]
     fn from(t: &HeaderValue) -> Self {
         t.clone()
+    }
+}
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))] // rattle-tr: `From`'dan gelen `TryFrom` Rattle'ın std'sinde yok
+impl ::core::convert::TryFrom<&HeaderValue> for HeaderValue {
+    type Error = ::core::convert::Infallible;
+    fn try_from(value: &HeaderValue) -> ::core::result::Result<HeaderValue, ::core::convert::Infallible> {
+        Ok(<HeaderValue as ::core::convert::From<&HeaderValue>>::from(value))
     }
 }
 

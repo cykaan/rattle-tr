@@ -1339,6 +1339,14 @@ impl From<&HeaderName> for HeaderName {
     }
 }
 
+#[cfg(all(feature = "rattle", not(r2r_rustc)))] // rattle-tr: `From`'dan gelen `TryFrom` Rattle'ın std'sinde yok
+impl ::core::convert::TryFrom<&HeaderName> for HeaderName {
+    type Error = ::core::convert::Infallible;
+    fn try_from(value: &HeaderName) -> ::core::result::Result<HeaderName, ::core::convert::Infallible> {
+        Ok(<HeaderName as ::core::convert::From<&HeaderName>>::from(value))
+    }
+}
+
 #[doc(hidden)]
 impl<T> From<Repr<T>> for Bytes
 where
@@ -1410,12 +1418,28 @@ impl From<StandardHeader> for HeaderName {
     }
 }
 
+#[cfg(all(feature = "rattle", not(r2r_rustc)))] // rattle-tr: `From`'dan gelen `TryFrom` Rattle'ın std'sinde yok
+impl ::core::convert::TryFrom<StandardHeader> for HeaderName {
+    type Error = ::core::convert::Infallible;
+    fn try_from(value: StandardHeader) -> ::core::result::Result<HeaderName, ::core::convert::Infallible> {
+        Ok(<HeaderName as ::core::convert::From<StandardHeader>>::from(value))
+    }
+}
+
 #[doc(hidden)]
 impl From<Custom> for HeaderName {
     fn from(src: Custom) -> HeaderName {
         HeaderName {
             inner: Repr::Custom(src),
         }
+    }
+}
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))] // rattle-tr: `From`'dan gelen `TryFrom` Rattle'ın std'sinde yok
+impl ::core::convert::TryFrom<Custom> for HeaderName {
+    type Error = ::core::convert::Infallible;
+    fn try_from(value: Custom) -> ::core::result::Result<HeaderName, ::core::convert::Infallible> {
+        Ok(<HeaderName as ::core::convert::From<Custom>>::from(value))
     }
 }
 

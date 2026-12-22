@@ -12,6 +12,9 @@
 //! See [`Body`] for more details.
 //!
 //! [`Body`]: trait.Body.html
+// rust2rattle: kilitli küreseller için std (Rattle derlemesi; crate'in kendi `std` adıyla çakışmasın diye ayrı ad).
+#[cfg(feature = "rattle")]
+extern crate std as __r2r_std;
 
 mod frame;
 mod size_hint;
@@ -107,6 +110,7 @@ impl<T: Body + Unpin + ?Sized> Body for &mut T {
     }
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: göstericiye genel impl Rattle'da tek tek yazılır (rust2rattle)
 impl<P> Body for Pin<P>
 where
     P: Unpin + ops::DerefMut,
@@ -130,6 +134,51 @@ where
         self.as_ref().size_hint()
     }
 }
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+
+impl<'r2r, R2rT: ?Sized + Body> Body for ::core::pin::Pin<&'r2r mut R2rT> {
+    type Data = <R2rT as Body>::Data;
+    type Error = <R2rT as Body>::Error;
+
+    fn poll_frame(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+    ) -> Poll<Option<Result<Frame<Self::Data>, Self::Error>>> {
+        crate::__r2r_pin::get_unpin(self).as_mut().poll_frame(cx)
+    }
+
+    fn is_end_stream(&self) -> bool {
+        self.as_ref().is_end_stream()
+    }
+
+    fn size_hint(&self) -> SizeHint {
+        self.as_ref().size_hint()
+    }
+}
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+
+impl<R2rT: ?Sized + Body> Body for ::core::pin::Pin<::__r2r_std::boxed::Box<R2rT>> {
+    type Data = <R2rT as Body>::Data;
+    type Error = <R2rT as Body>::Error;
+
+    fn poll_frame(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+    ) -> Poll<Option<Result<Frame<Self::Data>, Self::Error>>> {
+        crate::__r2r_pin::get_unpin(self).as_mut().poll_frame(cx)
+    }
+
+    fn is_end_stream(&self) -> bool {
+        self.as_ref().is_end_stream()
+    }
+
+    fn size_hint(&self) -> SizeHint {
+        self.as_ref().size_hint()
+    }
+}
+
 
 impl<T: Body + Unpin + ?Sized> Body for Box<T> {
     type Data = T::Data;
