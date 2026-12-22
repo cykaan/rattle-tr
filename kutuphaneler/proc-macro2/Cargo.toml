@@ -52,7 +52,6 @@ rustdoc-args = [
 features = ["span-locations"]
 
 [features]
-rattle = []
 default = ["proc-macro"]
 nightly = []
 proc-macro = []

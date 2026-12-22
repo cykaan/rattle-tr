@@ -37,7 +37,7 @@
 //! # const IGNORE: &str = stringify! {
 //! #[proc_macro_derive(MyDerive)]
 //! # };
-//! # #[cfg(any(wrap_proc_macro, feature = "rattle"))]
+//! # #[cfg(wrap_proc_macro)]
 //! pub fn my_derive(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
 //!     let input = proc_macro2::TokenStream::from(input);
 //!
@@ -118,7 +118,7 @@
 )]
 #![allow(unknown_lints, mismatched_lifetime_syntaxes)]
 
-#[cfg(all(procmacro2_semver_exempt, any(wrap_proc_macro, feature = "rattle"), not(super_unstable)))]
+#[cfg(all(procmacro2_semver_exempt, wrap_proc_macro, not(super_unstable)))]
 compile_error! {"\
     Something is not right. If you've tried to turn on \
     procmacro2_semver_exempt, you need to ensure that it \
@@ -146,7 +146,7 @@ mod parse;
 mod probe;
 mod rcvec;
 
-#[cfg(any(wrap_proc_macro, feature = "rattle"))]
+#[cfg(wrap_proc_macro)]
 mod detection;
 
 // Public for proc_macro2::fallback::force() and unforce(), but those are quite
@@ -156,10 +156,10 @@ pub mod fallback;
 
 pub mod extra;
 
-#[cfg(not(any(wrap_proc_macro, feature = "rattle")))]
+#[cfg(not(wrap_proc_macro))]
 use crate::fallback as imp;
 #[path = "wrapper.rs"]
-#[cfg(any(wrap_proc_macro, feature = "rattle"))]
+#[cfg(wrap_proc_macro)]
 mod imp;
 
 #[cfg(span_locations)]
@@ -454,13 +454,13 @@ impl Span {
     /// Panics if called from outside of a procedural macro. Unlike
     /// `proc_macro2::Span`, the `proc_macro::Span` type can only exist within
     /// the context of a procedural macro invocation.
-    #[cfg(any(wrap_proc_macro, feature = "rattle"))]
+    #[cfg(wrap_proc_macro)]
     pub fn unwrap(self) -> proc_macro::Span {
         self.inner.unwrap()
     }
 
     // Soft deprecated. Please use Span::unwrap.
-    #[cfg(any(wrap_proc_macro, feature = "rattle"))]
+    #[cfg(wrap_proc_macro)]
     #[doc(hidden)]
     pub fn unstable(self) -> proc_macro::Span {
         self.unwrap()

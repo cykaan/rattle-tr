@@ -1,5 +1,5 @@
 # proc-macro2 (1.0.107) — Rattle sürümü
 
-`rust2rattle port` çıktısı; köprü yok. Derleme betiğinin bu makinedeki 3 `cfg` ayarı `rattle` özelliğine bağlandı; `CStr` impl'leri Rattle'da `&CStr` için. (Rattle'da derleyici eklentisi yok: crate, derleyiciye bağlanmadan çalışan kendi kolunu kullanır.)
+`rust2rattle port` çıktısı; köprü yok.
 
-Rattle'da derleme yeni mantıkla derlenmiş derleyiciyi bekliyor.
+Gerçek Rattle'da ölçüldü (22 Aralık 2026, yedinci ölçüm): derlenir (quote'un bağımlılığı olarak; testi çalıştırılmadı). `proc-macro` özelliği Rattle'da kapalı.

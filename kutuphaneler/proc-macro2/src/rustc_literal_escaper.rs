@@ -156,7 +156,6 @@ trait CheckRaw {
     }
 }
 
-#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle dilime/str'ye bu trait'i henüz uygulamıyor
 impl CheckRaw for str {
     type RawUnit = char;
 
@@ -166,7 +165,6 @@ impl CheckRaw for str {
     }
 }
 
-#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle dilime/str'ye bu trait'i henüz uygulamıyor
 impl CheckRaw for [u8] {
     type RawUnit = u8;
 
@@ -187,18 +185,7 @@ fn char2byte(c: char) -> Result<u8, EscapeError> {
     }
 }
 
-#[cfg(not(feature = "rattle"))]
 impl CheckRaw for CStr {
-    type RawUnit = NonZeroChar;
-
-    #[inline]
-    fn char2raw_unit(c: char) -> Result<Self::RawUnit, EscapeError> {
-        NonZeroChar::new(c).ok_or(EscapeError::NulInCStr)
-    }
-}
-// rattle-tr: Rattle'da `CStr` yalnız referans biçimiyle var; impl onun için.
-#[cfg(feature = "rattle")]
-impl<'r2r> CheckRaw for &'r2r CStr {
     type RawUnit = NonZeroChar;
 
     #[inline]
@@ -526,7 +513,6 @@ fn skip_ascii_whitespace(
     }
 }
 
-#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle dilime/str'ye bu trait'i henüz uygulamıyor
 impl Unescape for str {
     type Unit = char;
 
@@ -557,7 +543,6 @@ impl Unescape for str {
     }
 }
 
-#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle dilime/str'ye bu trait'i henüz uygulamıyor
 impl Unescape for [u8] {
     type Unit = u8;
 
@@ -584,35 +569,7 @@ impl Unescape for [u8] {
     }
 }
 
-#[cfg(not(feature = "rattle"))]
 impl Unescape for CStr {
-    type Unit = MixedUnit;
-
-    const ZERO_RESULT: Result<Self::Unit, EscapeError> = Err(EscapeError::NulInCStr);
-
-    #[inline]
-    fn nonzero_byte2unit(b: NonZeroU8) -> Self::Unit {
-        b.into()
-    }
-
-    #[inline]
-    fn char2unit(c: char) -> Result<Self::Unit, EscapeError> {
-        c.try_into()
-    }
-
-    #[inline]
-    fn hex2unit(byte: u8) -> Result<Self::Unit, EscapeError> {
-        byte.try_into()
-    }
-
-    #[inline]
-    fn unicode2unit(r: Result<char, EscapeError>) -> Result<Self::Unit, EscapeError> {
-        Self::char2unit(r?)
-    }
-}
-// rattle-tr: Rattle'da `CStr` yalnız referans biçimiyle var; impl onun için.
-#[cfg(feature = "rattle")]
-impl<'r2r> Unescape for &'r2r CStr {
     type Unit = MixedUnit;
 
     const ZERO_RESULT: Result<Self::Unit, EscapeError> = Err(EscapeError::NulInCStr);

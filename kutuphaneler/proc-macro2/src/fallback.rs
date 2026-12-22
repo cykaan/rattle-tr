@@ -1,4 +1,4 @@
-#[cfg(any(wrap_proc_macro, feature = "rattle"))]
+#[cfg(wrap_proc_macro)]
 use crate::imp;
 #[cfg(span_locations)]
 use crate::location::LineColumn;
@@ -30,7 +30,7 @@ use core::ptr;
 use core::str;
 #[cfg(feature = "proc-macro")]
 use core::str::FromStr;
-#[cfg(any(wrap_proc_macro, feature = "rattle"))]
+#[cfg(wrap_proc_macro)]
 use std::panic;
 #[cfg(span_locations)]
 use std::path::PathBuf;
@@ -40,14 +40,14 @@ use std::thread_local;
 /// Force use of proc-macro2's fallback implementation of the API for now, even
 /// if the compiler's implementation is available.
 pub fn force() {
-    #[cfg(any(wrap_proc_macro, feature = "rattle"))]
+    #[cfg(wrap_proc_macro)]
     crate::detection::force_fallback();
 }
 
 /// Resume using the compiler's implementation of the proc macro API if it is
 /// available.
 pub fn unforce() {
-    #[cfg(any(wrap_proc_macro, feature = "rattle"))]
+    #[cfg(wrap_proc_macro)]
     crate::detection::unforce_fallback();
 }
 
@@ -112,9 +112,9 @@ fn push_token_from_proc_macro(mut vec: RcVecMut<TokenTree>, token: TokenTree) {
     // https://github.com/dtolnay/proc-macro2/issues/235
     match token {
         TokenTree::Literal(crate::Literal {
-            #[cfg(any(wrap_proc_macro, feature = "rattle"))]
+            #[cfg(wrap_proc_macro)]
                 inner: crate::imp::Literal::Fallback(literal),
-            #[cfg(not(any(wrap_proc_macro, feature = "rattle")))]
+            #[cfg(not(wrap_proc_macro))]
                 inner: literal,
             ..
         }) if literal.repr.starts_with('-') => {
@@ -147,7 +147,7 @@ impl Drop for TokenStream {
                     TokenTree::Group(group) => group.inner,
                     _ => continue,
                 };
-                #[cfg(any(wrap_proc_macro, feature = "rattle"))]
+                #[cfg(wrap_proc_macro)]
                 let group = match group {
                     crate::imp::Group::Fallback(group) => group,
                     crate::imp::Group::Compiler(_) => continue,
@@ -1237,10 +1237,10 @@ fn escape_utf8(string: &str, repr: &mut String) {
 
 #[cfg(feature = "proc-macro")]
 pub(crate) trait FromStr2: FromStr<Err = proc_macro::LexError> {
-    #[cfg(any(wrap_proc_macro, feature = "rattle"))]
+    #[cfg(wrap_proc_macro)]
     fn valid(src: &str) -> bool;
 
-    #[cfg(any(wrap_proc_macro, feature = "rattle"))]
+    #[cfg(wrap_proc_macro)]
     fn from_str_checked(src: &str) -> Result<Self, imp::LexError> {
         // Validate using fallback parser, because rustc is incapable of
         // returning a recoverable Err for certain invalid token streams, and
@@ -1264,7 +1264,7 @@ pub(crate) trait FromStr2: FromStr<Err = proc_macro::LexError> {
 
 #[cfg(feature = "proc-macro")]
 impl FromStr2 for proc_macro::TokenStream {
-    #[cfg(any(wrap_proc_macro, feature = "rattle"))]
+    #[cfg(wrap_proc_macro)]
     fn valid(src: &str) -> bool {
         TokenStream::from_str_checked(src).is_ok()
     }
@@ -1272,7 +1272,7 @@ impl FromStr2 for proc_macro::TokenStream {
 
 #[cfg(feature = "proc-macro")]
 impl FromStr2 for proc_macro::Literal {
-    #[cfg(any(wrap_proc_macro, feature = "rattle"))]
+    #[cfg(wrap_proc_macro)]
     fn valid(src: &str) -> bool {
         Literal::from_str_checked(src).is_ok()
     }

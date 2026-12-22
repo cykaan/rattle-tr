@@ -1,5 +1,5 @@
 # either (1.19.0) — Rattle sürümü
 
-`rust2rattle port` çıktısı; köprü yok. Değişiklik: `AsRef<str>` gibi boyutsuz trait argümanlı makro çağrıları Rattle derlemesinde kapalı. Rust'ta 8 test iki yolda da geçiyor.
+`rust2rattle port` çıktısı; köprü yok.
 
-Rattle'da derleme yeni mantıkla derlenmiş derleyiciyi bekliyor.
+Gerçek Rattle'da ölçüldü (22 Aralık 2026, yedinci ölçüm): kütüphane derlenir; testleri henüz derlenmiyor (`Either<String, &str>` üzerinden `Deref`, bir test).
