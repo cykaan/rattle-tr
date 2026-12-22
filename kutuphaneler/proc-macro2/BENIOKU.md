@@ -2,4 +2,4 @@
 
 `rust2rattle port` çıktısı; köprü yok. Rust'ta denendi; gerçek Rattle'da ölçülmedi (deneme dalı).
 
-Rattle'da derleme yeni mantıkla derlenmiş derleyiciyi bekliyor.
+Gerçek Rattle'da ölçüldü (22 Aralık 2026, yedinci ölçüm): derlenir (quote'un bağımlılığı olarak; testi çalıştırılmadı). `proc-macro` özelliği Rattle'da kapalı.
