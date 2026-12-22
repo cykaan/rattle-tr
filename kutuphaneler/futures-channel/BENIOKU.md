@@ -1,5 +1,5 @@
 # futures-channel (0.3.34) — Rattle sürümü
 
-`rust2rattle port` çıktısı; köprü yok. 
+`rust2rattle port` çıktısı; köprü yok. Rust'ta denendi; gerçek Rattle'da ölçülmedi (deneme dalı).
 
-Rust'ta sınandı; gerçek Rattle'da henüz ölçülmedi (yedinci ölçüm).
+Rattle'da derleme yeni mantıkla derlenmiş derleyiciyi bekliyor.

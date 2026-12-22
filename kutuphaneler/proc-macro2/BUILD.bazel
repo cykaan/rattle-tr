@@ -7,7 +7,6 @@ load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 rattle_library(
     name = "proc_macro2",
     const_eval = True,
-    crate_features = ["rattle", "proc-macro"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
@@ -16,3 +15,5 @@ rattle_library(
         "//unicode-ident:unicode_ident",
     ],
 )
+
+# Kanıtlı hedef yok: crate'te `unsafe` kod var, Rattle'ın kanıtı elle kanıt (proofs/) ister.

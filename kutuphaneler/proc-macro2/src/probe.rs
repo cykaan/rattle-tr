@@ -3,8 +3,8 @@
 #[cfg(proc_macro_span)]
 pub(crate) mod proc_macro_span;
 
-#[cfg(any(proc_macro_span_file, feature = "rattle"))]
+#[cfg(proc_macro_span_file)]
 pub(crate) mod proc_macro_span_file;
 
-#[cfg(any(proc_macro_span_location, feature = "rattle"))]
+#[cfg(proc_macro_span_location)]
 pub(crate) mod proc_macro_span_location;

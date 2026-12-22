@@ -1771,6 +1771,7 @@ pub mod __private {
     }
     // When T implements Drop, indexing picks PhantomData<T>, otherwise indexing via deref
     // picks PhantomData<()>.
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: Rattle'da her tip `Drop`, sınır olarak yazılamıyor
     #[allow(unknown_lints, drop_bounds)]
     impl<T: ?Sized + Drop> core::ops::Index<usize> for DetectDrop<T> {
         type Output = PhantomData<T>;
@@ -1872,6 +1873,10 @@ pub mod __r2r_pin {
             unsafe { pinned.get_unchecked_mut() }
         }
         #[inline(always)]
+        pub fn get_unpin<T: ?Sized + Unpin>(pinned: Pin<&mut T>) -> &mut T {
+            pinned.get_mut()
+        }
+        #[inline(always)]
         pub fn get_ref<T: ?Sized>(pinned: Pin<&T>) -> &T {
             pinned.get_ref()
         }
@@ -1898,6 +1903,10 @@ pub mod __r2r_pin {
         use super::{Make, Pin};
         #[inline(always)]
         pub unsafe fn get_mut<'a, T>(pinned: Pin<&'a mut T>) -> &'a mut T {
+            unsafe { ::core::mem::transmute::<Pin<&'a mut T>, &'a mut T>(pinned) }
+        }
+        #[inline(always)]
+        pub fn get_unpin<'a, T: Unpin>(pinned: Pin<&'a mut T>) -> &'a mut T {
             unsafe { ::core::mem::transmute::<Pin<&'a mut T>, &'a mut T>(pinned) }
         }
         #[inline(always)]
@@ -1928,5 +1937,5 @@ pub mod __r2r_pin {
         }
     }
     #[allow(unused_imports)]
-    pub use with::{get_mut, get_ref, map, map_mut};
+    pub use with::{get_mut, get_ref, get_unpin, map, map_mut};
 }

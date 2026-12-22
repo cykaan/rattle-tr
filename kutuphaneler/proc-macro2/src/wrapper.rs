@@ -4,12 +4,12 @@ use crate::fallback::{self, FromStr2 as _};
 use crate::location::LineColumn;
 #[cfg(proc_macro_span)]
 use crate::probe::proc_macro_span;
-#[cfg(all(span_locations, any(proc_macro_span_file, feature = "rattle")))]
+#[cfg(all(span_locations, proc_macro_span_file))]
 use crate::probe::proc_macro_span_file;
-#[cfg(all(span_locations, any(proc_macro_span_location, feature = "rattle")))]
+#[cfg(all(span_locations, proc_macro_span_location))]
 use crate::probe::proc_macro_span_location;
 use crate::{Delimiter, Punct, Spacing, TokenTree};
-#[cfg(all(span_locations, not(any(proc_macro_span_file, feature = "rattle"))))]
+#[cfg(all(span_locations, not(proc_macro_span_file)))]
 use alloc::borrow::ToOwned as _;
 use alloc::string::{String, ToString as _};
 use alloc::vec::Vec;
@@ -441,12 +441,12 @@ impl Span {
     #[cfg(span_locations)]
     pub(crate) fn start(&self) -> LineColumn {
         match self {
-            #[cfg(any(proc_macro_span_location, feature = "rattle"))]
+            #[cfg(proc_macro_span_location)]
             Span::Compiler(s) => LineColumn {
                 line: proc_macro_span_location::line(s),
                 column: proc_macro_span_location::column(s).saturating_sub(1),
             },
-            #[cfg(not(any(proc_macro_span_location, feature = "rattle")))]
+            #[cfg(not(proc_macro_span_location))]
             Span::Compiler(_) => LineColumn { line: 0, column: 0 },
             Span::Fallback(s) => s.start(),
         }
@@ -455,7 +455,7 @@ impl Span {
     #[cfg(span_locations)]
     pub(crate) fn end(&self) -> LineColumn {
         match self {
-            #[cfg(any(proc_macro_span_location, feature = "rattle"))]
+            #[cfg(proc_macro_span_location)]
             Span::Compiler(s) => {
                 let end = proc_macro_span_location::end(s);
                 LineColumn {
@@ -463,7 +463,7 @@ impl Span {
                     column: proc_macro_span_location::column(&end).saturating_sub(1),
                 }
             }
-            #[cfg(not(any(proc_macro_span_location, feature = "rattle")))]
+            #[cfg(not(proc_macro_span_location))]
             Span::Compiler(_) => LineColumn { line: 0, column: 0 },
             Span::Fallback(s) => s.end(),
         }
@@ -472,9 +472,9 @@ impl Span {
     #[cfg(span_locations)]
     pub(crate) fn file(&self) -> String {
         match self {
-            #[cfg(any(proc_macro_span_file, feature = "rattle"))]
+            #[cfg(proc_macro_span_file)]
             Span::Compiler(s) => proc_macro_span_file::file(s),
-            #[cfg(not(any(proc_macro_span_file, feature = "rattle")))]
+            #[cfg(not(proc_macro_span_file))]
             Span::Compiler(_) => "<token stream>".to_owned(),
             Span::Fallback(s) => s.file(),
         }
@@ -483,9 +483,9 @@ impl Span {
     #[cfg(span_locations)]
     pub(crate) fn local_file(&self) -> Option<PathBuf> {
         match self {
-            #[cfg(any(proc_macro_span_file, feature = "rattle"))]
+            #[cfg(proc_macro_span_file)]
             Span::Compiler(s) => proc_macro_span_file::local_file(s),
-            #[cfg(not(any(proc_macro_span_file, feature = "rattle")))]
+            #[cfg(not(proc_macro_span_file))]
             Span::Compiler(_) => None,
             Span::Fallback(s) => s.local_file(),
         }

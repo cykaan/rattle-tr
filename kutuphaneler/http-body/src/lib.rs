@@ -119,7 +119,7 @@ where
         self: Pin<&mut Self>,
         cx: &mut Context<'_>,
     ) -> Poll<Option<Result<Frame<Self::Data>, Self::Error>>> {
-        Pin::get_mut(self).as_mut().poll_frame(cx)
+        crate::__r2r_pin::get_unpin(self).as_mut().poll_frame(cx)
     }
 
     fn is_end_stream(&self) -> bool {
@@ -251,6 +251,10 @@ pub(crate) mod __r2r_pin {
             unsafe { pinned.get_unchecked_mut() }
         }
         #[inline(always)]
+        pub(crate) fn get_unpin<T: ?Sized + Unpin>(pinned: Pin<&mut T>) -> &mut T {
+            pinned.get_mut()
+        }
+        #[inline(always)]
         pub(crate) fn get_ref<T: ?Sized>(pinned: Pin<&T>) -> &T {
             pinned.get_ref()
         }
@@ -277,6 +281,10 @@ pub(crate) mod __r2r_pin {
         use super::{Make, Pin};
         #[inline(always)]
         pub(crate) unsafe fn get_mut<'a, T>(pinned: Pin<&'a mut T>) -> &'a mut T {
+            unsafe { ::core::mem::transmute::<Pin<&'a mut T>, &'a mut T>(pinned) }
+        }
+        #[inline(always)]
+        pub(crate) fn get_unpin<'a, T: Unpin>(pinned: Pin<&'a mut T>) -> &'a mut T {
             unsafe { ::core::mem::transmute::<Pin<&'a mut T>, &'a mut T>(pinned) }
         }
         #[inline(always)]
@@ -307,5 +315,5 @@ pub(crate) mod __r2r_pin {
         }
     }
     #[allow(unused_imports)]
-    pub(crate) use with::{get_mut, get_ref, map, map_mut};
+    pub(crate) use with::{get_mut, get_ref, get_unpin, map, map_mut};
 }

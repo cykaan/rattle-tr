@@ -12,6 +12,9 @@
     )
 ))]
 #![warn(missing_docs, /* unsafe_op_in_unsafe_fn */)] // unsafe_op_in_unsafe_fn requires Rust 1.52
+// rust2rattle: kilitli küreseller için std (Rattle derlemesi; crate'in kendi `std` adıyla çakışmasın diye ayrı ad).
+#[cfg(feature = "rattle")]
+extern crate std as __r2r_std;
 
 #[cfg(feature = "alloc")]
 extern crate alloc;
@@ -136,6 +139,7 @@ impl<S: ?Sized + Sink<Item> + Unpin, Item> Sink<Item> for &mut S {
     }
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: göstericiye genel impl Rattle'da tek tek yazılır (rust2rattle)
 impl<P, Item> Sink<Item> for Pin<P>
 where
     P: DerefMut + Unpin,
@@ -144,21 +148,66 @@ where
     type Error = <P::Target as Sink<Item>>::Error;
 
     fn poll_ready(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
-        self.get_mut().as_mut().poll_ready(cx)
+        crate::__r2r_pin::get_unpin(self).as_mut().poll_ready(cx)
     }
 
     fn start_send(self: Pin<&mut Self>, item: Item) -> Result<(), Self::Error> {
-        self.get_mut().as_mut().start_send(item)
+        crate::__r2r_pin::get_unpin(self).as_mut().start_send(item)
     }
 
     fn poll_flush(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
-        self.get_mut().as_mut().poll_flush(cx)
+        crate::__r2r_pin::get_unpin(self).as_mut().poll_flush(cx)
     }
 
     fn poll_close(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
-        self.get_mut().as_mut().poll_close(cx)
+        crate::__r2r_pin::get_unpin(self).as_mut().poll_close(cx)
     }
 }
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+
+impl<'r2r, Item, R2rT: ?Sized + Sink < Item >> Sink < Item > for ::core::pin::Pin<&'r2r mut R2rT> {
+    type Error = <R2rT as Sink<Item>>::Error;
+
+    fn poll_ready(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
+        crate::__r2r_pin::get_unpin(self).as_mut().poll_ready(cx)
+    }
+
+    fn start_send(self: Pin<&mut Self>, item: Item) -> Result<(), Self::Error> {
+        crate::__r2r_pin::get_unpin(self).as_mut().start_send(item)
+    }
+
+    fn poll_flush(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
+        crate::__r2r_pin::get_unpin(self).as_mut().poll_flush(cx)
+    }
+
+    fn poll_close(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
+        crate::__r2r_pin::get_unpin(self).as_mut().poll_close(cx)
+    }
+}
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+
+impl<Item, R2rT: ?Sized + Sink < Item >> Sink < Item > for ::core::pin::Pin<::__r2r_std::boxed::Box<R2rT>> {
+    type Error = <R2rT as Sink<Item>>::Error;
+
+    fn poll_ready(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
+        crate::__r2r_pin::get_unpin(self).as_mut().poll_ready(cx)
+    }
+
+    fn start_send(self: Pin<&mut Self>, item: Item) -> Result<(), Self::Error> {
+        crate::__r2r_pin::get_unpin(self).as_mut().start_send(item)
+    }
+
+    fn poll_flush(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
+        crate::__r2r_pin::get_unpin(self).as_mut().poll_flush(cx)
+    }
+
+    fn poll_close(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
+        crate::__r2r_pin::get_unpin(self).as_mut().poll_close(cx)
+    }
+}
+
 
 #[cfg(feature = "alloc")]
 mod if_alloc {
@@ -259,6 +308,10 @@ pub(crate) mod __r2r_pin {
             unsafe { pinned.get_unchecked_mut() }
         }
         #[inline(always)]
+        pub(crate) fn get_unpin<T: ?Sized + Unpin>(pinned: Pin<&mut T>) -> &mut T {
+            pinned.get_mut()
+        }
+        #[inline(always)]
         pub(crate) fn get_ref<T: ?Sized>(pinned: Pin<&T>) -> &T {
             pinned.get_ref()
         }
@@ -285,6 +338,10 @@ pub(crate) mod __r2r_pin {
         use super::{Make, Pin};
         #[inline(always)]
         pub(crate) unsafe fn get_mut<'a, T>(pinned: Pin<&'a mut T>) -> &'a mut T {
+            unsafe { ::core::mem::transmute::<Pin<&'a mut T>, &'a mut T>(pinned) }
+        }
+        #[inline(always)]
+        pub(crate) fn get_unpin<'a, T: Unpin>(pinned: Pin<&'a mut T>) -> &'a mut T {
             unsafe { ::core::mem::transmute::<Pin<&'a mut T>, &'a mut T>(pinned) }
         }
         #[inline(always)]
@@ -315,5 +372,5 @@ pub(crate) mod __r2r_pin {
         }
     }
     #[allow(unused_imports)]
-    pub(crate) use with::{get_mut, get_ref, map, map_mut};
+    pub(crate) use with::{get_mut, get_ref, get_unpin, map, map_mut};
 }

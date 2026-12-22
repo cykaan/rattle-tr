@@ -45,6 +45,7 @@ impl<F: FusedFuture + ?Sized + Unpin> FusedFuture for &mut F {
     }
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: göstericiye genel impl Rattle'da tek tek yazılır (rust2rattle)
 impl<P> FusedFuture for Pin<P>
 where
     P: DerefMut + Unpin,
@@ -54,6 +55,23 @@ where
         <P::Target as FusedFuture>::is_terminated(&**self)
     }
 }
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+
+impl<'r2r, R2rT: ?Sized + FusedFuture> FusedFuture for ::core::pin::Pin<&'r2r mut R2rT> {
+    fn is_terminated(&self) -> bool {
+        <R2rT as FusedFuture>::is_terminated(&**self)
+    }
+}
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+
+impl<R2rT: ?Sized + FusedFuture> FusedFuture for ::core::pin::Pin<::__r2r_std::boxed::Box<R2rT>> {
+    fn is_terminated(&self) -> bool {
+        <R2rT as FusedFuture>::is_terminated(&**self)
+    }
+}
+
 
 mod private_try_future {
     use super::Future;

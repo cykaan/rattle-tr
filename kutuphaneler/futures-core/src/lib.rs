@@ -9,6 +9,9 @@
     )
 ))]
 #![warn(missing_docs, /* unsafe_op_in_unsafe_fn */)] // unsafe_op_in_unsafe_fn requires Rust 1.52
+// rust2rattle: kilitli küreseller için std (Rattle derlemesi; crate'in kendi `std` adıyla çakışmasın diye ayrı ad).
+#[cfg(feature = "rattle")]
+extern crate std as __r2r_std;
 
 #[cfg(feature = "alloc")]
 extern crate alloc;
@@ -46,6 +49,10 @@ pub(crate) mod __r2r_pin {
             unsafe { pinned.get_unchecked_mut() }
         }
         #[inline(always)]
+        pub(crate) fn get_unpin<T: ?Sized + Unpin>(pinned: Pin<&mut T>) -> &mut T {
+            pinned.get_mut()
+        }
+        #[inline(always)]
         pub(crate) fn get_ref<T: ?Sized>(pinned: Pin<&T>) -> &T {
             pinned.get_ref()
         }
@@ -72,6 +79,10 @@ pub(crate) mod __r2r_pin {
         use super::{Make, Pin};
         #[inline(always)]
         pub(crate) unsafe fn get_mut<'a, T>(pinned: Pin<&'a mut T>) -> &'a mut T {
+            unsafe { ::core::mem::transmute::<Pin<&'a mut T>, &'a mut T>(pinned) }
+        }
+        #[inline(always)]
+        pub(crate) fn get_unpin<'a, T: Unpin>(pinned: Pin<&'a mut T>) -> &'a mut T {
             unsafe { ::core::mem::transmute::<Pin<&'a mut T>, &'a mut T>(pinned) }
         }
         #[inline(always)]
@@ -102,5 +113,5 @@ pub(crate) mod __r2r_pin {
         }
     }
     #[allow(unused_imports)]
-    pub(crate) use with::{get_mut, get_ref, map, map_mut};
+    pub(crate) use with::{get_mut, get_ref, get_unpin, map, map_mut};
 }

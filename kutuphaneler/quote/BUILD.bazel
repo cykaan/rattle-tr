@@ -7,7 +7,7 @@ load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 rattle_library(
     name = "quote",
     const_eval = True,
-    crate_features = ["rattle", "proc-macro"],
+    crate_features = ["rattle"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],

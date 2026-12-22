@@ -279,7 +279,7 @@ impl Bytes {
             ptr: NonNull::dangling().as_ptr(),
             len: 0,
             data: AtomicPtr::new(owned.cast()),
-            vtable: &Owned::<T>::VTABLE,
+            vtable: __r2r_tablo!(Vtable, (T), Vtable { clone : owned_clone :: < T > , into_vec : owned_to_vec :: < T > , into_mut : owned_to_mut :: < T > , is_unique : owned_is_unique , drop : owned_drop :: < T > , }),
         };
 
         let buf = unsafe { &*owned }.owner.as_ref();
@@ -1226,16 +1226,10 @@ struct Owned<T> {
 }
 
 impl<T> Owned<T> {
-    const VTABLE: Vtable = Vtable {
-        clone: owned_clone::<T>,
-        into_vec: owned_to_vec::<T>,
-        into_mut: owned_to_mut::<T>,
-        is_unique: owned_is_unique,
-        drop: owned_drop::<T>,
-    };
+    
 }
 
-unsafe fn owned_clone<T>(data: &AtomicPtr<()>, ptr: *const u8, len: usize) -> Bytes {
+unsafe fn owned_clone<T: 'static + ::core::any::Any>(data: &AtomicPtr<()>, ptr: *const u8, len: usize) -> Bytes {
     let owned = data.load(Ordering::Relaxed);
     let old_cnt = (*owned.cast::<AtomicUsize>()).fetch_add(1, Ordering::Relaxed);
     if old_cnt > usize::MAX >> 1 {
@@ -1246,7 +1240,7 @@ unsafe fn owned_clone<T>(data: &AtomicPtr<()>, ptr: *const u8, len: usize) -> By
         ptr,
         len,
         data: AtomicPtr::new(owned as _),
-        vtable: &Owned::<T>::VTABLE,
+        vtable: __r2r_tablo!(Vtable, (T), Vtable { clone : owned_clone :: < T > , into_vec : owned_to_vec :: < T > , into_mut : owned_to_mut :: < T > , is_unique : owned_is_unique , drop : owned_drop :: < T > , }),
     }
 }
 

@@ -940,6 +940,7 @@ impl<L, R> Either<L, R> {
         map_both!(self, inner => inner.into_iter())
     }
 
+    #[cfg(not(feature = "rattle"))]
     /// Borrow the inner value as an iterator.
     ///
     /// This requires the `Left` and `Right` iterators to have the same item type.
@@ -963,6 +964,17 @@ impl<L, R> Either<L, R> {
         map_both!(self, inner => inner.into_iter())
     }
 
+    // rattle-tr: `for<'a> &'a T: ..` sınırının ilişkili tipi Rattle'da desteklenmiyor; ömür adıyla
+    #[cfg(feature = "rattle")]
+    pub fn iter<'r2r>(&'r2r self) -> Either<<&'r2r L as IntoIterator>::IntoIter, <&'r2r R as IntoIterator>::IntoIter>
+    where
+        &'r2r L: IntoIterator,
+        &'r2r R: IntoIterator<Item = <&'r2r L as IntoIterator>::Item>,
+    {
+        map_both!(self, inner => inner.into_iter())
+    }
+
+    #[cfg(not(feature = "rattle"))]
     /// Mutably borrow the inner value as an iterator.
     ///
     /// This requires the `Left` and `Right` iterators to have the same item type.
@@ -994,6 +1006,18 @@ impl<L, R> Either<L, R> {
         map_both!(self, inner => inner.into_iter())
     }
 
+    // rattle-tr: `for<'a> &'a T: ..` sınırının ilişkili tipi Rattle'da desteklenmiyor; ömür adıyla
+    #[cfg(feature = "rattle")]
+    pub fn iter_mut<'r2r>(
+        &'r2r mut self,
+    ) -> Either<<&'r2r mut L as IntoIterator>::IntoIter, <&'r2r mut R as IntoIterator>::IntoIter>
+    where
+        &'r2r mut L: IntoIterator,
+        &'r2r mut R: IntoIterator<Item = <&'r2r mut L as IntoIterator>::Item>,
+    {
+        map_both!(self, inner => inner.into_iter())
+    }
+
     /// Converts an `Either` of `Iterator`s to be an `Iterator` of `Either`s
     ///
     /// Unlike [`into_iter`][Either::into_iter], this does not require the
@@ -1016,6 +1040,7 @@ impl<L, R> Either<L, R> {
         IterEither::new(map_both!(self, inner => inner.into_iter()))
     }
 
+    #[cfg(not(feature = "rattle"))]
     /// Borrows an `Either` of `Iterator`s to be an `Iterator` of `Either`s
     ///
     /// Unlike [`iter`][Either::iter], this does not require the
@@ -1040,6 +1065,19 @@ impl<L, R> Either<L, R> {
         IterEither::new(map_both!(self, inner => inner.into_iter()))
     }
 
+    // rattle-tr: `for<'a> &'a T: ..` sınırının ilişkili tipi Rattle'da desteklenmiyor; ömür adıyla
+    #[cfg(feature = "rattle")]
+    pub fn factor_iter<'r2r>(
+        &'r2r self,
+    ) -> IterEither<<&'r2r L as IntoIterator>::IntoIter, <&'r2r R as IntoIterator>::IntoIter>
+    where
+        &'r2r L: IntoIterator,
+        &'r2r R: IntoIterator,
+    {
+        IterEither::new(map_both!(self, inner => inner.into_iter()))
+    }
+
+    #[cfg(not(feature = "rattle"))]
     /// Mutably borrows an `Either` of `Iterator`s to be an `Iterator` of `Either`s
     ///
     /// Unlike [`iter_mut`][Either::iter_mut], this does not require the
@@ -1062,6 +1100,18 @@ impl<L, R> Either<L, R> {
     where
         for<'a> &'a mut L: IntoIterator,
         for<'a> &'a mut R: IntoIterator,
+    {
+        IterEither::new(map_both!(self, inner => inner.into_iter()))
+    }
+
+    // rattle-tr: `for<'a> &'a T: ..` sınırının ilişkili tipi Rattle'da desteklenmiyor; ömür adıyla
+    #[cfg(feature = "rattle")]
+    pub fn factor_iter_mut<'r2r>(
+        &'r2r mut self,
+    ) -> IterEither<<&'r2r mut L as IntoIterator>::IntoIter, <&'r2r mut R as IntoIterator>::IntoIter>
+    where
+        &'r2r mut L: IntoIterator,
+        &'r2r mut R: IntoIterator,
     {
         IterEither::new(map_both!(self, inner => inner.into_iter()))
     }
@@ -2083,6 +2133,10 @@ pub(crate) mod __r2r_pin {
             unsafe { pinned.get_unchecked_mut() }
         }
         #[inline(always)]
+        pub(crate) fn get_unpin<T: ?Sized + Unpin>(pinned: Pin<&mut T>) -> &mut T {
+            pinned.get_mut()
+        }
+        #[inline(always)]
         pub(crate) fn get_ref<T: ?Sized>(pinned: Pin<&T>) -> &T {
             pinned.get_ref()
         }
@@ -2109,6 +2163,10 @@ pub(crate) mod __r2r_pin {
         use super::{Make, Pin};
         #[inline(always)]
         pub(crate) unsafe fn get_mut<'a, T>(pinned: Pin<&'a mut T>) -> &'a mut T {
+            unsafe { ::core::mem::transmute::<Pin<&'a mut T>, &'a mut T>(pinned) }
+        }
+        #[inline(always)]
+        pub(crate) fn get_unpin<'a, T: Unpin>(pinned: Pin<&'a mut T>) -> &'a mut T {
             unsafe { ::core::mem::transmute::<Pin<&'a mut T>, &'a mut T>(pinned) }
         }
         #[inline(always)]
@@ -2139,5 +2197,5 @@ pub(crate) mod __r2r_pin {
         }
     }
     #[allow(unused_imports)]
-    pub(crate) use with::{get_mut, get_ref, map, map_mut};
+    pub(crate) use with::{get_mut, get_ref, get_unpin, map, map_mut};
 }

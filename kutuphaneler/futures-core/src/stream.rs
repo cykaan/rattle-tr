@@ -119,6 +119,7 @@ impl<S: ?Sized + Stream + Unpin> Stream for &mut S {
     }
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: göstericiye genel impl Rattle'da tek tek yazılır (rust2rattle)
 impl<P> Stream for Pin<P>
 where
     P: DerefMut + Unpin,
@@ -127,13 +128,42 @@ where
     type Item = <P::Target as Stream>::Item;
 
     fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
-        self.get_mut().as_mut().poll_next(cx)
+        crate::__r2r_pin::get_unpin(self).as_mut().poll_next(cx)
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
         (**self).size_hint()
     }
 }
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+
+impl<'r2r, R2rT: ?Sized + Stream> Stream for ::core::pin::Pin<&'r2r mut R2rT> {
+    type Item = <R2rT as Stream>::Item;
+
+    fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        crate::__r2r_pin::get_unpin(self).as_mut().poll_next(cx)
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        (**self).size_hint()
+    }
+}
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+
+impl<R2rT: ?Sized + Stream> Stream for ::core::pin::Pin<::__r2r_std::boxed::Box<R2rT>> {
+    type Item = <R2rT as Stream>::Item;
+
+    fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        crate::__r2r_pin::get_unpin(self).as_mut().poll_next(cx)
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        (**self).size_hint()
+    }
+}
+
 
 /// A stream which tracks whether or not the underlying stream
 /// should no longer be polled.
@@ -154,6 +184,7 @@ impl<F: ?Sized + FusedStream + Unpin> FusedStream for &mut F {
     }
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: göstericiye genel impl Rattle'da tek tek yazılır (rust2rattle)
 impl<P> FusedStream for Pin<P>
 where
     P: DerefMut + Unpin,
@@ -163,6 +194,23 @@ where
         <P::Target as FusedStream>::is_terminated(&**self)
     }
 }
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+
+impl<'r2r, R2rT: ?Sized + FusedStream> FusedStream for ::core::pin::Pin<&'r2r mut R2rT> {
+    fn is_terminated(&self) -> bool {
+        <R2rT as FusedStream>::is_terminated(&**self)
+    }
+}
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+
+impl<R2rT: ?Sized + FusedStream> FusedStream for ::core::pin::Pin<::__r2r_std::boxed::Box<R2rT>> {
+    fn is_terminated(&self) -> bool {
+        <R2rT as FusedStream>::is_terminated(&**self)
+    }
+}
+
 
 mod private_try_stream {
     use super::Stream;
