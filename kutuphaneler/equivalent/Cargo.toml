@@ -35,3 +35,10 @@ repository = "https://github.com/indexmap-rs/equivalent"
 [lib]
 name = "equivalent"
 path = "src/lib.rs"
+
+[features]
+rattle = []
+
+# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(r2r_rustc)'] }

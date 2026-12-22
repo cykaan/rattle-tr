@@ -1010,7 +1010,7 @@ fn test_retain_patterns_and_zst() {
         thread_local
     };
 
-    thread_local! { static ZST_DROPS: Cell<usize> = Cell::new(0); }
+    thread_local! { static ZST_DROPS: ::std::cell::Cell<usize> = ::std::cell::Cell::new(0); }
     struct Zst;
     impl Drop for Zst {
         fn drop(&mut self) { ZST_DROPS.with(|x| x.set(x.get() + 1)); }

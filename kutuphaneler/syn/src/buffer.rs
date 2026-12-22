@@ -200,7 +200,7 @@ impl<'a> Cursor<'a> {
     pub(crate) fn peek_keyword(mut self, token: &str) -> bool {
         self.ignore_none();
         match self.entry() {
-            Entry::Ident(ident) => ident == token,
+            Entry::Ident(ident) => *ident == token,
             _ => false,
         }
     }

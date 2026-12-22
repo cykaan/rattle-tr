@@ -1130,3 +1130,30 @@ pub fn parse_file(mut content: &str) -> Result<File> {
     file.shebang = shebang;
     Ok(file)
 }
+
+// rust2rattle: hem metin hem bayt dilimiyle çağrılan genel fonksiyonların Rattle biçimi.
+#[doc(hidden)]
+#[cfg(feature = "rattle")]
+#[allow(dead_code)]
+pub(crate) mod __r2r_kuyruk {
+    pub(crate) trait Tail: Copy {
+        fn tail(self, from: usize) -> Self;
+        fn bytes(&self) -> &[u8];
+    }
+    impl<'a> Tail for &'a str {
+        fn tail(self, from: usize) -> &'a str {
+            &self[from..]
+        }
+        fn bytes(&self) -> &[u8] {
+            self.as_bytes()
+        }
+    }
+    impl<'a> Tail for &'a [u8] {
+        fn tail(self, from: usize) -> &'a [u8] {
+            &self[from..]
+        }
+        fn bytes(&self) -> &[u8] {
+            self
+        }
+    }
+}

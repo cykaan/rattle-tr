@@ -311,7 +311,9 @@ mod tests {
         assert_eq!(a, 1);
     }
 
-    #[test]
+    #[cfg(not(feature = "rattle"))]
+__r2r_oge! {
+#[test]
     fn stampede_once() {
         static O: OnceCell<()> = OnceCell::new();
         static mut RUN: bool = false;
@@ -346,7 +348,9 @@ mod tests {
             rx.recv().unwrap();
         }
     }
+}
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     fn poison_bad() {
         static O: OnceCell<()> = OnceCell::new();
@@ -368,6 +372,7 @@ mod tests {
         O.init(|| {});
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     fn wait_for_force_to_finish() {
         static O: OnceCell<()> = OnceCell::new();

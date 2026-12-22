@@ -118,3 +118,7 @@ features = ["std"]
 
 [dev-dependencies.regex]
 version = "1.10.6"
+
+# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(r2r_rustc)'] }

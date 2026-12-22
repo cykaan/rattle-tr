@@ -352,10 +352,14 @@ pub(crate) mod parsing {
         if input.peek(token::Group) {
             let mut group: TypeGroup = input.parse()?;
             if input.peek(Token![::]) && input.peek3(Ident::peek_any) {
-                if let Type::Path(mut ty) = *group.elem {
+                match *group.elem {
+Type::Path(mut ty) => {
                     Path::parse_rest(input, &mut ty.path, false)?;
                     return Ok(Type::Path(ty));
-                } else {
+                }
+r2r_other => {
+group.elem = Box::new(r2r_other);
+{
                     return Ok(Type::Path(TypePath {
                         attrs: Vec::new(),
                         qself: Some(QSelf {
@@ -368,19 +372,27 @@ pub(crate) mod parsing {
                         path: Path::parse_helper(input, false)?,
                     }));
                 }
+}
+}
             } else if input.peek(Token![<]) && allow_group_generic
                 || input.peek(Token![::]) && input.peek3(Token![<])
             {
-                if let Type::Path(mut ty) = *group.elem {
+                match *group.elem {
+Type::Path(mut ty) => {
                     let arguments = &mut ty.path.segments.last_mut().unwrap().arguments;
                     if arguments.is_none() {
                         *arguments = PathArguments::AngleBracketed(input.parse()?);
                         Path::parse_rest(input, &mut ty.path, false)?;
                         return Ok(Type::Path(ty));
                     } else {
-                        *group.elem = Type::Path(ty);
+                        group.elem = Box::new(Type::Path(ty));
                     }
                 }
+r2r_other => {
+group.elem = Box::new(r2r_other);
+
+}
+}
             }
             return Ok(Type::Group(group));
         }

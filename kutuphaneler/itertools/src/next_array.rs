@@ -1,6 +1,5 @@
 use core::mem::{self, MaybeUninit};
 
-#[cfg(not(feature = "rattle"))] // rattle-tr: kısmi taşıma
 /// An array of at most `N` elements.
 struct ArrayBuilder<T, const N: usize> {
     /// The (possibly uninitialized) elements of the `ArrayBuilder`.
@@ -14,7 +13,6 @@ struct ArrayBuilder<T, const N: usize> {
     len: usize,
 }
 
-#[cfg(not(feature = "rattle"))] // rattle-tr: kısmi taşıma
 impl<T, const N: usize> ArrayBuilder<T, N> {
     /// Initializes a new, empty `ArrayBuilder`.
     pub fn new() -> Self {
@@ -90,7 +88,6 @@ impl<T, const N: usize> ArrayBuilder<T, N> {
     }
 }
 
-#[cfg(not(feature = "rattle"))] // rattle-tr: kısmi taşıma
 impl<T, const N: usize> AsMut<[T]> for ArrayBuilder<T, N> {
     fn as_mut(&mut self) -> &mut [T] {
         let valid = &mut self.arr[..self.len];
@@ -102,7 +99,6 @@ impl<T, const N: usize> AsMut<[T]> for ArrayBuilder<T, N> {
     }
 }
 
-#[cfg(not(feature = "rattle"))] // rattle-tr: kısmi taşıma
 impl<T, const N: usize> Drop for ArrayBuilder<T, N> {
     // We provide a non-trivial `Drop` impl, because the trivial impl would be a
     // no-op; `MaybeUninit<T>` has no innate awareness of its own validity, and
@@ -123,7 +119,6 @@ impl<T, const N: usize> Drop for ArrayBuilder<T, N> {
     }
 }
 
-#[cfg(not(feature = "rattle"))] // rattle-tr: kısmi taşıma
 /// Assuming all the elements are initialized, get a mutable slice to them.
 ///
 /// # Safety
@@ -135,10 +130,9 @@ unsafe fn slice_assume_init_mut<T>(slice: &mut [MaybeUninit<T>]) -> &mut [T] {
     // `MaybeUninit<T>` is guaranteed to have the same size, alignment and ABI
     // as `T`, and because the caller has guaranteed that `slice` is in the
     // valid state.
-    unsafe { &mut *(slice as *mut [MaybeUninit<T>] as *mut [T]) }
+    unsafe { core::slice::from_raw_parts_mut((slice).as_mut_ptr().cast::<T>(), (slice).len()) }
 }
 
-#[cfg(not(feature = "rattle"))] // rattle-tr: kısmi taşıma
 /// Equivalent to `it.next_array()`.
 pub(crate) fn next_array<I, const N: usize>(it: &mut I) -> Option<[I::Item; N]>
 where
@@ -153,10 +147,8 @@ where
 
 #[cfg(test)]
 mod test {
-    #[cfg(not(feature = "rattle"))] // rattle-tr: kısmi taşıma
     use super::ArrayBuilder;
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: kısmi taşıma
     #[test]
     fn zero_len_take() {
         let mut builder = ArrayBuilder::<(), 0>::new();
@@ -164,7 +156,7 @@ mod test {
         assert_eq!(taken, Some([(); 0]));
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: kısmi taşıma
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     #[should_panic]
     fn zero_len_push() {
@@ -172,7 +164,6 @@ mod test {
         builder.push(());
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: kısmi taşıma
     #[test]
     fn push_4() {
         let mut builder = ArrayBuilder::<(), 4>::new();
@@ -191,7 +182,7 @@ mod test {
         assert_eq!(builder.take(), Some([(); 4]));
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: kısmi taşıma
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da panik programı durdurur; bu test panikten sonrasını sınıyor
     #[test]
     fn tracked_drop() {
         use std::panic::{catch_unwind, AssertUnwindSafe};

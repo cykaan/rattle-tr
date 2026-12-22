@@ -103,6 +103,12 @@
 #![cfg_attr(feature = "specialization", feature(specialization))]
 #![cfg_attr(feature = "may_dangle", feature(dropck_eyepatch))]
 #![deny(missing_docs)]
+// rust2rattle: Rattle kapalı öğeyi de okur; okuyamadığı yazım makronun içinde durur.
+#[allow(unused_macros)]
+macro_rules! __r2r_oge {
+    ($($oge:tt)*) => { $($oge)* };
+}
+
 
 #[doc(hidden)]
 pub extern crate alloc;
@@ -701,9 +707,12 @@ where
 }
 
 #[cfg(feature = "union")]
+__r2r_oge! {
+#[cfg(feature = "union")]
 union SmallVecData<A: Array> {
     inline: core::mem::ManuallyDrop<MaybeUninit<A>>,
     heap: (NonNull<A::Item>, usize)
+}
 }
 
 #[cfg(all(feature = "union", feature = "const_new"))]
@@ -1211,7 +1220,7 @@ impl<A: Array> SmallVec<A> {
                 iter: range_slice.iter(),
                 // Since self is a &mut, passing it to a function would
                 // invalidate the slice iterator.
-                vec: NonNull::new_unchecked(self as *mut Self)
+                vec: NonNull::new_unchecked(::core::ptr::from_mut(self))
             }
         }
     }
@@ -1531,7 +1540,7 @@ impl<A: Array> SmallVec<A> {
         let len = self.len();
         self.swap(len - 1, index);
         self.pop()
-            .unwrap_or_else(|| unsafe { unreachable_unchecked() })
+            .unwrap_or_else(|| { #[cfg(not(feature = "rattle"))] { unsafe { unreachable_unchecked () } } #[cfg(feature = "rattle")] { unreachable!() } })
     }
 
     /// Remove all elements from the vector.
@@ -2282,7 +2291,10 @@ trait SpecFrom<A: Array, S> {
 }
 
 #[cfg(feature = "specialization")]
+__r2r_oge! {
+#[cfg(feature = "specialization")]
 mod specialization;
+}
 
 #[cfg(feature = "arbitrary")]
 mod arbitrary;

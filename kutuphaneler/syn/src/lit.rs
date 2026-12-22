@@ -1631,6 +1631,7 @@ mod value {
         Some((ch, suffix))
     }
 
+    #[cfg(not(feature = "rattle"))]
     fn backslash_x<S>(s: &S) -> Option<(u8, &S)>
     where
         S: Index<RangeFrom<usize>, Output = S> + AsRef<[u8]> + ?Sized,
@@ -1654,6 +1655,11 @@ mod value {
         Some((ch, &s[2..]))
     }
 
+    // rattle-tr: Rattle'da tip parametresi `str`/`[u8]` olamaz; parametre göstericinin kendisi
+    #[cfg(feature = "rattle")]
+    fn backslash_x < __R2R : crate :: __r2r_kuyruk :: Tail > (s : __R2R) -> Option < (u8 , __R2R) > { let mut ch = 0 ; let b0 = byte (crate :: __r2r_kuyruk :: Tail :: bytes (& s) , 0) ; let b1 = byte (crate :: __r2r_kuyruk :: Tail :: bytes (& s) , 1) ; ch += 0x10 * match b0 { b'0' ..= b'9' => b0 - b'0' , b'a' ..= b'f' => 10 + (b0 - b'a') , b'A' ..= b'F' => 10 + (b0 - b'A') , _ => return None , } ; ch += match b1 { b'0' ..= b'9' => b1 - b'0' , b'a' ..= b'f' => 10 + (b1 - b'a') , b'A' ..= b'F' => 10 + (b1 - b'A') , _ => return None , } ; Some ((ch , crate :: __r2r_kuyruk :: Tail :: tail (s , 2))) }
+
+    #[cfg(not(feature = "rattle"))]
     fn backslash_u<S>(mut s: &S) -> Option<(char, &S)>
     where
         S: Index<RangeFrom<usize>, Output = S> + AsRef<[u8]> + ?Sized,
@@ -1695,6 +1701,10 @@ mod value {
         let ch = char::from_u32(ch)?;
         Some((ch, s))
     }
+
+    // rattle-tr: Rattle'da tip parametresi `str`/`[u8]` olamaz; parametre göstericinin kendisi
+    #[cfg(feature = "rattle")]
+    fn backslash_u < __R2R : crate :: __r2r_kuyruk :: Tail > (mut s : __R2R) -> Option < (char , __R2R) > { if byte (crate :: __r2r_kuyruk :: Tail :: bytes (& s) , 0) != b'{' { return None ; } s = crate :: __r2r_kuyruk :: Tail :: tail (s , 1) ; let mut ch = 0 ; let mut digits = 0 ; loop { let b = byte (crate :: __r2r_kuyruk :: Tail :: bytes (& s) , 0) ; let digit = match b { b'0' ..= b'9' => b - b'0' , b'a' ..= b'f' => 10 + b - b'a' , b'A' ..= b'F' => 10 + b - b'A' , b'_' if digits > 0 => { s = crate :: __r2r_kuyruk :: Tail :: tail (s , 1) ; continue ; } b'}' if digits == 0 => return None , b'}' => break , _ => return None , } ; if digits == 6 { return None ; } ch *= 0x10 ; ch += u32 :: from (digit) ; digits += 1 ; s = crate :: __r2r_kuyruk :: Tail :: tail (s , 1) ; } if byte (crate :: __r2r_kuyruk :: Tail :: bytes (& s) , 0) != b'}' { return None ; } s = crate :: __r2r_kuyruk :: Tail :: tail (s , 1) ; let ch = char :: from_u32 (ch) ? ; Some ((ch , s)) }
 
     // Returns base 10 digits and suffix.
     pub(crate) fn parse_lit_int(mut s: &str) -> Option<(Box<str>, Box<str>)> {
