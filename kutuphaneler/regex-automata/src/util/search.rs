@@ -1225,7 +1225,7 @@ impl PatternSet {
 
     /// Return true if and only if the given pattern identifier is in this set.
     pub fn contains(&self, pid: PatternID) -> bool {
-        pid.as_usize() < self.capacity() && self.which[pid]
+        pid.as_usize() < self.capacity() && self.which[pid.as_usize()]
     }
 
     /// Insert the given pattern identifier into this set and return `true` if
@@ -1263,11 +1263,11 @@ impl PatternSet {
                 capacity: self.capacity(),
             });
         }
-        if self.which[pid] {
+        if self.which[pid.as_usize()] {
             return Ok(false);
         }
         self.len += 1;
-        self.which[pid] = true;
+        self.which[pid.as_usize()] = true;
         Ok(true)
     }
 

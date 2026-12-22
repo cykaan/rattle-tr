@@ -551,6 +551,7 @@ macro_rules! index_type_impls {
             }
         }
 
+        #[cfg(not(feature = "rattle"))]
         impl<T> core::ops::Index<$name> for [T] {
             type Output = T;
 
@@ -560,6 +561,7 @@ macro_rules! index_type_impls {
             }
         }
 
+        #[cfg(not(feature = "rattle"))]
         impl<T> core::ops::IndexMut<$name> for [T] {
             #[inline]
             fn index_mut(&mut self, index: $name) -> &mut T {

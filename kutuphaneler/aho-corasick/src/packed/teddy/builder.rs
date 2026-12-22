@@ -115,7 +115,7 @@ impl Builder {
             return None;
         }
 
-        #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+        #[cfg(all(target_arch = "x86_64", all(target_feature = "sse2", not(feature = "rattle"))))]
         {
             use self::x86_64::{FatAVX2, SlimAVX2, SlimSSSE3};
 
@@ -232,7 +232,7 @@ impl Builder {
         }
         #[cfg(all(
             target_arch = "aarch64",
-            target_feature = "neon",
+            all(target_feature = "neon", not(feature = "rattle")),
             target_endian = "little"
         ))]
         {
@@ -304,10 +304,10 @@ impl Builder {
             }
         }
         #[cfg(not(any(
-            all(target_arch = "x86_64", target_feature = "sse2"),
+            all(target_arch = "x86_64", all(target_feature = "sse2", not(feature = "rattle"))),
             all(
                 target_arch = "aarch64",
-                target_feature = "neon",
+                all(target_feature = "neon", not(feature = "rattle")),
                 target_endian = "little"
             )
         )))]
@@ -447,7 +447,7 @@ trait SearcherT:
     unsafe fn find(&self, start: *const u8, end: *const u8) -> Option<Match>;
 }
 
-#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+#[cfg(all(target_arch = "x86_64", all(target_feature = "sse2", not(feature = "rattle"))))]
 mod x86_64 {
     use core::arch::x86_64::{__m128i, __m256i};
 
@@ -662,17 +662,17 @@ mod x86_64 {
 
     #[inline]
     pub(super) fn is_available_ssse3() -> bool {
-        #[cfg(not(target_feature = "sse2"))]
+        #[cfg(not(all(target_feature = "sse2", not(feature = "rattle"))))]
         {
             false
         }
-        #[cfg(target_feature = "sse2")]
+        #[cfg(all(target_feature = "sse2", not(feature = "rattle")))]
         {
-            #[cfg(target_feature = "ssse3")]
+            #[cfg(all(target_feature = "ssse3", not(feature = "rattle")))]
             {
                 true
             }
-            #[cfg(not(target_feature = "ssse3"))]
+            #[cfg(not(all(target_feature = "ssse3", not(feature = "rattle"))))]
             {
                 #[cfg(feature = "std")]
                 {
@@ -688,17 +688,17 @@ mod x86_64 {
 
     #[inline]
     pub(super) fn is_available_avx2() -> bool {
-        #[cfg(not(target_feature = "sse2"))]
+        #[cfg(not(all(target_feature = "sse2", not(feature = "rattle"))))]
         {
             false
         }
-        #[cfg(target_feature = "sse2")]
+        #[cfg(all(target_feature = "sse2", not(feature = "rattle")))]
         {
-            #[cfg(target_feature = "avx2")]
+            #[cfg(all(target_feature = "avx2", not(feature = "rattle")))]
             {
                 true
             }
-            #[cfg(not(target_feature = "avx2"))]
+            #[cfg(not(all(target_feature = "avx2", not(feature = "rattle"))))]
             {
                 #[cfg(feature = "std")]
                 {
@@ -715,7 +715,7 @@ mod x86_64 {
 
 #[cfg(all(
     target_arch = "aarch64",
-    target_feature = "neon",
+    all(target_feature = "neon", not(feature = "rattle")),
     target_endian = "little"
 ))]
 mod aarch64 {

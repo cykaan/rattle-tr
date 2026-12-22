@@ -317,7 +317,7 @@ pub(crate) trait FatVector: Vector {
     ) -> Option<T>;
 }
 
-#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+#[cfg(all(target_arch = "x86_64", all(target_feature = "sse2", not(feature = "rattle"))))]
 mod x86_64_ssse3 {
     use core::arch::x86_64::*;
 
@@ -410,7 +410,7 @@ mod x86_64_ssse3 {
     }
 }
 
-#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+#[cfg(all(target_arch = "x86_64", all(target_feature = "sse2", not(feature = "rattle"))))]
 mod x86_64_avx2 {
     use core::arch::x86_64::*;
 
@@ -598,7 +598,7 @@ mod x86_64_avx2 {
 
 #[cfg(all(
     target_arch = "aarch64",
-    target_feature = "neon",
+    all(target_feature = "neon", not(feature = "rattle")),
     target_endian = "little"
 ))]
 mod aarch64_neon {
@@ -689,7 +689,7 @@ mod aarch64_neon {
     }
 }
 
-#[cfg(all(test, target_arch = "x86_64", target_feature = "sse2"))]
+#[cfg(all(test, target_arch = "x86_64", all(target_feature = "sse2", not(feature = "rattle"))))]
 mod tests_x86_64_ssse3 {
     use core::arch::x86_64::*;
 
@@ -938,7 +938,7 @@ mod tests_x86_64_ssse3 {
     }
 }
 
-#[cfg(all(test, target_arch = "x86_64", target_feature = "sse2"))]
+#[cfg(all(test, target_arch = "x86_64", all(target_feature = "sse2", not(feature = "rattle"))))]
 mod tests_x86_64_avx2 {
     use core::arch::x86_64::*;
 
@@ -1471,7 +1471,7 @@ mod tests_x86_64_avx2 {
     }
 }
 
-#[cfg(all(test, target_arch = "aarch64", target_feature = "neon"))]
+#[cfg(all(test, target_arch = "aarch64", all(target_feature = "neon", not(feature = "rattle"))))]
 mod tests_aarch64_neon {
     use core::arch::aarch64::*;
 
