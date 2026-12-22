@@ -1,7 +1,7 @@
 use crate::lib::*;
 
 use crate::de::{
-    Deserialize, Deserializer, EnumAccess, Error, MapAccess, SeqAccess, Unexpected, VariantAccess,
+    Kind, Plain,     Deserialize, Deserializer, EnumAccess, Error, MapAccess, SeqAccess, Unexpected, VariantAccess,
     Visitor,
 };
 use crate::private::{self, InPlaceSeed};
@@ -74,13 +74,39 @@ impl<'de> Deserialize<'de> for bool {
     {
         deserializer.deserialize_bool(BoolVisitor)
     }
+
+    #[inline]
+    fn __kind() -> Kind {
+        Kind::Bool
+    }
+
+    #[inline]
+    fn __from_plain(plain: Plain<'de>) -> Option<Self> {
+        match plain {
+            Plain::Bool(it) => Some(it),
+            _ => None,
+        }
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
+macro_rules! from_plain {
+    (Other $plain:ident) => {{
+        let _ = $plain;
+        None
+    }};
+    ($kind:ident $plain:ident) => {
+        match $plain {
+            Plain::$kind(it) => Some(it),
+            _ => None,
+        }
+    };
+}
+
 macro_rules! impl_deserialize_num {
-    ($primitive:ident, $nonzero:ident, $deserialize:ident $($method:ident!($($val:ident : $visit:ident)*);)*) => {
-        impl_deserialize_num!($primitive, $deserialize $($method!($($val : $visit)*);)*);
+    ($kind:tt $primitive:ident, $nonzero:ident, $deserialize:ident $($method:ident!($($val:ident : $visit:ident)*);)*) => {
+        impl_deserialize_num!($kind $primitive, $deserialize $($method!($($val : $visit)*);)*);
 
         impl<'de> Deserialize<'de> for num::$nonzero {
             fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
@@ -126,7 +152,7 @@ macro_rules! impl_deserialize_num {
         }
     };
 
-    ($primitive:ident, $deserialize:ident $($method:ident!($($val:ident : $visit:ident)*);)*) => {
+    ($kind:tt $primitive:ident, $deserialize:ident $($method:ident!($($val:ident : $visit:ident)*);)*) => {
         impl<'de> Deserialize<'de> for $primitive {
             #[inline]
             fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
@@ -146,6 +172,16 @@ macro_rules! impl_deserialize_num {
                 }
 
                 deserializer.$deserialize(PrimitiveVisitor)
+            }
+
+            #[inline]
+            fn __kind() -> Kind {
+                Kind::$kind
+            }
+
+            #[inline]
+            fn __from_plain(plain: Plain<'de>) -> Option<Self> {
+                from_plain!($kind plain)
             }
         }
     };
@@ -374,14 +410,14 @@ macro_rules! uint_to_self {
 }
 
 impl_deserialize_num! {
-    i8, NonZeroI8, deserialize_i8
+    I8 i8, NonZeroI8, deserialize_i8
     num_self!(i8:visit_i8);
     int_to_int!(i16:visit_i16 i32:visit_i32 i64:visit_i64);
     uint_to_self!(u8:visit_u8 u16:visit_u16 u32:visit_u32 u64:visit_u64);
 }
 
 impl_deserialize_num! {
-    i16, NonZeroI16, deserialize_i16
+    I16 i16, NonZeroI16, deserialize_i16
     num_self!(i16:visit_i16);
     num_as_self!(i8:visit_i8);
     int_to_int!(i32:visit_i32 i64:visit_i64);
@@ -389,7 +425,7 @@ impl_deserialize_num! {
 }
 
 impl_deserialize_num! {
-    i32, NonZeroI32, deserialize_i32
+    I32 i32, NonZeroI32, deserialize_i32
     num_self!(i32:visit_i32);
     num_as_self!(i8:visit_i8 i16:visit_i16);
     int_to_int!(i64:visit_i64);
@@ -397,28 +433,28 @@ impl_deserialize_num! {
 }
 
 impl_deserialize_num! {
-    i64, NonZeroI64, deserialize_i64
+    I64 i64, NonZeroI64, deserialize_i64
     num_self!(i64:visit_i64);
     num_as_self!(i8:visit_i8 i16:visit_i16 i32:visit_i32);
     uint_to_self!(u8:visit_u8 u16:visit_u16 u32:visit_u32 u64:visit_u64);
 }
 
 impl_deserialize_num! {
-    isize, NonZeroIsize, deserialize_i64
+    Isize isize, NonZeroIsize, deserialize_i64
     num_as_self!(i8:visit_i8 i16:visit_i16);
     int_to_int!(i32:visit_i32 i64:visit_i64);
     uint_to_self!(u8:visit_u8 u16:visit_u16 u32:visit_u32 u64:visit_u64);
 }
 
 impl_deserialize_num! {
-    u8, NonZeroU8, deserialize_u8
+    U8 u8, NonZeroU8, deserialize_u8
     num_self!(u8:visit_u8);
     int_to_uint!(i8:visit_i8 i16:visit_i16 i32:visit_i32 i64:visit_i64);
     uint_to_self!(u16:visit_u16 u32:visit_u32 u64:visit_u64);
 }
 
 impl_deserialize_num! {
-    u16, NonZeroU16, deserialize_u16
+    U16 u16, NonZeroU16, deserialize_u16
     num_self!(u16:visit_u16);
     num_as_self!(u8:visit_u8);
     int_to_uint!(i8:visit_i8 i16:visit_i16 i32:visit_i32 i64:visit_i64);
@@ -426,7 +462,7 @@ impl_deserialize_num! {
 }
 
 impl_deserialize_num! {
-    u32, NonZeroU32, deserialize_u32
+    U32 u32, NonZeroU32, deserialize_u32
     num_self!(u32:visit_u32);
     num_as_self!(u8:visit_u8 u16:visit_u16);
     int_to_uint!(i8:visit_i8 i16:visit_i16 i32:visit_i32 i64:visit_i64);
@@ -434,21 +470,21 @@ impl_deserialize_num! {
 }
 
 impl_deserialize_num! {
-    u64, NonZeroU64, deserialize_u64
+    U64 u64, NonZeroU64, deserialize_u64
     num_self!(u64:visit_u64);
     num_as_self!(u8:visit_u8 u16:visit_u16 u32:visit_u32);
     int_to_uint!(i8:visit_i8 i16:visit_i16 i32:visit_i32 i64:visit_i64);
 }
 
 impl_deserialize_num! {
-    usize, NonZeroUsize, deserialize_u64
+    Usize usize, NonZeroUsize, deserialize_u64
     num_as_self!(u8:visit_u8 u16:visit_u16);
     int_to_uint!(i8:visit_i8 i16:visit_i16 i32:visit_i32 i64:visit_i64);
     uint_to_self!(u32:visit_u32 u64:visit_u64);
 }
 
 impl_deserialize_num! {
-    f32, deserialize_f32
+    F32 f32, deserialize_f32
     num_self!(f32:visit_f32);
     num_as_copysign_self!(f64:visit_f64);
     num_as_self!(i8:visit_i8 i16:visit_i16 i32:visit_i32 i64:visit_i64);
@@ -456,7 +492,7 @@ impl_deserialize_num! {
 }
 
 impl_deserialize_num! {
-    f64, deserialize_f64
+    F64 f64, deserialize_f64
     num_self!(f64:visit_f64);
     num_as_copysign_self!(f32:visit_f32);
     num_as_self!(i8:visit_i8 i16:visit_i16 i32:visit_i32 i64:visit_i64);
@@ -517,7 +553,7 @@ macro_rules! num_128 {
 }
 
 impl_deserialize_num! {
-    i128, NonZeroI128, deserialize_i128
+    Other i128, NonZeroI128, deserialize_i128
     num_self!(i128:visit_i128);
     num_as_self!(i8:visit_i8 i16:visit_i16 i32:visit_i32 i64:visit_i64);
     num_as_self!(u8:visit_u8 u16:visit_u16 u32:visit_u32 u64:visit_u64);
@@ -525,7 +561,7 @@ impl_deserialize_num! {
 }
 
 impl_deserialize_num! {
-    u128, NonZeroU128, deserialize_u128
+    Other u128, NonZeroU128, deserialize_u128
     num_self!(u128:visit_u128);
     num_as_self!(u8:visit_u8 u16:visit_u16 u32:visit_u32 u64:visit_u64);
     int_to_uint!(i8:visit_i8 i16:visit_i16 i32:visit_i32 i64:visit_i64);
@@ -571,6 +607,19 @@ impl<'de> Deserialize<'de> for char {
         D: Deserializer<'de>,
     {
         deserializer.deserialize_char(CharVisitor)
+    }
+
+    #[inline]
+    fn __kind() -> Kind {
+        Kind::Char
+    }
+
+    #[inline]
+    fn __from_plain(plain: Plain<'de>) -> Option<Self> {
+        match plain {
+            Plain::Char(it) => Some(it),
+            _ => None,
+        }
     }
 }
 
@@ -693,6 +742,19 @@ impl<'de> Deserialize<'de> for String {
         deserializer.deserialize_string(StringVisitor)
     }
 
+    #[inline]
+    fn __kind() -> Kind {
+        Kind::String
+    }
+
+    #[inline]
+    fn __from_plain(plain: Plain<'de>) -> Option<Self> {
+        match plain {
+            Plain::String(it) => Some(it),
+            _ => None,
+        }
+    }
+
     fn deserialize_in_place<D>(deserializer: D, place: &mut Self) -> Result<(), D::Error>
     where
         D: Deserializer<'de>,
@@ -733,6 +795,19 @@ impl<'de: 'a, 'a> Deserialize<'de> for &'a str {
         D: Deserializer<'de>,
     {
         deserializer.deserialize_str(StrVisitor)
+    }
+
+    #[inline]
+    fn __kind() -> Kind {
+        Kind::BorrowedStr
+    }
+
+    #[inline]
+    fn __from_plain(plain: Plain<'de>) -> Option<Self> {
+        match plain {
+            Plain::BorrowedStr(it) => Some(it),
+            _ => None,
+        }
     }
 }
 
@@ -1796,16 +1871,17 @@ impl<'a> Visitor<'a> for PathVisitor {
     where
         E: Error,
     {
-        Ok(v.as_ref())
+        Ok(Path::new(v))
     }
 
     fn visit_borrowed_bytes<E>(self, v: &'a [u8]) -> Result<Self::Value, E>
     where
         E: Error,
     {
-        str::from_utf8(v)
-            .map(AsRef::as_ref)
-            .map_err(|_| Error::invalid_value(Unexpected::Bytes(v), &self))
+        match str::from_utf8(v) {
+            Ok(v) => Ok(Path::new(v)),
+            Err(_) => Err(Error::invalid_value(Unexpected::Bytes(v), &self)),
+        }
     }
 }
 

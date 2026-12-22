@@ -953,16 +953,16 @@ impl Default for Value {
 
 impl Default for &Value {
     fn default() -> Self {
-        const DEFAULT: Value = Value::Null;
+        static DEFAULT: Value = Value::Null;
         &DEFAULT
     }
 }
 
-mod de;
+pub(crate) mod de;
 mod from;
 mod index;
 mod partial_eq;
-mod ser;
+pub(crate) mod ser;
 
 /// Convert a `T` into `serde_json::Value` which is an enum that can represent
 /// any valid JSON data.

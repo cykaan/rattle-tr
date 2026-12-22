@@ -1,5 +1,5 @@
 # thiserror (2.0.21) — Rattle sürümü
 
-`rust2rattle port` çıktısı; köprü yok. Altıncı ölçüm için yeniden üretildi; Rattle'da denenecek.
+`rust2rattle port` çıktısı; köprü yok.
 
-Rattle'da derleme yeni mantıkla derlenmiş derleyiciyi bekliyor.
+Gerçek Rattle'da ölçüldü (22 Aralık 2026): derlenir (test henüz çalıştırılmadı).

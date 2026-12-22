@@ -304,7 +304,7 @@ impl<'de, R: Read<'de>> Deserializer<R> {
                 self.eat_char();
                 self.scratch.clear();
                 match self.read.parse_str(&mut self.scratch) {
-                    Ok(s) => de::Error::invalid_type(Unexpected::Str(&s), exp),
+                    Ok(s) => de::Error::invalid_type(Unexpected::Str(s.as_str()), exp),
                     Err(err) => return err,
                 }
             }
@@ -1281,12 +1281,12 @@ impl<'de, R: Read<'de>> Deserializer<R> {
     #[cfg(feature = "raw_value")]
     fn deserialize_raw_value<V>(&mut self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
+        V: ::serde::de::Accept<'de, Self>,
     {
         tri!(self.parse_whitespace());
         self.read.begin_raw_buffering();
         tri!(self.ignore_value());
-        self.read.end_raw_buffering(visitor)
+        self.read.end_raw_buffering(::serde::de::Host(visitor))
     }
 }
 
@@ -1464,8 +1464,8 @@ macro_rules! deserialize_number {
     ($method:ident, $using:ident) => {
         fn $method<V>(self, visitor: V) -> Result<V::Value>
         where
-            V: de::Visitor<'de>,
-        {
+            V: ::serde::de::Accept<'de, Self::Raw>,
+        { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
             self.$using(visitor)
         }
     };
@@ -1506,12 +1506,13 @@ macro_rules! check_recursion {
 
 impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
     type Error = Error;
+    type Raw = Deserializer < R >;
 
     #[inline]
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         let peek = match tri!(self.parse_whitespace()) {
             Some(b) => b,
             None => {
@@ -1523,35 +1524,35 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
             b'n' => {
                 self.eat_char();
                 tri!(self.parse_ident(b"ull"));
-                visitor.visit_unit()
+                visitor.take_unit()
             }
             b't' => {
                 self.eat_char();
                 tri!(self.parse_ident(b"rue"));
-                visitor.visit_bool(true)
+                visitor.take_bool(true)
             }
             b'f' => {
                 self.eat_char();
                 tri!(self.parse_ident(b"alse"));
-                visitor.visit_bool(false)
+                visitor.take_bool(false)
             }
             b'-' => {
                 self.eat_char();
-                tri!(self.parse_any_number(false)).visit(visitor)
+                tri!(self.parse_any_number(false)).visit(::serde::de::Host(visitor))
             }
-            b'0'..=b'9' => tri!(self.parse_any_number(true)).visit(visitor),
+            b'0'..=b'9' => tri!(self.parse_any_number(true)).visit(::serde::de::Host(visitor)),
             b'"' => {
                 self.eat_char();
                 self.scratch.clear();
                 match tri!(self.read.parse_str(&mut self.scratch)) {
-                    Reference::Borrowed(s) => visitor.visit_borrowed_str(s),
-                    Reference::Copied(s) => visitor.visit_str(s),
+                    Reference::Borrowed(s) => visitor.take_borrowed_str(s),
+                    Reference::Copied(s) => visitor.take_str(s),
                 }
             }
             b'[' => {
                 check_recursion! {
                     self.eat_char();
-                    let ret = visitor.visit_seq(SeqAccess::new(self));
+                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(SeqAccess::new(self)); visitor.take_seq(__d, __s) };
                 }
 
                 match (ret, self.end_seq()) {
@@ -1562,7 +1563,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
             b'{' => {
                 check_recursion! {
                     self.eat_char();
-                    let ret = visitor.visit_map(MapAccess::new(self));
+                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(MapAccess::new(self)); visitor.take_map(__d, __s) };
                 }
 
                 match (ret, self.end_map()) {
@@ -1586,8 +1587,8 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
 
     fn deserialize_bool<V>(self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         let peek = match tri!(self.parse_whitespace()) {
             Some(b) => b,
             None => {
@@ -1599,14 +1600,14 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
             b't' => {
                 self.eat_char();
                 tri!(self.parse_ident(b"rue"));
-                visitor.visit_bool(true)
+                visitor.take_bool(true)
             }
             b'f' => {
                 self.eat_char();
                 tri!(self.parse_ident(b"alse"));
-                visitor.visit_bool(false)
+                visitor.take_bool(false)
             }
-            _ => Err(self.peek_invalid_type(&visitor)),
+            _ => Err(self.peek_invalid_type(&::serde::de::Wanted::new(&visitor))),
         };
 
         match value {
@@ -1634,15 +1635,15 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
 
     fn deserialize_char<V>(self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         self.deserialize_str(visitor)
     }
 
     fn deserialize_str<V>(self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         let peek = match tri!(self.parse_whitespace()) {
             Some(b) => b,
             None => {
@@ -1655,11 +1656,11 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
                 self.eat_char();
                 self.scratch.clear();
                 match tri!(self.read.parse_str(&mut self.scratch)) {
-                    Reference::Borrowed(s) => visitor.visit_borrowed_str(s),
-                    Reference::Copied(s) => visitor.visit_str(s),
+                    Reference::Borrowed(s) => visitor.take_borrowed_str(s),
+                    Reference::Copied(s) => visitor.take_str(s),
                 }
             }
-            _ => Err(self.peek_invalid_type(&visitor)),
+            _ => Err(self.peek_invalid_type(&::serde::de::Wanted::new(&visitor))),
         };
 
         match value {
@@ -1670,8 +1671,8 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
 
     fn deserialize_string<V>(self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         self.deserialize_str(visitor)
     }
 
@@ -1750,8 +1751,8 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
     /// ```
     fn deserialize_bytes<V>(self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         let peek = match tri!(self.parse_whitespace()) {
             Some(b) => b,
             None => {
@@ -1764,12 +1765,12 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
                 self.eat_char();
                 self.scratch.clear();
                 match tri!(self.read.parse_str_raw(&mut self.scratch)) {
-                    Reference::Borrowed(b) => visitor.visit_borrowed_bytes(b),
-                    Reference::Copied(b) => visitor.visit_bytes(b),
+                    Reference::Borrowed(b) => visitor.take_borrowed_bytes(b),
+                    Reference::Copied(b) => visitor.take_bytes(b),
                 }
             }
             b'[' => self.deserialize_seq(visitor),
-            _ => Err(self.peek_invalid_type(&visitor)),
+            _ => Err(self.peek_invalid_type(&::serde::de::Wanted::new(&visitor))),
         };
 
         match value {
@@ -1781,8 +1782,8 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
     #[inline]
     fn deserialize_byte_buf<V>(self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         self.deserialize_bytes(visitor)
     }
 
@@ -1790,22 +1791,22 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
     #[inline]
     fn deserialize_option<V>(self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         match tri!(self.parse_whitespace()) {
             Some(b'n') => {
                 self.eat_char();
                 tri!(self.parse_ident(b"ull"));
-                visitor.visit_none()
+                visitor.take_none()
             }
-            _ => visitor.visit_some(self),
+            _ => visitor.take_some(self),
         }
     }
 
     fn deserialize_unit<V>(self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         let peek = match tri!(self.parse_whitespace()) {
             Some(b) => b,
             None => {
@@ -1817,9 +1818,9 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
             b'n' => {
                 self.eat_char();
                 tri!(self.parse_ident(b"ull"));
-                visitor.visit_unit()
+                visitor.take_unit()
             }
-            _ => Err(self.peek_invalid_type(&visitor)),
+            _ => Err(self.peek_invalid_type(&::serde::de::Wanted::new(&visitor))),
         };
 
         match value {
@@ -1830,8 +1831,8 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
 
     fn deserialize_unit_struct<V>(self, _name: &'static str, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         self.deserialize_unit(visitor)
     }
 
@@ -1839,8 +1840,8 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
     #[inline]
     fn deserialize_newtype_struct<V>(self, name: &str, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         #[cfg(feature = "raw_value")]
         {
             if name == crate::raw::TOKEN {
@@ -1849,13 +1850,13 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
         }
 
         let _ = name;
-        visitor.visit_newtype_struct(self)
+        visitor.take_newtype(self)
     }
 
     fn deserialize_seq<V>(self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         let peek = match tri!(self.parse_whitespace()) {
             Some(b) => b,
             None => {
@@ -1867,7 +1868,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
             b'[' => {
                 check_recursion! {
                     self.eat_char();
-                    let ret = visitor.visit_seq(SeqAccess::new(self));
+                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(SeqAccess::new(self)); visitor.take_seq(__d, __s) };
                 }
 
                 match (ret, self.end_seq()) {
@@ -1875,7 +1876,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
                     (Err(err), _) | (_, Err(err)) => Err(err),
                 }
             }
-            _ => Err(self.peek_invalid_type(&visitor)),
+            _ => Err(self.peek_invalid_type(&::serde::de::Wanted::new(&visitor))),
         };
 
         match value {
@@ -1886,8 +1887,8 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
 
     fn deserialize_tuple<V>(self, _len: usize, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         self.deserialize_seq(visitor)
     }
 
@@ -1898,15 +1899,15 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
         visitor: V,
     ) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         self.deserialize_seq(visitor)
     }
 
     fn deserialize_map<V>(self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         let peek = match tri!(self.parse_whitespace()) {
             Some(b) => b,
             None => {
@@ -1918,7 +1919,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
             b'{' => {
                 check_recursion! {
                     self.eat_char();
-                    let ret = visitor.visit_map(MapAccess::new(self));
+                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(MapAccess::new(self)); visitor.take_map(__d, __s) };
                 }
 
                 match (ret, self.end_map()) {
@@ -1926,7 +1927,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
                     (Err(err), _) | (_, Err(err)) => Err(err),
                 }
             }
-            _ => Err(self.peek_invalid_type(&visitor)),
+            _ => Err(self.peek_invalid_type(&::serde::de::Wanted::new(&visitor))),
         };
 
         match value {
@@ -1942,8 +1943,8 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
         visitor: V,
     ) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         let peek = match tri!(self.parse_whitespace()) {
             Some(b) => b,
             None => {
@@ -1955,7 +1956,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
             b'[' => {
                 check_recursion! {
                     self.eat_char();
-                    let ret = visitor.visit_seq(SeqAccess::new(self));
+                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(SeqAccess::new(self)); visitor.take_seq(__d, __s) };
                 }
 
                 match (ret, self.end_seq()) {
@@ -1966,7 +1967,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
             b'{' => {
                 check_recursion! {
                     self.eat_char();
-                    let ret = visitor.visit_map(MapAccess::new(self));
+                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(MapAccess::new(self)); visitor.take_map(__d, __s) };
                 }
 
                 match (ret, self.end_map()) {
@@ -1974,7 +1975,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
                     (Err(err), _) | (_, Err(err)) => Err(err),
                 }
             }
-            _ => Err(self.peek_invalid_type(&visitor)),
+            _ => Err(self.peek_invalid_type(&::serde::de::Wanted::new(&visitor))),
         };
 
         match value {
@@ -1993,13 +1994,13 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
         visitor: V,
     ) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         match tri!(self.parse_whitespace()) {
             Some(b'{') => {
                 check_recursion! {
                     self.eat_char();
-                    let ret = visitor.visit_enum(VariantAccess::new(self));
+                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(VariantAccess::new(self)); visitor.take_enum(__d, __s) };
                 }
                 let value = tri!(ret);
 
@@ -2012,7 +2013,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
                     None => Err(self.error(ErrorCode::EofWhileParsingObject)),
                 }
             }
-            Some(b'"') => visitor.visit_enum(UnitVariantAccess::new(self)),
+            Some(b'"') => { let (__d, __s) = crate::de::__Bol0::__bol(UnitVariantAccess::new(self)); visitor.take_enum(__d, __s) },
             Some(_) => Err(self.peek_error(ErrorCode::ExpectedSomeValue)),
             None => Err(self.peek_error(ErrorCode::EofWhileParsingValue)),
         }
@@ -2020,24 +2021,285 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
 
     fn deserialize_identifier<V>(self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         self.deserialize_str(visitor)
     }
 
     fn deserialize_ignored_any<V>(self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         tri!(self.ignore_value());
-        visitor.visit_unit()
+        visitor.take_unit()
     }
 }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+pub enum __Durum0<R>  {
+    P0(crate::de::SeqAccess__Kalan<R>, ::core::option::Option<usize>),
+    P1(crate::de::MapAccess__Kalan<R>, ::core::option::Option<usize>),
+    P2(crate::de::VariantAccess__Kalan<R>, ::core::option::Option<usize>),
+    P3(crate::de::UnitVariantAccess__Kalan<R>, ::core::option::Option<usize>),
+    P4(crate::value::de::VariantDeserializer, ::core::option::Option<usize>),
+    P5(crate::value::de::UnitOnly, ::core::option::Option<usize>),
+    __Bos(::core::marker::PhantomData<(fn() -> R, )>),
+}
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+pub trait __Bol0 { type D; type S; fn __bol(self) -> (Self::D, Self::S); fn __geri(d: Self::D, s: Self::S) -> Self; }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de , R : Read < 'de >> ::serde::de::Raw<'de> for Deserializer < R >  {
+    type Error = Error;
+    type State = __Durum0<R>;
+    #[inline]
+    fn raw_any<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_any(&mut *self, visitor) }
+    #[inline]
+    fn key_any<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_any(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_bool<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_bool(&mut *self, visitor) }
+    #[inline]
+    fn key_bool<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_bool(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_i8<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_i8(&mut *self, visitor) }
+    #[inline]
+    fn key_i8<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_i8(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_i16<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_i16(&mut *self, visitor) }
+    #[inline]
+    fn key_i16<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_i16(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_i32<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_i32(&mut *self, visitor) }
+    #[inline]
+    fn key_i32<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_i32(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_i64<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_i64(&mut *self, visitor) }
+    #[inline]
+    fn key_i64<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_i64(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_i128<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_i128(&mut *self, visitor) }
+    #[inline]
+    fn key_i128<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_i128(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_u8<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_u8(&mut *self, visitor) }
+    #[inline]
+    fn key_u8<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_u8(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_u16<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_u16(&mut *self, visitor) }
+    #[inline]
+    fn key_u16<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_u16(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_u32<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_u32(&mut *self, visitor) }
+    #[inline]
+    fn key_u32<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_u32(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_u64<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_u64(&mut *self, visitor) }
+    #[inline]
+    fn key_u64<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_u64(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_u128<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_u128(&mut *self, visitor) }
+    #[inline]
+    fn key_u128<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_u128(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_f32<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_f32(&mut *self, visitor) }
+    #[inline]
+    fn key_f32<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_f32(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_f64<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_f64(&mut *self, visitor) }
+    #[inline]
+    fn key_f64<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_f64(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_char<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_char(&mut *self, visitor) }
+    #[inline]
+    fn key_char<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_char(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_str<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_str(&mut *self, visitor) }
+    #[inline]
+    fn key_str<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_str(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_string<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_string(&mut *self, visitor) }
+    #[inline]
+    fn key_string<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_string(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_bytes<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_bytes(&mut *self, visitor) }
+    #[inline]
+    fn key_bytes<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_bytes(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_byte_buf<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_byte_buf(&mut *self, visitor) }
+    #[inline]
+    fn key_byte_buf<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_byte_buf(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_option<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_option(&mut *self, visitor) }
+    #[inline]
+    fn key_option<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_option(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_unit<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_unit(&mut *self, visitor) }
+    #[inline]
+    fn key_unit<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_unit(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_unit_struct<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_unit_struct(&mut *self, name, visitor) }
+    #[inline]
+    fn key_unit_struct<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_unit_struct(crate::de::MapKey::__anahtardan(&mut *self), name, visitor) }
+    #[inline]
+    fn raw_newtype_struct<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_newtype_struct(&mut *self, name, visitor) }
+    #[inline]
+    fn key_newtype_struct<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_newtype_struct(crate::de::MapKey::__anahtardan(&mut *self), name, visitor) }
+    #[inline]
+    fn raw_seq<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_seq(&mut *self, visitor) }
+    #[inline]
+    fn key_seq<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_seq(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_tuple<__V: ::serde::de::Accept<'de, Self>>(&mut self, len: usize, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_tuple(&mut *self, len, visitor) }
+    #[inline]
+    fn key_tuple<__V: ::serde::de::Accept<'de, Self>>(&mut self, len: usize, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_tuple(crate::de::MapKey::__anahtardan(&mut *self), len, visitor) }
+    #[inline]
+    fn raw_tuple_struct<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, len: usize, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_tuple_struct(&mut *self, name, len, visitor) }
+    #[inline]
+    fn key_tuple_struct<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, len: usize, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_tuple_struct(crate::de::MapKey::__anahtardan(&mut *self), name, len, visitor) }
+    #[inline]
+    fn raw_map<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_map(&mut *self, visitor) }
+    #[inline]
+    fn key_map<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_map(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_struct<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, fields: &'static [&'static str], visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_struct(&mut *self, name, fields, visitor) }
+    #[inline]
+    fn key_struct<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, fields: &'static [&'static str], visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_struct(crate::de::MapKey::__anahtardan(&mut *self), name, fields, visitor) }
+    #[inline]
+    fn raw_enum<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, variants: &'static [&'static str], visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_enum(&mut *self, name, variants, visitor) }
+    #[inline]
+    fn key_enum<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, variants: &'static [&'static str], visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_enum(crate::de::MapKey::__anahtardan(&mut *self), name, variants, visitor) }
+    #[inline]
+    fn raw_identifier<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_identifier(&mut *self, visitor) }
+    #[inline]
+    fn key_identifier<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_identifier(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_ignored_any<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_ignored_any(&mut *self, visitor) }
+    #[inline]
+    fn key_ignored_any<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { ::serde::de::Deserializer::deserialize_ignored_any(crate::de::MapKey::__anahtardan(&mut *self), visitor) }
+    #[inline]
+    fn raw_next_element<__T: ::serde::de::Grab<'de, Self>>(&mut self, state: &mut __Durum0<R>, seed: __T) -> ::core::result::Result<::core::option::Option<__T::Value>, Error> {
+        match state {
+            __Durum0::P0(__r, __h) => { let mut __it = __r.__al().__birlestir(self); let __o = __it.__grab_next_element_seed(seed); *__h = ::core::option::Option::None; *__r = __it.__kalan(); __o }
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_next_key<__T: ::serde::de::Grab<'de, Self>>(&mut self, state: &mut __Durum0<R>, seed: __T) -> ::core::result::Result<::core::option::Option<__T::Value>, Error> {
+        match state {
+            __Durum0::P1(__r, __h) => { let mut __it = __r.__al().__birlestir(self); let __o = __it.__grab_next_key_seed(seed); *__h = ::core::option::Option::None; *__r = __it.__kalan(); __o }
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_next_value<__T: ::serde::de::Grab<'de, Self>>(&mut self, state: &mut __Durum0<R>, seed: __T) -> ::core::result::Result<__T::Value, Error> {
+        match state {
+            __Durum0::P1(__r, __h) => { let mut __it = __r.__al().__birlestir(self); let __o = __it.__grab_next_value_seed(seed); *__h = ::core::option::Option::None; *__r = __it.__kalan(); __o }
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_variant<__T: ::serde::de::Grab<'de, Self>>(&mut self, state: &mut __Durum0<R>, seed: __T) -> ::core::result::Result<__T::Value, Error> {
+        match state {
+            __Durum0::P2(__r, _) => { let (__v, __w) = (__r.__al().__birlestir(self)).__grab_variant_seed(seed)?; *state = __Bol0::__bol(__w).1; ::core::result::Result::Ok(__v) }
+            __Durum0::P3(__r, _) => { let (__v, __w) = (__r.__al().__birlestir(self)).__grab_variant_seed(seed)?; *state = __Bol0::__bol(__w).1; ::core::result::Result::Ok(__v) }
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_size_hint(&self, state: &__Durum0<R>) -> ::core::option::Option<usize> {
+        match state {
+            __Durum0::P0(_, __h) => *__h,
+            __Durum0::P1(_, __h) => *__h,
+            __Durum0::P2(_, __h) => *__h,
+            __Durum0::P3(_, __h) => *__h,
+            __Durum0::P4(_, __h) => *__h,
+            __Durum0::P5(_, __h) => *__h,
+            _ => ::core::option::Option::None,
+        }
+    }
+    #[inline]
+    fn raw_unit_variant(&mut self, state: __Durum0<R>) -> ::core::result::Result<(), Error> {
+        match state {
+            __Durum0::P2(__r, _) => ::serde::de::VariantAccess::unit_variant(__r.__birlestir(self)),
+            __Durum0::P3(__r, _) => ::serde::de::VariantAccess::unit_variant(__r.__birlestir(self)),
+            __Durum0::P4(__r, _) => ::serde::de::VariantAccess::unit_variant(__r),
+            __Durum0::P5(__r, _) => ::serde::de::VariantAccess::unit_variant(__r),
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_newtype_variant<__T: ::serde::de::Grab<'de, Self>>(&mut self, state: __Durum0<R>, seed: __T) -> ::core::result::Result<__T::Value, Error> {
+        match state {
+            __Durum0::P2(__r, _) => (__r.__birlestir(self)).__grab_newtype_variant_seed(seed),
+            __Durum0::P3(__r, _) => (__r.__birlestir(self)).__grab_newtype_variant_seed(seed),
+            __Durum0::P4(__r, _) => ::serde::de::VariantAccess::newtype_variant_seed(__r, ::serde::de::Seed(seed)),
+            __Durum0::P5(__r, _) => ::serde::de::VariantAccess::newtype_variant_seed(__r, ::serde::de::Seed(seed)),
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_tuple_variant<__V: ::serde::de::Accept<'de, Self>>(&mut self, state: __Durum0<R>, len: usize, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match state {
+            __Durum0::P2(__r, _) => ::serde::de::VariantAccess::tuple_variant(__r.__birlestir(self), len, visitor),
+            __Durum0::P3(__r, _) => ::serde::de::VariantAccess::tuple_variant(__r.__birlestir(self), len, visitor),
+            __Durum0::P4(__r, _) => ::serde::de::VariantAccess::tuple_variant(__r, len, ::serde::de::Host(visitor)),
+            __Durum0::P5(__r, _) => ::serde::de::VariantAccess::tuple_variant(__r, len, ::serde::de::Host(visitor)),
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_struct_variant<__V: ::serde::de::Accept<'de, Self>>(&mut self, state: __Durum0<R>, fields: &'static [&'static str], visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match state {
+            __Durum0::P2(__r, _) => ::serde::de::VariantAccess::struct_variant(__r.__birlestir(self), fields, visitor),
+            __Durum0::P3(__r, _) => ::serde::de::VariantAccess::struct_variant(__r.__birlestir(self), fields, visitor),
+            __Durum0::P4(__r, _) => ::serde::de::VariantAccess::struct_variant(__r, fields, ::serde::de::Host(visitor)),
+            __Durum0::P5(__r, _) => ::serde::de::VariantAccess::struct_variant(__r, fields, ::serde::de::Host(visitor)),
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    fn raw_is_human_readable(&self) -> bool { true }
+}
+
 
 struct SeqAccess<'a, R: 'a> {
     de: &'a mut Deserializer<R>,
     first: bool,
 }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+pub enum SeqAccess__Kalan<R>  {
+     Hep(bool, ),
+    __Bos(::core::marker::PhantomData<(fn() -> R, )>),
+}
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'a , R : 'a> SeqAccess<'a, R>  {
+    #[inline]
+    pub fn __ayir(self) -> (&'a mut Deserializer < R >, SeqAccess__Kalan<R>) {
+        match self {
+             SeqAccess { de: __d, first: __f1,  } => (__d, SeqAccess__Kalan::Hep(__f1, )),
+        }
+    }
+    #[inline]
+    pub fn __kalan(self) -> SeqAccess__Kalan<R> { self.__ayir().1 }
+}
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<R> SeqAccess__Kalan<R>  {
+    #[inline]
+    pub fn __al(&mut self) -> Self { ::core::mem::replace(self, SeqAccess__Kalan::__Bos(::core::marker::PhantomData)) }
+    #[inline]
+    pub fn __bitti(&self) -> bool { ::core::matches!(self, SeqAccess__Kalan::__Bos(_)) }
+    #[inline]
+    pub fn __birlestir<'a>(self, __d: &'a mut Deserializer < R >) -> SeqAccess<'a, R> {
+        match self {
+             SeqAccess__Kalan::Hep(__f1, ) => SeqAccess { de: __d, first: __f1,  },
+            SeqAccess__Kalan::__Bos(_) => ::core::unreachable!(),
+        }
+    }
+}
+
 
 impl<'a, R: 'a> SeqAccess<'a, R> {
     fn new(de: &'a mut Deserializer<R>) -> Self {
@@ -2086,11 +2348,92 @@ impl<'de, 'a, R: Read<'de> + 'a> de::SeqAccess<'de> for SeqAccess<'a, R> {
         }
     }
 }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de , 'a , R : Read < 'de > + 'a> crate::de::__Bol0 for SeqAccess<'a, R>  { type D = &'a mut Deserializer < R >; type S = crate::de::__Durum0< R >; #[inline] fn __bol(self) -> (Self::D, Self::S) { let __h = ::core::option::Option::None; let (__d, __r) = self.__ayir(); (__d, crate::de::__Durum0::P0(__r, __h)) } #[inline] fn __geri(d: Self::D, s: Self::S) -> Self { match s { crate::de::__Durum0::P0(__r, _) => __r.__birlestir(d), _ => ::core::unreachable!() } } }
+
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de , 'a , R : Read < 'de > + 'a> SeqAccess<'a, R>  {
+    #[inline]
+    pub fn __grab_next_element_seed<T>(&mut self, seed: T) -> Result<Option<T::Value>>
+    where
+        T: ::serde::de::Grab<'de, Deserializer < R >>,
+    { #[allow(unused_imports)] use ::serde::de::{DeserializeSeed as _, Grab as _}; 
+        fn has_next_element<'de, 'a, R: Read<'de> + 'a>(
+            seq: &mut SeqAccess<'a, R>,
+        ) -> Result<bool> {
+            let peek = match tri!(seq.de.parse_whitespace()) {
+                Some(b) => b,
+                None => {
+                    return Err(seq.de.peek_error(ErrorCode::EofWhileParsingList));
+                }
+            };
+
+            if peek == b']' {
+                Ok(false)
+            } else if seq.first {
+                seq.first = false;
+                Ok(true)
+            } else if peek == b',' {
+                seq.de.eat_char();
+                match tri!(seq.de.parse_whitespace()) {
+                    Some(b']') => Err(seq.de.peek_error(ErrorCode::TrailingComma)),
+                    Some(_) => Ok(true),
+                    None => Err(seq.de.peek_error(ErrorCode::EofWhileParsingValue)),
+                }
+            } else {
+                Err(seq.de.peek_error(ErrorCode::ExpectedListCommaOrEnd))
+            }
+        }
+
+        if tri!(has_next_element(self)) {
+            Ok(Some(tri!(::serde::de::Grab::grab(seed, &mut *self.de))))
+        } else {
+            Ok(None)
+        }
+    }
+}
+
 
 struct MapAccess<'a, R: 'a> {
     de: &'a mut Deserializer<R>,
     first: bool,
 }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+pub enum MapAccess__Kalan<R>  {
+     Hep(bool, ),
+    __Bos(::core::marker::PhantomData<(fn() -> R, )>),
+}
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'a , R : 'a> MapAccess<'a, R>  {
+    #[inline]
+    pub fn __ayir(self) -> (&'a mut Deserializer < R >, MapAccess__Kalan<R>) {
+        match self {
+             MapAccess { de: __d, first: __f1,  } => (__d, MapAccess__Kalan::Hep(__f1, )),
+        }
+    }
+    #[inline]
+    pub fn __kalan(self) -> MapAccess__Kalan<R> { self.__ayir().1 }
+}
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<R> MapAccess__Kalan<R>  {
+    #[inline]
+    pub fn __al(&mut self) -> Self { ::core::mem::replace(self, MapAccess__Kalan::__Bos(::core::marker::PhantomData)) }
+    #[inline]
+    pub fn __bitti(&self) -> bool { ::core::matches!(self, MapAccess__Kalan::__Bos(_)) }
+    #[inline]
+    pub fn __birlestir<'a>(self, __d: &'a mut Deserializer < R >) -> MapAccess<'a, R> {
+        match self {
+             MapAccess__Kalan::Hep(__f1, ) => MapAccess { de: __d, first: __f1,  },
+            MapAccess__Kalan::__Bos(_) => ::core::unreachable!(),
+        }
+    }
+}
+
 
 impl<'a, R: 'a> MapAccess<'a, R> {
     fn new(de: &'a mut Deserializer<R>) -> Self {
@@ -2151,10 +2494,108 @@ impl<'de, 'a, R: Read<'de> + 'a> de::MapAccess<'de> for MapAccess<'a, R> {
         seed.deserialize(&mut *self.de)
     }
 }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de , 'a , R : Read < 'de > + 'a> crate::de::__Bol0 for MapAccess<'a, R>  { type D = &'a mut Deserializer < R >; type S = crate::de::__Durum0< R >; #[inline] fn __bol(self) -> (Self::D, Self::S) { let __h = ::core::option::Option::None; let (__d, __r) = self.__ayir(); (__d, crate::de::__Durum0::P1(__r, __h)) } #[inline] fn __geri(d: Self::D, s: Self::S) -> Self { match s { crate::de::__Durum0::P1(__r, _) => __r.__birlestir(d), _ => ::core::unreachable!() } } }
+
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de , 'a , R : Read < 'de > + 'a> MapAccess<'a, R>  {
+    #[inline]
+    pub fn __grab_next_key_seed<K>(&mut self, seed: K) -> Result<Option<K::Value>>
+    where
+        K: ::serde::de::Grab<'de, Deserializer < R >>,
+    { #[allow(unused_imports)] use ::serde::de::{DeserializeSeed as _, Grab as _}; 
+        fn has_next_key<'de, 'a, R: Read<'de> + 'a>(map: &mut MapAccess<'a, R>) -> Result<bool> {
+            let peek = match tri!(map.de.parse_whitespace()) {
+                Some(b) => b,
+                None => {
+                    return Err(map.de.peek_error(ErrorCode::EofWhileParsingObject));
+                }
+            };
+
+            if peek == b'}' {
+                Ok(false)
+            } else if map.first {
+                map.first = false;
+                if peek == b'"' {
+                    Ok(true)
+                } else {
+                    Err(map.de.peek_error(ErrorCode::KeyMustBeAString))
+                }
+            } else if peek == b',' {
+                map.de.eat_char();
+                match tri!(map.de.parse_whitespace()) {
+                    Some(b'"') => Ok(true),
+                    Some(b'}') => Err(map.de.peek_error(ErrorCode::TrailingComma)),
+                    Some(_) => Err(map.de.peek_error(ErrorCode::KeyMustBeAString)),
+                    None => Err(map.de.peek_error(ErrorCode::EofWhileParsingValue)),
+                }
+            } else {
+                Err(map.de.peek_error(ErrorCode::ExpectedObjectCommaOrEnd))
+            }
+        }
+
+        if tri!(has_next_key(self)) {
+            Ok(Some(tri!(::serde::de::Grab::grab_key(seed, (MapKey { de: &mut *self.de }).__anahtar()))))
+        } else {
+            Ok(None)
+        }
+    }
+}
+
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de , 'a , R : Read < 'de > + 'a> MapAccess<'a, R>  {
+    #[inline]
+    pub fn __grab_next_value_seed<V>(&mut self, seed: V) -> Result<V::Value>
+    where
+        V: ::serde::de::Grab<'de, Deserializer < R >>,
+    { #[allow(unused_imports)] use ::serde::de::{DeserializeSeed as _, Grab as _}; 
+        tri!(self.de.parse_object_colon());
+
+        ::serde::de::Grab::grab(seed, &mut *self.de)
+    }
+}
+
 
 struct VariantAccess<'a, R: 'a> {
     de: &'a mut Deserializer<R>,
 }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+pub enum VariantAccess__Kalan<R>  {
+     Hep(),
+    __Bos(::core::marker::PhantomData<(fn() -> R, )>),
+}
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'a , R : 'a> VariantAccess<'a, R>  {
+    #[inline]
+    pub fn __ayir(self) -> (&'a mut Deserializer < R >, VariantAccess__Kalan<R>) {
+        match self {
+             VariantAccess { de: __d,  } => (__d, VariantAccess__Kalan::Hep()),
+        }
+    }
+    #[inline]
+    pub fn __kalan(self) -> VariantAccess__Kalan<R> { self.__ayir().1 }
+}
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<R> VariantAccess__Kalan<R>  {
+    #[inline]
+    pub fn __al(&mut self) -> Self { ::core::mem::replace(self, VariantAccess__Kalan::__Bos(::core::marker::PhantomData)) }
+    #[inline]
+    pub fn __bitti(&self) -> bool { ::core::matches!(self, VariantAccess__Kalan::__Bos(_)) }
+    #[inline]
+    pub fn __birlestir<'a>(self, __d: &'a mut Deserializer < R >) -> VariantAccess<'a, R> {
+        match self {
+             VariantAccess__Kalan::Hep() => VariantAccess { de: __d,  },
+            VariantAccess__Kalan::__Bos(_) => ::core::unreachable!(),
+        }
+    }
+}
+
 
 impl<'a, R: 'a> VariantAccess<'a, R> {
     fn new(de: &'a mut Deserializer<R>) -> Self {
@@ -2185,9 +2626,38 @@ impl<'de, 'a, R: Read<'de> + 'a> de::EnumAccess<'de> for VariantAccess<'a, R> {
         Ok((val, self))
     }
 }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de , 'a , R : Read < 'de > + 'a> crate::de::__Bol0 for VariantAccess<'a, R>  { type D = &'a mut Deserializer < R >; type S = crate::de::__Durum0< R >; #[inline] fn __bol(self) -> (Self::D, Self::S) { let __h = ::core::option::Option::None; let (__d, __r) = self.__ayir(); (__d, crate::de::__Durum0::P2(__r, __h)) } #[inline] fn __geri(d: Self::D, s: Self::S) -> Self { match s { crate::de::__Durum0::P2(__r, _) => __r.__birlestir(d), _ => ::core::unreachable!() } } }
+
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de , 'a , R : Read < 'de > + 'a> VariantAccess<'a, R>  {
+    #[inline]
+    pub fn __grab_variant_seed<V>(self, seed: V) -> Result<(V::Value, Self)>
+    where
+        V: ::serde::de::Grab<'de, Deserializer < R >>,
+    { #[allow(unused_imports)] use ::serde::de::{DeserializeSeed as _, Grab as _}; 
+        match tri!(self.de.parse_whitespace()) {
+            Some(b'"') => {}
+            Some(b'}') => return Err(self.de.peek_error(ErrorCode::ExpectedSomeValue)),
+            Some(_) => return Err(self.de.peek_error(ErrorCode::KeyMustBeAString)),
+            None => return Err(self.de.peek_error(ErrorCode::EofWhileParsingObject)),
+        }
+
+        let val = match ::serde::de::Grab::grab_key(seed, (MapKey { de: &mut *self.de }).__anahtar()) {
+            Ok(value) => value,
+            Err(err) => return Err(self.de.fix_position(err)),
+        };
+        tri!(self.de.parse_object_colon());
+        Ok((val, self))
+    }
+}
+
 
 impl<'de, 'a, R: Read<'de> + 'a> de::VariantAccess<'de> for VariantAccess<'a, R> {
     type Error = Error;
+    type Raw = Deserializer < R >;
 
     fn unit_variant(self) -> Result<()> {
         de::Deserialize::deserialize(self.de)
@@ -2202,22 +2672,68 @@ impl<'de, 'a, R: Read<'de> + 'a> de::VariantAccess<'de> for VariantAccess<'a, R>
 
     fn tuple_variant<V>(self, _len: usize, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         de::Deserializer::deserialize_seq(self.de, visitor)
     }
 
     fn struct_variant<V>(self, fields: &'static [&'static str], visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         de::Deserializer::deserialize_struct(self.de, "", fields, visitor)
     }
 }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de , 'a , R : Read < 'de > + 'a> VariantAccess<'a, R>  {
+    #[inline]
+    pub fn __grab_newtype_variant_seed<T>(self, seed: T) -> Result<T::Value>
+    where
+        T: ::serde::de::Grab<'de, Deserializer < R >>,
+    { #[allow(unused_imports)] use ::serde::de::{DeserializeSeed as _, Grab as _}; 
+        ::serde::de::Grab::grab(seed, self.de)
+    }
+}
+
 
 struct UnitVariantAccess<'a, R: 'a> {
     de: &'a mut Deserializer<R>,
 }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+pub enum UnitVariantAccess__Kalan<R>  {
+     Hep(),
+    __Bos(::core::marker::PhantomData<(fn() -> R, )>),
+}
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'a , R : 'a> UnitVariantAccess<'a, R>  {
+    #[inline]
+    pub fn __ayir(self) -> (&'a mut Deserializer < R >, UnitVariantAccess__Kalan<R>) {
+        match self {
+             UnitVariantAccess { de: __d,  } => (__d, UnitVariantAccess__Kalan::Hep()),
+        }
+    }
+    #[inline]
+    pub fn __kalan(self) -> UnitVariantAccess__Kalan<R> { self.__ayir().1 }
+}
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<R> UnitVariantAccess__Kalan<R>  {
+    #[inline]
+    pub fn __al(&mut self) -> Self { ::core::mem::replace(self, UnitVariantAccess__Kalan::__Bos(::core::marker::PhantomData)) }
+    #[inline]
+    pub fn __bitti(&self) -> bool { ::core::matches!(self, UnitVariantAccess__Kalan::__Bos(_)) }
+    #[inline]
+    pub fn __birlestir<'a>(self, __d: &'a mut Deserializer < R >) -> UnitVariantAccess<'a, R> {
+        match self {
+             UnitVariantAccess__Kalan::Hep() => UnitVariantAccess { de: __d,  },
+            UnitVariantAccess__Kalan::__Bos(_) => ::core::unreachable!(),
+        }
+    }
+}
+
 
 impl<'a, R: 'a> UnitVariantAccess<'a, R> {
     fn new(de: &'a mut Deserializer<R>) -> Self {
@@ -2237,9 +2753,27 @@ impl<'de, 'a, R: Read<'de> + 'a> de::EnumAccess<'de> for UnitVariantAccess<'a, R
         Ok((variant, self))
     }
 }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de , 'a , R : Read < 'de > + 'a> crate::de::__Bol0 for UnitVariantAccess<'a, R>  { type D = &'a mut Deserializer < R >; type S = crate::de::__Durum0< R >; #[inline] fn __bol(self) -> (Self::D, Self::S) { let __h = ::core::option::Option::None; let (__d, __r) = self.__ayir(); (__d, crate::de::__Durum0::P3(__r, __h)) } #[inline] fn __geri(d: Self::D, s: Self::S) -> Self { match s { crate::de::__Durum0::P3(__r, _) => __r.__birlestir(d), _ => ::core::unreachable!() } } }
+
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de , 'a , R : Read < 'de > + 'a> UnitVariantAccess<'a, R>  {
+    #[inline]
+    pub fn __grab_variant_seed<V>(self, seed: V) -> Result<(V::Value, Self)>
+    where
+        V: ::serde::de::Grab<'de, Deserializer < R >>,
+    { #[allow(unused_imports)] use ::serde::de::{DeserializeSeed as _, Grab as _}; 
+        let variant = tri!(::serde::de::Grab::grab(seed, &mut *self.de));
+        Ok((variant, self))
+    }
+}
+
 
 impl<'de, 'a, R: Read<'de> + 'a> de::VariantAccess<'de> for UnitVariantAccess<'a, R> {
     type Error = Error;
+    type Raw = Deserializer < R >;
 
     fn unit_variant(self) -> Result<()> {
         Ok(())
@@ -2257,7 +2791,7 @@ impl<'de, 'a, R: Read<'de> + 'a> de::VariantAccess<'de> for UnitVariantAccess<'a
 
     fn tuple_variant<V>(self, _len: usize, _visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
+        V: ::serde::de::Accept<'de, Self::Raw>,
     {
         Err(de::Error::invalid_type(
             Unexpected::UnitVariant,
@@ -2267,7 +2801,7 @@ impl<'de, 'a, R: Read<'de> + 'a> de::VariantAccess<'de> for UnitVariantAccess<'a
 
     fn struct_variant<V>(self, _fields: &'static [&'static str], _visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
+        V: ::serde::de::Accept<'de, Self::Raw>,
     {
         Err(de::Error::invalid_type(
             Unexpected::UnitVariant,
@@ -2275,12 +2809,36 @@ impl<'de, 'a, R: Read<'de> + 'a> de::VariantAccess<'de> for UnitVariantAccess<'a
         ))
     }
 }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de , 'a , R : Read < 'de > + 'a> UnitVariantAccess<'a, R>  {
+    #[inline]
+    pub fn __grab_newtype_variant_seed<T>(self, _seed: T) -> Result<T::Value>
+    where
+        T: ::serde::de::Grab<'de, Deserializer < R >>,
+    { #[allow(unused_imports)] use ::serde::de::{DeserializeSeed as _, Grab as _}; 
+        Err(de::Error::invalid_type(
+            Unexpected::UnitVariant,
+            &"newtype variant",
+        ))
+    }
+}
+
 
 /// Only deserialize from this after peeking a '"' byte! Otherwise it may
 /// deserialize invalid JSON successfully.
-struct MapKey<'a, R: 'a> {
+pub(crate) struct MapKey<'a, R: 'a> {
     de: &'a mut Deserializer<R>,
 }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'a , R : 'a> MapKey<'a, R>  { 
+    #[inline]
+    pub fn __anahtar(self) -> &'a mut Deserializer < R > { let MapKey{ de: __d } = self; __d }
+    #[inline]
+    pub fn __anahtardan(__d: &'a mut Deserializer < R >) -> Self { MapKey{ de: __d } }
+}
+
 
 macro_rules! deserialize_numeric_key {
     ($method:ident) => {
@@ -2315,6 +2873,39 @@ macro_rules! deserialize_numeric_key {
         }
     };
 }
+macro_rules! deserialize_numeric_key__bagli {
+    ($method:ident) => {
+        fn $method<V>(self, visitor: V) -> Result<V::Value>
+        where
+            V: ::serde::de::Accept<'de, Self::Raw>,
+        { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
+            self.deserialize_number(visitor)
+        }
+    };
+
+    ($method:ident, $delegate:ident) => {
+        fn $method<V>(self, visitor: V) -> Result<V::Value>
+        where
+            V: ::serde::de::Accept<'de, Self::Raw>,
+        { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
+            self.de.eat_char();
+
+            match tri!(self.de.peek()) {
+                Some(b'0'..=b'9' | b'-') => {}
+                _ => return Err(self.de.error(ErrorCode::ExpectedNumericKey)),
+            }
+
+            let value = tri!(self.de.$delegate(visitor));
+
+            match tri!(self.de.peek()) {
+                Some(b'"') => self.de.eat_char(),
+                _ => return Err(self.de.peek_error(ErrorCode::ExpectedDoubleQuote)),
+            }
+
+            Ok(value)
+        }
+    };
+}
 
 impl<'de, 'a, R> MapKey<'a, R>
 where
@@ -2328,40 +2919,41 @@ where
     R: Read<'de>,
 {
     type Error = Error;
+    type Raw = Deserializer < R >;
 
     #[inline]
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         self.de.eat_char();
         self.de.scratch.clear();
         match tri!(self.de.read.parse_str(&mut self.de.scratch)) {
-            Reference::Borrowed(s) => visitor.visit_borrowed_str(s),
-            Reference::Copied(s) => visitor.visit_str(s),
+            Reference::Borrowed(s) => visitor.take_borrowed_str(s),
+            Reference::Copied(s) => visitor.take_str(s),
         }
     }
 
-    deserialize_numeric_key!(deserialize_i8);
-    deserialize_numeric_key!(deserialize_i16);
-    deserialize_numeric_key!(deserialize_i32);
-    deserialize_numeric_key!(deserialize_i64);
-    deserialize_numeric_key!(deserialize_i128, deserialize_i128);
-    deserialize_numeric_key!(deserialize_u8);
-    deserialize_numeric_key!(deserialize_u16);
-    deserialize_numeric_key!(deserialize_u32);
-    deserialize_numeric_key!(deserialize_u64);
-    deserialize_numeric_key!(deserialize_u128, deserialize_u128);
+    deserialize_numeric_key__bagli!(deserialize_i8);
+    deserialize_numeric_key__bagli!(deserialize_i16);
+    deserialize_numeric_key__bagli!(deserialize_i32);
+    deserialize_numeric_key__bagli!(deserialize_i64);
+    deserialize_numeric_key__bagli!(deserialize_i128, deserialize_i128);
+    deserialize_numeric_key__bagli!(deserialize_u8);
+    deserialize_numeric_key__bagli!(deserialize_u16);
+    deserialize_numeric_key__bagli!(deserialize_u32);
+    deserialize_numeric_key__bagli!(deserialize_u64);
+    deserialize_numeric_key__bagli!(deserialize_u128, deserialize_u128);
     #[cfg(not(feature = "float_roundtrip"))]
-    deserialize_numeric_key!(deserialize_f32);
+    deserialize_numeric_key__bagli!(deserialize_f32);
     #[cfg(feature = "float_roundtrip")]
-    deserialize_numeric_key!(deserialize_f32, deserialize_f32);
-    deserialize_numeric_key!(deserialize_f64);
+    deserialize_numeric_key__bagli!(deserialize_f32, deserialize_f32);
+    deserialize_numeric_key__bagli!(deserialize_f64);
 
     fn deserialize_bool<V>(self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         self.de.eat_char();
 
         let peek = match tri!(self.de.peek()) {
@@ -2375,17 +2967,17 @@ where
             b't' => {
                 self.de.eat_char();
                 tri!(self.de.parse_ident(b"rue\""));
-                visitor.visit_bool(true)
+                visitor.take_bool(true)
             }
             b'f' => {
                 self.de.eat_char();
                 tri!(self.de.parse_ident(b"alse\""));
-                visitor.visit_bool(false)
+                visitor.take_bool(false)
             }
             _ => {
                 self.de.scratch.clear();
                 let s = tri!(self.de.read.parse_str(&mut self.de.scratch));
-                Err(de::Error::invalid_type(Unexpected::Str(&s), &visitor))
+                Err(de::Error::invalid_type(Unexpected::Str(s.as_str()), &::serde::de::Wanted::new(&visitor)))
             }
         };
 
@@ -2398,17 +2990,17 @@ where
     #[inline]
     fn deserialize_option<V>(self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         // Map keys cannot be null.
-        visitor.visit_some(self)
+        ::serde::de::Host(visitor).visit_some(self)
     }
 
     #[inline]
     fn deserialize_newtype_struct<V>(self, name: &'static str, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         #[cfg(feature = "raw_value")]
         {
             if name == crate::raw::TOKEN {
@@ -2417,7 +3009,7 @@ where
         }
 
         let _ = name;
-        visitor.visit_newtype_struct(self)
+        ::serde::de::Host(visitor).visit_newtype_struct(self)
     }
 
     #[inline]
@@ -2428,24 +3020,24 @@ where
         visitor: V,
     ) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         self.de.deserialize_enum(name, variants, visitor)
     }
 
     #[inline]
     fn deserialize_bytes<V>(self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         self.de.deserialize_bytes(visitor)
     }
 
     #[inline]
     fn deserialize_byte_buf<V>(self, visitor: V) -> Result<V::Value>
     where
-        V: de::Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         self.de.deserialize_bytes(visitor)
     }
 

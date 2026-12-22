@@ -130,11 +130,30 @@ const NEG_INFINITY: &str = "-inf";
 
 // Declares struct members that must live in memory on ARM64 but are encoded as
 // immediates in the x64 assembly.
+#[cfg(not(feature = "rattle"))]
+fn threshold(d: &Data) -> u64 {
+    d.threshold.get()
+}
+#[cfg(not(feature = "rattle"))]
+fn biased_half(d: &Data) -> u64 {
+    d.biased_half.get()
+}
+#[cfg(feature = "rattle")]
+fn threshold(_: &Data) -> u64 {
+    1_000_000_000_000_000
+}
+#[cfg(feature = "rattle")]
+fn biased_half(_: &Data) -> u64 {
+    (1 << 63) + 6
+}
+
+#[cfg(not(feature = "rattle"))]
 struct AArch64Mem<const VALUE: u64> {
     #[cfg(target_arch = "aarch64")]
     value: u64,
 }
 
+#[cfg(not(feature = "rattle"))]
 impl<const VALUE: u64> AArch64Mem<VALUE> {
     const fn new() -> Self {
         AArch64Mem {
@@ -265,6 +284,7 @@ trait FloatTraits: traits::Float {
     // for normals) for f32.
     fn to_digits(value: u64, d: &Data) -> DecDigits<Self>;
 
+    #[cfg(not(feature = "rattle"))]
     unsafe fn write_exp_float_simd(
         buffer: *mut u8,
         dig: &DecDigits<Self>,
@@ -309,6 +329,7 @@ impl FloatTraits for f32 {
     }
 
     #[inline]
+    #[cfg(not(feature = "rattle"))]
     unsafe fn write_exp_float_simd(
         buffer: *mut u8,
         dig: &DecDigits<Self>,
@@ -374,6 +395,7 @@ impl FloatTraits for f64 {
     }
 
     #[inline]
+    #[cfg(not(feature = "rattle"))]
     unsafe fn write_exp_float_simd(
         _buffer: *mut u8,
         _dig: &DecDigits<Self>,
@@ -455,8 +477,8 @@ impl Pow10SignificandTable {
     #[inline]
     const fn compute(i: u32) -> uint128 {
         const STRIDE: u32 = POW10_MINOR.len() as u32;
-        let m = unsafe { *POW10_MINOR.as_ptr().add(((i + 10) % STRIDE) as usize) };
-        let h = unsafe { *POW10_MAJOR.as_ptr().add(((i + 10) / STRIDE) as usize) };
+        let m = POW10_MINOR[((i + 10) % STRIDE) as usize];
+        let h = POW10_MAJOR[((i + 10) / STRIDE) as usize];
 
         let h1 = umul128_hi64(h.lo, m);
 
@@ -473,7 +495,7 @@ impl Pow10SignificandTable {
             }
         };
         result.lo -=
-            ((unsafe { *POW10_FIXUPS.as_ptr().add((i >> 5) as usize) } >> (i & 31)) & 1) as u64;
+            ((POW10_FIXUPS[(i >> 5) as usize] >> (i & 31)) & 1) as u64;
         result
     }
 
@@ -500,6 +522,28 @@ impl Pow10SignificandTable {
         Pow10SignificandTable { data }
     }
 
+    #[cfg(not(feature = "rattle"))]
+    #[inline]
+    fn at(&self, dec_exp: i32) -> uint128 {
+        unsafe { self.get_unchecked(dec_exp) }
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn at(&self, dec_exp: i32) -> uint128 {
+        let i = dec_exp + 293;
+        if Self::COMPRESS {
+            return Self::compute(i as u32);
+        }
+        let i = i as usize;
+        if Self::SPLIT_TABLES {
+            uint128 { hi: self.data[Self::NUM_POW10S - i - 1], lo: self.data[Self::NUM_POW10S * 2 - i - 1] }
+        } else {
+            uint128 { hi: self.data[i * 2], lo: self.data[i * 2 + 1] }
+        }
+    }
+
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     unsafe fn get_unchecked(&self, dec_exp: i32) -> uint128 {
         const DEC_EXP_MIN: i32 = -293;
@@ -541,7 +585,7 @@ impl Pow10SignificandTable {
     fn get(&self, dec_exp: i32) -> uint128 {
         const DEC_EXP_MIN: i32 = -292;
         assert!((DEC_EXP_MIN..DEC_EXP_MIN + Self::NUM_POW10S as i32).contains(&dec_exp));
-        unsafe { self.get_unchecked(dec_exp) }
+        self.at(dec_exp)
     }
 }
 
@@ -685,6 +729,7 @@ impl ExpFloatShuffleTable {
     const LAST_DIGIT_POS: u8 = 12;
     const POINT_POS: u8 = 13;
 
+    #[cfg(not(feature = "rattle"))]
     unsafe fn get_entry(
         &self,
         num_digits: i32,
@@ -802,6 +847,7 @@ static DIGITS2: Digits2 = Digits2(
 // Converts value in the range [0, 100) to a string. GCC generates a bit better
 // code when value is pointer-size (https://www.godbolt.org/z/5fEPMT1cc).
 #[cfg_attr(feature = "no-panic", no_panic)]
+#[cfg(not(feature = "rattle"))]
 unsafe fn digits2(value: usize) -> &'static u16 {
     debug_assert!(value < 100);
 
@@ -842,8 +888,10 @@ const ZEROS: u64 = 0x0101010101010101 * b'0' as u64;
 
 #[repr(C, align(64))]
 struct Data {
+    #[cfg(not(feature = "rattle"))]
     threshold: AArch64Mem<1_000_000_000_000_000>,
     // +6 is needed for boundary cases found by verify.py.
+    #[cfg(not(feature = "rattle"))]
     biased_half: AArch64Mem<{ (1 << 63) + 6 }>,
 
     #[cfg(all(target_arch = "aarch64", any(), not(miri)))]
@@ -927,7 +975,9 @@ impl Data {
 }
 
 static STATIC_DATA: Data = Data {
+    #[cfg(not(feature = "rattle"))]
     threshold: AArch64Mem::new(),
+    #[cfg(not(feature = "rattle"))]
     biased_half: AArch64Mem::new(),
 
     #[cfg(all(target_arch = "aarch64", any(), not(miri)))]
@@ -1328,6 +1378,7 @@ fn to_digits_32(value: u64, #[allow(unused_variables)] d: &Data) -> DecDigits<f3
 }
 
 #[cfg_attr(feature = "no-panic", no_panic)]
+#[cfg(not(feature = "rattle"))]
 unsafe fn write_exp_float_simd_32(
     buffer: *mut u8,
     dig: &DecDigits<f32>,
@@ -1405,7 +1456,7 @@ where
     if !regular {
         let dec_exp = compute_dec_exp(bin_exp as i32, false);
         let shift = compute_exp_shift(bin_exp as i32, dec_exp + 1).wrapping_add(EXTRA_SHIFT as u8);
-        let pow10 = unsafe { d.pow10_significands.get_unchecked(-dec_exp - 1) };
+        let pow10 = d.pow10_significands.at(-dec_exp - 1);
         let p = umul192_hi128(pow10.hi, pow10.lo, (bin_sig << shift).into());
 
         let mut integral = p.hi >> EXTRA_SHIFT;
@@ -1437,7 +1488,7 @@ where
     } else {
         compute_dec_exp(bin_exp as i32, true)
     };
-    #[cfg(not(miri))]
+    #[cfg(all(not(miri), not(feature = "rattle")))]
     #[allow(unused_unsafe)]
     unsafe {
         // Force 32-bit reg for sxtw addressing.
@@ -1449,10 +1500,14 @@ where
         asm!("/*{0:w}*/", inout(reg) dec_exp);
     }
     let mut shift = if ExpShiftTable::ENABLE {
-        *unsafe {
-            d.exp_shifts
-                .data
-                .get_unchecked((bin_exp + i64::from(f64::EXP_OFFSET)) as usize)
+        let at = (bin_exp + i64::from(f64::EXP_OFFSET)) as usize;
+        #[cfg(not(feature = "rattle"))]
+        {
+            *unsafe { d.exp_shifts.data.get_unchecked(at) }
+        }
+        #[cfg(feature = "rattle")]
+        {
+            d.exp_shifts.data[at]
         }
     } else {
         compute_exp_shift(bin_exp as i32, dec_exp + 1).wrapping_add(EXTRA_SHIFT as u8)
@@ -1462,7 +1517,7 @@ where
     if num_bits == 32 {
         const EXTRA_SHIFT: usize = 34;
         shift += (EXTRA_SHIFT - ExpShiftTable::EXTRA_SHIFT) as u8;
-        let pow10_hi = unsafe { d.pow10_significands.get_unchecked(-dec_exp - 1) }.hi;
+        let pow10_hi = d.pow10_significands.at(-dec_exp - 1).hi;
         let p = umul128_hi64(pow10_hi + 1, bin_sig.into() << shift);
 
         let mut integral = p >> EXTRA_SHIFT;
@@ -1508,7 +1563,7 @@ where
     //
     // s - shorter underestimate, S - shorter overestimate
     // l - longer underestimate,  L - longer overestimate
-    let pow10 = unsafe { d.pow10_significands.get_unchecked(-dec_exp - 1) };
+    let pow10 = d.pow10_significands.at(-dec_exp - 1);
     let p = umul192_hi128(pow10.hi, pow10.lo, (bin_sig << shift).into());
 
     let mut integral = p.hi >> EXTRA_SHIFT;
@@ -1520,7 +1575,7 @@ where
     integral += u64::from(round_up); // Compute integral before digit.
 
     // Derive the extra digit from the fractional part (parallel with rounding).
-    let mut digit = umul128_add_hi64(fractional, 10, d.biased_half.get()) as i32;
+    let mut digit = umul128_add_hi64(fractional, 10, biased_half(d)) as i32;
     if fractional == (1u64 << 62) {
         digit = 2; // Round 2.5 to 2.
     }
@@ -1535,6 +1590,7 @@ where
 /// Writes the shortest correctly rounded decimal representation of `value` to
 /// `buffer`. `buffer` should point to a buffer of size `buffer_size` or larger.
 #[cfg_attr(feature = "no-panic", no_panic)]
+#[cfg(not(feature = "rattle"))]
 unsafe fn write<Float>(value: Float, mut buffer: *mut u8) -> *mut u8
 where
     Float: FloatTraits,
@@ -1559,7 +1615,7 @@ where
         &*d
     };
     let threshold = if Float::NUM_BITS == 64 {
-        d.threshold.get()
+        threshold(d)
     } else {
         10_000_000
     };
@@ -1732,6 +1788,134 @@ where
     }
 }
 
+/// Rattle'da geçici alan daha geniş: kopyalar sabit uzunlukta olur, fazlası sonradan ezilir ya da okunmaz.
+#[cfg(feature = "rattle")]
+const WIDE: usize = 48;
+
+/// `write`'ın Rattle hâli: hesap aynı, baytlar ham işaretçi yerine dilime yazılır. Döner: yazılan uzunluk.
+#[cfg(feature = "rattle")]
+fn write<Float>(value: Float, out: &mut [u8; WIDE]) -> usize
+where
+    Float: FloatTraits,
+{
+    let bits = value.to_bits();
+    let bin_exp = Float::get_exp(bits);
+    let bin_sig = Float::get_sig(bits);
+    let start = usize::from(Float::is_negative(bits));
+    out[0] = b'-';
+    let buffer = &mut out[start..];
+    let d = &STATIC_DATA;
+    let threshold = if Float::NUM_BITS == 64 { threshold(d) } else { 10_000_000 };
+
+    let mut dec;
+    if bin_exp == 0 {
+        if bin_sig == Float::SigType::from(0) {
+            buffer[..3].copy_from_slice(b"0.0");
+            return start + 3;
+        }
+        dec = to_decimal::<Float, Float::SigType>(bin_sig, 1, true, d);
+        let mut dec_sig =
+            dec.sig * 10 + (-i64::from(dec.has_last_digit) & i64::from(dec.last_digit));
+        let mut dec_exp = dec.exp;
+        while dec_sig < threshold as i64 {
+            dec_sig *= 10;
+            dec_exp -= 1;
+        }
+        let q = div10(dec_sig as u64);
+        let last_digit = dec_sig - q as i64 * 10;
+        dec = ToDecimalResult {
+            sig: q as i64,
+            exp: dec_exp,
+            last_digit: last_digit as u8,
+            has_last_digit: last_digit != 0,
+        };
+    } else {
+        dec = to_decimal::<Float, Float::SigType>(
+            bin_sig | Float::IMPLICIT_BIT,
+            bin_exp,
+            bin_sig != Float::SigType::from(0),
+            d,
+        );
+    }
+    let mut has_last_digit = dec.has_last_digit;
+    let has_extra_digit = dec.sig >= threshold as i64;
+    let mut dec_exp = dec.exp + Float::MAX_DIGITS10 as i32 - 2 + i32::from(has_extra_digit);
+    if Float::NUM_BITS == 32 && dec.sig < 1_000_000 {
+        dec.sig = 10 * dec.sig + (-i64::from(has_last_digit) & i64::from(dec.last_digit));
+        has_last_digit = false;
+        dec_exp -= 1;
+    }
+
+    // Rakamlar: 8 ya da 16 basamak, ardından ek basamak; baştaki 0 (ek basamak yoksa) atlanır.
+    let mut digits = [b'0'; 40];
+    let sig = dec.sig as u64;
+    let (bcd_size, num_digits) = if Float::NUM_BITS == 64 {
+        let hi = to_bcd8(sig / 100_000_000);
+        let lo = to_bcd8(sig % 100_000_000);
+        digits[..8].copy_from_slice(&(hi.bcd + ZEROS).to_ne_bytes());
+        digits[8..16].copy_from_slice(&(lo.bcd + ZEROS).to_ne_bytes());
+        (16, if sig % 100_000_000 == 0 { hi.len } else { 8 + lo.len })
+    } else {
+        let all = to_bcd8(sig);
+        digits[..8].copy_from_slice(&(all.bcd + ZEROS).to_ne_bytes());
+        (8, all.len)
+    };
+    // Kullanılmıyorsa da `0` olmalı: 1234e7'deki dolgu buradan gelir.
+    if has_last_digit {
+        digits[bcd_size] = b'0' + dec.last_digit;
+    }
+    let from = usize::from(!has_extra_digit);
+    let length = if has_last_digit { bcd_size + 1 } else { num_digits } - from;
+    let digits = &digits[from..from + 39];
+    let copy = |to: &mut [u8], from: &[u8]| to[..17].copy_from_slice(&from[..17]);
+
+    if Float::FIXED_DEC_EXP.contains(&dec_exp) {
+        if length as i32 - 1 <= dec_exp {
+            // 1234e7 -> 12340000000.0
+            let whole = dec_exp as usize + 1;
+            copy(buffer, digits);
+            buffer[whole] = b'.';
+            buffer[whole + 1] = b'0';
+            return start + whole + 2;
+        } else if 0 <= dec_exp {
+            // 1234e-2 -> 12.34
+            let whole = dec_exp as usize + 1;
+            copy(buffer, digits);
+            buffer[whole] = b'.';
+            copy(&mut buffer[whole + 1..], &digits[whole..]);
+            return start + length + 1;
+        }
+        // 1234e-6 -> 0.001234
+        let zeros = (1 - dec_exp) as usize;
+        buffer[..8].copy_from_slice(b"0.000000");
+        copy(&mut buffer[zeros..], digits);
+        return start + zeros + length;
+    }
+
+    // 1234e30 -> 1.234e33
+    buffer[0] = digits[0];
+    let mut at = 1;
+    if length > 1 {
+        buffer[1] = b'.';
+        copy(&mut buffer[2..], &digits[1..]);
+        at = length + 1;
+    }
+    buffer[at] = b'e';
+    buffer[at + 1] = if dec_exp >= 0 { b'+' } else { b'-' };
+    at += 2;
+    let e = dec_exp.unsigned_abs();
+    if e >= 100 {
+        buffer[at] = b'0' + (e / 100) as u8;
+        at += 1;
+    }
+    if e >= 10 {
+        buffer[at] = b'0' + (e / 10 % 10) as u8;
+        at += 1;
+    }
+    buffer[at] = b'0' + (e % 10) as u8;
+    start + at + 1
+}
+
 /// Safe API for formatting floating point numbers to text.
 ///
 /// ## Example
@@ -1742,7 +1926,10 @@ where
 /// assert_eq!(printed, "1.234");
 /// ```
 pub struct Buffer {
+    #[cfg(not(feature = "rattle"))]
     bytes: [MaybeUninit<u8>; BUFFER_SIZE],
+    #[cfg(feature = "rattle")]
+    bytes: [u8; WIDE],
 }
 
 impl Buffer {
@@ -1751,7 +1938,10 @@ impl Buffer {
     #[inline]
     #[cfg_attr(feature = "no-panic", no_panic)]
     pub fn new() -> Self {
+        #[cfg(not(feature = "rattle"))]
         let bytes = [MaybeUninit::<u8>::uninit(); BUFFER_SIZE];
+        #[cfg(feature = "rattle")]
+        let bytes = [0; WIDE];
         Buffer { bytes }
     }
 
@@ -1792,6 +1982,15 @@ impl Buffer {
     /// [`is_infinite`]: f64::is_infinite
     #[cfg_attr(feature = "no-panic", no_panic)]
     pub fn format_finite<F: Float>(&mut self, f: F) -> &str {
+        #[cfg(feature = "rattle")]
+        {
+            let len = f.write_to_zmij_buffer(&mut self.bytes);
+            match str::from_utf8(&self.bytes[..len]) {
+                Ok(text) => text,
+                Err(_) => unreachable!(),
+            }
+        }
+        #[cfg(not(feature = "rattle"))]
         unsafe {
             let end = f.write_to_zmij_buffer(self.bytes.as_mut_ptr().cast::<u8>());
             let len = end.offset_from(self.bytes.as_ptr().cast::<u8>()) as usize;
@@ -1816,7 +2015,10 @@ mod private {
     pub trait Sealed: crate::traits::Float {
         fn is_nonfinite(self) -> bool;
         fn format_nonfinite(self) -> &'static str;
+        #[cfg(not(feature = "rattle"))]
         unsafe fn write_to_zmij_buffer(self, buffer: *mut u8) -> *mut u8;
+        #[cfg(feature = "rattle")]
+        fn write_to_zmij_buffer(self, buffer: &mut [u8; crate::WIDE]) -> usize;
     }
 
     impl Sealed for f32 {
@@ -1843,6 +2045,12 @@ mod private {
         }
 
         #[cfg_attr(feature = "no-panic", inline)]
+        #[cfg(feature = "rattle")]
+        fn write_to_zmij_buffer(self, buffer: &mut [u8; crate::WIDE]) -> usize {
+            crate::write(self, buffer)
+        }
+
+        #[cfg(not(feature = "rattle"))]
         unsafe fn write_to_zmij_buffer(self, buffer: *mut u8) -> *mut u8 {
             unsafe { crate::write(self, buffer) }
         }
@@ -1872,6 +2080,12 @@ mod private {
         }
 
         #[cfg_attr(feature = "no-panic", inline)]
+        #[cfg(feature = "rattle")]
+        fn write_to_zmij_buffer(self, buffer: &mut [u8; crate::WIDE]) -> usize {
+            crate::write(self, buffer)
+        }
+
+        #[cfg(not(feature = "rattle"))]
         unsafe fn write_to_zmij_buffer(self, buffer: *mut u8) -> *mut u8 {
             unsafe { crate::write(self, buffer) }
         }

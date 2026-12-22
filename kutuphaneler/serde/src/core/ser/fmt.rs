@@ -1,5 +1,5 @@
 use crate::lib::*;
-use crate::ser::{Error, Impossible, Serialize, Serializer};
+use crate::ser::{Error, Impossible, Serializer};
 
 impl Error for fmt::Error {
     fn custom<T: Display>(_msg: T) -> Self {
@@ -37,7 +37,7 @@ macro_rules! fmt_primitives {
 /// ```
 impl<'a> Serializer for &mut fmt::Formatter<'a> {
     type Ok = ();
-    type Error = fmt::Error;
+    type Error = fmt::Error;    type Raw = crate::ser::NoRaw<Self::Error>;
     type SerializeSeq = Impossible<(), fmt::Error>;
     type SerializeTuple = Impossible<(), fmt::Error>;
     type SerializeTupleStruct = Impossible<(), fmt::Error>;
@@ -76,9 +76,9 @@ impl<'a> Serializer for &mut fmt::Formatter<'a> {
 
     fn serialize_newtype_struct<T>(self, _name: &'static str, value: &T) -> fmt::Result
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
-        Serialize::serialize(value, self)
+        crate::ser::emit_to(value, self)
     }
 
     fn serialize_bytes(self, _v: &[u8]) -> fmt::Result {
@@ -91,7 +91,7 @@ impl<'a> Serializer for &mut fmt::Formatter<'a> {
 
     fn serialize_some<T>(self, _value: &T) -> fmt::Result
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
         Err(fmt::Error)
     }
@@ -108,7 +108,7 @@ impl<'a> Serializer for &mut fmt::Formatter<'a> {
         _value: &T,
     ) -> fmt::Result
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
         Err(fmt::Error)
     }

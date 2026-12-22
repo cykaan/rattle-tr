@@ -1,11 +1,11 @@
 use crate::lib::*;
 
-use crate::ser::{Error, Serialize, SerializeTuple, Serializer};
+use crate::ser::{Error, Plain, Serialize, SerializeTuple, Serializer, Sink, Stop, ToSink};
 
 ////////////////////////////////////////////////////////////////////////////////
 
 macro_rules! primitive_impl {
-    ($ty:ident, $method:ident $($cast:tt)*) => {
+    ($ty:ident, $plain:ident, $method:ident $($cast:tt)*) => {
         impl Serialize for $ty {
             #[inline]
             fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
@@ -14,26 +14,47 @@ macro_rules! primitive_impl {
             {
                 serializer.$method(*self $($cast)*)
             }
+
+            #[inline]
+            fn __plain(&self) -> Option<Plain<'_>> {
+                Some(Plain::$plain(*self $($cast)*))
+            }
         }
     }
 }
 
-primitive_impl!(bool, serialize_bool);
-primitive_impl!(isize, serialize_i64 as i64);
-primitive_impl!(i8, serialize_i8);
-primitive_impl!(i16, serialize_i16);
-primitive_impl!(i32, serialize_i32);
-primitive_impl!(i64, serialize_i64);
-primitive_impl!(i128, serialize_i128);
-primitive_impl!(usize, serialize_u64 as u64);
-primitive_impl!(u8, serialize_u8);
-primitive_impl!(u16, serialize_u16);
-primitive_impl!(u32, serialize_u32);
-primitive_impl!(u64, serialize_u64);
-primitive_impl!(u128, serialize_u128);
-primitive_impl!(f32, serialize_f32);
-primitive_impl!(f64, serialize_f64);
-primitive_impl!(char, serialize_char);
+primitive_impl!(bool, Bool, serialize_bool);
+primitive_impl!(isize, I64, serialize_i64 as i64);
+primitive_impl!(i8, I8, serialize_i8);
+primitive_impl!(i16, I16, serialize_i16);
+primitive_impl!(i32, I32, serialize_i32);
+primitive_impl!(i64, I64, serialize_i64);
+impl Serialize for i128 {
+    #[inline]
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        serializer.serialize_i128(*self)
+    }
+}
+primitive_impl!(usize, U64, serialize_u64 as u64);
+primitive_impl!(u8, U8, serialize_u8);
+primitive_impl!(u16, U16, serialize_u16);
+primitive_impl!(u32, U32, serialize_u32);
+primitive_impl!(u64, U64, serialize_u64);
+impl Serialize for u128 {
+    #[inline]
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        serializer.serialize_u128(*self)
+    }
+}
+primitive_impl!(f32, F32, serialize_f32);
+primitive_impl!(f64, F64, serialize_f64);
+primitive_impl!(char, Char, serialize_char);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -44,6 +65,15 @@ impl Serialize for str {
         S: Serializer,
     {
         serializer.serialize_str(self)
+    }
+
+    #[inline]
+    fn __plain(&self) -> Option<Plain<'_>> {
+        Some(Plain::Str(self))
+    }
+
+    fn __emit(&self, out: &mut dyn Sink) -> Result<(), Stop> {
+        self.serialize(ToSink { out })
     }
 }
 
@@ -56,6 +86,11 @@ impl Serialize for String {
         S: Serializer,
     {
         serializer.serialize_str(self)
+    }
+
+    #[inline]
+    fn __plain(&self) -> Option<Plain<'_>> {
+        Some(Plain::Str(self))
     }
 }
 
@@ -194,6 +229,15 @@ where
         S: Serializer,
     {
         serializer.collect_seq(self)
+    }
+
+    #[inline]
+    fn __plain(&self) -> Option<Plain<'_>> {
+        None
+    }
+
+    fn __emit(&self, out: &mut dyn Sink) -> Result<(), Stop> {
+        self.serialize(ToSink { out })
     }
 }
 
@@ -472,7 +516,7 @@ map_impl! {
 macro_rules! deref_impl {
     (
         $(#[$attr:meta])*
-        <$($desc:tt)+
+        [$($plain:tt)*] <$($desc:tt)+
     ) => {
         $(#[$attr])*
         impl <$($desc)+ {
@@ -483,33 +527,49 @@ macro_rules! deref_impl {
             {
                 (**self).serialize(serializer)
             }
+
+            $($plain)*
+
+            fn __emit(&self, out: &mut dyn Sink) -> Result<(), Stop> {
+                (**self).__emit(out)
+            }
         }
     };
 }
 
-deref_impl! {
-    <'a, T> Serialize for &'a T where T: ?Sized + Serialize
-}
-
-deref_impl! {
-    <'a, T> Serialize for &'a mut T where T: ?Sized + Serialize
-}
+// rust2rattle: `deref_impl!` çağrısı açıldı (Rattle'ın `Cow`/`Box` biçimleri için).
+#[cfg(not(feature = "rattle"))]
+impl < 'a , T > Serialize for & 'a T where T : ? Sized + Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } # [inline] fn __plain (& self) -> Option < Plain < '_ > > { (* * self) . __plain () } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (* * self) . __emit (out) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `str` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] impl < 'a > Serialize for & 'a str { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } # [inline] fn __plain (& self) -> Option < Plain < '_ > > { (* * self) . __plain () } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (* * self) . __emit (out) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `dilim` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] impl < 'a , __R2rU > Serialize for & 'a [__R2rU] where __R2rU : Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } # [inline] fn __plain (& self) -> Option < Plain < '_ > > { (* * self) . __plain () } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (* * self) . __emit (out) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `boyutlu` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] impl < 'a , __R2rT > Serialize for & 'a __R2rT where __R2rT : Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } # [inline] fn __plain (& self) -> Option < Plain < '_ > > { (* * self) . __plain () } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (* * self) . __emit (out) } }
 
 // rust2rattle: `deref_impl!` çağrısı açıldı (Rattle'ın `Cow`/`Box` biçimleri için).
 #[cfg(not(feature = "rattle"))]
-# [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < T > Serialize for Box < T > where T : ? Sized + Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } }
-// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `str` biçimi (rust2rattle).
-# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl Serialize for Box < str > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } }
+impl < 'a , T > Serialize for & 'a mut T where T : ? Sized + Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } # [inline] fn __plain (& self) -> Option < Plain < '_ > > { (* * self) . __plain () } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (* * self) . __emit (out) } }
 // rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `dilim` biçimi (rust2rattle).
-# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < __R2rU > Serialize for Box < [__R2rU] > where __R2rU : Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } }
+# [cfg (feature = "rattle")] impl < 'a , __R2rU > Serialize for & 'a mut [__R2rU] where __R2rU : Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } # [inline] fn __plain (& self) -> Option < Plain < '_ > > { (* * self) . __plain () } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (* * self) . __emit (out) } }
 // rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `boyutlu` biçimi (rust2rattle).
-# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < __R2rT > Serialize for Box < __R2rT > where __R2rT : Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } }
+# [cfg (feature = "rattle")] impl < 'a , __R2rT > Serialize for & 'a mut __R2rT where __R2rT : Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } # [inline] fn __plain (& self) -> Option < Plain < '_ > > { (* * self) . __plain () } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (* * self) . __emit (out) } }
+
+// rust2rattle: `deref_impl!` çağrısı açıldı (Rattle'ın `Cow`/`Box` biçimleri için).
+#[cfg(not(feature = "rattle"))]
+# [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < T > Serialize for Box < T > where T : ? Sized + Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (* * self) . __emit (out) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `str` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl Serialize for Box < str > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (* * self) . __emit (out) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `dilim` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < __R2rU > Serialize for Box < [__R2rU] > where __R2rU : Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (* * self) . __emit (out) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `boyutlu` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < __R2rT > Serialize for Box < __R2rT > where __R2rT : Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (* * self) . __emit (out) } }
 // rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `Path` biçimi (rust2rattle).
-# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl Serialize for Box < :: __r2r_std :: path :: Path > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (& * * self) . serialize (serializer) } }
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl Serialize for Box < :: __r2r_std :: path :: Path > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (& * * self) . serialize (serializer) } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (& * * self) . __emit (out) } }
 // rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `OsStr` biçimi (rust2rattle).
-# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl Serialize for Box < :: __r2r_std :: ffi :: OsStr > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (& * * self) . serialize (serializer) } }
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl Serialize for Box < :: __r2r_std :: ffi :: OsStr > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (& * * self) . serialize (serializer) } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (& * * self) . __emit (out) } }
 // rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `CStr` biçimi (rust2rattle).
-# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl Serialize for Box < :: __r2r_std :: ffi :: CStr > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (& * * self) . serialize (serializer) } }
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl Serialize for Box < :: __r2r_std :: ffi :: CStr > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (& * * self) . serialize (serializer) } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (& * * self) . __emit (out) } }
 
 deref_impl! {
     /// This impl requires the [`"rc"`] Cargo feature of Serde.
@@ -522,7 +582,7 @@ deref_impl! {
     /// [`"rc"`]: https://serde.rs/feature-flags.html#-features-rc
     #[cfg(all(feature = "rc", any(feature = "std", feature = "alloc")))]
     #[cfg_attr(docsrs, doc(cfg(all(feature = "rc", any(feature = "std", feature = "alloc")))))]
-    <T> Serialize for Rc<T> where T: ?Sized + Serialize
+    [] <T> Serialize for Rc<T> where T: ?Sized + Serialize
 }
 
 deref_impl! {
@@ -536,24 +596,24 @@ deref_impl! {
     /// [`"rc"`]: https://serde.rs/feature-flags.html#-features-rc
     #[cfg(all(feature = "rc", any(feature = "std", feature = "alloc")))]
     #[cfg_attr(docsrs, doc(cfg(all(feature = "rc", any(feature = "std", feature = "alloc")))))]
-    <T> Serialize for Arc<T> where T: ?Sized + Serialize
+    [] <T> Serialize for Arc<T> where T: ?Sized + Serialize
 }
 
 // rust2rattle: `deref_impl!` çağrısı açıldı (Rattle'ın `Cow`/`Box` biçimleri için).
 #[cfg(not(feature = "rattle"))]
-# [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a , T > Serialize for Cow < 'a , T > where T : ? Sized + Serialize + ToOwned { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } }
+# [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a , T > Serialize for Cow < 'a , T > where T : ? Sized + Serialize + ToOwned { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (* * self) . __emit (out) } }
 // rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `str` biçimi (rust2rattle).
-# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a > Serialize for Cow < 'a , str > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } }
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a > Serialize for Cow < 'a , str > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (* * self) . __emit (out) } }
 // rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `dilim` biçimi (rust2rattle).
-# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a , __R2rU > Serialize for Cow < 'a , [__R2rU] > where __R2rU : :: core :: clone :: Clone + Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } }
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a , __R2rU > Serialize for Cow < 'a , [__R2rU] > where __R2rU : :: core :: clone :: Clone + Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (* * self) . __emit (out) } }
 // rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `boyutlu` biçimi (rust2rattle).
-# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a , __R2rT > Serialize for Cow < 'a , __R2rT > where __R2rT : :: core :: clone :: Clone + Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } }
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a , __R2rT > Serialize for Cow < 'a , __R2rT > where __R2rT : :: core :: clone :: Clone + Serialize { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (* * self) . serialize (serializer) } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (* * self) . __emit (out) } }
 // rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `Path` biçimi (rust2rattle).
-# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a > Serialize for Cow < 'a , :: __r2r_std :: path :: Path > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (& * * self) . serialize (serializer) } }
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a > Serialize for Cow < 'a , :: __r2r_std :: path :: Path > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (& * * self) . serialize (serializer) } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (& * * self) . __emit (out) } }
 // rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `OsStr` biçimi (rust2rattle).
-# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a > Serialize for Cow < 'a , :: __r2r_std :: ffi :: OsStr > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (& * * self) . serialize (serializer) } }
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a > Serialize for Cow < 'a , :: __r2r_std :: ffi :: OsStr > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (& match self { Cow :: Borrowed (it) => * it , Cow :: Owned (it) => it . as_os_str () , }) . serialize (serializer) } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (& match self { Cow :: Borrowed (it) => * it , Cow :: Owned (it) => it . as_os_str () , }) . __emit (out) } }
 // rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `CStr` biçimi (rust2rattle).
-# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a > Serialize for Cow < 'a , :: __r2r_std :: ffi :: CStr > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (& * * self) . serialize (serializer) } }
+# [cfg (feature = "rattle")] # [cfg (any (feature = "std" , feature = "alloc"))] # [cfg_attr (docsrs , doc (cfg (any (feature = "std" , feature = "alloc"))))] impl < 'a > Serialize for Cow < 'a , :: __r2r_std :: ffi :: CStr > { # [inline] fn serialize < S > (& self , serializer : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { (& * * self) . serialize (serializer) } fn __emit (& self , out : & mut dyn Sink) -> Result < () , Stop > { (& * * self) . __emit (out) } }
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -849,8 +909,10 @@ impl Serialize for net::Ipv4Addr {
                 // Skip over delimiters that we initialized buf with
                 written += format_u8(*oct, &mut buf[written + 1..]) + 1;
             }
-            // Safety: We've only written ASCII bytes to the buffer, so it is valid UTF-8
-            let buf = unsafe { crate::__r2r_utf8::str_(&buf[..written]) };
+            let buf = match str::from_utf8(&buf[..written]) {
+            Ok(text) => text,
+            Err(_) => unreachable!(),
+        };
             serializer.serialize_str(buf)
         } else {
             self.octets().serialize(serializer)
@@ -986,7 +1048,7 @@ impl Serialize for OsStr {
         S: Serializer,
     {
         use std::os::unix::ffi::OsStrExt;
-        serializer.serialize_newtype_variant("OsString", 0, "Unix", self.as_bytes())
+        serializer.serialize_newtype_variant::<&[u8]>("OsString", 0, "Unix", &self.as_bytes())
     }
 
     #[cfg(windows)]
@@ -1010,7 +1072,7 @@ impl<'r2r> Serialize for &'r2r OsStr {
         S: Serializer,
     {
         use std::os::unix::ffi::OsStrExt;
-        serializer.serialize_newtype_variant("OsString", 0, "Unix", self.as_bytes())
+        serializer.serialize_newtype_variant::<&[u8]>("OsString", 0, "Unix", &self.as_bytes())
     }
 
     #[cfg(windows)]

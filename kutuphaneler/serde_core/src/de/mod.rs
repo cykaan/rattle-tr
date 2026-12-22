@@ -118,9 +118,15 @@ use crate::lib::*;
 
 pub mod value;
 
+mod accept;
+mod raw;
 mod ignored_any;
 mod impls;
 
+pub use self::accept::{
+    AnyAccept, AnyDeserializer, AnyEnum, AnyMap, AnySeed, AnySeq, AnyVisitor, Ask, Call, Halt, Host, Item, Kind, Plain,
+};
+pub use self::raw::{Accept, AnyGrab, Grab, KeySource, Lent, Never, NoRaw, Parts, Raw, Ready, Seed, Source, Wanted};
 pub use self::ignored_any::IgnoredAny;
 #[cfg(all(not(feature = "std"), no_core_error))]
 #[doc(no_inline)]
@@ -496,6 +502,36 @@ where
     }
 }
 
+/// A visitor as an `Expected`, in a type that names `'de`.
+///
+/// The `Expected` of a `T: Visitor<'de>` ends with `'de`, which `T` needn't mention. So nothing tells a
+/// checker that a `&T` ends no later, and Rattle's prover asks for that where `Visitor` itself lends one.
+struct Named<'a, 'de, T> {
+    visitor: &'a T,
+    lifetime: PhantomData<&'de ()>,
+}
+
+impl<'a, 'de, T> Named<'a, 'de, T>
+where
+    T: Visitor<'de>,
+{
+    fn new(visitor: &'a T) -> Self {
+        Named {
+            visitor,
+            lifetime: PhantomData,
+        }
+    }
+}
+
+impl<'a, 'de, T> Expected for Named<'a, 'de, T>
+where
+    T: Visitor<'de>,
+{
+    fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+        self.visitor.expecting(formatter)
+    }
+}
+
 impl Expected for &str {
     fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
         formatter.write_str(self)
@@ -597,6 +633,19 @@ pub trait Deserialize<'de>: Sized {
         // Default implementation just delegates to `deserialize` impl.
         *place = tri!(Deserialize::deserialize(deserializer));
         Ok(())
+    }
+
+    /// Which plain value this is, if `deserialize` does no more than that type's.
+    #[doc(hidden)]
+    #[inline]
+    fn __kind() -> Kind {
+        Kind::Other
+    }
+
+    #[doc(hidden)]
+    #[inline]
+    fn __from_plain(_: Plain<'de>) -> Option<Self> {
+        None
     }
 }
 
@@ -817,6 +866,19 @@ pub trait DeserializeSeed<'de>: Sized {
     fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
     where
         D: Deserializer<'de>;
+
+    /// See `Deserialize::__kind`.
+    #[doc(hidden)]
+    #[inline]
+    fn __kind(&self) -> Kind {
+        Kind::Other
+    }
+
+    #[doc(hidden)]
+    #[inline]
+    fn __from_plain(self, _: Plain<'de>) -> Option<Self::Value> {
+        None
+    }
 }
 
 impl<'de, T> DeserializeSeed<'de> for PhantomData<T>
@@ -831,6 +893,16 @@ where
         D: Deserializer<'de>,
     {
         T::deserialize(deserializer)
+    }
+
+    #[inline]
+    fn __kind(&self) -> Kind {
+        T::__kind()
+    }
+
+    #[inline]
+    fn __from_plain(self, plain: Plain<'de>) -> Option<T> {
+        T::__from_plain(plain)
     }
 }
 
@@ -955,6 +1027,9 @@ pub trait Deserializer<'de>: Sized {
     /// deserialization.
     type Error: Error;
 
+    /// The format as a type without a lifetime, or `NoRaw<Self::Error>`.
+    type Raw: crate::de::Raw<'de, Error = Self::Error>;
+
     /// Require the `Deserializer` to figure out how to drive the visitor based
     /// on what data type is in the input.
     ///
@@ -966,40 +1041,40 @@ pub trait Deserializer<'de>: Sized {
     /// many others.
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting a `bool` value.
     fn deserialize_bool<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting an `i8` value.
     fn deserialize_i8<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting an `i16` value.
     fn deserialize_i16<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting an `i32` value.
     fn deserialize_i32<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting an `i64` value.
     fn deserialize_i64<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting an `i128` value.
     ///
     /// The default behavior unconditionally returns an error.
     fn deserialize_i128<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         let _ = visitor;
         Err(Error::custom("i128 is not supported"))
     }
@@ -1007,30 +1082,30 @@ pub trait Deserializer<'de>: Sized {
     /// Hint that the `Deserialize` type is expecting a `u8` value.
     fn deserialize_u8<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting a `u16` value.
     fn deserialize_u16<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting a `u32` value.
     fn deserialize_u32<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting a `u64` value.
     fn deserialize_u64<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting an `u128` value.
     ///
     /// The default behavior unconditionally returns an error.
     fn deserialize_u128<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         let _ = visitor;
         Err(Error::custom("u128 is not supported"))
     }
@@ -1038,17 +1113,17 @@ pub trait Deserializer<'de>: Sized {
     /// Hint that the `Deserialize` type is expecting a `f32` value.
     fn deserialize_f32<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting a `f64` value.
     fn deserialize_f64<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting a `char` value.
     fn deserialize_char<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting a string value and does
     /// not benefit from taking ownership of buffered data owned by the
@@ -1059,7 +1134,7 @@ pub trait Deserializer<'de>: Sized {
     /// instead.
     fn deserialize_str<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting a string value and would
     /// benefit from taking ownership of buffered data owned by the
@@ -1070,7 +1145,7 @@ pub trait Deserializer<'de>: Sized {
     /// instead.
     fn deserialize_string<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting a byte array and does not
     /// benefit from taking ownership of buffered data owned by the
@@ -1081,7 +1156,7 @@ pub trait Deserializer<'de>: Sized {
     /// instead.
     fn deserialize_bytes<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting a byte array and would
     /// benefit from taking ownership of buffered data owned by the
@@ -1092,7 +1167,7 @@ pub trait Deserializer<'de>: Sized {
     /// instead.
     fn deserialize_byte_buf<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting an optional value.
     ///
@@ -1101,12 +1176,12 @@ pub trait Deserializer<'de>: Sized {
     /// `Some(value)`.
     fn deserialize_option<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting a unit value.
     fn deserialize_unit<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting a unit struct with a
     /// particular name.
@@ -1116,7 +1191,7 @@ pub trait Deserializer<'de>: Sized {
         visitor: V,
     ) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting a newtype struct with a
     /// particular name.
@@ -1126,18 +1201,18 @@ pub trait Deserializer<'de>: Sized {
         visitor: V,
     ) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting a sequence of values.
     fn deserialize_seq<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting a sequence of values and
     /// knows how many values there are without looking at the serialized data.
     fn deserialize_tuple<V>(self, len: usize, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting a tuple struct with a
     /// particular name and number of fields.
@@ -1148,12 +1223,12 @@ pub trait Deserializer<'de>: Sized {
         visitor: V,
     ) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting a map of key-value pairs.
     fn deserialize_map<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting a struct with a particular
     /// name and fields.
@@ -1164,7 +1239,7 @@ pub trait Deserializer<'de>: Sized {
         visitor: V,
     ) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting an enum value with a
     /// particular name and possible variants.
@@ -1175,13 +1250,13 @@ pub trait Deserializer<'de>: Sized {
         visitor: V,
     ) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type is expecting the name of a struct
     /// field or the discriminant of an enum variant.
     fn deserialize_identifier<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Hint that the `Deserialize` type needs to deserialize a value whose type
     /// doesn't matter because it is ignored.
@@ -1189,7 +1264,7 @@ pub trait Deserializer<'de>: Sized {
     /// Deserializers for non-self-describing formats may not support this mode.
     fn deserialize_ignored_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Determine whether `Deserialize` implementations should expect to
     /// deserialize their human-readable form.
@@ -1267,7 +1342,7 @@ pub trait Deserializer<'de>: Sized {
     #[doc(hidden)]
     fn __deserialize_content_v1<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de, Value = crate::private::Content<'de>>,
+        V: crate::de::Accept<'de, Self::Raw, Value = crate::private::Content<'de>>,
     {
         self.deserialize_any(visitor)
     }
@@ -1357,7 +1432,7 @@ pub trait Visitor<'de>: Sized {
     where
         E: Error,
     {
-        Err(Error::invalid_type(Unexpected::Bool(v), &self))
+        Err(Error::invalid_type(Unexpected::Bool(v), &Named::new(&self)))
     }
 
     /// The input contains an `i8`.
@@ -1403,7 +1478,7 @@ pub trait Visitor<'de>: Sized {
     where
         E: Error,
     {
-        Err(Error::invalid_type(Unexpected::Signed(v), &self))
+        Err(Error::invalid_type(Unexpected::Signed(v), &Named::new(&self)))
     }
 
     /// The input contains a `i128`.
@@ -1418,7 +1493,7 @@ pub trait Visitor<'de>: Sized {
         fmt::Write::write_fmt(&mut writer, format_args!("integer `{v}` as i128")).unwrap();
         Err(Error::invalid_type(
             Unexpected::Other(writer.as_str()),
-            &self,
+            &Named::new(&self),
         ))
     }
 
@@ -1465,7 +1540,7 @@ pub trait Visitor<'de>: Sized {
     where
         E: Error,
     {
-        Err(Error::invalid_type(Unexpected::Unsigned(v), &self))
+        Err(Error::invalid_type(Unexpected::Unsigned(v), &Named::new(&self)))
     }
 
     /// The input contains a `u128`.
@@ -1480,7 +1555,7 @@ pub trait Visitor<'de>: Sized {
         fmt::Write::write_fmt(&mut writer, format_args!("integer `{v}` as u128")).unwrap();
         Err(Error::invalid_type(
             Unexpected::Other(writer.as_str()),
-            &self,
+            &Named::new(&self),
         ))
     }
 
@@ -1503,7 +1578,7 @@ pub trait Visitor<'de>: Sized {
     where
         E: Error,
     {
-        Err(Error::invalid_type(Unexpected::Float(v), &self))
+        Err(Error::invalid_type(Unexpected::Float(v), &Named::new(&self)))
     }
 
     /// The input contains a `char`.
@@ -1535,7 +1610,7 @@ pub trait Visitor<'de>: Sized {
     where
         E: Error,
     {
-        Err(Error::invalid_type(Unexpected::Str(v), &self))
+        Err(Error::invalid_type(Unexpected::Str(v), &Named::new(&self)))
     }
 
     /// The input contains a string that lives at least as long as the
@@ -1595,7 +1670,7 @@ pub trait Visitor<'de>: Sized {
     where
         E: Error,
     {
-        Err(Error::invalid_type(Unexpected::Bytes(v), &self))
+        Err(Error::invalid_type(Unexpected::Bytes(v), &Named::new(&self)))
     }
 
     /// The input contains a byte array that lives at least as long as the
@@ -1646,7 +1721,7 @@ pub trait Visitor<'de>: Sized {
     where
         E: Error,
     {
-        Err(Error::invalid_type(Unexpected::Option, &self))
+        Err(Error::invalid_type(Unexpected::Option, &Named::new(&self)))
     }
 
     /// The input contains an optional that is present.
@@ -1657,7 +1732,7 @@ pub trait Visitor<'de>: Sized {
         D: Deserializer<'de>,
     {
         let _ = deserializer;
-        Err(Error::invalid_type(Unexpected::Option, &self))
+        Err(Error::invalid_type(Unexpected::Option, &Named::new(&self)))
     }
 
     /// The input contains a unit `()`.
@@ -1667,7 +1742,7 @@ pub trait Visitor<'de>: Sized {
     where
         E: Error,
     {
-        Err(Error::invalid_type(Unexpected::Unit, &self))
+        Err(Error::invalid_type(Unexpected::Unit, &Named::new(&self)))
     }
 
     /// The input contains a newtype struct.
@@ -1681,7 +1756,7 @@ pub trait Visitor<'de>: Sized {
         D: Deserializer<'de>,
     {
         let _ = deserializer;
-        Err(Error::invalid_type(Unexpected::NewtypeStruct, &self))
+        Err(Error::invalid_type(Unexpected::NewtypeStruct, &Named::new(&self)))
     }
 
     /// The input contains a sequence of elements.
@@ -1692,7 +1767,7 @@ pub trait Visitor<'de>: Sized {
         A: SeqAccess<'de>,
     {
         let _ = seq;
-        Err(Error::invalid_type(Unexpected::Seq, &self))
+        Err(Error::invalid_type(Unexpected::Seq, &Named::new(&self)))
     }
 
     /// The input contains a key-value map.
@@ -1703,7 +1778,7 @@ pub trait Visitor<'de>: Sized {
         A: MapAccess<'de>,
     {
         let _ = map;
-        Err(Error::invalid_type(Unexpected::Map, &self))
+        Err(Error::invalid_type(Unexpected::Map, &Named::new(&self)))
     }
 
     /// The input contains an enum.
@@ -1714,7 +1789,7 @@ pub trait Visitor<'de>: Sized {
         A: EnumAccess<'de>,
     {
         let _ = data;
-        Err(Error::invalid_type(Unexpected::Enum, &self))
+        Err(Error::invalid_type(Unexpected::Enum, &Named::new(&self)))
     }
 
     // Used when deserializing a flattened Option field. Not public API.
@@ -2098,6 +2173,9 @@ pub trait VariantAccess<'de>: Sized {
     /// deserialization. Must match the error type of our `EnumAccess`.
     type Error: Error;
 
+    /// The format as a type without a lifetime, or `NoRaw<Self::Error>`.
+    type Raw: crate::de::Raw<'de, Error = Self::Error>;
+
     /// Called when deserializing a variant with no values.
     ///
     /// If the data contains a different type of variant, the following
@@ -2233,7 +2311,7 @@ pub trait VariantAccess<'de>: Sized {
     /// ```
     fn tuple_variant<V>(self, len: usize, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 
     /// Called when deserializing a struct-like variant.
     ///
@@ -2284,7 +2362,7 @@ pub trait VariantAccess<'de>: Sized {
         visitor: V,
     ) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>;
+        V: crate::de::Accept<'de, Self::Raw>;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

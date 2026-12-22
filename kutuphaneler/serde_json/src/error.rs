@@ -217,14 +217,13 @@ impl From<Error> for io::Error {
     /// }
     /// ```
     fn from(j: Error) -> Self {
-        if let ErrorCode::Io(err) = j.err.code {
-            err
-        } else {
-            match j.classify() {
-                Category::Io => unreachable!(),
-                Category::Syntax | Category::Data => io::Error::new(ErrorKind::InvalidData, j),
-                Category::Eof => io::Error::new(ErrorKind::UnexpectedEof, j),
-            }
+        match j.classify() {
+            Category::Io => match j.err.code {
+                ErrorCode::Io(err) => err,
+                _ => unreachable!(),
+            },
+            Category::Syntax | Category::Data => io::Error::new(ErrorKind::InvalidData, j),
+            Category::Eof => io::Error::new(ErrorKind::UnexpectedEof, j),
         }
     }
 }

@@ -2,7 +2,6 @@ use crate::error::{Error, ErrorCode, Result};
 use alloc::vec::Vec;
 use core::cmp;
 use core::mem;
-use core::ops::Deref;
 use core::str;
 
 #[cfg(feature = "std")]
@@ -64,7 +63,7 @@ pub trait Read<'de>: private::Sealed {
     /// string until the next quotation mark using the given scratch space if
     /// necessary. The scratch space is initially empty.
     #[doc(hidden)]
-    fn parse_str<'s>(&'s mut self, scratch: &'s mut Vec<u8>) -> Result<Reference<'de, 's, str>>;
+    fn parse_str<'s>(&'s mut self, scratch: &'s mut Vec<u8>) -> Result<Reference<&'de str, &'s str>>;
 
     /// Assumes the previous byte was a quotation mark. Parses a JSON-escaped
     /// string until the next quotation mark using the given scratch space if
@@ -76,7 +75,7 @@ pub trait Read<'de>: private::Sealed {
     fn parse_str_raw<'s>(
         &'s mut self,
         scratch: &'s mut Vec<u8>,
-    ) -> Result<Reference<'de, 's, [u8]>>;
+    ) -> Result<Reference<&'de [u8], &'s [u8]>>;
 
     /// Assumes the previous byte was a quotation mark. Parses a JSON-escaped
     /// string until the next quotation mark but discards the data.
@@ -121,21 +120,13 @@ pub struct Position {
     pub column: usize,
 }
 
-pub enum Reference<'b, 'c, T>
-where
-    T: ?Sized + 'static,
-{
-    Borrowed(&'b T),
-    Copied(&'c T),
+pub enum Reference<B, C> {
+    Borrowed(B),
+    Copied(C),
 }
 
-impl<'b, 'c, T> Deref for Reference<'b, 'c, T>
-where
-    T: ?Sized + 'static,
-{
-    type Target = T;
-
-    fn deref(&self) -> &Self::Target {
+impl<'b, 'c> Reference<&'b str, &'c str> {
+    pub fn as_str(&self) -> &str {
         match *self {
             Reference::Borrowed(b) => b,
             Reference::Copied(c) => c,
@@ -336,7 +327,7 @@ where
         }
     }
 
-    fn parse_str<'s>(&'s mut self, scratch: &'s mut Vec<u8>) -> Result<Reference<'de, 's, str>> {
+    fn parse_str<'s>(&'s mut self, scratch: &'s mut Vec<u8>) -> Result<Reference<&'de str, &'s str>> {
         self.parse_str_bytes(scratch, true, as_str)
             .map(Reference::Copied)
     }
@@ -344,7 +335,7 @@ where
     fn parse_str_raw<'s>(
         &'s mut self,
         scratch: &'s mut Vec<u8>,
-    ) -> Result<Reference<'de, 's, [u8]>> {
+    ) -> Result<Reference<&'de [u8], &'s [u8]>> {
         self.parse_str_bytes(scratch, false, |_, bytes| Ok(bytes))
             .map(Reference::Copied)
     }
@@ -487,7 +478,7 @@ impl<'a> SliceRead<'a> {
         const STEP: usize = mem::size_of::<Chunk>();
         const ONE_BYTES: Chunk = Chunk::MAX / 255; // 0x0101...01
 
-        for chunk in rest.chunks_exact(STEP) {
+        for (at, chunk) in rest.chunks_exact(STEP).enumerate() {
             let chars = Chunk::from_le_bytes(chunk.try_into().unwrap());
             let contains_ctrl = chars.wrapping_sub(ONE_BYTES * 0x20) & !chars;
             let chars_quote = chars ^ (ONE_BYTES * Chunk::from(b'"'));
@@ -496,9 +487,7 @@ impl<'a> SliceRead<'a> {
             let contains_backslash = chars_backslash.wrapping_sub(ONE_BYTES) & !chars_backslash;
             let masked = (contains_ctrl | contains_quote | contains_backslash) & (ONE_BYTES << 7);
             if masked != 0 {
-                // SAFETY: chunk is in-bounds for slice
-                self.index = unsafe { chunk.as_ptr().offset_from(self.slice.as_ptr()) } as usize
-                    + masked.trailing_zeros() as usize / 8;
+                self.index += at * STEP + masked.trailing_zeros() as usize / 8;
                 return;
             }
         }
@@ -518,12 +507,46 @@ impl<'a> SliceRead<'a> {
     /// The big optimization here over IoRead is that if the string contains no
     /// backslash escape sequences, the returned &str is a slice of the raw JSON
     /// data so we avoid copying into the scratch space.
+#[cfg(feature = "rattle")]
+    /// Where the string is: a range of the input, or `None` if it had escapes and is in the scratch space.
+    fn find_str(&mut self, scratch: &mut Vec<u8>, validate: bool) -> Result<Option<(usize, usize)>> {
+        let mut start = self.index;
+        loop {
+            self.skip_to_escape(validate);
+            if self.index == self.slice.len() {
+                return error(self, ErrorCode::EofWhileParsingString);
+            }
+            match self.slice[self.index] {
+                b'"' => {
+                    let end = self.index;
+                    self.index += 1;
+                    if scratch.is_empty() {
+                        return Ok(Some((start, end)));
+                    }
+                    scratch.extend_from_slice(&self.slice[start..end]);
+                    return Ok(None);
+                }
+                b'\\' => {
+                    scratch.extend_from_slice(&self.slice[start..self.index]);
+                    self.index += 1;
+                    tri!(parse_escape(self, validate, scratch));
+                    start = self.index;
+                }
+                _ => {
+                    self.index += 1;
+                    return error(self, ErrorCode::ControlCharacterWhileParsingString);
+                }
+            }
+        }
+    }
+
+    #[cfg(not(feature = "rattle"))]
     fn parse_str_bytes<'s, T, F>(
         &'s mut self,
         scratch: &'s mut Vec<u8>,
         validate: bool,
         result: F,
-    ) -> Result<Reference<'a, 's, T>>
+    ) -> Result<Reference<&'a T, &'s T>>
     where
         T: ?Sized + 's,
         F: for<'f> FnOnce(&'s Self, &'f [u8]) -> Result<&'f T>,
@@ -611,15 +634,27 @@ impl<'a> Read<'a> for SliceRead<'a> {
         self.index
     }
 
-    fn parse_str<'s>(&'s mut self, scratch: &'s mut Vec<u8>) -> Result<Reference<'a, 's, str>> {
-        self.parse_str_bytes(scratch, true, as_str)
+    fn parse_str<'s>(&'s mut self, scratch: &'s mut Vec<u8>) -> Result<Reference<&'a str, &'s str>> {
+        #[cfg(not(feature = "rattle"))]
+        return self.parse_str_bytes(scratch, true, as_str);
+        #[cfg(feature = "rattle")]
+        match tri!(self.find_str(scratch, true)) {
+            Some((start, end)) => as_str(self, &self.slice[start..end]).map(Reference::Borrowed),
+            None => as_str(self, scratch).map(Reference::Copied),
+        }
     }
 
     fn parse_str_raw<'s>(
         &'s mut self,
         scratch: &'s mut Vec<u8>,
-    ) -> Result<Reference<'a, 's, [u8]>> {
-        self.parse_str_bytes(scratch, false, |_, bytes| Ok(bytes))
+    ) -> Result<Reference<&'a [u8], &'s [u8]>> {
+        #[cfg(not(feature = "rattle"))]
+        return self.parse_str_bytes(scratch, false, |_, bytes| Ok(bytes));
+        #[cfg(feature = "rattle")]
+        match tri!(self.find_str(scratch, false)) {
+            Some((start, end)) => Ok(Reference::Borrowed(&self.slice[start..end])),
+            None => Ok(Reference::Copied(scratch)),
+        }
     }
 
     fn ignore_str(&mut self) -> Result<()> {
@@ -771,7 +806,13 @@ impl<'a> Read<'a> for StrRead<'a> {
         self.delegate.byte_offset()
     }
 
-    fn parse_str<'s>(&'s mut self, scratch: &'s mut Vec<u8>) -> Result<Reference<'a, 's, str>> {
+    fn parse_str<'s>(&'s mut self, scratch: &'s mut Vec<u8>) -> Result<Reference<&'a str, &'s str>> {
+        #[cfg(feature = "rattle")]
+        return match tri!(self.delegate.find_str(scratch, true)) {
+            Some((start, end)) => as_str(&self.delegate, &self.delegate.slice[start..end]).map(Reference::Borrowed),
+            None => as_str(&self.delegate, scratch).map(Reference::Copied),
+        };
+        #[cfg(not(feature = "rattle"))]
         self.delegate.parse_str_bytes(scratch, true, |_, bytes| {
             // The deserialization input came in as &str with a UTF-8 guarantee,
             // and the \u-escapes are checked along the way, so don't need to
@@ -783,7 +824,7 @@ impl<'a> Read<'a> for StrRead<'a> {
     fn parse_str_raw<'s>(
         &'s mut self,
         scratch: &'s mut Vec<u8>,
-    ) -> Result<Reference<'a, 's, [u8]>> {
+    ) -> Result<Reference<&'a [u8], &'s [u8]>> {
         self.delegate.parse_str_raw(scratch)
     }
 
@@ -852,14 +893,14 @@ where
         R::byte_offset(self)
     }
 
-    fn parse_str<'s>(&'s mut self, scratch: &'s mut Vec<u8>) -> Result<Reference<'de, 's, str>> {
+    fn parse_str<'s>(&'s mut self, scratch: &'s mut Vec<u8>) -> Result<Reference<&'de str, &'s str>> {
         R::parse_str(self, scratch)
     }
 
     fn parse_str_raw<'s>(
         &'s mut self,
         scratch: &'s mut Vec<u8>,
-    ) -> Result<Reference<'de, 's, [u8]>> {
+    ) -> Result<Reference<&'de [u8], &'s [u8]>> {
         R::parse_str_raw(self, scratch)
     }
 
@@ -1055,6 +1096,33 @@ fn parse_unicode_escape<'de, R: Read<'de>>(
 
 /// Adds a WTF-8 codepoint to the end of the buffer. This is a more efficient
 /// implementation of String::push. The codepoint may be a surrogate.
+#[cfg(feature = "rattle")]
+#[inline]
+fn push_wtf8_codepoint(n: u32, scratch: &mut Vec<u8>) {
+    let last = (n & 0b0011_1111) as u8 | 0b1000_0000;
+    let next = |shift: u32| ((n >> shift) & 0b0011_1111) as u8 | 0b1000_0000;
+    match n {
+        0..=0x7F => scratch.push(n as u8),
+        0x80..=0x7FF => {
+            scratch.push((n >> 6) as u8 | 0b1100_0000);
+            scratch.push(last);
+        }
+        0x800..=0xFFFF => {
+            scratch.push((n >> 12) as u8 | 0b1110_0000);
+            scratch.push(next(6));
+            scratch.push(last);
+        }
+        0x1_0000..=0x10_FFFF => {
+            scratch.push((n >> 18) as u8 | 0b1111_0000);
+            scratch.push(next(12));
+            scratch.push(next(6));
+            scratch.push(last);
+        }
+        0x11_0000.. => unreachable!(),
+    }
+}
+
+#[cfg(not(feature = "rattle"))]
 #[inline]
 fn push_wtf8_codepoint(n: u32, scratch: &mut Vec<u8>) {
     if n < 0x80 {

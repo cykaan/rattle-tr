@@ -14,8 +14,9 @@ macro_rules! crate_root {
             pub use self::core::{f32, f64};
             pub use self::core::{iter, num, str};
 
+            pub use self::core::mem;
             #[cfg(any(feature = "std", feature = "alloc"))]
-            pub use self::core::{cmp, mem};
+            pub use self::core::cmp;
 
             pub use self::core::cell::{Cell, RefCell};
             pub use self::core::cmp::Reverse;
@@ -147,7 +148,12 @@ macro_rules! crate_root {
             #[doc(hidden)]
             pub use crate::private::doc;
             #[doc(hidden)]
-            pub use core::result::Result;
+            pub use core::result::Result::{self, Err, Ok};
+            #[doc(hidden)]
+            pub use core::{fmt::Display, iter::Iterator, mem::{forget, replace}, option::Option, unreachable};
+            #[doc(hidden)]
+            #[cfg(any(feature = "std", feature = "alloc"))]
+            pub use crate::private::Content;
         }
 
         // rattle-tr: derleme betiğinin ürettiği `private.rs` buraya açıldı (Rattle'da derleme betiği ve `include!` yok).

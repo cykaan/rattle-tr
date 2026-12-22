@@ -525,16 +525,17 @@ impl<'de> Visitor<'de> for BoxedFromString {
     }
 }
 
-struct RawKeyDeserializer;
+pub(crate) struct RawKeyDeserializer;
 
 impl<'de> Deserializer<'de> for RawKeyDeserializer {
     type Error = Error;
+    type Raw = crate::raw::__Yer4<'de>;
 
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: de::Visitor<'de>,
-    {
-        visitor.visit_borrowed_str(TOKEN)
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _;
+        visitor.take_borrowed_str(TOKEN)
     }
 
     forward_to_deserialize_any! {
@@ -543,6 +544,385 @@ impl<'de> Deserializer<'de> for RawKeyDeserializer {
         unit_struct tuple_struct tuple enum identifier
     }
 }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+pub enum __Yer4<'de> {
+    D0(::core::option::Option<crate::raw::RawKeyDeserializer>),
+    __Bos(::core::marker::PhantomData<&'de ()>),
+}
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de> __Yer4<'de> { #[inline] pub fn __bos() -> Self { __Yer4::__Bos(::core::marker::PhantomData) } }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de> ::core::convert::From<crate::raw::RawKeyDeserializer> for __Yer4<'de> { #[inline] fn from(it: crate::raw::RawKeyDeserializer) -> Self { __Yer4::D0(::core::option::Option::Some(it)) } }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+pub enum __Durum4<'de> {
+    P0(crate::raw::OwnedRawDeserializer),
+    P1(crate::raw::BorrowedRawDeserializer<'de>),
+    __Bos(::core::marker::PhantomData<&'de ()>),
+}
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de> ::core::convert::From<crate::raw::OwnedRawDeserializer> for __Durum4<'de> { #[inline] fn from(it: crate::raw::OwnedRawDeserializer) -> Self { __Durum4::P0(it) } }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de> __Geri4<'de> for crate::raw::OwnedRawDeserializer { #[inline] fn __geri(s: __Durum4<'de>) -> Self { match s { __Durum4::P0(it) => it, _ => ::core::unreachable!() } } }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de> ::core::convert::From<crate::raw::BorrowedRawDeserializer<'de>> for __Durum4<'de> { #[inline] fn from(it: crate::raw::BorrowedRawDeserializer<'de>) -> Self { __Durum4::P1(it) } }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de> __Geri4<'de> for crate::raw::BorrowedRawDeserializer<'de> { #[inline] fn __geri(s: __Durum4<'de>) -> Self { match s { __Durum4::P1(it) => it, _ => ::core::unreachable!() } } }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+pub trait __Geri4<'de>: Sized { fn __geri(s: __Durum4<'de>) -> Self; }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de> ::serde::de::Raw<'de> for __Yer4<'de> {
+    type Error = Error;
+    type State = __Durum4<'de>;
+    #[inline]
+    fn raw_any<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_any(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_any<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_any(visitor) }
+    #[inline]
+    fn raw_bool<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_bool(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_bool<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_bool(visitor) }
+    #[inline]
+    fn raw_i8<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_i8(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_i8<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_i8(visitor) }
+    #[inline]
+    fn raw_i16<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_i16(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_i16<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_i16(visitor) }
+    #[inline]
+    fn raw_i32<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_i32(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_i32<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_i32(visitor) }
+    #[inline]
+    fn raw_i64<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_i64(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_i64<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_i64(visitor) }
+    #[inline]
+    fn raw_i128<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_i128(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_i128<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_i128(visitor) }
+    #[inline]
+    fn raw_u8<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_u8(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_u8<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_u8(visitor) }
+    #[inline]
+    fn raw_u16<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_u16(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_u16<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_u16(visitor) }
+    #[inline]
+    fn raw_u32<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_u32(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_u32<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_u32(visitor) }
+    #[inline]
+    fn raw_u64<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_u64(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_u64<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_u64(visitor) }
+    #[inline]
+    fn raw_u128<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_u128(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_u128<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_u128(visitor) }
+    #[inline]
+    fn raw_f32<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_f32(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_f32<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_f32(visitor) }
+    #[inline]
+    fn raw_f64<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_f64(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_f64<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_f64(visitor) }
+    #[inline]
+    fn raw_char<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_char(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_char<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_char(visitor) }
+    #[inline]
+    fn raw_str<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_str(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_str<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_str(visitor) }
+    #[inline]
+    fn raw_string<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_string(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_string<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_string(visitor) }
+    #[inline]
+    fn raw_bytes<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_bytes(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_bytes<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_bytes(visitor) }
+    #[inline]
+    fn raw_byte_buf<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_byte_buf(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_byte_buf<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_byte_buf(visitor) }
+    #[inline]
+    fn raw_option<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_option(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_option<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_option(visitor) }
+    #[inline]
+    fn raw_unit<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_unit(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_unit<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_unit(visitor) }
+    #[inline]
+    fn raw_unit_struct<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_unit_struct(it, name, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_unit_struct<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_unit_struct(name, visitor) }
+    #[inline]
+    fn raw_newtype_struct<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_newtype_struct(it, name, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_newtype_struct<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_newtype_struct(name, visitor) }
+    #[inline]
+    fn raw_seq<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_seq(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_seq<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_seq(visitor) }
+    #[inline]
+    fn raw_tuple<__V: ::serde::de::Accept<'de, Self>>(&mut self, len: usize, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_tuple(it, len, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_tuple<__V: ::serde::de::Accept<'de, Self>>(&mut self, len: usize, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_tuple(len, visitor) }
+    #[inline]
+    fn raw_tuple_struct<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, len: usize, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_tuple_struct(it, name, len, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_tuple_struct<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, len: usize, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_tuple_struct(name, len, visitor) }
+    #[inline]
+    fn raw_map<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_map(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_map<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_map(visitor) }
+    #[inline]
+    fn raw_struct<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, fields: &'static [&'static str], visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_struct(it, name, fields, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_struct<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, fields: &'static [&'static str], visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_struct(name, fields, visitor) }
+    #[inline]
+    fn raw_enum<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, variants: &'static [&'static str], visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_enum(it, name, variants, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_enum<__V: ::serde::de::Accept<'de, Self>>(&mut self, name: &'static str, variants: &'static [&'static str], visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_enum(name, variants, visitor) }
+    #[inline]
+    fn raw_identifier<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_identifier(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_identifier<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_identifier(visitor) }
+    #[inline]
+    fn raw_ignored_any<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match self {
+            __Yer4::D0(it) => match it.take() { ::core::option::Option::Some(it) => ::serde::de::Deserializer::deserialize_ignored_any(it, visitor), _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")) },
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn key_ignored_any<__V: ::serde::de::Accept<'de, Self>>(&mut self, visitor: __V) -> ::core::result::Result<__V::Value, Error> { self.raw_ignored_any(visitor) }
+    #[inline]
+    fn raw_next_element<__T: ::serde::de::Grab<'de, Self>>(&mut self, state: &mut __Durum4<'de>, seed: __T) -> ::core::result::Result<::core::option::Option<__T::Value>, Error> {
+        match state {
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_next_key<__T: ::serde::de::Grab<'de, Self>>(&mut self, state: &mut __Durum4<'de>, seed: __T) -> ::core::result::Result<::core::option::Option<__T::Value>, Error> {
+        match state {
+            __Durum4::P0(it) => it.__grab_next_key_seed(seed),
+            __Durum4::P1(it) => it.__grab_next_key_seed(seed),
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_next_value<__T: ::serde::de::Grab<'de, Self>>(&mut self, state: &mut __Durum4<'de>, seed: __T) -> ::core::result::Result<__T::Value, Error> {
+        match state {
+            __Durum4::P0(it) => it.__grab_next_value_seed(seed),
+            __Durum4::P1(it) => it.__grab_next_value_seed(seed),
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_size_hint(&self, state: &__Durum4<'de>) -> ::core::option::Option<usize> {
+        match state {
+            _ => ::core::option::Option::None,
+        }
+    }
+    #[inline]
+    fn raw_variant<__T: ::serde::de::Grab<'de, Self>>(&mut self, state: &mut __Durum4<'de>, seed: __T) -> ::core::result::Result<__T::Value, Error> {
+        match ::core::mem::replace(state, __Durum4::__Bos(::core::marker::PhantomData)) {
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_unit_variant(&mut self, state: __Durum4<'de>) -> ::core::result::Result<(), Error> {
+        match state {
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_newtype_variant<__T: ::serde::de::Grab<'de, Self>>(&mut self, state: __Durum4<'de>, seed: __T) -> ::core::result::Result<__T::Value, Error> {
+        match state {
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_tuple_variant<__V: ::serde::de::Accept<'de, Self>>(&mut self, state: __Durum4<'de>, len: usize, visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match state {
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_struct_variant<__V: ::serde::de::Accept<'de, Self>>(&mut self, state: __Durum4<'de>, fields: &'static [&'static str], visitor: __V) -> ::core::result::Result<__V::Value, Error> {
+        match state {
+            _ => ::core::result::Result::Err(::serde::de::Error::custom("a value was used out of order")),
+        }
+    }
+    fn raw_is_human_readable(&self) -> bool { match self { _ => true } }
+}
+
 
 pub struct OwnedRawDeserializer {
     pub raw_value: Option<String>,
@@ -568,6 +948,33 @@ impl<'de> MapAccess<'de> for OwnedRawDeserializer {
         seed.deserialize(self.raw_value.take().unwrap().into_deserializer())
     }
 }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de> OwnedRawDeserializer  {
+    #[inline]
+    pub fn __grab_next_key_seed<K>(&mut self, seed: K) -> Result<Option<K::Value>, Error>
+    where
+        K: ::serde::de::Grab<'de, crate::raw::__Yer4<'de>>,
+    { #[allow(unused_imports)] use ::serde::de::{DeserializeSeed as _, Grab as _}; 
+        if self.raw_value.is_none() {
+            return Ok(None);
+        }
+        ::serde::de::Grab::grab(seed, &mut <crate::raw::__Yer4<'_> as ::core::convert::From<_>>::from(RawKeyDeserializer)).map(Some)
+    }
+}
+
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de> OwnedRawDeserializer  {
+    #[inline]
+    pub fn __grab_next_value_seed<V>(&mut self, seed: V) -> Result<V::Value, Error>
+    where
+        V: ::serde::de::Grab<'de, crate::raw::__Yer4<'de>>,
+    { #[allow(unused_imports)] use ::serde::de::{DeserializeSeed as _, Grab as _}; 
+        ::serde::de::Ready::feed(self.raw_value.take().unwrap().into_deserializer(), seed)
+    }
+}
+
 
 pub struct BorrowedRawDeserializer<'de> {
     pub raw_value: Option<&'de str>,
@@ -593,6 +1000,33 @@ impl<'de> MapAccess<'de> for BorrowedRawDeserializer<'de> {
         seed.deserialize(BorrowedStrDeserializer::new(self.raw_value.take().unwrap()))
     }
 }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de> BorrowedRawDeserializer<'de>  {
+    #[inline]
+    pub fn __grab_next_key_seed<K>(&mut self, seed: K) -> Result<Option<K::Value>, Error>
+    where
+        K: ::serde::de::Grab<'de, crate::raw::__Yer4<'de>>,
+    { #[allow(unused_imports)] use ::serde::de::{DeserializeSeed as _, Grab as _}; 
+        if self.raw_value.is_none() {
+            return Ok(None);
+        }
+        ::serde::de::Grab::grab(seed, &mut <crate::raw::__Yer4<'_> as ::core::convert::From<_>>::from(RawKeyDeserializer)).map(Some)
+    }
+}
+
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl<'de> BorrowedRawDeserializer<'de>  {
+    #[inline]
+    pub fn __grab_next_value_seed<V>(&mut self, seed: V) -> Result<V::Value, Error>
+    where
+        V: ::serde::de::Grab<'de, crate::raw::__Yer4<'de>>,
+    { #[allow(unused_imports)] use ::serde::de::{DeserializeSeed as _, Grab as _}; 
+        ::serde::de::Ready::feed(BorrowedStrDeserializer::new(self.raw_value.take().unwrap()), seed)
+    }
+}
+
 
 impl<'de> IntoDeserializer<'de, Error> for &'de RawValue {
     type Deserializer = &'de RawValue;
@@ -604,158 +1038,159 @@ impl<'de> IntoDeserializer<'de, Error> for &'de RawValue {
 
 impl<'de> Deserializer<'de> for &'de RawValue {
     type Error = Error;
+    type Raw = ::serde::de::NoRaw<Self::Error>;
 
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_any(visitor)
     }
 
     fn deserialize_bool<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_bool(visitor)
     }
 
     fn deserialize_i8<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_i8(visitor)
     }
 
     fn deserialize_i16<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_i16(visitor)
     }
 
     fn deserialize_i32<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_i32(visitor)
     }
 
     fn deserialize_i64<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_i64(visitor)
     }
 
     fn deserialize_i128<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_i128(visitor)
     }
 
     fn deserialize_u8<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_u8(visitor)
     }
 
     fn deserialize_u16<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_u16(visitor)
     }
 
     fn deserialize_u32<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_u32(visitor)
     }
 
     fn deserialize_u64<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_u64(visitor)
     }
 
     fn deserialize_u128<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_u128(visitor)
     }
 
     fn deserialize_f32<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_f32(visitor)
     }
 
     fn deserialize_f64<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_f64(visitor)
     }
 
     fn deserialize_char<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_char(visitor)
     }
 
     fn deserialize_str<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_str(visitor)
     }
 
     fn deserialize_string<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_string(visitor)
     }
 
     fn deserialize_bytes<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_bytes(visitor)
     }
 
     fn deserialize_byte_buf<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_byte_buf(visitor)
     }
 
     fn deserialize_option<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_option(visitor)
     }
 
     fn deserialize_unit<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_unit(visitor)
     }
 
     fn deserialize_unit_struct<V>(self, name: &'static str, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_unit_struct(name, visitor)
     }
 
@@ -765,22 +1200,22 @@ impl<'de> Deserializer<'de> for &'de RawValue {
         visitor: V,
     ) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_newtype_struct(name, visitor)
     }
 
     fn deserialize_seq<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_seq(visitor)
     }
 
     fn deserialize_tuple<V>(self, len: usize, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_tuple(len, visitor)
     }
 
@@ -791,15 +1226,15 @@ impl<'de> Deserializer<'de> for &'de RawValue {
         visitor: V,
     ) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_tuple_struct(name, len, visitor)
     }
 
     fn deserialize_map<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_map(visitor)
     }
 
@@ -810,8 +1245,8 @@ impl<'de> Deserializer<'de> for &'de RawValue {
         visitor: V,
     ) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_struct(name, fields, visitor)
     }
 
@@ -822,22 +1257,22 @@ impl<'de> Deserializer<'de> for &'de RawValue {
         visitor: V,
     ) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_enum(name, variants, visitor)
     }
 
     fn deserialize_identifier<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_identifier(visitor)
     }
 
     fn deserialize_ignored_any<V>(self, visitor: V) -> Result<V::Value, Error>
     where
-        V: Visitor<'de>,
-    {
+        V: ::serde::de::Accept<'de, Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         crate::Deserializer::from_str(&self.json).deserialize_ignored_any(visitor)
     }
 }

@@ -2,4 +2,4 @@
 
 `rust2rattle port` çıktısı; köprü yok. `port --ozellikler std,sys_rng` (rand `SysRng` istiyor).
 
-Rattle'da derleme yeni mantıkla derlenmiş derleyiciyi bekliyor.
+Gerçek Rattle'da ölçüldü (22 Aralık 2026): derlenir (test henüz çalıştırılmadı).

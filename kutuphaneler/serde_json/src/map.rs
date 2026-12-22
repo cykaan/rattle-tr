@@ -75,7 +75,8 @@ impl Map<String, Value> {
         self.map.clear();
     }
 
-    /// Returns a reference to the value corresponding to the key.
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+/// Returns a reference to the value corresponding to the key.
     ///
     /// The key may be any borrowed form of the map's key type, but the ordering
     /// on the borrowed form *must* match the ordering on the key type.
@@ -87,8 +88,11 @@ impl Map<String, Value> {
     {
         self.map.get(key)
     }
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+# [inline] pub fn get < Q > (& self , key : Q) -> Option < & Value > where Q : :: std :: lang :: rust :: collections :: LooseComparable < String > { self . map . get (key) }
 
-    /// Returns true if the map contains a value for the specified key.
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+/// Returns true if the map contains a value for the specified key.
     ///
     /// The key may be any borrowed form of the map's key type, but the ordering
     /// on the borrowed form *must* match the ordering on the key type.
@@ -100,8 +104,11 @@ impl Map<String, Value> {
     {
         self.map.contains_key(key)
     }
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+# [inline] pub fn contains_key < Q > (& self , key : Q) -> bool where Q : :: std :: lang :: rust :: collections :: LooseComparable < String > { self . map . contains_key (key) }
 
-    /// Returns a mutable reference to the value corresponding to the key.
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+/// Returns a mutable reference to the value corresponding to the key.
     ///
     /// The key may be any borrowed form of the map's key type, but the ordering
     /// on the borrowed form *must* match the ordering on the key type.
@@ -113,8 +120,11 @@ impl Map<String, Value> {
     {
         self.map.get_mut(key)
     }
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+# [inline] pub fn get_mut < Q > (& mut self , key : Q) -> Option < & mut Value > where Q : :: std :: lang :: rust :: collections :: LooseComparable < String > { self . map . get_mut (key) }
 
-    /// Returns the key-value pair matching the given key.
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+/// Returns the key-value pair matching the given key.
     ///
     /// The key may be any borrowed form of the map's key type, but the ordering
     /// on the borrowed form *must* match the ordering on the key type.
@@ -126,6 +136,8 @@ impl Map<String, Value> {
     {
         self.map.get_key_value(key)
     }
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+# [inline] pub fn get_key_value < Q > (& self , key : Q) -> Option < (& String , & Value) > where Q : :: std :: lang :: rust :: collections :: LooseComparable < String > { self . map . get_key_value (key) }
 
     /// Inserts a key-value pair into the map.
     ///
@@ -151,7 +163,8 @@ impl Map<String, Value> {
         self.map.shift_insert(index, k, v)
     }
 
-    /// Removes a key from the map, returning the value at the key if the key
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+/// Removes a key from the map, returning the value at the key if the key
     /// was previously in the map.
     ///
     /// The key may be any borrowed form of the map's key type, but the ordering
@@ -173,8 +186,11 @@ impl Map<String, Value> {
         #[cfg(not(feature = "preserve_order"))]
         return self.map.remove(key);
     }
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+# [inline] pub fn remove < Q > (& mut self , key : Q) -> Option < Value > where Q : :: std :: lang :: rust :: collections :: LooseComparable < String > { # [cfg (feature = "preserve_order")] return self . swap_remove (key) ; # [cfg (not (feature = "preserve_order"))] return self . map . remove (key) ; }
 
-    /// Removes a key from the map, returning the stored key and value if the
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+/// Removes a key from the map, returning the stored key and value if the
     /// key was previously in the map.
     ///
     /// The key may be any borrowed form of the map's key type, but the ordering
@@ -196,8 +212,11 @@ impl Map<String, Value> {
         #[cfg(not(feature = "preserve_order"))]
         return self.map.remove_entry(key);
     }
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+# [inline] pub fn remove_entry < Q > (& mut self , key : Q) -> Option < (String , Value) > where Q : :: std :: lang :: rust :: collections :: LooseComparable < String > { # [cfg (feature = "preserve_order")] return self . swap_remove_entry (key) ; # [cfg (not (feature = "preserve_order"))] return self . map . remove_entry (key) ; }
 
-    /// Removes and returns the value corresponding to the key from the map.
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+/// Removes and returns the value corresponding to the key from the map.
     ///
     /// Like [`Vec::swap_remove`], the entry is removed by swapping it with the
     /// last element of the map and popping it off. This perturbs the position
@@ -214,8 +233,11 @@ impl Map<String, Value> {
     {
         self.map.swap_remove(key)
     }
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+# [cfg (feature = "preserve_order")] # [cfg_attr (docsrs , doc (cfg (feature = "preserve_order")))] # [inline] pub fn swap_remove < Q > (& mut self , key : Q) -> Option < Value > where Q : :: std :: lang :: rust :: collections :: LooseComparable < String > { self . map . swap_remove (key) }
 
-    /// Remove and return the key-value pair.
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+/// Remove and return the key-value pair.
     ///
     /// Like [`Vec::swap_remove`], the entry is removed by swapping it with the
     /// last element of the map and popping it off. This perturbs the position
@@ -232,8 +254,11 @@ impl Map<String, Value> {
     {
         self.map.swap_remove_entry(key)
     }
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+# [cfg (feature = "preserve_order")] # [cfg_attr (docsrs , doc (cfg (feature = "preserve_order")))] # [inline] pub fn swap_remove_entry < Q > (& mut self , key : Q) -> Option < (String , Value) > where Q : :: std :: lang :: rust :: collections :: LooseComparable < String > { self . map . swap_remove_entry (key) }
 
-    /// Removes and returns the value corresponding to the key from the map.
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+/// Removes and returns the value corresponding to the key from the map.
     ///
     /// Like [`Vec::remove`], the entry is removed by shifting all of the
     /// elements that follow it, preserving their relative order. This perturbs
@@ -250,8 +275,11 @@ impl Map<String, Value> {
     {
         self.map.shift_remove(key)
     }
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+# [cfg (feature = "preserve_order")] # [cfg_attr (docsrs , doc (cfg (feature = "preserve_order")))] # [inline] pub fn shift_remove < Q > (& mut self , key : Q) -> Option < Value > where Q : :: std :: lang :: rust :: collections :: LooseComparable < String > { self . map . shift_remove (key) }
 
-    /// Remove and return the key-value pair.
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+/// Remove and return the key-value pair.
     ///
     /// Like [`Vec::remove`], the entry is removed by shifting all of the
     /// elements that follow it, preserving their relative order. This perturbs
@@ -268,6 +296,8 @@ impl Map<String, Value> {
     {
         self.map.shift_remove_entry(key)
     }
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+# [cfg (feature = "preserve_order")] # [cfg_attr (docsrs , doc (cfg (feature = "preserve_order")))] # [inline] pub fn shift_remove_entry < Q > (& mut self , key : Q) -> Option < (String , Value) > where Q : :: std :: lang :: rust :: collections :: LooseComparable < String > { self . map . shift_remove_entry (key) }
 
     /// Moves all elements from other into self, leaving other empty.
     #[inline]
@@ -440,6 +470,7 @@ impl Hash for Map<String, Value> {
     }
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
 /// Access an element of this map. Panics if the given key is not present in the
 /// map.
 ///
@@ -467,7 +498,10 @@ where
         self.map.index(index)
     }
 }
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+# [doc = " Access an element of this map. Panics if the given key is not present in the"] # [doc = " map."] # [doc = ""] # [doc = " ```"] # [doc = " # use serde_json::Value;"] # [doc = " #"] # [doc = " # let val = &Value::String(\"\".to_owned());"] # [doc = " # let _ ="] # [doc = " match val {"] # [doc = "     Value::String(s) => Some(s.as_str()),"] # [doc = "     Value::Array(arr) => arr[0].as_str(),"] # [doc = "     Value::Object(map) => map[\"type\"].as_str(),"] # [doc = "     _ => None,"] # [doc = " }"] # [doc = " # ;"] # [doc = " ```"] impl < Q > ops :: Index < Q > for Map < String , Value > where Q : :: std :: lang :: rust :: collections :: LooseComparable < String > { type Output = Value ; fn index (& self , index : Q) -> & Value { self . map . index (index) } }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
 /// Mutably access an element of this map. Panics if the given key is not
 /// present in the map.
 ///
@@ -488,6 +522,8 @@ where
         self.map.get_mut(index).expect("no entry found for key")
     }
 }
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+# [doc = " Mutably access an element of this map. Panics if the given key is not"] # [doc = " present in the map."] # [doc = ""] # [doc = " ```"] # [doc = " # use serde_json::json;"] # [doc = " #"] # [doc = " # let mut map = serde_json::Map::new();"] # [doc = " # map.insert(\"key\".to_owned(), serde_json::Value::Null);"] # [doc = " #"] # [doc = " map[\"key\"] = json!(\"value\");"] # [doc = " ```"] impl < Q > ops :: IndexMut < Q > for Map < String , Value > where Q : :: std :: lang :: rust :: collections :: LooseComparable < String > { fn index_mut (& mut self , index : Q) -> & mut Value { self . map . get_mut (index) . expect ("no entry found for key") } }
 
 impl Debug for Map<String, Value> {
     #[inline]

@@ -368,6 +368,9 @@
 #![no_std]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 #![allow(unknown_lints, mismatched_lifetime_syntaxes)]
+// rust2rattle: kilitli küreseller için std (Rattle derlemesi; crate'in kendi `std` adıyla çakışmasın diye ayrı ad).
+#[cfg(feature = "rattle")]
+extern crate std as __r2r_std;
 
 #[cfg(not(any(feature = "std", feature = "alloc")))]
 compile_error! {
@@ -439,7 +442,7 @@ pub mod map;
 #[cfg_attr(docsrs, doc(cfg(feature = "std")))]
 pub mod ser;
 #[cfg(not(feature = "std"))]
-mod ser;
+pub(crate) mod ser;
 pub mod value;
 
 mod io;
@@ -447,11 +450,11 @@ mod io;
 mod iter;
 #[cfg(feature = "float_roundtrip")]
 mod lexical;
-mod number;
+pub(crate) mod number;
 mod read;
 
 #[cfg(feature = "raw_value")]
-mod raw;
+pub(crate) mod raw;
 
 // rust2rattle: denetimsiz UTF-8 dönüşümleri. Rust'ta aynı çağrı; Rattle derlemesinde denetimli
 // `from_utf8` (girdi geçerli UTF-8, sonuç aynı; denetimsiz yol Rattle'da elle kanıt istiyor).

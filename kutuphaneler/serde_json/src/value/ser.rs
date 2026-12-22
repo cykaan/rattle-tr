@@ -60,6 +60,7 @@ pub struct Serializer;
 impl serde::Serializer for Serializer {
     type Ok = Value;
     type Error = Error;
+    type Raw = crate::value::ser::__Yer2;
 
     type SerializeSeq = SerializeVec;
     type SerializeTuple = SerializeVec;
@@ -197,9 +198,9 @@ impl serde::Serializer for Serializer {
     #[inline]
     fn serialize_newtype_struct<T>(self, _name: &'static str, value: &T) -> Result<Value>
     where
-        T: ?Sized + Serialize,
-    {
-        value.serialize(self)
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::ser::Serialize as _; use ::serde::ser::Emit as _;
+        value.emit_raw(&mut crate::value::ser::__Yer2::of(self))
     }
 
     fn serialize_newtype_variant<T>(
@@ -210,10 +211,10 @@ impl serde::Serializer for Serializer {
         value: &T,
     ) -> Result<Value>
     where
-        T: ?Sized + Serialize,
-    {
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::ser::Serialize as _; use ::serde::ser::Emit as _;
         let mut values = Map::new();
-        values.insert(String::from(variant), tri!(to_value(value)));
+        values.insert(String::from(variant), tri!(to_value((&::serde::ser::ByRef(value)))));
         Ok(Value::Object(values))
     }
 
@@ -225,9 +226,9 @@ impl serde::Serializer for Serializer {
     #[inline]
     fn serialize_some<T>(self, value: &T) -> Result<Value>
     where
-        T: ?Sized + Serialize,
-    {
-        value.serialize(self)
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::ser::Serialize as _; use ::serde::ser::Emit as _;
+        value.emit_raw(&mut crate::value::ser::__Yer2::of(self))
     }
 
     fn serialize_seq(self, len: Option<usize>) -> Result<Self::SerializeSeq> {
@@ -298,6 +299,159 @@ impl serde::Serializer for Serializer {
         Ok(Value::String(value.to_string()))
     }
 }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+pub enum __Durum2  {
+    Seq(SerializeVec),
+    Tuple(SerializeVec),
+    TupleStruct(SerializeVec),
+    TupleVariant(SerializeTupleVariant),
+    Map(SerializeMap),
+    Struct(SerializeMap),
+    StructVariant(SerializeStructVariant),
+    __Bos(::core::marker::PhantomData<()>),
+}
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+pub struct __Yer2(::core::option::Option<Serializer>);
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl __Yer2 {
+    #[inline]
+    pub fn of(it: Serializer) -> Self { __Yer2(::core::option::Option::Some(it)) }
+    #[inline]
+    fn al(&mut self) -> Serializer { self.0.take().expect("a value was used out of order") }
+}
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl ::serde::ser::Raw for __Yer2  {
+    type Ok = Value;
+    type Error = Error;
+    type State = __Durum2;
+    #[inline]
+    fn raw_bool(&mut self, v: bool) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_bool(self.al(), v, ) }
+    #[inline]
+    fn raw_i8(&mut self, v: i8) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_i8(self.al(), v, ) }
+    #[inline]
+    fn raw_i16(&mut self, v: i16) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_i16(self.al(), v, ) }
+    #[inline]
+    fn raw_i32(&mut self, v: i32) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_i32(self.al(), v, ) }
+    #[inline]
+    fn raw_i64(&mut self, v: i64) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_i64(self.al(), v, ) }
+    #[inline]
+    fn raw_i128(&mut self, v: i128) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_i128(self.al(), v, ) }
+    #[inline]
+    fn raw_u8(&mut self, v: u8) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_u8(self.al(), v, ) }
+    #[inline]
+    fn raw_u16(&mut self, v: u16) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_u16(self.al(), v, ) }
+    #[inline]
+    fn raw_u32(&mut self, v: u32) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_u32(self.al(), v, ) }
+    #[inline]
+    fn raw_u64(&mut self, v: u64) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_u64(self.al(), v, ) }
+    #[inline]
+    fn raw_u128(&mut self, v: u128) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_u128(self.al(), v, ) }
+    #[inline]
+    fn raw_f32(&mut self, v: f32) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_f32(self.al(), v, ) }
+    #[inline]
+    fn raw_f64(&mut self, v: f64) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_f64(self.al(), v, ) }
+    #[inline]
+    fn raw_char(&mut self, v: char) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_char(self.al(), v, ) }
+    #[inline]
+    fn raw_str(&mut self, v: &str) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_str(self.al(), v, ) }
+    #[inline]
+    fn raw_bytes(&mut self, v: &[u8]) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_bytes(self.al(), v, ) }
+    #[inline]
+    fn raw_none(&mut self, ) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_none(self.al(), ) }
+    #[inline]
+    fn raw_unit(&mut self, ) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_unit(self.al(), ) }
+    #[inline]
+    fn raw_unit_struct(&mut self, name: &'static str) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_unit_struct(self.al(), name, ) }
+    #[inline]
+    fn raw_unit_variant(&mut self, name: &'static str, index: u32, variant: &'static str) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_unit_variant(self.al(), name, index, variant, ) }
+    fn raw_text<__T: ?Sized + ::core::fmt::Display>(&mut self, v: &__T) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::collect_str(self.al(), v) }
+    #[inline]
+    fn raw_some<__T: ?Sized + ::serde::ser::Emit<Self>>(&mut self, value: &__T) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_some(self.al(), value) }
+    #[inline]
+    fn raw_newtype_struct<__T: ?Sized + ::serde::ser::Emit<Self>>(&mut self, name: &'static str, value: &__T) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_newtype_struct(self.al(), name, value) }
+    #[inline]
+    fn raw_newtype_variant<__T: ?Sized + ::serde::ser::Emit<Self>>(&mut self, name: &'static str, index: u32, variant: &'static str, value: &__T) -> ::core::result::Result<Value, Error> { ::serde::ser::Serializer::serialize_newtype_variant(self.al(), name, index, variant, value) }
+    #[inline]
+    fn raw_seq(&mut self, len: ::core::option::Option<usize>) -> ::core::result::Result<__Durum2, Error> { let __it = ::serde::ser::Serializer::serialize_seq(self.al(), len, )?; ::core::result::Result::Ok(__Durum2::Seq(__it)) }
+    #[inline]
+    fn raw_tuple(&mut self, len: usize) -> ::core::result::Result<__Durum2, Error> { let __it = ::serde::ser::Serializer::serialize_tuple(self.al(), len, )?; ::core::result::Result::Ok(__Durum2::Tuple(__it)) }
+    #[inline]
+    fn raw_tuple_struct(&mut self, name: &'static str, len: usize) -> ::core::result::Result<__Durum2, Error> { let __it = ::serde::ser::Serializer::serialize_tuple_struct(self.al(), name, len, )?; ::core::result::Result::Ok(__Durum2::TupleStruct(__it)) }
+    #[inline]
+    fn raw_tuple_variant(&mut self, name: &'static str, index: u32, variant: &'static str, len: usize) -> ::core::result::Result<__Durum2, Error> { let __it = ::serde::ser::Serializer::serialize_tuple_variant(self.al(), name, index, variant, len, )?; ::core::result::Result::Ok(__Durum2::TupleVariant(__it)) }
+    #[inline]
+    fn raw_map(&mut self, len: ::core::option::Option<usize>) -> ::core::result::Result<__Durum2, Error> { let __it = ::serde::ser::Serializer::serialize_map(self.al(), len, )?; ::core::result::Result::Ok(__Durum2::Map(__it)) }
+    #[inline]
+    fn raw_struct(&mut self, name: &'static str, len: usize) -> ::core::result::Result<__Durum2, Error> { let __it = ::serde::ser::Serializer::serialize_struct(self.al(), name, len, )?; ::core::result::Result::Ok(__Durum2::Struct(__it)) }
+    #[inline]
+    fn raw_struct_variant(&mut self, name: &'static str, index: u32, variant: &'static str, len: usize) -> ::core::result::Result<__Durum2, Error> { let __it = ::serde::ser::Serializer::serialize_struct_variant(self.al(), name, index, variant, len, )?; ::core::result::Result::Ok(__Durum2::StructVariant(__it)) }
+    #[inline]
+    fn raw_element<__T: ?Sized + ::serde::ser::Emit<Self>>(&mut self, state: &mut __Durum2, _: ::serde::ser::Shape, value: &__T) -> ::core::result::Result<(), Error> {
+        match state {
+            __Durum2::Seq(__r) => ::serde::ser::SerializeSeq::serialize_element(__r, value),
+            __Durum2::Tuple(__r) => ::serde::ser::SerializeTuple::serialize_element(__r, value),
+            __Durum2::TupleStruct(__r) => ::serde::ser::SerializeTupleStruct::serialize_field(__r, value),
+            __Durum2::TupleVariant(__r) => ::serde::ser::SerializeTupleVariant::serialize_field(__r, value),
+            _ => ::core::result::Result::Err(::serde::ser::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_key<__T: ?Sized + ::serde::ser::Emit<Self>>(&mut self, state: &mut __Durum2, key: &__T) -> ::core::result::Result<(), Error> {
+        match state {
+            __Durum2::Map(__r) => ::serde::ser::SerializeMap::serialize_key(__r, key),
+            _ => ::core::result::Result::Err(::serde::ser::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_value<__T: ?Sized + ::serde::ser::Emit<Self>>(&mut self, state: &mut __Durum2, value: &__T) -> ::core::result::Result<(), Error> {
+        match state {
+            __Durum2::Map(__r) => ::serde::ser::SerializeMap::serialize_value(__r, value),
+            _ => ::core::result::Result::Err(::serde::ser::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_entry<__K: ?Sized + ::serde::ser::Emit<Self>, __V: ?Sized + ::serde::ser::Emit<Self>>(&mut self, state: &mut __Durum2, key: &__K, value: &__V) -> ::core::result::Result<(), Error> {
+        match state {
+            __Durum2::Map(__r) => ::serde::ser::SerializeMap::serialize_entry(__r, key, value),
+            _ => ::core::result::Result::Err(::serde::ser::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_field<__T: ?Sized + ::serde::ser::Emit<Self>>(&mut self, state: &mut __Durum2, _: ::serde::ser::Shape, key: &'static str, value: &__T) -> ::core::result::Result<(), Error> {
+        match state {
+            __Durum2::Struct(__r) => ::serde::ser::SerializeStruct::serialize_field(__r, key, value),
+            __Durum2::StructVariant(__r) => ::serde::ser::SerializeStructVariant::serialize_field(__r, key, value),
+            _ => ::core::result::Result::Err(::serde::ser::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_skip(&mut self, state: &mut __Durum2, _: ::serde::ser::Shape, key: &'static str) -> ::core::result::Result<(), Error> {
+        match state {
+            __Durum2::Struct(__r) => ::serde::ser::SerializeStruct::skip_field(__r, key),
+            __Durum2::StructVariant(__r) => ::serde::ser::SerializeStructVariant::skip_field(__r, key),
+            _ => ::core::result::Result::Err(::serde::ser::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_end(&mut self, state: __Durum2, _: ::serde::ser::Shape) -> ::core::result::Result<Value, Error> {
+        match state {
+            __Durum2::Seq(__r) => ::serde::ser::SerializeSeq::end(__r),
+            __Durum2::Tuple(__r) => ::serde::ser::SerializeTuple::end(__r),
+            __Durum2::TupleStruct(__r) => ::serde::ser::SerializeTupleStruct::end(__r),
+            __Durum2::TupleVariant(__r) => ::serde::ser::SerializeTupleVariant::end(__r),
+            __Durum2::Map(__r) => ::serde::ser::SerializeMap::end(__r),
+            __Durum2::Struct(__r) => ::serde::ser::SerializeStruct::end(__r),
+            __Durum2::StructVariant(__r) => ::serde::ser::SerializeStructVariant::end(__r),
+            _ => ::core::result::Result::Err(::serde::ser::Error::custom("a value was used out of order")),
+        }
+    }
+    fn raw_is_human_readable(&self) -> bool { true }
+}
+
 
 pub struct SerializeVec {
     vec: Vec<Value>,
@@ -327,12 +481,13 @@ pub struct SerializeStructVariant {
 impl serde::ser::SerializeSeq for SerializeVec {
     type Ok = Value;
     type Error = Error;
+    type Raw = crate::value::ser::__Yer2;
 
     fn serialize_element<T>(&mut self, value: &T) -> Result<()>
     where
-        T: ?Sized + Serialize,
-    {
-        self.vec.push(tri!(to_value(value)));
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::ser::Serialize as _; use ::serde::ser::Emit as _;
+        self.vec.push(tri!(to_value((&::serde::ser::ByRef(value)))));
         Ok(())
     }
 
@@ -344,11 +499,12 @@ impl serde::ser::SerializeSeq for SerializeVec {
 impl serde::ser::SerializeTuple for SerializeVec {
     type Ok = Value;
     type Error = Error;
+    type Raw = crate::value::ser::__Yer2;
 
     fn serialize_element<T>(&mut self, value: &T) -> Result<()>
     where
-        T: ?Sized + Serialize,
-    {
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::ser::Serialize as _; use ::serde::ser::Emit as _;
         serde::ser::SerializeSeq::serialize_element(self, value)
     }
 
@@ -360,11 +516,12 @@ impl serde::ser::SerializeTuple for SerializeVec {
 impl serde::ser::SerializeTupleStruct for SerializeVec {
     type Ok = Value;
     type Error = Error;
+    type Raw = crate::value::ser::__Yer2;
 
     fn serialize_field<T>(&mut self, value: &T) -> Result<()>
     where
-        T: ?Sized + Serialize,
-    {
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::ser::Serialize as _; use ::serde::ser::Emit as _;
         serde::ser::SerializeSeq::serialize_element(self, value)
     }
 
@@ -376,12 +533,13 @@ impl serde::ser::SerializeTupleStruct for SerializeVec {
 impl serde::ser::SerializeTupleVariant for SerializeTupleVariant {
     type Ok = Value;
     type Error = Error;
+    type Raw = crate::value::ser::__Yer2;
 
     fn serialize_field<T>(&mut self, value: &T) -> Result<()>
     where
-        T: ?Sized + Serialize,
-    {
-        self.vec.push(tri!(to_value(value)));
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::ser::Serialize as _; use ::serde::ser::Emit as _;
+        self.vec.push(tri!(to_value((&::serde::ser::ByRef(value)))));
         Ok(())
     }
 
@@ -397,11 +555,12 @@ impl serde::ser::SerializeTupleVariant for SerializeTupleVariant {
 impl serde::ser::SerializeMap for SerializeMap {
     type Ok = Value;
     type Error = Error;
+    type Raw = crate::value::ser::__Yer2;
 
     fn serialize_key<T>(&mut self, key: &T) -> Result<()>
     where
-        T: ?Sized + Serialize,
-    {
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::ser::Serialize as _; let key = &::serde::ser::ByRef(key);
         match self {
             SerializeMap::Map { next_key, .. } => {
                 *next_key = Some(tri!(key.serialize(MapKeySerializer)));
@@ -416,15 +575,15 @@ impl serde::ser::SerializeMap for SerializeMap {
 
     fn serialize_value<T>(&mut self, value: &T) -> Result<()>
     where
-        T: ?Sized + Serialize,
-    {
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::ser::Serialize as _; use ::serde::ser::Emit as _;
         match self {
             SerializeMap::Map { map, next_key } => {
                 let key = next_key.take();
                 // Panic because this indicates a bug in the program rather than an
                 // expected failure.
                 let key = key.expect("serialize_value called before serialize_key");
-                map.insert(key, tri!(to_value(value)));
+                map.insert(key, tri!(to_value((&::serde::ser::ByRef(value)))));
                 Ok(())
             }
             #[cfg(feature = "arbitrary_precision")]
@@ -458,6 +617,7 @@ fn float_key_must_be_finite() -> Error {
 impl serde::Serializer for MapKeySerializer {
     type Ok = String;
     type Error = Error;
+    type Raw = crate::value::ser::__Yer3;
 
     type SerializeSeq = Impossible<String, Error>;
     type SerializeTuple = Impossible<String, Error>;
@@ -480,9 +640,9 @@ impl serde::Serializer for MapKeySerializer {
     #[inline]
     fn serialize_newtype_struct<T>(self, _name: &'static str, value: &T) -> Result<String>
     where
-        T: ?Sized + Serialize,
-    {
-        value.serialize(self)
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::ser::Serialize as _; use ::serde::ser::Emit as _;
+        value.emit_raw(&mut crate::value::ser::__Yer3::of(self))
     }
 
     fn serialize_bool(self, value: bool) -> Result<String> {
@@ -579,7 +739,7 @@ impl serde::Serializer for MapKeySerializer {
         _value: &T,
     ) -> Result<String>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
     {
         Err(key_must_be_a_string())
     }
@@ -590,7 +750,7 @@ impl serde::Serializer for MapKeySerializer {
 
     fn serialize_some<T>(self, _value: &T) -> Result<String>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
     {
         Err(key_must_be_a_string())
     }
@@ -646,21 +806,175 @@ impl serde::Serializer for MapKeySerializer {
         Ok(value.to_string())
     }
 }
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+pub(crate) enum __Durum3  {
+    Seq(Impossible<String, Error>),
+    Tuple(Impossible<String, Error>),
+    TupleStruct(Impossible<String, Error>),
+    TupleVariant(Impossible<String, Error>),
+    Map(Impossible<String, Error>),
+    Struct(Impossible<String, Error>),
+    StructVariant(Impossible<String, Error>),
+    __Bos(::core::marker::PhantomData<()>),
+}
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+pub(crate) struct __Yer3(::core::option::Option<MapKeySerializer>);
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl __Yer3 {
+    #[inline]
+    pub fn of(it: MapKeySerializer) -> Self { __Yer3(::core::option::Option::Some(it)) }
+    #[inline]
+    fn al(&mut self) -> MapKeySerializer { self.0.take().expect("a value was used out of order") }
+}
+#[doc(hidden)]
+#[allow(warnings, clippy::all)]
+impl ::serde::ser::Raw for __Yer3  {
+    type Ok = String;
+    type Error = Error;
+    type State = __Durum3;
+    #[inline]
+    fn raw_bool(&mut self, v: bool) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_bool(self.al(), v, ) }
+    #[inline]
+    fn raw_i8(&mut self, v: i8) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_i8(self.al(), v, ) }
+    #[inline]
+    fn raw_i16(&mut self, v: i16) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_i16(self.al(), v, ) }
+    #[inline]
+    fn raw_i32(&mut self, v: i32) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_i32(self.al(), v, ) }
+    #[inline]
+    fn raw_i64(&mut self, v: i64) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_i64(self.al(), v, ) }
+    #[inline]
+    fn raw_i128(&mut self, v: i128) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_i128(self.al(), v, ) }
+    #[inline]
+    fn raw_u8(&mut self, v: u8) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_u8(self.al(), v, ) }
+    #[inline]
+    fn raw_u16(&mut self, v: u16) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_u16(self.al(), v, ) }
+    #[inline]
+    fn raw_u32(&mut self, v: u32) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_u32(self.al(), v, ) }
+    #[inline]
+    fn raw_u64(&mut self, v: u64) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_u64(self.al(), v, ) }
+    #[inline]
+    fn raw_u128(&mut self, v: u128) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_u128(self.al(), v, ) }
+    #[inline]
+    fn raw_f32(&mut self, v: f32) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_f32(self.al(), v, ) }
+    #[inline]
+    fn raw_f64(&mut self, v: f64) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_f64(self.al(), v, ) }
+    #[inline]
+    fn raw_char(&mut self, v: char) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_char(self.al(), v, ) }
+    #[inline]
+    fn raw_str(&mut self, v: &str) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_str(self.al(), v, ) }
+    #[inline]
+    fn raw_bytes(&mut self, v: &[u8]) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_bytes(self.al(), v, ) }
+    #[inline]
+    fn raw_none(&mut self, ) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_none(self.al(), ) }
+    #[inline]
+    fn raw_unit(&mut self, ) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_unit(self.al(), ) }
+    #[inline]
+    fn raw_unit_struct(&mut self, name: &'static str) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_unit_struct(self.al(), name, ) }
+    #[inline]
+    fn raw_unit_variant(&mut self, name: &'static str, index: u32, variant: &'static str) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_unit_variant(self.al(), name, index, variant, ) }
+    fn raw_text<__T: ?Sized + ::core::fmt::Display>(&mut self, v: &__T) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::collect_str(self.al(), v) }
+    #[inline]
+    fn raw_some<__T: ?Sized + ::serde::ser::Emit<Self>>(&mut self, value: &__T) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_some(self.al(), value) }
+    #[inline]
+    fn raw_newtype_struct<__T: ?Sized + ::serde::ser::Emit<Self>>(&mut self, name: &'static str, value: &__T) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_newtype_struct(self.al(), name, value) }
+    #[inline]
+    fn raw_newtype_variant<__T: ?Sized + ::serde::ser::Emit<Self>>(&mut self, name: &'static str, index: u32, variant: &'static str, value: &__T) -> ::core::result::Result<String, Error> { ::serde::ser::Serializer::serialize_newtype_variant(self.al(), name, index, variant, value) }
+    #[inline]
+    fn raw_seq(&mut self, len: ::core::option::Option<usize>) -> ::core::result::Result<__Durum3, Error> { let __it = ::serde::ser::Serializer::serialize_seq(self.al(), len, )?; ::core::result::Result::Ok(__Durum3::Seq(__it)) }
+    #[inline]
+    fn raw_tuple(&mut self, len: usize) -> ::core::result::Result<__Durum3, Error> { let __it = ::serde::ser::Serializer::serialize_tuple(self.al(), len, )?; ::core::result::Result::Ok(__Durum3::Tuple(__it)) }
+    #[inline]
+    fn raw_tuple_struct(&mut self, name: &'static str, len: usize) -> ::core::result::Result<__Durum3, Error> { let __it = ::serde::ser::Serializer::serialize_tuple_struct(self.al(), name, len, )?; ::core::result::Result::Ok(__Durum3::TupleStruct(__it)) }
+    #[inline]
+    fn raw_tuple_variant(&mut self, name: &'static str, index: u32, variant: &'static str, len: usize) -> ::core::result::Result<__Durum3, Error> { let __it = ::serde::ser::Serializer::serialize_tuple_variant(self.al(), name, index, variant, len, )?; ::core::result::Result::Ok(__Durum3::TupleVariant(__it)) }
+    #[inline]
+    fn raw_map(&mut self, len: ::core::option::Option<usize>) -> ::core::result::Result<__Durum3, Error> { let __it = ::serde::ser::Serializer::serialize_map(self.al(), len, )?; ::core::result::Result::Ok(__Durum3::Map(__it)) }
+    #[inline]
+    fn raw_struct(&mut self, name: &'static str, len: usize) -> ::core::result::Result<__Durum3, Error> { let __it = ::serde::ser::Serializer::serialize_struct(self.al(), name, len, )?; ::core::result::Result::Ok(__Durum3::Struct(__it)) }
+    #[inline]
+    fn raw_struct_variant(&mut self, name: &'static str, index: u32, variant: &'static str, len: usize) -> ::core::result::Result<__Durum3, Error> { let __it = ::serde::ser::Serializer::serialize_struct_variant(self.al(), name, index, variant, len, )?; ::core::result::Result::Ok(__Durum3::StructVariant(__it)) }
+    #[inline]
+    fn raw_element<__T: ?Sized + ::serde::ser::Emit<Self>>(&mut self, state: &mut __Durum3, _: ::serde::ser::Shape, value: &__T) -> ::core::result::Result<(), Error> {
+        match state {
+            __Durum3::Seq(__r) => ::serde::ser::SerializeSeq::serialize_element(__r, &::serde::ser::ByRef(value)),
+            __Durum3::Tuple(__r) => ::serde::ser::SerializeTuple::serialize_element(__r, &::serde::ser::ByRef(value)),
+            __Durum3::TupleStruct(__r) => ::serde::ser::SerializeTupleStruct::serialize_field(__r, &::serde::ser::ByRef(value)),
+            __Durum3::TupleVariant(__r) => ::serde::ser::SerializeTupleVariant::serialize_field(__r, &::serde::ser::ByRef(value)),
+            _ => ::core::result::Result::Err(::serde::ser::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_key<__T: ?Sized + ::serde::ser::Emit<Self>>(&mut self, state: &mut __Durum3, key: &__T) -> ::core::result::Result<(), Error> {
+        match state {
+            __Durum3::Map(__r) => ::serde::ser::SerializeMap::serialize_key(__r, &::serde::ser::ByRef(key)),
+            _ => ::core::result::Result::Err(::serde::ser::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_value<__T: ?Sized + ::serde::ser::Emit<Self>>(&mut self, state: &mut __Durum3, value: &__T) -> ::core::result::Result<(), Error> {
+        match state {
+            __Durum3::Map(__r) => ::serde::ser::SerializeMap::serialize_value(__r, &::serde::ser::ByRef(value)),
+            _ => ::core::result::Result::Err(::serde::ser::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_entry<__K: ?Sized + ::serde::ser::Emit<Self>, __V: ?Sized + ::serde::ser::Emit<Self>>(&mut self, state: &mut __Durum3, key: &__K, value: &__V) -> ::core::result::Result<(), Error> {
+        match state {
+            __Durum3::Map(__r) => ::serde::ser::SerializeMap::serialize_entry(__r, &::serde::ser::ByRef(key), &::serde::ser::ByRef(value)),
+            _ => ::core::result::Result::Err(::serde::ser::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_field<__T: ?Sized + ::serde::ser::Emit<Self>>(&mut self, state: &mut __Durum3, _: ::serde::ser::Shape, key: &'static str, value: &__T) -> ::core::result::Result<(), Error> {
+        match state {
+            __Durum3::Struct(__r) => ::serde::ser::SerializeStruct::serialize_field(__r, key, &::serde::ser::ByRef(value)),
+            __Durum3::StructVariant(__r) => ::serde::ser::SerializeStructVariant::serialize_field(__r, key, &::serde::ser::ByRef(value)),
+            _ => ::core::result::Result::Err(::serde::ser::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_skip(&mut self, state: &mut __Durum3, _: ::serde::ser::Shape, key: &'static str) -> ::core::result::Result<(), Error> {
+        match state {
+            __Durum3::Struct(__r) => ::serde::ser::SerializeStruct::skip_field(__r, key),
+            __Durum3::StructVariant(__r) => ::serde::ser::SerializeStructVariant::skip_field(__r, key),
+            _ => ::core::result::Result::Err(::serde::ser::Error::custom("a value was used out of order")),
+        }
+    }
+    #[inline]
+    fn raw_end(&mut self, state: __Durum3, _: ::serde::ser::Shape) -> ::core::result::Result<String, Error> {
+        match state {
+            __Durum3::Seq(__r) => ::serde::ser::SerializeSeq::end(__r),
+            __Durum3::Tuple(__r) => ::serde::ser::SerializeTuple::end(__r),
+            __Durum3::TupleStruct(__r) => ::serde::ser::SerializeTupleStruct::end(__r),
+            __Durum3::TupleVariant(__r) => ::serde::ser::SerializeTupleVariant::end(__r),
+            __Durum3::Map(__r) => ::serde::ser::SerializeMap::end(__r),
+            __Durum3::Struct(__r) => ::serde::ser::SerializeStruct::end(__r),
+            __Durum3::StructVariant(__r) => ::serde::ser::SerializeStructVariant::end(__r),
+            _ => ::core::result::Result::Err(::serde::ser::Error::custom("a value was used out of order")),
+        }
+    }
+    fn raw_is_human_readable(&self) -> bool { true }
+}
+
 
 impl serde::ser::SerializeStruct for SerializeMap {
     type Ok = Value;
     type Error = Error;
+    type Raw = crate::value::ser::__Yer2;
 
     fn serialize_field<T>(&mut self, key: &'static str, value: &T) -> Result<()>
     where
-        T: ?Sized + Serialize,
-    {
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::ser::Serialize as _; use ::serde::ser::Emit as _;
         match self {
-            SerializeMap::Map { .. } => serde::ser::SerializeMap::serialize_entry(self, key, value),
+            SerializeMap::Map { .. } => serde::ser::SerializeMap::serialize_entry(self, &key, value),
             #[cfg(feature = "arbitrary_precision")]
             SerializeMap::Number { out_value } => {
                 if key == crate::number::TOKEN {
-                    *out_value = Some(tri!(value.serialize(NumberValueEmitter)));
+                    *out_value = Some(tri!(::serde::ser::ByRef(value).serialize(NumberValueEmitter)));
                     Ok(())
                 } else {
                     Err(invalid_number())
@@ -669,7 +983,7 @@ impl serde::ser::SerializeStruct for SerializeMap {
             #[cfg(feature = "raw_value")]
             SerializeMap::RawValue { out_value } => {
                 if key == crate::raw::TOKEN {
-                    *out_value = Some(tri!(value.serialize(RawValueEmitter)));
+                    *out_value = Some(tri!(::serde::ser::ByRef(value).serialize(RawValueEmitter)));
                     Ok(())
                 } else {
                     Err(invalid_raw_value())
@@ -696,12 +1010,13 @@ impl serde::ser::SerializeStruct for SerializeMap {
 impl serde::ser::SerializeStructVariant for SerializeStructVariant {
     type Ok = Value;
     type Error = Error;
+    type Raw = crate::value::ser::__Yer2;
 
     fn serialize_field<T>(&mut self, key: &'static str, value: &T) -> Result<()>
     where
-        T: ?Sized + Serialize,
-    {
-        self.map.insert(String::from(key), tri!(to_value(value)));
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
+    { #[allow(unused_imports)] use ::serde::ser::Serialize as _; use ::serde::ser::Emit as _;
+        self.map.insert(String::from(key), tri!(to_value((&::serde::ser::ByRef(value)))));
         Ok(())
     }
 
@@ -726,6 +1041,7 @@ fn invalid_number() -> Error {
 impl serde::ser::Serializer for NumberValueEmitter {
     type Ok = Value;
     type Error = Error;
+    type Raw = ::serde::ser::NoRaw<Self::Error>;
 
     type SerializeSeq = Impossible<Value, Error>;
     type SerializeTuple = Impossible<Value, Error>;
@@ -798,7 +1114,7 @@ impl serde::ser::Serializer for NumberValueEmitter {
 
     fn serialize_some<T>(self, _value: &T) -> Result<Value>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
     {
         Err(invalid_number())
     }
@@ -822,7 +1138,7 @@ impl serde::ser::Serializer for NumberValueEmitter {
 
     fn serialize_newtype_struct<T>(self, _name: &'static str, _value: &T) -> Result<Value>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
     {
         Err(invalid_number())
     }
@@ -835,7 +1151,7 @@ impl serde::ser::Serializer for NumberValueEmitter {
         _value: &T,
     ) -> Result<Value>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
     {
         Err(invalid_number())
     }
@@ -897,6 +1213,7 @@ fn invalid_raw_value() -> Error {
 impl serde::ser::Serializer for RawValueEmitter {
     type Ok = Value;
     type Error = Error;
+    type Raw = ::serde::ser::NoRaw<Self::Error>;
 
     type SerializeSeq = Impossible<Value, Error>;
     type SerializeTuple = Impossible<Value, Error>;
@@ -968,7 +1285,7 @@ impl serde::ser::Serializer for RawValueEmitter {
 
     fn serialize_some<T>(self, _value: &T) -> Result<Value>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
     {
         Err(invalid_raw_value())
     }
@@ -992,7 +1309,7 @@ impl serde::ser::Serializer for RawValueEmitter {
 
     fn serialize_newtype_struct<T>(self, _name: &'static str, _value: &T) -> Result<Value>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
     {
         Err(invalid_raw_value())
     }
@@ -1005,7 +1322,7 @@ impl serde::ser::Serializer for RawValueEmitter {
         _value: &T,
     ) -> Result<Value>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + ::serde::ser::Emit<Self::Raw>,
     {
         Err(invalid_raw_value())
     }

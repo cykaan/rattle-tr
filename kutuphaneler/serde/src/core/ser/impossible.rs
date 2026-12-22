@@ -3,7 +3,7 @@
 use crate::lib::*;
 
 use crate::ser::{
-    self, Serialize, SerializeMap, SerializeSeq, SerializeStruct, SerializeStructVariant,
+    self, SerializeMap, SerializeSeq, SerializeStruct, SerializeStructVariant,
     SerializeTuple, SerializeTupleStruct, SerializeTupleVariant,
 };
 
@@ -70,11 +70,11 @@ where
     Error: ser::Error,
 {
     type Ok = Ok;
-    type Error = Error;
+    type Error = Error;    type Raw = crate::ser::NoRaw<Self::Error>;
 
     fn serialize_element<T>(&mut self, value: &T) -> Result<(), Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
         let _ = value;
         match self.void {}
@@ -90,11 +90,11 @@ where
     Error: ser::Error,
 {
     type Ok = Ok;
-    type Error = Error;
+    type Error = Error;    type Raw = crate::ser::NoRaw<Self::Error>;
 
     fn serialize_element<T>(&mut self, value: &T) -> Result<(), Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
         let _ = value;
         match self.void {}
@@ -110,11 +110,11 @@ where
     Error: ser::Error,
 {
     type Ok = Ok;
-    type Error = Error;
+    type Error = Error;    type Raw = crate::ser::NoRaw<Self::Error>;
 
     fn serialize_field<T>(&mut self, value: &T) -> Result<(), Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
         let _ = value;
         match self.void {}
@@ -130,11 +130,11 @@ where
     Error: ser::Error,
 {
     type Ok = Ok;
-    type Error = Error;
+    type Error = Error;    type Raw = crate::ser::NoRaw<Self::Error>;
 
     fn serialize_field<T>(&mut self, value: &T) -> Result<(), Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
         let _ = value;
         match self.void {}
@@ -150,11 +150,11 @@ where
     Error: ser::Error,
 {
     type Ok = Ok;
-    type Error = Error;
+    type Error = Error;    type Raw = crate::ser::NoRaw<Self::Error>;
 
     fn serialize_key<T>(&mut self, key: &T) -> Result<(), Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
         let _ = key;
         match self.void {}
@@ -162,7 +162,7 @@ where
 
     fn serialize_value<T>(&mut self, value: &T) -> Result<(), Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
         let _ = value;
         match self.void {}
@@ -178,11 +178,11 @@ where
     Error: ser::Error,
 {
     type Ok = Ok;
-    type Error = Error;
+    type Error = Error;    type Raw = crate::ser::NoRaw<Self::Error>;
 
     fn serialize_field<T>(&mut self, key: &'static str, value: &T) -> Result<(), Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
         let _ = key;
         let _ = value;
@@ -199,11 +199,11 @@ where
     Error: ser::Error,
 {
     type Ok = Ok;
-    type Error = Error;
+    type Error = Error;    type Raw = crate::ser::NoRaw<Self::Error>;
 
     fn serialize_field<T>(&mut self, key: &'static str, value: &T) -> Result<(), Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
         let _ = key;
         let _ = value;

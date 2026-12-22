@@ -1,0 +1,539 @@
+//! The one edge of serde's serialize cycle that is cut.
+//!
+//! `Serialize::serialize<S: Serializer>` and `Serializer::serialize_some<T: Serialize>` are two generic
+//! methods whose bounds lead to each other. Here a `Serializer` takes a `T: Emit` instead, and `Emit` has
+//! no generic method. Every `Serialize` type is `Emit`, so code that only implements or derives
+//! `Serialize` is unchanged. A `Serializer` writes `emit_to(value, serializer)` for `value.serialize(serializer)`.
+
+use crate::lib::*;
+use crate::ser::{
+    self, Emit, NoRaw, Serialize, SerializeMap, SerializeSeq, SerializeStruct, SerializeStructVariant,
+    SerializeTuple, SerializeTupleStruct, SerializeTupleVariant, Serializer,
+};
+
+/// A value that can be serialized. Implement `Serialize` instead, which gives this.
+pub trait AnyEmit {
+    /// The value itself, if serializing it is a single call.
+    fn plain(&self) -> Option<Plain<'_>>;
+    /// Writes the value into any serializer.
+    fn emit(&self, out: &mut dyn Sink) -> Result<(), Stop>;
+}
+
+impl<T: ?Sized + Serialize> AnyEmit for T {
+    #[inline]
+    fn plain(&self) -> Option<Plain<'_>> {
+        self.__plain()
+    }
+    fn emit(&self, out: &mut dyn Sink) -> Result<(), Stop> {
+        self.__emit(out)
+    }
+}
+
+/// A borrowed value of any size, as a sized one.
+struct Ref<'a, T: ?Sized>(&'a T);
+
+impl<'a, T: ?Sized + AnyEmit> AnyEmit for Ref<'a, T> {
+    #[inline]
+    fn plain(&self) -> Option<Plain<'_>> {
+        self.0.plain()
+    }
+    fn emit(&self, out: &mut dyn Sink) -> Result<(), Stop> {
+        self.0.emit(out)
+    }
+}
+
+/// A value that takes one call to serialize. It crosses a `dyn` by itself, which saves two calls.
+#[allow(missing_docs)]
+#[derive(Clone, Copy)]
+pub enum Plain<'a> {
+    Bool(bool),
+    I8(i8),
+    I16(i16),
+    I32(i32),
+    I64(i64),
+    U8(u8),
+    U16(u16),
+    U32(u32),
+    U64(u64),
+    F32(f32),
+    F64(f64),
+    Char(char),
+    Str(&'a str),
+}
+
+impl<'a> Plain<'a> {
+    #[inline(always)]
+    fn write<S: Serializer>(self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Plain::Bool(it) => serializer.serialize_bool(it),
+            Plain::I8(it) => serializer.serialize_i8(it),
+            Plain::I16(it) => serializer.serialize_i16(it),
+            Plain::I32(it) => serializer.serialize_i32(it),
+            Plain::I64(it) => serializer.serialize_i64(it),
+            Plain::U8(it) => serializer.serialize_u8(it),
+            Plain::U16(it) => serializer.serialize_u16(it),
+            Plain::U32(it) => serializer.serialize_u32(it),
+            Plain::U64(it) => serializer.serialize_u64(it),
+            Plain::F32(it) => serializer.serialize_f32(it),
+            Plain::F64(it) => serializer.serialize_f64(it),
+            Plain::Char(it) => serializer.serialize_char(it),
+            Plain::Str(it) => serializer.serialize_str(it),
+        }
+    }
+}
+
+impl<'a> Serialize for Plain<'a> {
+    #[inline]
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.write(serializer)
+    }
+    #[inline]
+    fn __plain(&self) -> Option<Plain<'_>> {
+        Some(*self)
+    }
+}
+
+/// A part of a value, as a `Sink` takes it.
+#[allow(missing_docs)]
+pub enum Item<'a> {
+    Plain(Plain<'a>),
+    Other(&'a dyn AnyEmit),
+}
+
+impl<'a> Item<'a> {
+    #[inline]
+    fn new<T: ?Sized + AnyEmit>(it: &'a Ref<'a, T>) -> Self {
+        match it.0.plain() {
+            Some(plain) => Item::Plain(plain),
+            None => Item::Other(it),
+        }
+    }
+}
+
+/// One that is known not to be plain.
+struct Other<'a>(&'a dyn AnyEmit);
+
+impl<'a> Serialize for Other<'a> {
+    #[inline]
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        emit_by_calls(self, serializer)
+    }
+    fn __emit(&self, out: &mut dyn Sink) -> Result<(), Stop> {
+        self.0.emit(out)
+    }
+}
+
+/// Runs the code with the item as a `&T` for some `T: AnyEmit`.
+macro_rules! with {
+    ($item:ident => $run:expr) => {
+        match $item {
+            Item::Plain($item) => {
+                let $item = &$item;
+                $run
+            }
+            Item::Other($item) => {
+                let $item = &Other($item);
+                $run
+            }
+        }
+    };
+}
+
+/// Says that serializing failed. The serializer keeps its own error.
+#[cfg(any(feature = "std", feature = "alloc"))]
+pub struct Stop(Box<Stopped>);
+/// Says that serializing failed. The serializer keeps its own error.
+#[cfg(not(any(feature = "std", feature = "alloc")))]
+pub struct Stop(Stopped);
+
+/// Boxed, since each result that may hold one is moved many times.
+struct Stopped {
+    #[cfg(any(feature = "std", feature = "alloc"))]
+    text: String,
+    is_kept: bool,
+}
+
+impl Stop {
+    #[cfg(any(feature = "std", feature = "alloc"))]
+    fn new<T: Display>(is_kept: bool, message: T) -> Self {
+        Stop(Box::new(Stopped {
+            text: message.to_string(),
+            is_kept,
+        }))
+    }
+    #[cfg(not(any(feature = "std", feature = "alloc")))]
+    fn new<T: Display>(is_kept: bool, _: T) -> Self {
+        Stop(Stopped { is_kept })
+    }
+}
+
+impl Display for Stop {
+    fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+        #[cfg(any(feature = "std", feature = "alloc"))]
+        return formatter.write_str(&self.0.text);
+        #[cfg(not(any(feature = "std", feature = "alloc")))]
+        formatter.write_str("serialization failed")
+    }
+}
+
+impl Debug for Stop {
+    fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+        Display::fmt(self, formatter)
+    }
+}
+
+impl crate::ser::StdError for Stop {}
+
+impl ser::Error for Stop {
+    fn custom<T: Display>(message: T) -> Self {
+        Stop::new(false, message)
+    }
+}
+
+macro_rules! sink {
+    ($($name:ident $method:ident($($argument:ident: $ty:ty),*) $serialize:ident;)*) => {
+        /// A serializer with its types hidden, and with no generic method.
+        #[allow(missing_docs)]
+        pub trait Sink {
+            $(fn $method(&mut self, $($argument: $ty),*) -> Result<(), Stop>;)*
+            fn text(&mut self, v: &dyn Display) -> Result<(), Stop>;
+            fn some(&mut self, value: Item<'_>) -> Result<(), Stop>;
+            fn newtype_struct(&mut self, name: &'static str, value: Item<'_>) -> Result<(), Stop>;
+            fn newtype_variant(&mut self, name: &'static str, index: u32, variant: &'static str, value: Item<'_>) -> Result<(), Stop>;
+            fn seq(&mut self, len: Option<usize>) -> Result<(), Stop>;
+            fn tuple(&mut self, len: usize) -> Result<(), Stop>;
+            fn tuple_struct(&mut self, name: &'static str, len: usize) -> Result<(), Stop>;
+            fn tuple_variant(&mut self, name: &'static str, index: u32, variant: &'static str, len: usize) -> Result<(), Stop>;
+            fn map(&mut self, len: Option<usize>) -> Result<(), Stop>;
+            fn structure(&mut self, name: &'static str, len: usize) -> Result<(), Stop>;
+            fn struct_variant(&mut self, name: &'static str, index: u32, variant: &'static str, len: usize) -> Result<(), Stop>;
+            fn element(&mut self, value: Item<'_>) -> Result<(), Stop>;
+            fn key(&mut self, key: Item<'_>) -> Result<(), Stop>;
+            fn value(&mut self, value: Item<'_>) -> Result<(), Stop>;
+            fn entry(&mut self, key: Item<'_>, value: Item<'_>) -> Result<(), Stop>;
+            fn field(&mut self, key: &'static str, value: Item<'_>) -> Result<(), Stop>;
+            fn skip(&mut self, key: &'static str) -> Result<(), Stop>;
+            fn end(&mut self) -> Result<(), Stop>;
+            fn is_human_readable(&self) -> bool;
+        }
+
+        impl<S: Serializer> Sink for Machine<S> {
+            $(fn $method(&mut self, $($argument: $ty),*) -> Result<(), Stop> {
+                let result = self.start()?.$serialize($($argument),*);
+                self.finish(result)
+            })*
+            fn text(&mut self, v: &dyn Display) -> Result<(), Stop> {
+                let result = self.start()?.collect_str(&v);
+                self.finish(result)
+            }
+            fn some(&mut self, value: Item<'_>) -> Result<(), Stop> {
+                let start = self.start()?;
+                let result = with!(value => start.serialize_some(value));
+                self.finish(result)
+            }
+            fn newtype_struct(&mut self, name: &'static str, value: Item<'_>) -> Result<(), Stop> {
+                let start = self.start()?;
+                let result = with!(value => start.serialize_newtype_struct(name, value));
+                self.finish(result)
+            }
+            fn newtype_variant(&mut self, name: &'static str, index: u32, variant: &'static str, value: Item<'_>) -> Result<(), Stop> {
+                let start = self.start()?;
+                let result = with!(value => start.serialize_newtype_variant(name, index, variant, value));
+                self.finish(result)
+            }
+            fn seq(&mut self, len: Option<usize>) -> Result<(), Stop> {
+                let result = self.start()?.serialize_seq(len);
+                self.open(result.map(State::Seq))
+            }
+            fn tuple(&mut self, len: usize) -> Result<(), Stop> {
+                let result = self.start()?.serialize_tuple(len);
+                self.open(result.map(State::Tuple))
+            }
+            fn tuple_struct(&mut self, name: &'static str, len: usize) -> Result<(), Stop> {
+                let result = self.start()?.serialize_tuple_struct(name, len);
+                self.open(result.map(State::TupleStruct))
+            }
+            fn tuple_variant(&mut self, name: &'static str, index: u32, variant: &'static str, len: usize) -> Result<(), Stop> {
+                let result = self.start()?.serialize_tuple_variant(name, index, variant, len);
+                self.open(result.map(State::TupleVariant))
+            }
+            fn map(&mut self, len: Option<usize>) -> Result<(), Stop> {
+                let result = self.start()?.serialize_map(len);
+                self.open(result.map(State::Map))
+            }
+            fn structure(&mut self, name: &'static str, len: usize) -> Result<(), Stop> {
+                let result = self.start()?.serialize_struct(name, len);
+                self.open(result.map(State::Struct))
+            }
+            fn struct_variant(&mut self, name: &'static str, index: u32, variant: &'static str, len: usize) -> Result<(), Stop> {
+                let result = self.start()?.serialize_struct_variant(name, index, variant, len);
+                self.open(result.map(State::StructVariant))
+            }
+            fn element(&mut self, value: Item<'_>) -> Result<(), Stop> {
+                let result = match &mut self.state {
+                    State::Seq(it) => with!(value => it.serialize_element(value)),
+                    State::Tuple(it) => with!(value => it.serialize_element(value)),
+                    State::TupleStruct(it) => with!(value => it.serialize_field(value)),
+                    State::TupleVariant(it) => with!(value => it.serialize_field(value)),
+                    _ => return Err(out_of_order()),
+                };
+                self.keep(result)
+            }
+            fn key(&mut self, key: Item<'_>) -> Result<(), Stop> {
+                let State::Map(it) = &mut self.state else { return Err(out_of_order()) };
+                let result = with!(key => it.serialize_key(key));
+                self.keep(result)
+            }
+            fn value(&mut self, value: Item<'_>) -> Result<(), Stop> {
+                let State::Map(it) = &mut self.state else { return Err(out_of_order()) };
+                let result = with!(value => it.serialize_value(value));
+                self.keep(result)
+            }
+            fn entry(&mut self, key: Item<'_>, value: Item<'_>) -> Result<(), Stop> {
+                let State::Map(it) = &mut self.state else { return Err(out_of_order()) };
+                let result = with!(key => with!(value => it.serialize_entry(key, value)));
+                self.keep(result)
+            }
+            fn field(&mut self, key: &'static str, value: Item<'_>) -> Result<(), Stop> {
+                let result = match &mut self.state {
+                    State::Struct(it) => with!(value => it.serialize_field(key, value)),
+                    State::StructVariant(it) => with!(value => it.serialize_field(key, value)),
+                    _ => return Err(out_of_order()),
+                };
+                self.keep(result)
+            }
+            fn skip(&mut self, key: &'static str) -> Result<(), Stop> {
+                let result = match &mut self.state {
+                    State::Struct(it) => it.skip_field(key),
+                    State::StructVariant(it) => it.skip_field(key),
+                    _ => return Err(out_of_order()),
+                };
+                self.keep(result)
+            }
+            fn end(&mut self) -> Result<(), Stop> {
+                let result = match mem::replace(&mut self.state, State::Moved) {
+                    State::Seq(it) => it.end(),
+                    State::Tuple(it) => it.end(),
+                    State::TupleStruct(it) => it.end(),
+                    State::TupleVariant(it) => it.end(),
+                    State::Map(it) => it.end(),
+                    State::Struct(it) => it.end(),
+                    State::StructVariant(it) => it.end(),
+                    _ => return Err(out_of_order()),
+                };
+                self.finish(result)
+            }
+            fn is_human_readable(&self) -> bool {
+                // Only a serializer that wasn't used yet can be asked.
+                match &self.state {
+                    State::Start(it) => it.is_human_readable(),
+                    _ => true,
+                }
+            }
+        }
+
+        impl<'a> Serializer for ToSink<'a> {
+            type Ok = ();
+            type Error = Stop;
+            type Raw = NoRaw<Stop>;
+            type SerializeSeq = Self;
+            type SerializeTuple = Self;
+            type SerializeTupleStruct = Self;
+            type SerializeTupleVariant = Self;
+            type SerializeMap = Self;
+            type SerializeStruct = Self;
+            type SerializeStructVariant = Self;
+            $(fn $serialize(self, $($argument: $ty),*) -> Result<(), Stop> { self.out.$method($($argument),*) })*
+            fn collect_str<T: ?Sized + Display>(self, v: &T) -> Result<(), Stop> { self.out.text(&v) }
+            fn serialize_some<T: ?Sized + Emit<NoRaw<Stop>>>(self, value: &T) -> Result<(), Stop> { self.out.some(Item::new(&Ref(value))) }
+            fn serialize_newtype_struct<T: ?Sized + Emit<NoRaw<Stop>>>(self, name: &'static str, value: &T) -> Result<(), Stop> { self.out.newtype_struct(name, Item::new(&Ref(value))) }
+            fn serialize_newtype_variant<T: ?Sized + Emit<NoRaw<Stop>>>(self, name: &'static str, index: u32, variant: &'static str, value: &T) -> Result<(), Stop> { self.out.newtype_variant(name, index, variant, Item::new(&Ref(value))) }
+            fn serialize_seq(self, len: Option<usize>) -> Result<Self, Stop> { self.out.seq(len)?; Ok(self) }
+            fn serialize_tuple(self, len: usize) -> Result<Self, Stop> { self.out.tuple(len)?; Ok(self) }
+            fn serialize_tuple_struct(self, name: &'static str, len: usize) -> Result<Self, Stop> { self.out.tuple_struct(name, len)?; Ok(self) }
+            fn serialize_tuple_variant(self, name: &'static str, index: u32, variant: &'static str, len: usize) -> Result<Self, Stop> { self.out.tuple_variant(name, index, variant, len)?; Ok(self) }
+            fn serialize_map(self, len: Option<usize>) -> Result<Self, Stop> { self.out.map(len)?; Ok(self) }
+            fn serialize_struct(self, name: &'static str, len: usize) -> Result<Self, Stop> { self.out.structure(name, len)?; Ok(self) }
+            fn serialize_struct_variant(self, name: &'static str, index: u32, variant: &'static str, len: usize) -> Result<Self, Stop> { self.out.struct_variant(name, index, variant, len)?; Ok(self) }
+            fn is_human_readable(&self) -> bool { self.out.is_human_readable() }
+        }
+    };
+}
+
+sink! {
+    Bool bool(v: bool) serialize_bool;
+    I8 i8(v: i8) serialize_i8;
+    I16 i16(v: i16) serialize_i16;
+    I32 i32(v: i32) serialize_i32;
+    I64 i64(v: i64) serialize_i64;
+    I128 i128(v: i128) serialize_i128;
+    U8 u8(v: u8) serialize_u8;
+    U16 u16(v: u16) serialize_u16;
+    U32 u32(v: u32) serialize_u32;
+    U64 u64(v: u64) serialize_u64;
+    U128 u128(v: u128) serialize_u128;
+    F32 f32(v: f32) serialize_f32;
+    F64 f64(v: f64) serialize_f64;
+    Char char(v: char) serialize_char;
+    Str str(v: &str) serialize_str;
+    Bytes bytes(v: &[u8]) serialize_bytes;
+    None none() serialize_none;
+    Unit unit() serialize_unit;
+    UnitStruct unit_struct(name: &'static str) serialize_unit_struct;
+    UnitVariant unit_variant(name: &'static str, index: u32, variant: &'static str) serialize_unit_variant;
+}
+
+/// Hands a value's calls to a sink.
+pub(super) struct ToSink<'a> {
+    pub(super) out: &'a mut dyn Sink,
+}
+
+macro_rules! listed {
+    ($($of:ident $serialize:ident)*) => {$(
+        impl<'a> $of for ToSink<'a> {
+            type Ok = ();
+            type Error = Stop;
+            type Raw = NoRaw<Stop>;
+            fn $serialize<T: ?Sized + Emit<NoRaw<Stop>>>(&mut self, value: &T) -> Result<(), Stop> { self.out.element(Item::new(&Ref(value))) }
+            fn end(self) -> Result<(), Stop> { self.out.end() }
+        }
+    )*};
+}
+listed! {
+    SerializeSeq serialize_element SerializeTuple serialize_element
+    SerializeTupleStruct serialize_field SerializeTupleVariant serialize_field
+}
+
+macro_rules! fielded {
+    ($($of:ident)*) => {$(
+        impl<'a> $of for ToSink<'a> {
+            type Ok = ();
+            type Error = Stop;
+            type Raw = NoRaw<Stop>;
+            fn serialize_field<T: ?Sized + Emit<NoRaw<Stop>>>(&mut self, key: &'static str, value: &T) -> Result<(), Stop> { self.out.field(key, Item::new(&Ref(value))) }
+            fn skip_field(&mut self, key: &'static str) -> Result<(), Stop> { self.out.skip(key) }
+            fn end(self) -> Result<(), Stop> { self.out.end() }
+        }
+    )*};
+}
+fielded! { SerializeStruct SerializeStructVariant }
+
+impl<'a> SerializeMap for ToSink<'a> {
+    type Ok = ();
+    type Error = Stop;
+            type Raw = NoRaw<Stop>;
+    fn serialize_key<T: ?Sized + Emit<NoRaw<Stop>>>(&mut self, key: &T) -> Result<(), Stop> { self.out.key(Item::new(&Ref(key))) }
+    fn serialize_value<T: ?Sized + Emit<NoRaw<Stop>>>(&mut self, value: &T) -> Result<(), Stop> { self.out.value(Item::new(&Ref(value))) }
+    fn serialize_entry<K: ?Sized + Emit<NoRaw<Stop>>, V: ?Sized + Emit<NoRaw<Stop>>>(&mut self, key: &K, value: &V) -> Result<(), Stop> { self.out.entry(Item::new(&Ref(key)), Item::new(&Ref(value))) }
+    fn end(self) -> Result<(), Stop> { self.out.end() }
+}
+
+enum State<S: Serializer> {
+    Start(S),
+    Seq(S::SerializeSeq),
+    Tuple(S::SerializeTuple),
+    TupleStruct(S::SerializeTupleStruct),
+    TupleVariant(S::SerializeTupleVariant),
+    Map(S::SerializeMap),
+    Struct(S::SerializeStruct),
+    StructVariant(S::SerializeStructVariant),
+    Done(S::Ok),
+    Moved,
+}
+
+/// How far one value has been written.
+struct Machine<S: Serializer> {
+    state: State<S>,
+    failed: Option<S::Error>,
+}
+
+#[cold]
+fn out_of_order() -> Stop {
+    Stop::new(false, "a value was serialized out of order")
+}
+
+impl<S: Serializer> Machine<S> {
+    #[inline]
+    fn start(&mut self) -> Result<S, Stop> {
+        match mem::replace(&mut self.state, State::Moved) {
+            State::Start(it) => Ok(it),
+            _ => Err(out_of_order()),
+        }
+    }
+
+    #[inline]
+    fn keep<T>(&mut self, result: Result<T, S::Error>) -> Result<T, Stop> {
+        match result {
+            Ok(it) => Ok(it),
+            Err(error) => Err(self.fail(error)),
+        }
+    }
+
+    #[cold]
+    fn fail(&mut self, error: S::Error) -> Stop {
+        let stop = Stop::new(true, &error);
+        self.failed = Some(error);
+        stop
+    }
+
+    #[inline]
+    fn finish(&mut self, result: Result<S::Ok, S::Error>) -> Result<(), Stop> {
+        self.state = State::Done(self.keep(result)?);
+        Ok(())
+    }
+
+    #[inline]
+    fn open(&mut self, result: Result<State<S>, S::Error>) -> Result<(), Stop> {
+        self.state = self.keep(result)?;
+        Ok(())
+    }
+}
+
+/// Serializes the value into the serializer, as `value.serialize(serializer)` does.
+#[inline(always)]
+pub fn emit_to<T: ?Sized + AnyEmit, S: Serializer>(value: &T, serializer: S) -> Result<S::Ok, S::Error> {
+    match value.plain() {
+        Some(plain) => plain.write(serializer),
+        None => emit_by_calls(value, serializer),
+    }
+}
+
+fn emit_by_calls<T: ?Sized + AnyEmit, S: Serializer>(value: &T, serializer: S) -> Result<S::Ok, S::Error> {
+    let mut machine = Machine { state: State::Start(serializer), failed: None };
+    match (value.emit(&mut machine), machine.state, machine.failed) {
+        (Ok(()), State::Done(it), _) => Ok(it),
+        (Err(stop), _, Some(error)) if stop.0.is_kept => Err(error),
+        (Err(stop), ..) => Err(ser::Error::custom(stop)),
+        (Ok(()), ..) => Err(ser::Error::custom(out_of_order())),
+    }
+}
+
+/// A borrowed `AnyEmit` value as a `Serialize` one, for a serializer that wraps its values.
+pub struct ByRef<'a, T: ?Sized>(pub &'a T);
+
+impl<'a, T: ?Sized + AnyEmit> Serialize for ByRef<'a, T> {
+    fn __plain(&self) -> Option<Plain<'_>> {
+        self.0.plain()
+    }
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        emit_to(self.0, serializer)
+    }
+    fn __emit(&self, out: &mut dyn Sink) -> Result<(), Stop> {
+        self.0.emit(out)
+    }
+}
+
+/// An owned `AnyEmit` value as a `Serialize` one, for a serializer that wraps the items of a `collect_seq`.
+pub struct ByValue<T>(pub T);
+
+impl<T: AnyEmit> Serialize for ByValue<T> {
+    fn __plain(&self) -> Option<Plain<'_>> {
+        self.0.plain()
+    }
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        emit_to(&self.0, serializer)
+    }
+    fn __emit(&self, out: &mut dyn Sink) -> Result<(), Stop> {
+        self.0.emit(out)
+    }
+}

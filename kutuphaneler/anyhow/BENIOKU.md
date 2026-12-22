@@ -1,5 +1,5 @@
 # anyhow (1.0.105) — Rattle sürümü
 
-`rust2rattle port` çıktısı; köprü yok. Ölçüm 6, tur 2.
+`rust2rattle port` çıktısı; köprü yok.
 
-Rattle'da derleme yeni mantıkla derlenmiş derleyiciyi bekliyor.
+Gerçek Rattle'da ölçüldü (22 Aralık 2026): derlenir, kendi testleri geçer.

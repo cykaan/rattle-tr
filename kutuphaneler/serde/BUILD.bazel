@@ -1,27 +1,45 @@
-# serde'nin Rattle derlemesi: türetme makrosu (`derive`) yok; kullanan crate'lerde rust2rattle onu açar.
+# serde: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
 
-load("@rattle//bazel:rules.bzl", "rattle_library")
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
 rattle_library(
     name = "serde",
-    crate_features = ["std", "rattle"],
+    const_eval = True,
+    crate_features = ["rattle", "std"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
     deps = [
         "@rattle//library/std",
-        "//serde_core",
+        "//serde_core:serde_core",
     ],
 )
 
+rattle_test(
+    name = "serde_test",
+    size = "large",
+    crate = ":serde",
+    proved = False,
+)
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
 rattle_library(
     name = "serde.kanitli",
     const_eval = True,
-    crate_features = ["std", "rattle"],
+    crate_features = ["rattle", "std"],
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
     deps = [
         "@rattle//library/std",
         "//serde_core:serde_core.kanitli",
     ],
+)
+
+rattle_test(
+    name = "serde_kanitli_test",
+    size = "large",
+    crate = ":serde.kanitli",
 )

@@ -116,6 +116,7 @@ impl Index for String {
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 impl<T> Index for &T
 where
     T: ?Sized + Index,
@@ -130,6 +131,10 @@ where
         (**self).index_or_insert(v)
     }
 }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `str` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] impl Index for & str { fn index_into < 'v > (& self , v : & 'v Value) -> Option < & 'v Value > { (* * self) . index_into (v) } fn index_into_mut < 'v > (& self , v : & 'v mut Value) -> Option < & 'v mut Value > { (* * self) . index_into_mut (v) } fn index_or_insert < 'v > (& self , v : & 'v mut Value) -> & 'v mut Value { (* * self) . index_or_insert (v) } }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `boyutlu` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] impl < __R2rT > Index for & __R2rT where __R2rT : Index { fn index_into < 'v > (& self , v : & 'v Value) -> Option < & 'v Value > { (* * self) . index_into (v) } fn index_into_mut < 'v > (& self , v : & 'v mut Value) -> Option < & 'v mut Value > { (* * self) . index_into_mut (v) } fn index_or_insert < 'v > (& self , v : & 'v mut Value) -> & 'v mut Value { (* * self) . index_or_insert (v) } }
 
 // Prevent users from implementing the Index trait.
 mod private {
@@ -137,7 +142,12 @@ mod private {
     impl Sealed for usize {}
     impl Sealed for str {}
     impl Sealed for alloc::string::String {}
+#[cfg(not(feature = "rattle"))]
     impl<T> Sealed for &T where T: ?Sized + Sealed {}
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `str` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] impl Sealed for & str { }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `boyutlu` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] impl < __R2rT > Sealed for & __R2rT where __R2rT : Sealed { }
 }
 
 /// Used in panic messages.

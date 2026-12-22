@@ -1,20 +1,18 @@
 use crate::lib::*;
 
-#[cfg(not(feature = "rattle"))] // rattle-tr: yalnız Rattle'da kapanan `Borrowed<[u8]>` impl'i kullanıyor.
-use crate::de::value::BorrowedBytesDeserializer;
-use crate::de::value::BytesDeserializer;
+use crate::de::value::{BorrowedBytesDeserializer, BytesDeserializer};
 use crate::de::{
     Deserialize, DeserializeSeed, Deserializer, EnumAccess, Error, IntoDeserializer, VariantAccess,
     Visitor,
 };
 
 #[cfg(any(feature = "std", feature = "alloc"))]
-use crate::de::{MapAccess, Unexpected};
+use crate::de::Unexpected;
 
 #[cfg(any(feature = "std", feature = "alloc"))]
 pub use self::content::{
-    content_as_str, Content, ContentDeserializer, ContentRefDeserializer, ContentVisitor,
-    EnumDeserializer, InternallyTaggedUnitVisitor, TagContentOtherField,
+    content_as_str, Content, ContentDeserializer, ContentRefDeserializer, ContentVisitor, Held,
+    InternallyTaggedUnitVisitor, TagContentOtherField,
     TagContentOtherFieldVisitor, TagOrContentField, TagOrContentFieldVisitor, TaggedContentVisitor,
     UntaggedUnitVisitor,
 };
@@ -35,19 +33,19 @@ where
     where
         E: Error,
     {
-        type Error = E;
+        type Error = E;        type Raw = crate::de::NoRaw<Self::Error>;
 
         fn deserialize_any<V>(self, _visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             Err(Error::missing_field(self.0))
         }
 
         fn deserialize_option<V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
-        {
+            V: crate::de::Accept<'de, Self::Raw>,
+        { let visitor = crate::de::Host(visitor);
             visitor.visit_none()
         }
 
@@ -1039,42 +1037,869 @@ mod content {
         }
     }
 
-    // rattle-tr: tamsayı/kayan nokta okuma kodu ayrı bir genel yardımcı fonksiyonda değil, her
-    // `Deserializer` metodunun içinde açılır. Rattle'ın kanıtlayıcısı `&visitor`'ı `&dyn Expected`
-    // yapmayı trait metodunda kanıtlıyor, kendi başına duran genel yardımcıda kanıtlayamıyor.
-    // Rust'ta üretilen kod öncekiyle aynı.
-    macro_rules! icerik_tamsayi {
-        ($self:ident, $visitor:ident, $content:expr) => {
-            match $content {
-                Content::U8(v) => $visitor.visit_u8(v),
-                Content::U16(v) => $visitor.visit_u16(v),
-                Content::U32(v) => $visitor.visit_u32(v),
-                Content::U64(v) => $visitor.visit_u64(v),
-                Content::I8(v) => $visitor.visit_i8(v),
-                Content::I16(v) => $visitor.visit_i16(v),
-                Content::I32(v) => $visitor.visit_i32(v),
-                Content::I64(v) => $visitor.visit_i64(v),
-                _ => Err($self.invalid_type(&$visitor)),
+    type Entry<'de> = Option<(Content<'de>, Content<'de>)>;
+
+    macro_rules! visit_content_seq {
+        ($content:expr, $visitor:expr) => {{
+            let content = $content;
+            let len = content.len();
+            let mut rest: Held<'_, '_, E> = Held::Seq(content.into_iter());
+            match $visitor.take_seq(&mut rest, ()) {
+                Ok(value) => match rest.len() {
+                    0 => Ok(value),
+                    // First argument is the number of elements in the data, second
+                    // argument is the number of elements expected by the Deserialize.
+                    left => Err(de::Error::invalid_length(len, &ExpectedInSeq(len - left))),
+                },
+                Err(err) => Err(err),
             }
-        };
+        }};
     }
 
-    macro_rules! icerik_kesirli {
-        ($self:ident, $visitor:ident, $content:expr) => {
-            match $content {
-                Content::F32(v) => $visitor.visit_f32(v),
-                Content::F64(v) => $visitor.visit_f64(v),
-                Content::U8(v) => $visitor.visit_u8(v),
-                Content::U16(v) => $visitor.visit_u16(v),
-                Content::U32(v) => $visitor.visit_u32(v),
-                Content::U64(v) => $visitor.visit_u64(v),
-                Content::I8(v) => $visitor.visit_i8(v),
-                Content::I16(v) => $visitor.visit_i16(v),
-                Content::I32(v) => $visitor.visit_i32(v),
-                Content::I64(v) => $visitor.visit_i64(v),
-                _ => Err($self.invalid_type(&$visitor)),
+    macro_rules! visit_content_map {
+        ($content:expr, $visitor:expr) => {{
+            let content = $content;
+            let len = content.len();
+            let mut rest: Held<'_, '_, E> = Held::Map(content.into_iter(), None);
+            match $visitor.take_map(&mut rest, ()) {
+                Ok(value) => match rest.len() {
+                    0 => Ok(value),
+                    // First argument is the number of elements in the data, second
+                    // argument is the number of elements expected by the Deserialize.
+                    left => Err(de::Error::invalid_length(len, &ExpectedInMap(len - left))),
+                },
+                Err(err) => Err(err),
             }
-        };
+        }};
+    }
+
+    macro_rules! visit_content_seq_ref {
+        ($content:expr, $visitor:expr) => {{
+            let content = $content;
+            let len = content.len();
+            let mut rest: Held<'_, '_, E> = Held::SeqRef(content.iter());
+            match $visitor.take_seq(&mut rest, ()) {
+                Ok(value) => match rest.len() {
+                    0 => Ok(value),
+                    // First argument is the number of elements in the data, second
+                    // argument is the number of elements expected by the Deserialize.
+                    left => Err(de::Error::invalid_length(len, &ExpectedInSeq(len - left))),
+                },
+                Err(err) => Err(err),
+            }
+        }};
+    }
+
+    macro_rules! visit_content_map_ref {
+        ($content:expr, $visitor:expr) => {{
+            let content = $content;
+            let len = content.len();
+            let mut rest: Held<'_, '_, E> = Held::MapRef(content.iter(), None);
+            match $visitor.take_map(&mut rest, ()) {
+                Ok(value) => match rest.len() {
+                    0 => Ok(value),
+                    // First argument is the number of elements in the data, second
+                    // argument is the number of elements expected by the Deserialize.
+                    left => Err(de::Error::invalid_length(len, &ExpectedInMap(len - left))),
+                },
+                Err(err) => Err(err),
+            }
+        }};
+    }
+
+    /// Buffered content while it is taken apart: a value, or what is left of a
+    /// sequence, a map or an enum. The names in `Ref` borrow it.
+    pub enum Held<'a, 'de: 'a, E> {
+        Value(Option<Content<'de>>),
+        Seq(<Vec<Content<'de>> as IntoIterator>::IntoIter),
+        Map(<Vec<(Content<'de>, Content<'de>)> as IntoIterator>::IntoIter, Option<Content<'de>>),
+        Enum(Content<'de>, Option<Content<'de>>),
+        Ref(&'a Content<'de>),
+        SeqRef(slice::Iter<'a, Content<'de>>),
+        MapRef(slice::Iter<'a, (Content<'de>, Content<'de>)>, Option<&'a Content<'de>>),
+        EnumRef(&'a Content<'de>, Option<&'a Content<'de>>),
+        /// The fields that a struct with a flattened field leaves.
+        Flat(Option<&'a mut Vec<Entry<'de>>>),
+        FlatMap(slice::Iter<'a, Entry<'de>>, Option<&'a Content<'de>>),
+        FlatStruct(slice::IterMut<'a, Entry<'de>>, Option<Content<'de>>, &'static [&'static str]),
+        Empty(PhantomData<E>),
+    }
+
+    impl<'a, 'de, E> Held<'a, 'de, E> {
+        #[inline]
+        fn take(&mut self) -> Self {
+            serde_core::__private::replace(self, Held::Empty(PhantomData))
+        }
+
+        /// Ends a value's place. It is empty by then, and saying so spares a call to drop it.
+        #[inline]
+        fn done(self) {
+            if let Held::Value(None) | Held::Ref(_) | Held::Flat(None) = self {
+                serde_core::__private::forget(self);
+            }
+        }
+
+        fn len(&self) -> usize {
+            match self {
+                Held::Seq(rest) => rest.len(),
+                Held::Map(rest, _) => rest.len(),
+                Held::SeqRef(rest) => rest.len(),
+                Held::MapRef(rest, _) => rest.len(),
+                _ => 0,
+            }
+        }
+    }
+
+    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
+    impl<'a, 'de, E> crate::de::Raw<'de> for Held<'a, 'de, E>
+    where
+        E: de::Error,
+    {
+        type Error = E;
+        type State = ();
+
+        #[inline]
+        fn raw_any<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_any(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_any(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_any(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_any<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_any(visitor)
+        }
+        #[inline]
+        fn raw_bool<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_bool(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_bool(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_bool(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_bool<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_bool(visitor)
+        }
+        #[inline]
+        fn raw_i8<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_i8(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_i8(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_i8(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_i8<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_i8(visitor)
+        }
+        #[inline]
+        fn raw_i16<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_i16(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_i16(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_i16(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_i16<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_i16(visitor)
+        }
+        #[inline]
+        fn raw_i32<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_i32(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_i32(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_i32(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_i32<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_i32(visitor)
+        }
+        #[inline]
+        fn raw_i64<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_i64(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_i64(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_i64(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_i64<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_i64(visitor)
+        }
+        #[inline]
+        fn raw_i128<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(_) => Err(de::Error::custom("i128 is not supported")),
+                Held::Ref(it) => Deserializer::deserialize_i128(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_i128(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_i128<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_i128(visitor)
+        }
+        #[inline]
+        fn raw_u8<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_u8(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_u8(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_u8(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_u8<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_u8(visitor)
+        }
+        #[inline]
+        fn raw_u16<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_u16(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_u16(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_u16(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_u16<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_u16(visitor)
+        }
+        #[inline]
+        fn raw_u32<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_u32(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_u32(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_u32(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_u32<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_u32(visitor)
+        }
+        #[inline]
+        fn raw_u64<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_u64(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_u64(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_u64(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_u64<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_u64(visitor)
+        }
+        #[inline]
+        fn raw_u128<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(_) => Err(de::Error::custom("u128 is not supported")),
+                Held::Ref(it) => Deserializer::deserialize_u128(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_u128(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_u128<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_u128(visitor)
+        }
+        #[inline]
+        fn raw_f32<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_f32(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_f32(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_f32(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_f32<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_f32(visitor)
+        }
+        #[inline]
+        fn raw_f64<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_f64(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_f64(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_f64(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_f64<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_f64(visitor)
+        }
+        #[inline]
+        fn raw_char<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_char(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_char(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_char(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_char<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_char(visitor)
+        }
+        #[inline]
+        fn raw_str<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_str(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_str(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_str(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_str<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_str(visitor)
+        }
+        #[inline]
+        fn raw_string<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_string(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_string(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_string(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_string<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_string(visitor)
+        }
+        #[inline]
+        fn raw_bytes<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_bytes(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_bytes(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_bytes(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_bytes<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_bytes(visitor)
+        }
+        #[inline]
+        fn raw_byte_buf<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_byte_buf(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_byte_buf(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_byte_buf(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_byte_buf<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_byte_buf(visitor)
+        }
+        #[inline]
+        fn raw_option<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_option(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_option(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_option(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_option<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_option(visitor)
+        }
+        #[inline]
+        fn raw_unit<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_unit(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_unit(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_unit(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_unit<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_unit(visitor)
+        }
+        #[inline]
+        fn raw_unit_struct<V: crate::de::Accept<'de, Self>>(&mut self, name: &'static str, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_unit_struct(name, visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_unit_struct(ContentRefDeserializer::new(it), name, visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_unit_struct(super::FlatMapDeserializer(it, PhantomData), name, visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_unit_struct<V: crate::de::Accept<'de, Self>>(&mut self, name: &'static str, visitor: V) -> Result<V::Value, E> {
+            self.raw_unit_struct(name, visitor)
+        }
+        #[inline]
+        fn raw_newtype_struct<V: crate::de::Accept<'de, Self>>(&mut self, name: &'static str, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_newtype_struct(name, visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_newtype_struct(ContentRefDeserializer::new(it), name, visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_newtype_struct(super::FlatMapDeserializer(it, PhantomData), name, visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_newtype_struct<V: crate::de::Accept<'de, Self>>(&mut self, name: &'static str, visitor: V) -> Result<V::Value, E> {
+            self.raw_newtype_struct(name, visitor)
+        }
+        #[inline]
+        fn raw_seq<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_seq(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_seq(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_seq(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_seq<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_seq(visitor)
+        }
+        #[inline]
+        fn raw_tuple<V: crate::de::Accept<'de, Self>>(&mut self, len: usize, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_tuple(len, visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_tuple(ContentRefDeserializer::new(it), len, visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_tuple(super::FlatMapDeserializer(it, PhantomData), len, visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_tuple<V: crate::de::Accept<'de, Self>>(&mut self, len: usize, visitor: V) -> Result<V::Value, E> {
+            self.raw_tuple(len, visitor)
+        }
+        #[inline]
+        fn raw_tuple_struct<V: crate::de::Accept<'de, Self>>(&mut self, name: &'static str, len: usize, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_tuple_struct(name, len, visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_tuple_struct(ContentRefDeserializer::new(it), name, len, visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_tuple_struct(super::FlatMapDeserializer(it, PhantomData), name, len, visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_tuple_struct<V: crate::de::Accept<'de, Self>>(&mut self, name: &'static str, len: usize, visitor: V) -> Result<V::Value, E> {
+            self.raw_tuple_struct(name, len, visitor)
+        }
+        #[inline]
+        fn raw_map<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_map(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_map(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_map(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_map<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_map(visitor)
+        }
+        #[inline]
+        fn raw_struct<V: crate::de::Accept<'de, Self>>(&mut self, name: &'static str, fields: &'static [&'static str], visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_struct(name, fields, visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_struct(ContentRefDeserializer::new(it), name, fields, visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_struct(super::FlatMapDeserializer(it, PhantomData), name, fields, visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_struct<V: crate::de::Accept<'de, Self>>(&mut self, name: &'static str, fields: &'static [&'static str], visitor: V) -> Result<V::Value, E> {
+            self.raw_struct(name, fields, visitor)
+        }
+        #[inline]
+        fn raw_enum<V: crate::de::Accept<'de, Self>>(&mut self, name: &'static str, variants: &'static [&'static str], visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_enum(name, variants, visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_enum(ContentRefDeserializer::new(it), name, variants, visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_enum(super::FlatMapDeserializer(it, PhantomData), name, variants, visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_enum<V: crate::de::Accept<'de, Self>>(&mut self, name: &'static str, variants: &'static [&'static str], visitor: V) -> Result<V::Value, E> {
+            self.raw_enum(name, variants, visitor)
+        }
+        #[inline]
+        fn raw_identifier<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_identifier(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_identifier(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_identifier(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_identifier<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_identifier(visitor)
+        }
+        #[inline]
+        fn raw_ignored_any<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            match self {
+                Held::Value(it) => match it.take() {
+                    Some(it) => ContentDeserializer::new(it).as_ignored_any(visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                Held::Ref(it) => Deserializer::deserialize_ignored_any(ContentRefDeserializer::new(it), visitor),
+                Held::Flat(it) => match it.take() {
+                    Some(it) => Deserializer::deserialize_ignored_any(super::FlatMapDeserializer(it, PhantomData), visitor),
+                    None => Err(de::Error::custom("a value was deserialized out of order")),
+                },
+                _ => Err(de::Error::custom("a value was deserialized out of order")),
+            }
+        }
+        #[inline]
+        fn key_ignored_any<V: crate::de::Accept<'de, Self>>(&mut self, visitor: V) -> Result<V::Value, E> {
+            self.raw_ignored_any(visitor)
+        }
+        fn raw_content<V: crate::de::Accept<'de, Self, Value = Content<'de>>>(&mut self, visitor: V) -> Result<Content<'de>, E> {
+            match self {
+                Held::Value(it) => it.take().ok_or_else(|| de::Error::custom("a value was deserialized out of order")),
+                Held::Ref(it) => Ok(content_clone(it)),
+                _ => self.raw_any(visitor),
+            }
+        }
+        #[inline]
+        fn raw_next_element<T: crate::de::Grab<'de, Self>>(&mut self, _: &mut (), seed: T) -> Result<Option<T::Value>, E> {
+            let mut next = match self {
+                Held::Seq(rest) => match rest.next() {
+                    Some(it) => Held::Value(Some(it)),
+                    None => return Ok(None),
+                },
+                Held::SeqRef(rest) => match rest.next() {
+                    Some(it) => Held::Ref(it),
+                    None => return Ok(None),
+                },
+                _ => return Err(de::Error::custom("a value was deserialized out of order")),
+            };
+            let value = tri!(seed.grab(&mut next));
+            next.done();
+            Ok(Some(value))
+        }
+        #[inline]
+        fn raw_next_key<T: crate::de::Grab<'de, Self>>(&mut self, _: &mut (), seed: T) -> Result<Option<T::Value>, E> {
+            let mut next = 'found: {
+                match self {
+                    Held::Map(rest, value) => {
+                        if let Some((key, it)) = rest.next() {
+                            *value = Some(it);
+                            break 'found Held::Value(Some(key));
+                        }
+                    }
+                    Held::MapRef(rest, value) => {
+                        if let Some((key, it)) = rest.next() {
+                            *value = Some(it);
+                            break 'found Held::Ref(key);
+                        }
+                    }
+                    Held::FlatStruct(rest, value, fields) => {
+                        for entry in rest {
+                            if let Some((key, it)) = super::flat_map_take_entry(entry, fields) {
+                                *value = Some(it);
+                                break 'found Held::Value(Some(key));
+                            }
+                        }
+                    }
+                    Held::FlatMap(rest, value) => {
+                        for entry in rest {
+                            // Items in the vector are nulled out when used by a struct.
+                            if let Some((key, it)) = entry {
+                                // Do not take(), instead borrow this entry. The internally tagged
+                                // enum does its own buffering so we can't tell whether this entry
+                                // is going to be consumed. Borrowing here leaves the entry
+                                // available for later flattened fields.
+                                *value = Some(it);
+                                break 'found Held::Ref(key);
+                            }
+                        }
+                    }
+                    _ => return Err(de::Error::custom("a value was deserialized out of order")),
+                }
+                return Ok(None);
+            };
+            let value = tri!(seed.grab(&mut next));
+            next.done();
+            Ok(Some(value))
+        }
+        #[inline]
+        fn raw_next_value<T: crate::de::Grab<'de, Self>>(&mut self, _: &mut (), seed: T) -> Result<T::Value, E> {
+            let next = match self {
+                Held::Map(_, value) | Held::FlatStruct(_, value, _) => value.take().map(|it| Held::Value(Some(it))),
+                Held::MapRef(_, value) | Held::FlatMap(_, value) => value.take().map(Held::Ref),
+                _ => None,
+            };
+            match next {
+                Some(mut next) => {
+                    let value = tri!(seed.grab(&mut next));
+                    next.done();
+                    Ok(value)
+                }
+                None => Err(de::Error::custom("value is missing")),
+            }
+        }
+        fn raw_size_hint(&self, _: &()) -> Option<usize> {
+            match self {
+                Held::Seq(rest) => size_hint::from_bounds(rest),
+                Held::Map(rest, _) => size_hint::from_bounds(rest),
+                Held::SeqRef(rest) => size_hint::from_bounds(rest),
+                Held::MapRef(rest, _) => size_hint::from_bounds(rest),
+                _ => None,
+            }
+        }
+        #[inline]
+        fn raw_variant<T: crate::de::Grab<'de, Self>>(&mut self, _: &mut (), seed: T) -> Result<T::Value, E> {
+            let mut variant = match self.take() {
+                Held::Enum(variant, value) => {
+                    if let Some(value) = value {
+                        *self = Held::Value(Some(value));
+                    }
+                    Held::Value(Some(variant))
+                }
+                Held::EnumRef(variant, value) => {
+                    if let Some(value) = value {
+                        *self = Held::Ref(value);
+                    }
+                    Held::Ref(variant)
+                }
+                _ => return Err(de::Error::custom("a value was deserialized out of order")),
+            };
+            seed.grab(&mut variant)
+        }
+        fn raw_unit_variant(&mut self, _: ()) -> Result<(), E> {
+            match self {
+                // Covered by tests/test_annotations.rs
+                //      test_partially_untagged_enum_desugared
+                // Covered by tests/test_enum_untagged.rs
+                //      newtype_enum::unit
+                Held::Value(_) | Held::Ref(_) => de::Deserialize::deserialize(crate::de::Source(self)),
+                _ => Ok(()),
+            }
+        }
+        fn raw_newtype_variant<T: crate::de::Grab<'de, Self>>(&mut self, _: (), seed: T) -> Result<T::Value, E> {
+            match self {
+                // Covered by tests/test_annotations.rs
+                //      test_partially_untagged_enum_desugared
+                //      test_partially_untagged_enum_generic
+                // Covered by tests/test_enum_untagged.rs
+                //      newtype_enum::newtype
+                Held::Value(_) | Held::Ref(_) => seed.grab(self),
+                _ => Err(de::Error::invalid_type(
+                    de::Unexpected::UnitVariant,
+                    &"newtype variant",
+                )),
+            }
+        }
+        fn raw_tuple_variant<V: crate::de::Accept<'de, Self>>(&mut self, _: (), _: usize, visitor: V) -> Result<V::Value, E> {
+            match self.take() {
+                // Covered by tests/test_annotations.rs and tests/test_enum_untagged.rs
+                Held::Value(Some(Content::Seq(v))) => visit_content_seq!(v, visitor),
+                Held::Ref(Content::Seq(v)) => visit_content_seq_ref!(v, visitor),
+                Held::Value(Some(other)) => Err(de::Error::invalid_type(content_unexpected(&other), &"tuple variant")),
+                Held::Ref(other) => Err(de::Error::invalid_type(content_unexpected(other), &"tuple variant")),
+                _ => Err(de::Error::invalid_type(de::Unexpected::UnitVariant, &"tuple variant")),
+            }
+        }
+        fn raw_struct_variant<V: crate::de::Accept<'de, Self>>(&mut self, _: (), _: &'static [&'static str], visitor: V) -> Result<V::Value, E> {
+            match self.take() {
+                // Covered by tests/test_annotations.rs and tests/test_enum_untagged.rs
+                Held::Value(Some(Content::Map(v))) => visit_content_map!(v, visitor),
+                Held::Value(Some(Content::Seq(v))) => visit_content_seq!(v, visitor),
+                Held::Ref(Content::Map(v)) => visit_content_map_ref!(v, visitor),
+                Held::Ref(Content::Seq(v)) => visit_content_seq_ref!(v, visitor),
+                Held::Value(Some(other)) => Err(de::Error::invalid_type(content_unexpected(&other), &"struct variant")),
+                Held::Ref(other) => Err(de::Error::invalid_type(content_unexpected(other), &"struct variant")),
+                _ => Err(de::Error::invalid_type(de::Unexpected::UnitVariant, &"struct variant")),
+            }
+        }
     }
 
     /// Not public API
@@ -1091,32 +1916,47 @@ mod content {
         fn invalid_type(self, exp: &dyn Expected) -> E {
             de::Error::invalid_type(content_unexpected(&self.content), exp)
         }
+
+        fn as_integer<'a, V>(self, visitor: V) -> Result<V::Value, E>
+        where
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
+        {
+            match self.content {
+                Content::U8(v) => visitor.take_u8(v),
+                Content::U16(v) => visitor.take_u16(v),
+                Content::U32(v) => visitor.take_u32(v),
+                Content::U64(v) => visitor.take_u64(v),
+                Content::I8(v) => visitor.take_i8(v),
+                Content::I16(v) => visitor.take_i16(v),
+                Content::I32(v) => visitor.take_i32(v),
+                Content::I64(v) => visitor.take_i64(v),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
+            }
+        }
+
+        fn as_float<'a, V>(self, visitor: V) -> Result<V::Value, E>
+        where
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
+        {
+            match self.content {
+                Content::F32(v) => visitor.take_f32(v),
+                Content::F64(v) => visitor.take_f64(v),
+                Content::U8(v) => visitor.take_u8(v),
+                Content::U16(v) => visitor.take_u16(v),
+                Content::U32(v) => visitor.take_u32(v),
+                Content::U64(v) => visitor.take_u64(v),
+                Content::I8(v) => visitor.take_i8(v),
+                Content::I16(v) => visitor.take_i16(v),
+                Content::I32(v) => visitor.take_i32(v),
+                Content::I64(v) => visitor.take_i64(v),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
+            }
+        }
     }
 
-    fn visit_content_seq<'de, V, E>(content: Vec<Content<'de>>, visitor: V) -> Result<V::Value, E>
-    where
-        V: Visitor<'de>,
-        E: de::Error,
-    {
-        let mut seq_visitor = SeqDeserializer::new(content);
-        let value = tri!(visitor.visit_seq(&mut seq_visitor));
-        tri!(seq_visitor.end());
-        Ok(value)
-    }
 
-    fn visit_content_map<'de, V, E>(
-        content: Vec<(Content<'de>, Content<'de>)>,
-        visitor: V,
-    ) -> Result<V::Value, E>
-    where
-        V: Visitor<'de>,
-        E: de::Error,
-    {
-        let mut map_visitor = MapDeserializer::new(content);
-        let value = tri!(visitor.visit_map(&mut map_visitor));
-        tri!(map_visitor.end());
-        Ok(value)
-    }
 
     /// Used when deserializing an internally tagged enum because the content
     /// will be used exactly once.
@@ -1126,188 +1966,364 @@ mod content {
         E: de::Error,
     {
         type Error = E;
+        type Raw = Held<'de, 'de, E>;
 
-        fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        #[inline]
+        fn deserialize_any<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_any(visitor)
+        }
+
+        #[inline]
+        fn deserialize_bool<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_bool(visitor)
+        }
+
+        #[inline]
+        fn deserialize_i8<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_i8(visitor)
+        }
+
+        #[inline]
+        fn deserialize_i16<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_i16(visitor)
+        }
+
+        #[inline]
+        fn deserialize_i32<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_i32(visitor)
+        }
+
+        #[inline]
+        fn deserialize_i64<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_i64(visitor)
+        }
+
+        #[inline]
+        fn deserialize_u8<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_u8(visitor)
+        }
+
+        #[inline]
+        fn deserialize_u16<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_u16(visitor)
+        }
+
+        #[inline]
+        fn deserialize_u32<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_u32(visitor)
+        }
+
+        #[inline]
+        fn deserialize_u64<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_u64(visitor)
+        }
+
+        #[inline]
+        fn deserialize_f32<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_f32(visitor)
+        }
+
+        #[inline]
+        fn deserialize_f64<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_f64(visitor)
+        }
+
+        #[inline]
+        fn deserialize_char<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_char(visitor)
+        }
+
+        #[inline]
+        fn deserialize_str<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_str(visitor)
+        }
+
+        #[inline]
+        fn deserialize_string<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_string(visitor)
+        }
+
+        #[inline]
+        fn deserialize_bytes<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_bytes(visitor)
+        }
+
+        #[inline]
+        fn deserialize_byte_buf<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_byte_buf(visitor)
+        }
+
+        #[inline]
+        fn deserialize_option<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_option(visitor)
+        }
+
+        #[inline]
+        fn deserialize_unit<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_unit(visitor)
+        }
+
+        #[inline]
+        fn deserialize_unit_struct<V: crate::de::Accept<'de, Self::Raw>>(self, name: &'static str, visitor: V) -> Result<V::Value, E> {
+            self.as_unit_struct(name, visitor)
+        }
+
+        #[inline]
+        fn deserialize_newtype_struct<V: crate::de::Accept<'de, Self::Raw>>(self, name: &'static str, visitor: V) -> Result<V::Value, E> {
+            self.as_newtype_struct(name, visitor)
+        }
+
+        #[inline]
+        fn deserialize_seq<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_seq(visitor)
+        }
+
+        #[inline]
+        fn deserialize_tuple<V: crate::de::Accept<'de, Self::Raw>>(self, len: usize, visitor: V) -> Result<V::Value, E> {
+            self.as_tuple(len, visitor)
+        }
+
+        #[inline]
+        fn deserialize_tuple_struct<V: crate::de::Accept<'de, Self::Raw>>(self, name: &'static str, len: usize, visitor: V) -> Result<V::Value, E> {
+            self.as_tuple_struct(name, len, visitor)
+        }
+
+        #[inline]
+        fn deserialize_map<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_map(visitor)
+        }
+
+        #[inline]
+        fn deserialize_struct<V: crate::de::Accept<'de, Self::Raw>>(self, name: &'static str, fields: &'static [&'static str], visitor: V) -> Result<V::Value, E> {
+            self.as_struct(name, fields, visitor)
+        }
+
+        #[inline]
+        fn deserialize_enum<V: crate::de::Accept<'de, Self::Raw>>(self, name: &'static str, variants: &'static [&'static str], visitor: V) -> Result<V::Value, E> {
+            self.as_enum(name, variants, visitor)
+        }
+
+        #[inline]
+        fn deserialize_identifier<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_identifier(visitor)
+        }
+
+        #[inline]
+        fn deserialize_ignored_any<V: crate::de::Accept<'de, Self::Raw>>(self, visitor: V) -> Result<V::Value, E> {
+            self.as_ignored_any(visitor)
+        }
+
+        fn __deserialize_content_v1<V: crate::de::Accept<'de, Self::Raw, Value = Content<'de>>>(self, _: V) -> Result<Content<'de>, E> {
+            Ok(self.content)
+        }
+    }
+
+    impl<'de, E> ContentDeserializer<'de, E>
+    where
+        E: de::Error,
+    {
+        
+
+        fn as_any<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::Bool(v) => visitor.visit_bool(v),
-                Content::U8(v) => visitor.visit_u8(v),
-                Content::U16(v) => visitor.visit_u16(v),
-                Content::U32(v) => visitor.visit_u32(v),
-                Content::U64(v) => visitor.visit_u64(v),
-                Content::I8(v) => visitor.visit_i8(v),
-                Content::I16(v) => visitor.visit_i16(v),
-                Content::I32(v) => visitor.visit_i32(v),
-                Content::I64(v) => visitor.visit_i64(v),
-                Content::F32(v) => visitor.visit_f32(v),
-                Content::F64(v) => visitor.visit_f64(v),
-                Content::Char(v) => visitor.visit_char(v),
-                Content::String(v) => visitor.visit_string(v),
-                Content::Str(v) => visitor.visit_borrowed_str(v),
-                Content::ByteBuf(v) => visitor.visit_byte_buf(v),
-                Content::Bytes(v) => visitor.visit_borrowed_bytes(v),
-                Content::Unit => visitor.visit_unit(),
-                Content::None => visitor.visit_none(),
-                Content::Some(v) => visitor.visit_some(ContentDeserializer::new(*v)),
-                Content::Newtype(v) => visitor.visit_newtype_struct(ContentDeserializer::new(*v)),
-                Content::Seq(v) => visit_content_seq(v, visitor),
-                Content::Map(v) => visit_content_map(v, visitor),
+                Content::Bool(v) => visitor.take_bool(v),
+                Content::U8(v) => visitor.take_u8(v),
+                Content::U16(v) => visitor.take_u16(v),
+                Content::U32(v) => visitor.take_u32(v),
+                Content::U64(v) => visitor.take_u64(v),
+                Content::I8(v) => visitor.take_i8(v),
+                Content::I16(v) => visitor.take_i16(v),
+                Content::I32(v) => visitor.take_i32(v),
+                Content::I64(v) => visitor.take_i64(v),
+                Content::F32(v) => visitor.take_f32(v),
+                Content::F64(v) => visitor.take_f64(v),
+                Content::Char(v) => visitor.take_char(v),
+                Content::String(v) => visitor.take_string(v),
+                Content::Str(v) => visitor.take_borrowed_str(v),
+                Content::ByteBuf(v) => visitor.take_byte_buf(v),
+                Content::Bytes(v) => visitor.take_borrowed_bytes(v),
+                Content::Unit => visitor.take_unit(),
+                Content::None => visitor.take_none(),
+                Content::Some(v) => visitor.take_some(&mut Held::Value(Some(*v))),
+                Content::Newtype(v) => visitor.take_newtype(&mut Held::Value(Some(*v))),
+                Content::Seq(v) => visit_content_seq!(v, visitor),
+                Content::Map(v) => visit_content_map!(v, visitor),
             }
         }
 
-        fn deserialize_bool<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_bool<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::Bool(v) => visitor.visit_bool(v),
-                _ => Err(self.invalid_type(&visitor)),
+                Content::Bool(v) => visitor.take_bool(v),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
 
-        fn deserialize_i8<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_i8<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
-            icerik_tamsayi!(self, visitor, self.content)
+            self.as_integer(visitor)
         }
 
-        fn deserialize_i16<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_i16<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
-            icerik_tamsayi!(self, visitor, self.content)
+            self.as_integer(visitor)
         }
 
-        fn deserialize_i32<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_i32<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
-            icerik_tamsayi!(self, visitor, self.content)
+            self.as_integer(visitor)
         }
 
-        fn deserialize_i64<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_i64<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
-            icerik_tamsayi!(self, visitor, self.content)
+            self.as_integer(visitor)
         }
 
-        fn deserialize_u8<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_u8<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
-            icerik_tamsayi!(self, visitor, self.content)
+            self.as_integer(visitor)
         }
 
-        fn deserialize_u16<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_u16<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
-            icerik_tamsayi!(self, visitor, self.content)
+            self.as_integer(visitor)
         }
 
-        fn deserialize_u32<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_u32<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
-            icerik_tamsayi!(self, visitor, self.content)
+            self.as_integer(visitor)
         }
 
-        fn deserialize_u64<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_u64<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
-            icerik_tamsayi!(self, visitor, self.content)
+            self.as_integer(visitor)
         }
 
-        fn deserialize_f32<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_f32<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
-            icerik_kesirli!(self, visitor, self.content)
+            self.as_float(visitor)
         }
 
-        fn deserialize_f64<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_f64<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
-            icerik_kesirli!(self, visitor, self.content)
+            self.as_float(visitor)
         }
 
-        fn deserialize_char<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_char<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::Char(v) => visitor.visit_char(v),
-                Content::String(v) => visitor.visit_string(v),
-                Content::Str(v) => visitor.visit_borrowed_str(v),
-                _ => Err(self.invalid_type(&visitor)),
+                Content::Char(v) => visitor.take_char(v),
+                Content::String(v) => visitor.take_string(v),
+                Content::Str(v) => visitor.take_borrowed_str(v),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
 
-        fn deserialize_str<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_str<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
-            self.deserialize_string(visitor)
+            self.as_string(visitor)
         }
 
-        fn deserialize_string<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_string<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::String(v) => visitor.visit_string(v),
-                Content::Str(v) => visitor.visit_borrowed_str(v),
-                Content::ByteBuf(v) => visitor.visit_byte_buf(v),
-                Content::Bytes(v) => visitor.visit_borrowed_bytes(v),
-                _ => Err(self.invalid_type(&visitor)),
+                Content::String(v) => visitor.take_string(v),
+                Content::Str(v) => visitor.take_borrowed_str(v),
+                Content::ByteBuf(v) => visitor.take_byte_buf(v),
+                Content::Bytes(v) => visitor.take_borrowed_bytes(v),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
 
-        fn deserialize_bytes<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_bytes<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
-            self.deserialize_byte_buf(visitor)
+            self.as_byte_buf(visitor)
         }
 
-        fn deserialize_byte_buf<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_byte_buf<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::String(v) => visitor.visit_string(v),
-                Content::Str(v) => visitor.visit_borrowed_str(v),
-                Content::ByteBuf(v) => visitor.visit_byte_buf(v),
-                Content::Bytes(v) => visitor.visit_borrowed_bytes(v),
-                Content::Seq(v) => visit_content_seq(v, visitor),
-                _ => Err(self.invalid_type(&visitor)),
+                Content::String(v) => visitor.take_string(v),
+                Content::Str(v) => visitor.take_borrowed_str(v),
+                Content::ByteBuf(v) => visitor.take_byte_buf(v),
+                Content::Bytes(v) => visitor.take_borrowed_bytes(v),
+                Content::Seq(v) => visit_content_seq!(v, visitor),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
 
-        fn deserialize_option<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_option<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::None => visitor.visit_none(),
-                Content::Some(v) => visitor.visit_some(ContentDeserializer::new(*v)),
-                Content::Unit => visitor.visit_unit(),
-                _ => visitor.visit_some(self),
+                Content::None => visitor.take_none(),
+                Content::Some(v) => visitor.take_some(&mut Held::Value(Some(*v))),
+                Content::Unit => visitor.take_unit(),
+                _ => visitor.take_some(&mut Held::Value(Some(self.content))),
             }
         }
 
-        fn deserialize_unit<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_unit<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::Unit => visitor.visit_unit(),
+                Content::Unit => visitor.take_unit(),
 
                 // Allow deserializing newtype variant containing unit.
                 //
@@ -1318,18 +2334,19 @@ mod content {
                 //     }
                 //
                 // We want {"result":"Success"} to deserialize into Response<()>.
-                Content::Map(ref v) if v.is_empty() => visitor.visit_unit(),
-                _ => Err(self.invalid_type(&visitor)),
+                Content::Map(ref v) if v.is_empty() => visitor.take_unit(),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
 
-        fn deserialize_unit_struct<V>(
+        fn as_unit_struct<'a, V>(
             self,
             _name: &'static str,
             visitor: V,
-        ) -> Result<V::Value, Self::Error>
+        ) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
                 // As a special case, allow deserializing untagged newtype
@@ -1346,89 +2363,96 @@ mod content {
                 //
                 // We want {"topic":"Info"} to deserialize even though
                 // ordinarily unit structs do not deserialize from empty map/seq.
-                Content::Map(ref v) if v.is_empty() => visitor.visit_unit(),
-                Content::Seq(ref v) if v.is_empty() => visitor.visit_unit(),
-                _ => self.deserialize_any(visitor),
+                Content::Map(ref v) if v.is_empty() => visitor.take_unit(),
+                Content::Seq(ref v) if v.is_empty() => visitor.take_unit(),
+                _ => self.as_any(visitor),
             }
         }
 
-        fn deserialize_newtype_struct<V>(
+        fn as_newtype_struct<'a, V>(
             self,
-            _name: &str,
+            _name: &'static str,
             visitor: V,
-        ) -> Result<V::Value, Self::Error>
+        ) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::Newtype(v) => visitor.visit_newtype_struct(ContentDeserializer::new(*v)),
-                _ => visitor.visit_newtype_struct(self),
+                Content::Newtype(v) => visitor.take_newtype(&mut Held::Value(Some(*v))),
+                _ => visitor.take_newtype(&mut Held::Value(Some(self.content))),
             }
         }
 
-        fn deserialize_seq<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_seq<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::Seq(v) => visit_content_seq(v, visitor),
-                _ => Err(self.invalid_type(&visitor)),
+                Content::Seq(v) => visit_content_seq!(v, visitor),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
 
-        fn deserialize_tuple<V>(self, _len: usize, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_tuple<'a, V>(self, _len: usize, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
-            self.deserialize_seq(visitor)
+            self.as_seq(visitor)
         }
 
-        fn deserialize_tuple_struct<V>(
+        fn as_tuple_struct<'a, V>(
             self,
             _name: &'static str,
             _len: usize,
             visitor: V,
-        ) -> Result<V::Value, Self::Error>
+        ) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
-            self.deserialize_seq(visitor)
+            self.as_seq(visitor)
         }
 
-        fn deserialize_map<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_map<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::Map(v) => visit_content_map(v, visitor),
-                _ => Err(self.invalid_type(&visitor)),
+                Content::Map(v) => visit_content_map!(v, visitor),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
 
-        fn deserialize_struct<V>(
+        fn as_struct<'a, V>(
             self,
             _name: &'static str,
             _fields: &'static [&'static str],
             visitor: V,
-        ) -> Result<V::Value, Self::Error>
+        ) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::Seq(v) => visit_content_seq(v, visitor),
-                Content::Map(v) => visit_content_map(v, visitor),
-                _ => Err(self.invalid_type(&visitor)),
+                Content::Seq(v) => visit_content_seq!(v, visitor),
+                Content::Map(v) => visit_content_map!(v, visitor),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
 
-        fn deserialize_enum<V>(
+        fn as_enum<'a, V>(
             self,
-            _name: &str,
+            _name: &'static str,
             _variants: &'static [&'static str],
             visitor: V,
-        ) -> Result<V::Value, Self::Error>
+        ) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             let (variant, value) = match self.content {
                 Content::Map(value) => {
@@ -1460,38 +2484,32 @@ mod content {
                 }
             };
 
-            visitor.visit_enum(EnumDeserializer::new(variant, value))
+            visitor.take_enum(&mut Held::Enum(variant, value), ())
         }
 
-        fn deserialize_identifier<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_identifier<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::String(v) => visitor.visit_string(v),
-                Content::Str(v) => visitor.visit_borrowed_str(v),
-                Content::ByteBuf(v) => visitor.visit_byte_buf(v),
-                Content::Bytes(v) => visitor.visit_borrowed_bytes(v),
-                Content::U8(v) => visitor.visit_u8(v),
-                Content::U64(v) => visitor.visit_u64(v),
-                _ => Err(self.invalid_type(&visitor)),
+                Content::String(v) => visitor.take_string(v),
+                Content::Str(v) => visitor.take_borrowed_str(v),
+                Content::ByteBuf(v) => visitor.take_byte_buf(v),
+                Content::Bytes(v) => visitor.take_borrowed_bytes(v),
+                Content::U8(v) => visitor.take_u8(v),
+                Content::U64(v) => visitor.take_u64(v),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
 
-        fn deserialize_ignored_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
+        fn as_ignored_any<'a, V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             drop(self);
-            visitor.visit_unit()
-        }
-
-        fn __deserialize_content_v1<V>(self, visitor: V) -> Result<V::Value, Self::Error>
-        where
-            V: Visitor<'de, Value = Content<'de>>,
-        {
-            let _ = visitor;
-            Ok(self.content)
+            visitor.take_unit()
         }
     }
 
@@ -1502,89 +2520,6 @@ mod content {
                 content,
                 err: PhantomData,
             }
-        }
-    }
-
-    struct SeqDeserializer<'de, E> {
-        iter: <Vec<Content<'de>> as IntoIterator>::IntoIter,
-        count: usize,
-        marker: PhantomData<E>,
-    }
-
-    impl<'de, E> SeqDeserializer<'de, E> {
-        fn new(content: Vec<Content<'de>>) -> Self {
-            SeqDeserializer {
-                iter: content.into_iter(),
-                count: 0,
-                marker: PhantomData,
-            }
-        }
-    }
-
-    impl<'de, E> SeqDeserializer<'de, E>
-    where
-        E: de::Error,
-    {
-        fn end(self) -> Result<(), E> {
-            let remaining = self.iter.count();
-            if remaining == 0 {
-                Ok(())
-            } else {
-                // First argument is the number of elements in the data, second
-                // argument is the number of elements expected by the Deserialize.
-                Err(de::Error::invalid_length(
-                    self.count + remaining,
-                    &ExpectedInSeq(self.count),
-                ))
-            }
-        }
-    }
-
-    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-    impl<'de, E> Deserializer<'de> for SeqDeserializer<'de, E>
-    where
-        E: de::Error,
-    {
-        type Error = E;
-
-        fn deserialize_any<V>(mut self, visitor: V) -> Result<V::Value, Self::Error>
-        where
-            V: Visitor<'de>,
-        {
-            let v = tri!(visitor.visit_seq(&mut self));
-            tri!(self.end());
-            Ok(v)
-        }
-
-        serde_core::forward_to_deserialize_any! {
-            bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
-            bytes byte_buf option unit unit_struct newtype_struct seq tuple
-            tuple_struct map struct enum identifier ignored_any
-        }
-    }
-
-    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-    impl<'de, E> SeqAccess<'de> for SeqDeserializer<'de, E>
-    where
-        E: de::Error,
-    {
-        type Error = E;
-
-        fn next_element_seed<V>(&mut self, seed: V) -> Result<Option<V::Value>, Self::Error>
-        where
-            V: DeserializeSeed<'de>,
-        {
-            match self.iter.next() {
-                Some(value) => {
-                    self.count += 1;
-                    seed.deserialize(ContentDeserializer::new(value)).map(Some)
-                }
-                None => Ok(None),
-            }
-        }
-
-        fn size_hint(&self) -> Option<usize> {
-            size_hint::from_bounds(&self.iter)
         }
     }
 
@@ -1601,260 +2536,6 @@ mod content {
         }
     }
 
-    struct MapDeserializer<'de, E> {
-        iter: <Vec<(Content<'de>, Content<'de>)> as IntoIterator>::IntoIter,
-        value: Option<Content<'de>>,
-        count: usize,
-        error: PhantomData<E>,
-    }
-
-    impl<'de, E> MapDeserializer<'de, E> {
-        fn new(content: Vec<(Content<'de>, Content<'de>)>) -> Self {
-            MapDeserializer {
-                iter: content.into_iter(),
-                value: None,
-                count: 0,
-                error: PhantomData,
-            }
-        }
-    }
-
-    impl<'de, E> MapDeserializer<'de, E>
-    where
-        E: de::Error,
-    {
-        fn end(self) -> Result<(), E> {
-            let remaining = self.iter.count();
-            if remaining == 0 {
-                Ok(())
-            } else {
-                // First argument is the number of elements in the data, second
-                // argument is the number of elements expected by the Deserialize.
-                Err(de::Error::invalid_length(
-                    self.count + remaining,
-                    &ExpectedInMap(self.count),
-                ))
-            }
-        }
-    }
-
-    impl<'de, E> MapDeserializer<'de, E> {
-        fn next_pair(&mut self) -> Option<(Content<'de>, Content<'de>)> {
-            match self.iter.next() {
-                Some((k, v)) => {
-                    self.count += 1;
-                    Some((k, v))
-                }
-                None => None,
-            }
-        }
-    }
-
-    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-    impl<'de, E> Deserializer<'de> for MapDeserializer<'de, E>
-    where
-        E: de::Error,
-    {
-        type Error = E;
-
-        fn deserialize_any<V>(mut self, visitor: V) -> Result<V::Value, Self::Error>
-        where
-            V: Visitor<'de>,
-        {
-            let value = tri!(visitor.visit_map(&mut self));
-            tri!(self.end());
-            Ok(value)
-        }
-
-        fn deserialize_seq<V>(mut self, visitor: V) -> Result<V::Value, Self::Error>
-        where
-            V: Visitor<'de>,
-        {
-            let value = tri!(visitor.visit_seq(&mut self));
-            tri!(self.end());
-            Ok(value)
-        }
-
-        fn deserialize_tuple<V>(self, len: usize, visitor: V) -> Result<V::Value, Self::Error>
-        where
-            V: Visitor<'de>,
-        {
-            let _ = len;
-            self.deserialize_seq(visitor)
-        }
-
-        serde_core::forward_to_deserialize_any! {
-            bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
-            bytes byte_buf option unit unit_struct newtype_struct tuple_struct map
-            struct enum identifier ignored_any
-        }
-    }
-
-    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-    impl<'de, E> MapAccess<'de> for MapDeserializer<'de, E>
-    where
-        E: de::Error,
-    {
-        type Error = E;
-
-        fn next_key_seed<T>(&mut self, seed: T) -> Result<Option<T::Value>, Self::Error>
-        where
-            T: DeserializeSeed<'de>,
-        {
-            match self.next_pair() {
-                Some((key, value)) => {
-                    self.value = Some(value);
-                    seed.deserialize(ContentDeserializer::new(key)).map(Some)
-                }
-                None => Ok(None),
-            }
-        }
-
-        fn next_value_seed<T>(&mut self, seed: T) -> Result<T::Value, Self::Error>
-        where
-            T: DeserializeSeed<'de>,
-        {
-            let value = self.value.take();
-            // Panic because this indicates a bug in the program rather than an
-            // expected failure.
-            let value = value.expect("MapAccess::next_value called before next_key");
-            seed.deserialize(ContentDeserializer::new(value))
-        }
-
-        fn next_entry_seed<TK, TV>(
-            &mut self,
-            kseed: TK,
-            vseed: TV,
-        ) -> Result<Option<(TK::Value, TV::Value)>, Self::Error>
-        where
-            TK: DeserializeSeed<'de>,
-            TV: DeserializeSeed<'de>,
-        {
-            match self.next_pair() {
-                Some((key, value)) => {
-                    let key = tri!(kseed.deserialize(ContentDeserializer::new(key)));
-                    let value = tri!(vseed.deserialize(ContentDeserializer::new(value)));
-                    Ok(Some((key, value)))
-                }
-                None => Ok(None),
-            }
-        }
-
-        fn size_hint(&self) -> Option<usize> {
-            size_hint::from_bounds(&self.iter)
-        }
-    }
-
-    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-    impl<'de, E> SeqAccess<'de> for MapDeserializer<'de, E>
-    where
-        E: de::Error,
-    {
-        type Error = E;
-
-        fn next_element_seed<T>(&mut self, seed: T) -> Result<Option<T::Value>, Self::Error>
-        where
-            T: de::DeserializeSeed<'de>,
-        {
-            match self.next_pair() {
-                Some((k, v)) => {
-                    let de = PairDeserializer(k, v, PhantomData);
-                    seed.deserialize(de).map(Some)
-                }
-                None => Ok(None),
-            }
-        }
-
-        fn size_hint(&self) -> Option<usize> {
-            size_hint::from_bounds(&self.iter)
-        }
-    }
-
-    struct PairDeserializer<'de, E>(Content<'de>, Content<'de>, PhantomData<E>);
-
-    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-    impl<'de, E> Deserializer<'de> for PairDeserializer<'de, E>
-    where
-        E: de::Error,
-    {
-        type Error = E;
-
-        serde_core::forward_to_deserialize_any! {
-            bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
-            bytes byte_buf option unit unit_struct newtype_struct tuple_struct map
-            struct enum identifier ignored_any
-        }
-
-        fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
-        where
-            V: Visitor<'de>,
-        {
-            self.deserialize_seq(visitor)
-        }
-
-        fn deserialize_seq<V>(self, visitor: V) -> Result<V::Value, Self::Error>
-        where
-            V: Visitor<'de>,
-        {
-            let mut pair_visitor = PairVisitor(Some(self.0), Some(self.1), PhantomData);
-            let pair = tri!(visitor.visit_seq(&mut pair_visitor));
-            if pair_visitor.1.is_none() {
-                Ok(pair)
-            } else {
-                let remaining = pair_visitor.size_hint().unwrap();
-                // First argument is the number of elements in the data, second
-                // argument is the number of elements expected by the Deserialize.
-                Err(de::Error::invalid_length(2, &ExpectedInSeq(2 - remaining)))
-            }
-        }
-
-        fn deserialize_tuple<V>(self, len: usize, visitor: V) -> Result<V::Value, Self::Error>
-        where
-            V: de::Visitor<'de>,
-        {
-            if len == 2 {
-                self.deserialize_seq(visitor)
-            } else {
-                // First argument is the number of elements in the data, second
-                // argument is the number of elements expected by the Deserialize.
-                Err(de::Error::invalid_length(2, &ExpectedInSeq(len)))
-            }
-        }
-    }
-
-    struct PairVisitor<'de, E>(Option<Content<'de>>, Option<Content<'de>>, PhantomData<E>);
-
-    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-    impl<'de, E> SeqAccess<'de> for PairVisitor<'de, E>
-    where
-        E: de::Error,
-    {
-        type Error = E;
-
-        fn next_element_seed<T>(&mut self, seed: T) -> Result<Option<T::Value>, Self::Error>
-        where
-            T: DeserializeSeed<'de>,
-        {
-            if let Some(k) = self.0.take() {
-                seed.deserialize(ContentDeserializer::new(k)).map(Some)
-            } else if let Some(v) = self.1.take() {
-                seed.deserialize(ContentDeserializer::new(v)).map(Some)
-            } else {
-                Ok(None)
-            }
-        }
-
-        fn size_hint(&self) -> Option<usize> {
-            if self.0.is_some() {
-                Some(2)
-            } else if self.1.is_some() {
-                Some(1)
-            } else {
-                Some(0)
-            }
-        }
-    }
-
     struct ExpectedInMap(usize);
 
     #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
@@ -1864,130 +2545,6 @@ mod content {
                 formatter.write_str("1 element in map")
             } else {
                 write!(formatter, "{} elements in map", self.0)
-            }
-        }
-    }
-
-    pub struct EnumDeserializer<'de, E>
-    where
-        E: de::Error,
-    {
-        variant: Content<'de>,
-        value: Option<Content<'de>>,
-        err: PhantomData<E>,
-    }
-
-    impl<'de, E> EnumDeserializer<'de, E>
-    where
-        E: de::Error,
-    {
-        pub fn new(variant: Content<'de>, value: Option<Content<'de>>) -> EnumDeserializer<'de, E> {
-            EnumDeserializer {
-                variant,
-                value,
-                err: PhantomData,
-            }
-        }
-    }
-
-    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-    impl<'de, E> de::EnumAccess<'de> for EnumDeserializer<'de, E>
-    where
-        E: de::Error,
-    {
-        type Error = E;
-        type Variant = VariantDeserializer<'de, Self::Error>;
-
-        fn variant_seed<V>(self, seed: V) -> Result<(V::Value, Self::Variant), E>
-        where
-            V: de::DeserializeSeed<'de>,
-        {
-            let visitor = VariantDeserializer {
-                value: self.value,
-                err: PhantomData,
-            };
-            seed.deserialize(ContentDeserializer::new(self.variant))
-                .map(|v| (v, visitor))
-        }
-    }
-
-    pub struct VariantDeserializer<'de, E>
-    where
-        E: de::Error,
-    {
-        value: Option<Content<'de>>,
-        err: PhantomData<E>,
-    }
-
-    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-    impl<'de, E> de::VariantAccess<'de> for VariantDeserializer<'de, E>
-    where
-        E: de::Error,
-    {
-        type Error = E;
-
-        fn unit_variant(self) -> Result<(), E> {
-            match self.value {
-                Some(value) => de::Deserialize::deserialize(ContentDeserializer::new(value)),
-                None => Ok(()),
-            }
-        }
-
-        fn newtype_variant_seed<T>(self, seed: T) -> Result<T::Value, E>
-        where
-            T: de::DeserializeSeed<'de>,
-        {
-            match self.value {
-                Some(value) => seed.deserialize(ContentDeserializer::new(value)),
-                None => Err(de::Error::invalid_type(
-                    de::Unexpected::UnitVariant,
-                    &"newtype variant",
-                )),
-            }
-        }
-
-        fn tuple_variant<V>(self, _len: usize, visitor: V) -> Result<V::Value, Self::Error>
-        where
-            V: de::Visitor<'de>,
-        {
-            match self.value {
-                Some(Content::Seq(v)) => {
-                    de::Deserializer::deserialize_any(SeqDeserializer::new(v), visitor)
-                }
-                Some(other) => Err(de::Error::invalid_type(
-                    content_unexpected(&other),
-                    &"tuple variant",
-                )),
-                None => Err(de::Error::invalid_type(
-                    de::Unexpected::UnitVariant,
-                    &"tuple variant",
-                )),
-            }
-        }
-
-        fn struct_variant<V>(
-            self,
-            _fields: &'static [&'static str],
-            visitor: V,
-        ) -> Result<V::Value, Self::Error>
-        where
-            V: de::Visitor<'de>,
-        {
-            match self.value {
-                Some(Content::Map(v)) => {
-                    de::Deserializer::deserialize_any(MapDeserializer::new(v), visitor)
-                }
-                Some(Content::Seq(v)) => {
-                    de::Deserializer::deserialize_any(SeqDeserializer::new(v), visitor)
-                }
-                Some(other) => Err(de::Error::invalid_type(
-                    content_unexpected(&other),
-                    &"struct variant",
-                )),
-                None => Err(de::Error::invalid_type(
-                    de::Unexpected::UnitVariant,
-                    &"struct variant",
-                )),
             }
         }
     }
@@ -2006,35 +2563,47 @@ mod content {
         fn invalid_type(self, exp: &dyn Expected) -> E {
             de::Error::invalid_type(content_unexpected(self.content), exp)
         }
+
+        fn deserialize_integer<V>(self, visitor: V) -> Result<V::Value, E>
+        where
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
+        {
+            match *self.content {
+                Content::U8(v) => visitor.take_u8(v),
+                Content::U16(v) => visitor.take_u16(v),
+                Content::U32(v) => visitor.take_u32(v),
+                Content::U64(v) => visitor.take_u64(v),
+                Content::I8(v) => visitor.take_i8(v),
+                Content::I16(v) => visitor.take_i16(v),
+                Content::I32(v) => visitor.take_i32(v),
+                Content::I64(v) => visitor.take_i64(v),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
+            }
+        }
+
+        fn deserialize_float<V>(self, visitor: V) -> Result<V::Value, E>
+        where
+            'de: 'a,
+            V: crate::de::Accept<'de, Held<'a, 'de, E>>,
+        {
+            match *self.content {
+                Content::F32(v) => visitor.take_f32(v),
+                Content::F64(v) => visitor.take_f64(v),
+                Content::U8(v) => visitor.take_u8(v),
+                Content::U16(v) => visitor.take_u16(v),
+                Content::U32(v) => visitor.take_u32(v),
+                Content::U64(v) => visitor.take_u64(v),
+                Content::I8(v) => visitor.take_i8(v),
+                Content::I16(v) => visitor.take_i16(v),
+                Content::I32(v) => visitor.take_i32(v),
+                Content::I64(v) => visitor.take_i64(v),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
+            }
+        }
     }
 
-    fn visit_content_seq_ref<'a, 'de, V, E>(
-        content: &'a [Content<'de>],
-        visitor: V,
-    ) -> Result<V::Value, E>
-    where
-        V: Visitor<'de>,
-        E: de::Error,
-    {
-        let mut seq_visitor = SeqRefDeserializer::new(content);
-        let value = tri!(visitor.visit_seq(&mut seq_visitor));
-        tri!(seq_visitor.end());
-        Ok(value)
-    }
 
-    fn visit_content_map_ref<'a, 'de, V, E>(
-        content: &'a [(Content<'de>, Content<'de>)],
-        visitor: V,
-    ) -> Result<V::Value, E>
-    where
-        V: Visitor<'de>,
-        E: de::Error,
-    {
-        let mut map_visitor = MapRefDeserializer::new(content);
-        let value = tri!(visitor.visit_map(&mut map_visitor));
-        tri!(map_visitor.end());
-        Ok(value)
-    }
 
     /// Used when deserializing an untagged enum because the content may need
     /// to be used more than once.
@@ -2044,182 +2613,183 @@ mod content {
         E: de::Error,
     {
         type Error = E;
+        type Raw = Held<'a, 'de, E>;
 
         fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             match *self.content {
-                Content::Bool(v) => visitor.visit_bool(v),
-                Content::U8(v) => visitor.visit_u8(v),
-                Content::U16(v) => visitor.visit_u16(v),
-                Content::U32(v) => visitor.visit_u32(v),
-                Content::U64(v) => visitor.visit_u64(v),
-                Content::I8(v) => visitor.visit_i8(v),
-                Content::I16(v) => visitor.visit_i16(v),
-                Content::I32(v) => visitor.visit_i32(v),
-                Content::I64(v) => visitor.visit_i64(v),
-                Content::F32(v) => visitor.visit_f32(v),
-                Content::F64(v) => visitor.visit_f64(v),
-                Content::Char(v) => visitor.visit_char(v),
-                Content::String(ref v) => visitor.visit_str(v),
-                Content::Str(v) => visitor.visit_borrowed_str(v),
-                Content::ByteBuf(ref v) => visitor.visit_bytes(v),
-                Content::Bytes(v) => visitor.visit_borrowed_bytes(v),
-                Content::Unit => visitor.visit_unit(),
-                Content::None => visitor.visit_none(),
-                Content::Some(ref v) => visitor.visit_some(ContentRefDeserializer::new(v)),
+                Content::Bool(v) => visitor.take_bool(v),
+                Content::U8(v) => visitor.take_u8(v),
+                Content::U16(v) => visitor.take_u16(v),
+                Content::U32(v) => visitor.take_u32(v),
+                Content::U64(v) => visitor.take_u64(v),
+                Content::I8(v) => visitor.take_i8(v),
+                Content::I16(v) => visitor.take_i16(v),
+                Content::I32(v) => visitor.take_i32(v),
+                Content::I64(v) => visitor.take_i64(v),
+                Content::F32(v) => visitor.take_f32(v),
+                Content::F64(v) => visitor.take_f64(v),
+                Content::Char(v) => visitor.take_char(v),
+                Content::String(ref v) => visitor.take_str(v),
+                Content::Str(v) => visitor.take_borrowed_str(v),
+                Content::ByteBuf(ref v) => visitor.take_bytes(v),
+                Content::Bytes(v) => visitor.take_borrowed_bytes(v),
+                Content::Unit => visitor.take_unit(),
+                Content::None => visitor.take_none(),
+                Content::Some(ref v) => visitor.take_some(&mut Held::Ref(v)),
                 Content::Newtype(ref v) => {
-                    visitor.visit_newtype_struct(ContentRefDeserializer::new(v))
+                    visitor.take_newtype(&mut Held::Ref(v))
                 }
-                Content::Seq(ref v) => visit_content_seq_ref(v, visitor),
-                Content::Map(ref v) => visit_content_map_ref(v, visitor),
+                Content::Seq(ref v) => visit_content_seq_ref!(v, visitor),
+                Content::Map(ref v) => visit_content_map_ref!(v, visitor),
             }
         }
 
         fn deserialize_bool<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             match *self.content {
-                Content::Bool(v) => visitor.visit_bool(v),
-                _ => Err(self.invalid_type(&visitor)),
+                Content::Bool(v) => visitor.take_bool(v),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
 
         fn deserialize_i8<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
-            icerik_tamsayi!(self, visitor, *self.content)
+            self.deserialize_integer(visitor)
         }
 
         fn deserialize_i16<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
-            icerik_tamsayi!(self, visitor, *self.content)
+            self.deserialize_integer(visitor)
         }
 
         fn deserialize_i32<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
-            icerik_tamsayi!(self, visitor, *self.content)
+            self.deserialize_integer(visitor)
         }
 
         fn deserialize_i64<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
-            icerik_tamsayi!(self, visitor, *self.content)
+            self.deserialize_integer(visitor)
         }
 
         fn deserialize_u8<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
-            icerik_tamsayi!(self, visitor, *self.content)
+            self.deserialize_integer(visitor)
         }
 
         fn deserialize_u16<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
-            icerik_tamsayi!(self, visitor, *self.content)
+            self.deserialize_integer(visitor)
         }
 
         fn deserialize_u32<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
-            icerik_tamsayi!(self, visitor, *self.content)
+            self.deserialize_integer(visitor)
         }
 
         fn deserialize_u64<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
-            icerik_tamsayi!(self, visitor, *self.content)
+            self.deserialize_integer(visitor)
         }
 
         fn deserialize_f32<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
-            icerik_kesirli!(self, visitor, *self.content)
+            self.deserialize_float(visitor)
         }
 
         fn deserialize_f64<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
-            icerik_kesirli!(self, visitor, *self.content)
+            self.deserialize_float(visitor)
         }
 
         fn deserialize_char<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             match *self.content {
-                Content::Char(v) => visitor.visit_char(v),
-                Content::String(ref v) => visitor.visit_str(v),
-                Content::Str(v) => visitor.visit_borrowed_str(v),
-                _ => Err(self.invalid_type(&visitor)),
+                Content::Char(v) => visitor.take_char(v),
+                Content::String(ref v) => visitor.take_str(v),
+                Content::Str(v) => visitor.take_borrowed_str(v),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
 
         fn deserialize_str<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             match *self.content {
-                Content::String(ref v) => visitor.visit_str(v),
-                Content::Str(v) => visitor.visit_borrowed_str(v),
-                Content::ByteBuf(ref v) => visitor.visit_bytes(v),
-                Content::Bytes(v) => visitor.visit_borrowed_bytes(v),
-                _ => Err(self.invalid_type(&visitor)),
+                Content::String(ref v) => visitor.take_str(v),
+                Content::Str(v) => visitor.take_borrowed_str(v),
+                Content::ByteBuf(ref v) => visitor.take_bytes(v),
+                Content::Bytes(v) => visitor.take_borrowed_bytes(v),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
 
         fn deserialize_string<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             self.deserialize_str(visitor)
         }
 
         fn deserialize_bytes<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             match *self.content {
-                Content::String(ref v) => visitor.visit_str(v),
-                Content::Str(v) => visitor.visit_borrowed_str(v),
-                Content::ByteBuf(ref v) => visitor.visit_bytes(v),
-                Content::Bytes(v) => visitor.visit_borrowed_bytes(v),
-                Content::Seq(ref v) => visit_content_seq_ref(v, visitor),
-                _ => Err(self.invalid_type(&visitor)),
+                Content::String(ref v) => visitor.take_str(v),
+                Content::Str(v) => visitor.take_borrowed_str(v),
+                Content::ByteBuf(ref v) => visitor.take_bytes(v),
+                Content::Bytes(v) => visitor.take_borrowed_bytes(v),
+                Content::Seq(ref v) => visit_content_seq_ref!(v, visitor),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
 
         fn deserialize_byte_buf<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             self.deserialize_bytes(visitor)
         }
 
         fn deserialize_option<V>(self, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             // Covered by tests/test_enum_untagged.rs
             //      with_optional_field::*
             match *self.content {
-                Content::None => visitor.visit_none(),
-                Content::Some(ref v) => visitor.visit_some(ContentRefDeserializer::new(v)),
-                Content::Unit => visitor.visit_unit(),
+                Content::None => visitor.take_none(),
+                Content::Some(ref v) => visitor.take_some(&mut Held::Ref(v)),
+                Content::Unit => visitor.take_unit(),
                 // This case is to support data formats which do not encode an
                 // indication whether a value is optional. An example of such a
                 // format is JSON, and a counterexample is RON. When requesting
@@ -2227,17 +2797,17 @@ mod content {
                 // `Visitor::visit_some` but we still must be able to
                 // deserialize the resulting Content into data structures with
                 // optional fields.
-                _ => visitor.visit_some(self),
+                _ => visitor.take_some(&mut Held::Ref(self.content)),
             }
         }
 
         fn deserialize_unit<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             match *self.content {
-                Content::Unit => visitor.visit_unit(),
-                _ => Err(self.invalid_type(&visitor)),
+                Content::Unit => visitor.take_unit(),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
 
@@ -2247,20 +2817,20 @@ mod content {
             visitor: V,
         ) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             self.deserialize_unit(visitor)
         }
 
-        fn deserialize_newtype_struct<V>(self, _name: &str, visitor: V) -> Result<V::Value, E>
+        fn deserialize_newtype_struct<V>(self, _name: &'static str, visitor: V) -> Result<V::Value, E>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             // Covered by tests/test_enum_untagged.rs
             //      newtype_struct
             match *self.content {
                 Content::Newtype(ref v) => {
-                    visitor.visit_newtype_struct(ContentRefDeserializer::new(v))
+                    visitor.take_newtype(&mut Held::Ref(v))
                 }
                 // This case is to support data formats that encode newtype
                 // structs and their underlying data the same, with no
@@ -2271,23 +2841,23 @@ mod content {
                 // JSON's `deserialize_any` never calls `visit_newtype_struct`
                 // but in this code we still must be able to deserialize the
                 // resulting Content into newtypes.
-                _ => visitor.visit_newtype_struct(self),
+                _ => visitor.take_newtype(&mut Held::Ref(self.content)),
             }
         }
 
         fn deserialize_seq<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             match *self.content {
-                Content::Seq(ref v) => visit_content_seq_ref(v, visitor),
-                _ => Err(self.invalid_type(&visitor)),
+                Content::Seq(ref v) => visit_content_seq_ref!(v, visitor),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
 
         fn deserialize_tuple<V>(self, _len: usize, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             self.deserialize_seq(visitor)
         }
@@ -2299,18 +2869,18 @@ mod content {
             visitor: V,
         ) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             self.deserialize_seq(visitor)
         }
 
         fn deserialize_map<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             match *self.content {
-                Content::Map(ref v) => visit_content_map_ref(v, visitor),
-                _ => Err(self.invalid_type(&visitor)),
+                Content::Map(ref v) => visit_content_map_ref!(v, visitor),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
 
@@ -2321,23 +2891,23 @@ mod content {
             visitor: V,
         ) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             match *self.content {
-                Content::Seq(ref v) => visit_content_seq_ref(v, visitor),
-                Content::Map(ref v) => visit_content_map_ref(v, visitor),
-                _ => Err(self.invalid_type(&visitor)),
+                Content::Seq(ref v) => visit_content_seq_ref!(v, visitor),
+                Content::Map(ref v) => visit_content_map_ref!(v, visitor),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
 
         fn deserialize_enum<V>(
             self,
-            _name: &str,
+            _name: &'static str,
             _variants: &'static [&'static str],
             visitor: V,
         ) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             let (variant, value) = match *self.content {
                 Content::Map(ref value) => {
@@ -2369,38 +2939,34 @@ mod content {
                 }
             };
 
-            visitor.visit_enum(EnumRefDeserializer {
-                variant,
-                value,
-                err: PhantomData,
-            })
+            visitor.take_enum(&mut Held::EnumRef(variant, value), ())
         }
 
         fn deserialize_identifier<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             match *self.content {
-                Content::String(ref v) => visitor.visit_str(v),
-                Content::Str(v) => visitor.visit_borrowed_str(v),
-                Content::ByteBuf(ref v) => visitor.visit_bytes(v),
-                Content::Bytes(v) => visitor.visit_borrowed_bytes(v),
-                Content::U8(v) => visitor.visit_u8(v),
-                Content::U64(v) => visitor.visit_u64(v),
-                _ => Err(self.invalid_type(&visitor)),
+                Content::String(ref v) => visitor.take_str(v),
+                Content::Str(v) => visitor.take_borrowed_str(v),
+                Content::ByteBuf(ref v) => visitor.take_bytes(v),
+                Content::Bytes(v) => visitor.take_borrowed_bytes(v),
+                Content::U8(v) => visitor.take_u8(v),
+                Content::U64(v) => visitor.take_u64(v),
+                _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
 
         fn deserialize_ignored_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
-            visitor.visit_unit()
+            visitor.take_unit()
         }
 
         fn __deserialize_content_v1<V>(self, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de, Value = Content<'de>>,
+            V: crate::de::Accept<'de, Self::Raw, Value = Content<'de>>,
         {
             let _ = visitor;
             Ok(content_clone(self.content))
@@ -2424,473 +2990,6 @@ mod content {
     impl<'a, 'de: 'a, E> Clone for ContentRefDeserializer<'a, 'de, E> {
         fn clone(&self) -> Self {
             *self
-        }
-    }
-
-    struct SeqRefDeserializer<'a, 'de, E> {
-        iter: <&'a [Content<'de>] as IntoIterator>::IntoIter,
-        count: usize,
-        marker: PhantomData<E>,
-    }
-
-    impl<'a, 'de, E> SeqRefDeserializer<'a, 'de, E> {
-        fn new(content: &'a [Content<'de>]) -> Self {
-            SeqRefDeserializer {
-                iter: content.iter(),
-                count: 0,
-                marker: PhantomData,
-            }
-        }
-    }
-
-    impl<'a, 'de, E> SeqRefDeserializer<'a, 'de, E>
-    where
-        E: de::Error,
-    {
-        fn end(self) -> Result<(), E> {
-            let remaining = self.iter.count();
-            if remaining == 0 {
-                Ok(())
-            } else {
-                // First argument is the number of elements in the data, second
-                // argument is the number of elements expected by the Deserialize.
-                Err(de::Error::invalid_length(
-                    self.count + remaining,
-                    &ExpectedInSeq(self.count),
-                ))
-            }
-        }
-    }
-
-    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-    impl<'a, 'de, E> Deserializer<'de> for SeqRefDeserializer<'a, 'de, E>
-    where
-        E: de::Error,
-    {
-        type Error = E;
-
-        fn deserialize_any<V>(mut self, visitor: V) -> Result<V::Value, Self::Error>
-        where
-            V: Visitor<'de>,
-        {
-            let v = tri!(visitor.visit_seq(&mut self));
-            tri!(self.end());
-            Ok(v)
-        }
-
-        serde_core::forward_to_deserialize_any! {
-            bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
-            bytes byte_buf option unit unit_struct newtype_struct seq tuple
-            tuple_struct map struct enum identifier ignored_any
-        }
-    }
-
-    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-    impl<'a, 'de, E> SeqAccess<'de> for SeqRefDeserializer<'a, 'de, E>
-    where
-        E: de::Error,
-    {
-        type Error = E;
-
-        fn next_element_seed<V>(&mut self, seed: V) -> Result<Option<V::Value>, Self::Error>
-        where
-            V: DeserializeSeed<'de>,
-        {
-            match self.iter.next() {
-                Some(value) => {
-                    self.count += 1;
-                    seed.deserialize(ContentRefDeserializer::new(value))
-                        .map(Some)
-                }
-                None => Ok(None),
-            }
-        }
-
-        fn size_hint(&self) -> Option<usize> {
-            size_hint::from_bounds(&self.iter)
-        }
-    }
-
-    struct MapRefDeserializer<'a, 'de, E> {
-        iter: <&'a [(Content<'de>, Content<'de>)] as IntoIterator>::IntoIter,
-        value: Option<&'a Content<'de>>,
-        count: usize,
-        error: PhantomData<E>,
-    }
-
-    impl<'a, 'de, E> MapRefDeserializer<'a, 'de, E> {
-        fn new(content: &'a [(Content<'de>, Content<'de>)]) -> Self {
-            MapRefDeserializer {
-                iter: content.iter(),
-                value: None,
-                count: 0,
-                error: PhantomData,
-            }
-        }
-    }
-
-    impl<'a, 'de, E> MapRefDeserializer<'a, 'de, E>
-    where
-        E: de::Error,
-    {
-        fn end(self) -> Result<(), E> {
-            let remaining = self.iter.count();
-            if remaining == 0 {
-                Ok(())
-            } else {
-                // First argument is the number of elements in the data, second
-                // argument is the number of elements expected by the Deserialize.
-                Err(de::Error::invalid_length(
-                    self.count + remaining,
-                    &ExpectedInMap(self.count),
-                ))
-            }
-        }
-    }
-
-    impl<'a, 'de, E> MapRefDeserializer<'a, 'de, E> {
-        fn next_pair(&mut self) -> Option<(&'a Content<'de>, &'a Content<'de>)> {
-            match self.iter.next() {
-                Some((k, v)) => {
-                    self.count += 1;
-                    Some((k, v))
-                }
-                None => None,
-            }
-        }
-    }
-
-    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-    impl<'a, 'de, E> Deserializer<'de> for MapRefDeserializer<'a, 'de, E>
-    where
-        E: de::Error,
-    {
-        type Error = E;
-
-        fn deserialize_any<V>(mut self, visitor: V) -> Result<V::Value, Self::Error>
-        where
-            V: Visitor<'de>,
-        {
-            let value = tri!(visitor.visit_map(&mut self));
-            tri!(self.end());
-            Ok(value)
-        }
-
-        fn deserialize_seq<V>(mut self, visitor: V) -> Result<V::Value, Self::Error>
-        where
-            V: Visitor<'de>,
-        {
-            let value = tri!(visitor.visit_seq(&mut self));
-            tri!(self.end());
-            Ok(value)
-        }
-
-        fn deserialize_tuple<V>(self, len: usize, visitor: V) -> Result<V::Value, Self::Error>
-        where
-            V: Visitor<'de>,
-        {
-            let _ = len;
-            self.deserialize_seq(visitor)
-        }
-
-        serde_core::forward_to_deserialize_any! {
-            bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
-            bytes byte_buf option unit unit_struct newtype_struct tuple_struct map
-            struct enum identifier ignored_any
-        }
-    }
-
-    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-    impl<'a, 'de, E> MapAccess<'de> for MapRefDeserializer<'a, 'de, E>
-    where
-        E: de::Error,
-    {
-        type Error = E;
-
-        fn next_key_seed<T>(&mut self, seed: T) -> Result<Option<T::Value>, Self::Error>
-        where
-            T: DeserializeSeed<'de>,
-        {
-            match self.next_pair() {
-                Some((key, value)) => {
-                    self.value = Some(value);
-                    seed.deserialize(ContentRefDeserializer::new(key)).map(Some)
-                }
-                None => Ok(None),
-            }
-        }
-
-        fn next_value_seed<T>(&mut self, seed: T) -> Result<T::Value, Self::Error>
-        where
-            T: DeserializeSeed<'de>,
-        {
-            let value = self.value.take();
-            // Panic because this indicates a bug in the program rather than an
-            // expected failure.
-            let value = value.expect("MapAccess::next_value called before next_key");
-            seed.deserialize(ContentRefDeserializer::new(value))
-        }
-
-        fn next_entry_seed<TK, TV>(
-            &mut self,
-            kseed: TK,
-            vseed: TV,
-        ) -> Result<Option<(TK::Value, TV::Value)>, Self::Error>
-        where
-            TK: DeserializeSeed<'de>,
-            TV: DeserializeSeed<'de>,
-        {
-            match self.next_pair() {
-                Some((key, value)) => {
-                    let key = tri!(kseed.deserialize(ContentRefDeserializer::new(key)));
-                    let value = tri!(vseed.deserialize(ContentRefDeserializer::new(value)));
-                    Ok(Some((key, value)))
-                }
-                None => Ok(None),
-            }
-        }
-
-        fn size_hint(&self) -> Option<usize> {
-            size_hint::from_bounds(&self.iter)
-        }
-    }
-
-    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-    impl<'a, 'de, E> SeqAccess<'de> for MapRefDeserializer<'a, 'de, E>
-    where
-        E: de::Error,
-    {
-        type Error = E;
-
-        fn next_element_seed<T>(&mut self, seed: T) -> Result<Option<T::Value>, Self::Error>
-        where
-            T: de::DeserializeSeed<'de>,
-        {
-            match self.next_pair() {
-                Some((k, v)) => {
-                    let de = PairRefDeserializer(k, v, PhantomData);
-                    seed.deserialize(de).map(Some)
-                }
-                None => Ok(None),
-            }
-        }
-
-        fn size_hint(&self) -> Option<usize> {
-            size_hint::from_bounds(&self.iter)
-        }
-    }
-
-    struct PairRefDeserializer<'a, 'de, E>(&'a Content<'de>, &'a Content<'de>, PhantomData<E>);
-
-    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-    impl<'a, 'de, E> Deserializer<'de> for PairRefDeserializer<'a, 'de, E>
-    where
-        E: de::Error,
-    {
-        type Error = E;
-
-        serde_core::forward_to_deserialize_any! {
-            bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
-            bytes byte_buf option unit unit_struct newtype_struct tuple_struct map
-            struct enum identifier ignored_any
-        }
-
-        fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
-        where
-            V: Visitor<'de>,
-        {
-            self.deserialize_seq(visitor)
-        }
-
-        fn deserialize_seq<V>(self, visitor: V) -> Result<V::Value, Self::Error>
-        where
-            V: Visitor<'de>,
-        {
-            let mut pair_visitor = PairRefVisitor(Some(self.0), Some(self.1), PhantomData);
-            let pair = tri!(visitor.visit_seq(&mut pair_visitor));
-            if pair_visitor.1.is_none() {
-                Ok(pair)
-            } else {
-                let remaining = pair_visitor.size_hint().unwrap();
-                // First argument is the number of elements in the data, second
-                // argument is the number of elements expected by the Deserialize.
-                Err(de::Error::invalid_length(2, &ExpectedInSeq(2 - remaining)))
-            }
-        }
-
-        fn deserialize_tuple<V>(self, len: usize, visitor: V) -> Result<V::Value, Self::Error>
-        where
-            V: de::Visitor<'de>,
-        {
-            if len == 2 {
-                self.deserialize_seq(visitor)
-            } else {
-                // First argument is the number of elements in the data, second
-                // argument is the number of elements expected by the Deserialize.
-                Err(de::Error::invalid_length(2, &ExpectedInSeq(len)))
-            }
-        }
-    }
-
-    struct PairRefVisitor<'a, 'de, E>(
-        Option<&'a Content<'de>>,
-        Option<&'a Content<'de>>,
-        PhantomData<E>,
-    );
-
-    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-    impl<'a, 'de, E> SeqAccess<'de> for PairRefVisitor<'a, 'de, E>
-    where
-        E: de::Error,
-    {
-        type Error = E;
-
-        fn next_element_seed<T>(&mut self, seed: T) -> Result<Option<T::Value>, Self::Error>
-        where
-            T: DeserializeSeed<'de>,
-        {
-            if let Some(k) = self.0.take() {
-                seed.deserialize(ContentRefDeserializer::new(k)).map(Some)
-            } else if let Some(v) = self.1.take() {
-                seed.deserialize(ContentRefDeserializer::new(v)).map(Some)
-            } else {
-                Ok(None)
-            }
-        }
-
-        fn size_hint(&self) -> Option<usize> {
-            if self.0.is_some() {
-                Some(2)
-            } else if self.1.is_some() {
-                Some(1)
-            } else {
-                Some(0)
-            }
-        }
-    }
-
-    struct EnumRefDeserializer<'a, 'de: 'a, E>
-    where
-        E: de::Error,
-    {
-        variant: &'a Content<'de>,
-        value: Option<&'a Content<'de>>,
-        err: PhantomData<E>,
-    }
-
-    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-    impl<'de, 'a, E> de::EnumAccess<'de> for EnumRefDeserializer<'a, 'de, E>
-    where
-        E: de::Error,
-    {
-        type Error = E;
-        type Variant = VariantRefDeserializer<'a, 'de, Self::Error>;
-
-        fn variant_seed<V>(self, seed: V) -> Result<(V::Value, Self::Variant), Self::Error>
-        where
-            V: de::DeserializeSeed<'de>,
-        {
-            let visitor = VariantRefDeserializer {
-                value: self.value,
-                err: PhantomData,
-            };
-            seed.deserialize(ContentRefDeserializer::new(self.variant))
-                .map(|v| (v, visitor))
-        }
-    }
-
-    struct VariantRefDeserializer<'a, 'de: 'a, E>
-    where
-        E: de::Error,
-    {
-        value: Option<&'a Content<'de>>,
-        err: PhantomData<E>,
-    }
-
-    #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-    impl<'de, 'a, E> de::VariantAccess<'de> for VariantRefDeserializer<'a, 'de, E>
-    where
-        E: de::Error,
-    {
-        type Error = E;
-
-        fn unit_variant(self) -> Result<(), E> {
-            match self.value {
-                Some(value) => de::Deserialize::deserialize(ContentRefDeserializer::new(value)),
-                // Covered by tests/test_annotations.rs
-                //      test_partially_untagged_adjacently_tagged_enum
-                // Covered by tests/test_enum_untagged.rs
-                //      newtype_enum::unit
-                None => Ok(()),
-            }
-        }
-
-        fn newtype_variant_seed<T>(self, seed: T) -> Result<T::Value, E>
-        where
-            T: de::DeserializeSeed<'de>,
-        {
-            match self.value {
-                // Covered by tests/test_annotations.rs
-                //      test_partially_untagged_enum_desugared
-                //      test_partially_untagged_enum_generic
-                // Covered by tests/test_enum_untagged.rs
-                //      newtype_enum::newtype
-                Some(value) => seed.deserialize(ContentRefDeserializer::new(value)),
-                None => Err(de::Error::invalid_type(
-                    de::Unexpected::UnitVariant,
-                    &"newtype variant",
-                )),
-            }
-        }
-
-        fn tuple_variant<V>(self, _len: usize, visitor: V) -> Result<V::Value, Self::Error>
-        where
-            V: de::Visitor<'de>,
-        {
-            match self.value {
-                // Covered by tests/test_annotations.rs
-                //      test_partially_untagged_enum
-                //      test_partially_untagged_enum_desugared
-                // Covered by tests/test_enum_untagged.rs
-                //      newtype_enum::tuple0
-                //      newtype_enum::tuple2
-                Some(Content::Seq(v)) => visit_content_seq_ref(v, visitor),
-                Some(other) => Err(de::Error::invalid_type(
-                    content_unexpected(other),
-                    &"tuple variant",
-                )),
-                None => Err(de::Error::invalid_type(
-                    de::Unexpected::UnitVariant,
-                    &"tuple variant",
-                )),
-            }
-        }
-
-        fn struct_variant<V>(
-            self,
-            _fields: &'static [&'static str],
-            visitor: V,
-        ) -> Result<V::Value, Self::Error>
-        where
-            V: de::Visitor<'de>,
-        {
-            match self.value {
-                // Covered by tests/test_enum_untagged.rs
-                //      newtype_enum::struct_from_map
-                Some(Content::Map(v)) => visit_content_map_ref(v, visitor),
-                // Covered by tests/test_enum_untagged.rs
-                //      newtype_enum::struct_from_seq
-                //      newtype_enum::empty_struct_from_seq
-                Some(Content::Seq(v)) => visit_content_seq_ref(v, visitor),
-                Some(other) => Err(de::Error::invalid_type(
-                    content_unexpected(other),
-                    &"struct variant",
-                )),
-                None => Err(de::Error::invalid_type(
-                    de::Unexpected::UnitVariant,
-                    &"struct variant",
-                )),
-            }
         }
     }
 
@@ -3028,7 +3127,7 @@ pub trait IdentifierDeserializer<'de, E: Error> {
     fn from(self) -> Self::Deserializer;
 }
 
-pub struct Borrowed<'de, T: 'de + ?Sized>(pub &'de T);
+pub struct Borrowed<T>(pub T);
 
 #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
 impl<'de, E> IdentifierDeserializer<'de, E> for u64
@@ -3052,12 +3151,12 @@ impl<'de, 'a, E> Deserializer<'de> for StrDeserializer<'a, E>
 where
     E: Error,
 {
-    type Error = E;
+    type Error = E;    type Raw = crate::de::NoRaw<Self::Error>;
 
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         visitor.visit_str(self.value)
     }
 
@@ -3078,12 +3177,12 @@ impl<'de, E> Deserializer<'de> for BorrowedStrDeserializer<'de, E>
 where
     E: Error,
 {
-    type Error = E;
+    type Error = E;    type Raw = crate::de::NoRaw<Self::Error>;
 
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         visitor.visit_borrowed_str(self.value)
     }
 
@@ -3109,10 +3208,8 @@ where
     }
 }
 
-// rattle-tr: Rattle `str`/dilim türünü genel parametre olarak almıyor (`Borrowed<'de, str>`); Rattle derlemesinde yok.
-#[cfg(not(feature = "rattle"))]
 #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-impl<'de, E> IdentifierDeserializer<'de, E> for Borrowed<'de, str>
+impl<'de, E> IdentifierDeserializer<'de, E> for Borrowed<&'de str>
 where
     E: Error,
 {
@@ -3138,10 +3235,8 @@ where
     }
 }
 
-// rattle-tr: Rattle `str`/dilim türünü genel parametre olarak almıyor (`Borrowed<'de, str>`); Rattle derlemesinde yok.
-#[cfg(not(feature = "rattle"))]
 #[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-impl<'de, E> IdentifierDeserializer<'de, E> for Borrowed<'de, [u8]>
+impl<'de, E> IdentifierDeserializer<'de, E> for Borrowed<&'de [u8]>
 where
     E: Error,
 {
@@ -3174,7 +3269,7 @@ macro_rules! forward_to_deserialize_other {
         $(
             fn $func<V>(self, $(_: $arg,)* _visitor: V) -> Result<V::Value, Self::Error>
             where
-                V: Visitor<'de>,
+                V: crate::de::Accept<'de, Self::Raw>,
             {
                 Self::deserialize_other()
             }
@@ -3189,10 +3284,11 @@ where
     E: Error,
 {
     type Error = E;
+    type Raw = Held<'a, 'de, E>;
 
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>,
+        V: crate::de::Accept<'de, Self::Raw>,
     {
         self.deserialize_map(visitor)
     }
@@ -3204,11 +3300,11 @@ where
         visitor: V,
     ) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>,
+        V: crate::de::Accept<'de, Self::Raw>,
     {
         for entry in self.0 {
             if let Some((key, value)) = flat_map_take_entry(entry, variants) {
-                return visitor.visit_enum(EnumDeserializer::new(key, Some(value)));
+                return visitor.take_enum(&mut Held::Enum(key, Some(value)), ());
             }
         }
 
@@ -3217,13 +3313,9 @@ where
 
     fn deserialize_map<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>,
+        V: crate::de::Accept<'de, Self::Raw>,
     {
-        visitor.visit_map(FlatMapAccess {
-            iter: self.0.iter(),
-            pending_content: None,
-            _marker: PhantomData,
-        })
+        visitor.take_map(&mut Held::FlatMap(self.0.iter(), None), ())
     }
 
     fn deserialize_struct<V>(
@@ -3233,28 +3325,23 @@ where
         visitor: V,
     ) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>,
+        V: crate::de::Accept<'de, Self::Raw>,
     {
-        visitor.visit_map(FlatStructAccess {
-            iter: self.0.iter_mut(),
-            pending_content: None,
-            fields,
-            _marker: PhantomData,
-        })
+        visitor.take_map(&mut Held::FlatStruct(self.0.iter_mut(), None, fields), ())
     }
 
-    fn deserialize_newtype_struct<V>(self, _name: &str, visitor: V) -> Result<V::Value, Self::Error>
+    fn deserialize_newtype_struct<V>(self, _name: &'static str, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>,
+        V: crate::de::Accept<'de, Self::Raw>,
     {
-        visitor.visit_newtype_struct(self)
+        visitor.take_newtype(&mut Held::Flat(Some(self.0)))
     }
 
     fn deserialize_option<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>,
+        V: crate::de::Accept<'de, Self::Raw>,
     {
-        match visitor.__private_visit_untagged_option(self) {
+        match crate::de::Host(visitor).__private_visit_untagged_option(self) {
             Ok(value) => Ok(value),
             Err(()) => Self::deserialize_other(),
         }
@@ -3262,9 +3349,9 @@ where
 
     fn deserialize_unit<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>,
+        V: crate::de::Accept<'de, Self::Raw>,
     {
-        visitor.visit_unit()
+        visitor.take_unit()
     }
 
     fn deserialize_unit_struct<V>(
@@ -3273,16 +3360,16 @@ where
         visitor: V,
     ) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>,
+        V: crate::de::Accept<'de, Self::Raw>,
     {
-        visitor.visit_unit()
+        visitor.take_unit()
     }
 
     fn deserialize_ignored_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>,
+        V: crate::de::Accept<'de, Self::Raw>,
     {
-        visitor.visit_unit()
+        visitor.take_unit()
     }
 
     forward_to_deserialize_other! {
@@ -3306,90 +3393,6 @@ where
         deserialize_tuple(usize)
         deserialize_tuple_struct(&'static str, usize)
         deserialize_identifier()
-    }
-}
-
-#[cfg(any(feature = "std", feature = "alloc"))]
-struct FlatMapAccess<'a, 'de: 'a, E> {
-    iter: slice::Iter<'a, Option<(Content<'de>, Content<'de>)>>,
-    pending_content: Option<&'a Content<'de>>,
-    _marker: PhantomData<E>,
-}
-
-#[cfg(any(feature = "std", feature = "alloc"))]
-#[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-impl<'a, 'de, E> MapAccess<'de> for FlatMapAccess<'a, 'de, E>
-where
-    E: Error,
-{
-    type Error = E;
-
-    fn next_key_seed<T>(&mut self, seed: T) -> Result<Option<T::Value>, Self::Error>
-    where
-        T: DeserializeSeed<'de>,
-    {
-        for item in &mut self.iter {
-            // Items in the vector are nulled out when used by a struct.
-            if let Some((ref key, ref content)) = *item {
-                // Do not take(), instead borrow this entry. The internally tagged
-                // enum does its own buffering so we can't tell whether this entry
-                // is going to be consumed. Borrowing here leaves the entry
-                // available for later flattened fields.
-                self.pending_content = Some(content);
-                return seed.deserialize(ContentRefDeserializer::new(key)).map(Some);
-            }
-        }
-        Ok(None)
-    }
-
-    fn next_value_seed<T>(&mut self, seed: T) -> Result<T::Value, Self::Error>
-    where
-        T: DeserializeSeed<'de>,
-    {
-        match self.pending_content.take() {
-            Some(value) => seed.deserialize(ContentRefDeserializer::new(value)),
-            None => Err(Error::custom("value is missing")),
-        }
-    }
-}
-
-#[cfg(any(feature = "std", feature = "alloc"))]
-struct FlatStructAccess<'a, 'de: 'a, E> {
-    iter: slice::IterMut<'a, Option<(Content<'de>, Content<'de>)>>,
-    pending_content: Option<Content<'de>>,
-    fields: &'static [&'static str],
-    _marker: PhantomData<E>,
-}
-
-#[cfg(any(feature = "std", feature = "alloc"))]
-#[cfg_attr(not(no_diagnostic_namespace), diagnostic::do_not_recommend)]
-impl<'a, 'de, E> MapAccess<'de> for FlatStructAccess<'a, 'de, E>
-where
-    E: Error,
-{
-    type Error = E;
-
-    fn next_key_seed<T>(&mut self, seed: T) -> Result<Option<T::Value>, Self::Error>
-    where
-        T: DeserializeSeed<'de>,
-    {
-        for entry in self.iter.by_ref() {
-            if let Some((key, content)) = flat_map_take_entry(entry, self.fields) {
-                self.pending_content = Some(content);
-                return seed.deserialize(ContentDeserializer::new(key)).map(Some);
-            }
-        }
-        Ok(None)
-    }
-
-    fn next_value_seed<T>(&mut self, seed: T) -> Result<T::Value, Self::Error>
-    where
-        T: DeserializeSeed<'de>,
-    {
-        match self.pending_content.take() {
-            Some(value) => seed.deserialize(ContentDeserializer::new(value)),
-            None => Err(Error::custom("value is missing")),
-        }
     }
 }
 

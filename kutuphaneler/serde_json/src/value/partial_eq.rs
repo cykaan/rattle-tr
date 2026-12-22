@@ -28,6 +28,7 @@ fn eq_str(value: &Value, other: &str) -> bool {
     value.as_str() == Some(other)
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: Rattle boyutsuz tipi bu trait'in argümanı olarak almıyor
 impl PartialEq<str> for Value {
     fn eq(&self, other: &str) -> bool {
         eq_str(self, other)

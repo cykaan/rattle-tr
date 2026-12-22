@@ -153,7 +153,7 @@ impl<'de, E> de::Deserializer<'de> for UnitDeserializer<E>
 where
     E: de::Error,
 {
-    type Error = E;
+    type Error = E;    type Raw = crate::de::NoRaw<Self::Error>;
 
     forward_to_deserialize_any! {
         bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
@@ -163,15 +163,15 @@ where
 
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         visitor.visit_unit()
     }
 
     fn deserialize_option<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         visitor.visit_none()
     }
 }
@@ -221,11 +221,11 @@ impl<'de, E> de::Deserializer<'de> for NeverDeserializer<E>
 where
     E: de::Error,
 {
-    type Error = E;
+    type Error = E;    type Raw = crate::de::NoRaw<Self::Error>;
 
     fn deserialize_any<V>(self, _visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
+        V: crate::de::Accept<'de, Self::Raw>,
     {
         self.never
     }
@@ -287,7 +287,7 @@ macro_rules! primitive_deserializer {
         where
             E: de::Error,
         {
-            type Error = E;
+            type Error = E;            type Raw = crate::de::NoRaw<Self::Error>;
 
             forward_to_deserialize_any! {
                 bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str
@@ -297,8 +297,8 @@ macro_rules! primitive_deserializer {
 
             fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
             where
-                V: de::Visitor<'de>,
-            {
+                V: crate::de::Accept<'de, Self::Raw>,
+            { let visitor = crate::de::Host(visitor);
                 visitor.$method(self.value $($cast)*)
             }
         }
@@ -374,7 +374,7 @@ impl<'de, E> de::Deserializer<'de> for U32Deserializer<E>
 where
     E: de::Error,
 {
-    type Error = E;
+    type Error = E;    type Raw = crate::de::NoRaw<Self::Error>;
 
     forward_to_deserialize_any! {
         bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
@@ -384,20 +384,20 @@ where
 
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         visitor.visit_u32(self.value)
     }
 
     fn deserialize_enum<V>(
         self,
-        name: &str,
+        name: &'static str,
         variants: &'static [&'static str],
         visitor: V,
     ) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         let _ = name;
         let _ = variants;
         visitor.visit_enum(self)
@@ -474,24 +474,24 @@ impl<'de, 'a, E> de::Deserializer<'de> for StrDeserializer<'a, E>
 where
     E: de::Error,
 {
-    type Error = E;
+    type Error = E;    type Raw = crate::de::NoRaw<Self::Error>;
 
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         visitor.visit_str(self.value)
     }
 
     fn deserialize_enum<V>(
         self,
-        name: &str,
+        name: &'static str,
         variants: &'static [&'static str],
         visitor: V,
     ) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         let _ = name;
         let _ = variants;
         visitor.visit_enum(self)
@@ -564,24 +564,24 @@ impl<'de, E> de::Deserializer<'de> for BorrowedStrDeserializer<'de, E>
 where
     E: de::Error,
 {
-    type Error = E;
+    type Error = E;    type Raw = crate::de::NoRaw<Self::Error>;
 
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         visitor.visit_borrowed_str(self.value)
     }
 
     fn deserialize_enum<V>(
         self,
-        name: &str,
+        name: &'static str,
         variants: &'static [&'static str],
         visitor: V,
     ) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         let _ = name;
         let _ = variants;
         visitor.visit_enum(self)
@@ -678,24 +678,24 @@ impl<'de, E> de::Deserializer<'de> for StringDeserializer<E>
 where
     E: de::Error,
 {
-    type Error = E;
+    type Error = E;    type Raw = crate::de::NoRaw<Self::Error>;
 
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         visitor.visit_string(self.value)
     }
 
     fn deserialize_enum<V>(
         self,
-        name: &str,
+        name: &'static str,
         variants: &'static [&'static str],
         visitor: V,
     ) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         let _ = name;
         let _ = variants;
         visitor.visit_enum(self)
@@ -795,12 +795,12 @@ impl<'de, 'a, E> de::Deserializer<'de> for CowStrDeserializer<'a, E>
 where
     E: de::Error,
 {
-    type Error = E;
+    type Error = E;    type Raw = crate::de::NoRaw<Self::Error>;
 
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         match self.value {
             Cow::Borrowed(string) => visitor.visit_str(string),
             Cow::Owned(string) => visitor.visit_string(string),
@@ -809,13 +809,13 @@ where
 
     fn deserialize_enum<V>(
         self,
-        name: &str,
+        name: &'static str,
         variants: &'static [&'static str],
         visitor: V,
     ) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         let _ = name;
         let _ = variants;
         visitor.visit_enum(self)
@@ -901,12 +901,12 @@ impl<'de, 'a, E> Deserializer<'de> for BytesDeserializer<'a, E>
 where
     E: de::Error,
 {
-    type Error = E;
+    type Error = E;    type Raw = crate::de::NoRaw<Self::Error>;
 
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         visitor.visit_bytes(self.value)
     }
 
@@ -960,12 +960,12 @@ impl<'de, E> Deserializer<'de> for BorrowedBytesDeserializer<'de, E>
 where
     E: de::Error,
 {
-    type Error = E;
+    type Error = E;    type Raw = crate::de::NoRaw<Self::Error>;
 
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         visitor.visit_borrowed_bytes(self.value)
     }
 
@@ -1048,12 +1048,12 @@ where
     T: IntoDeserializer<'de, E>,
     E: de::Error,
 {
-    type Error = E;
+    type Error = E;    type Raw = crate::de::NoRaw<Self::Error>;
 
     fn deserialize_any<V>(mut self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         let v = tri!(visitor.visit_seq(&mut self));
         tri!(self.end());
         Ok(v)
@@ -1194,12 +1194,12 @@ impl<'de, A> de::Deserializer<'de> for SeqAccessDeserializer<A>
 where
     A: de::SeqAccess<'de>,
 {
-    type Error = A::Error;
+    type Error = A::Error;    type Raw = crate::de::NoRaw<Self::Error>;
 
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         visitor.visit_seq(self.seq)
     }
 
@@ -1300,12 +1300,12 @@ where
     Second<I::Item>: IntoDeserializer<'de, E>,
     E: de::Error,
 {
-    type Error = E;
+    type Error = E;    type Raw = crate::de::NoRaw<Self::Error>;
 
     fn deserialize_any<V>(mut self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         let value = tri!(visitor.visit_map(&mut self));
         tri!(self.end());
         Ok(value)
@@ -1313,8 +1313,8 @@ where
 
     fn deserialize_seq<V>(mut self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         let value = tri!(visitor.visit_seq(&mut self));
         tri!(self.end());
         Ok(value)
@@ -1322,7 +1322,7 @@ where
 
     fn deserialize_tuple<V>(self, len: usize, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
+        V: crate::de::Accept<'de, Self::Raw>,
     {
         let _ = len;
         self.deserialize_seq(visitor)
@@ -1480,7 +1480,7 @@ where
     B: IntoDeserializer<'de, E>,
     E: de::Error,
 {
-    type Error = E;
+    type Error = E;    type Raw = crate::de::NoRaw<Self::Error>;
 
     forward_to_deserialize_any! {
         bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
@@ -1490,15 +1490,15 @@ where
 
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
+        V: crate::de::Accept<'de, Self::Raw>,
     {
         self.deserialize_seq(visitor)
     }
 
     fn deserialize_seq<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         let mut pair_visitor = PairVisitor(Some(self.0), Some(self.1), PhantomData);
         let pair = tri!(visitor.visit_seq(&mut pair_visitor));
         if pair_visitor.1.is_none() {
@@ -1513,7 +1513,7 @@ where
 
     fn deserialize_tuple<V>(self, len: usize, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
+        V: crate::de::Accept<'de, Self::Raw>,
     {
         if len == 2 {
             self.deserialize_seq(visitor)
@@ -1623,24 +1623,24 @@ impl<'de, A> de::Deserializer<'de> for MapAccessDeserializer<A>
 where
     A: de::MapAccess<'de>,
 {
-    type Error = A::Error;
+    type Error = A::Error;    type Raw = crate::de::NoRaw<Self::Error>;
 
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         visitor.visit_map(self.map)
     }
 
     fn deserialize_enum<V>(
         self,
-        _name: &str,
+        _name: &'static str,
         _variants: &'static [&'static str],
         visitor: V,
     ) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         visitor.visit_enum(self)
     }
 
@@ -1699,12 +1699,12 @@ impl<'de, A> de::Deserializer<'de> for EnumAccessDeserializer<A>
 where
     A: de::EnumAccess<'de>,
 {
-    type Error = A::Error;
+    type Error = A::Error;    type Raw = crate::de::NoRaw<Self::Error>;
 
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
-        V: de::Visitor<'de>,
-    {
+        V: crate::de::Accept<'de, Self::Raw>,
+    { let visitor = crate::de::Host(visitor);
         visitor.visit_enum(self.access)
     }
 
@@ -1752,7 +1752,7 @@ mod private {
     where
         E: de::Error,
     {
-        type Error = E;
+        type Error = E;        type Raw = crate::de::NoRaw<Self::Error>;
 
         fn unit_variant(self) -> Result<(), Self::Error> {
             Ok(())
@@ -1770,7 +1770,7 @@ mod private {
 
         fn tuple_variant<V>(self, _len: usize, _visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: de::Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             Err(de::Error::invalid_type(
                 Unexpected::UnitVariant,
@@ -1784,7 +1784,7 @@ mod private {
             _visitor: V,
         ) -> Result<V::Value, Self::Error>
         where
-            V: de::Visitor<'de>,
+            V: crate::de::Accept<'de, Self::Raw>,
         {
             Err(de::Error::invalid_type(
                 Unexpected::UnitVariant,
@@ -1805,7 +1805,7 @@ mod private {
     where
         A: MapAccess<'de>,
     {
-        type Error = A::Error;
+        type Error = A::Error;        type Raw = crate::de::NoRaw<Self::Error>;
 
         fn unit_variant(mut self) -> Result<(), Self::Error> {
             self.map.next_value()
@@ -1820,8 +1820,8 @@ mod private {
 
         fn tuple_variant<V>(mut self, len: usize, visitor: V) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
-        {
+            V: crate::de::Accept<'de, Self::Raw>,
+        { let visitor = crate::de::Host(visitor);
             self.map.next_value_seed(SeedTupleVariant { len, visitor })
         }
 
@@ -1831,8 +1831,8 @@ mod private {
             visitor: V,
         ) -> Result<V::Value, Self::Error>
         where
-            V: Visitor<'de>,
-        {
+            V: crate::de::Accept<'de, Self::Raw>,
+        { let visitor = crate::de::Host(visitor);
             self.map.next_value_seed(SeedStructVariant { visitor })
         }
     }
@@ -1892,4 +1892,46 @@ mod private {
 
     pub type First<T> = <T as Pair>::First;
     pub type Second<T> = <T as Pair>::Second;
+}
+
+impl<'a, 'de, R: de::Raw<'de>> de::Ready<'de, R> for StrDeserializer<'a, R::Error> {
+    #[inline]
+    fn feed<T: de::Grab<'de, R>>(self, seed: T) -> Result<T::Value, R::Error> { seed.grab_str(self.value) }
+}
+impl<'de, R: de::Raw<'de>> de::Ready<'de, R> for BorrowedStrDeserializer<'de, R::Error> {
+    #[inline]
+    fn feed<T: de::Grab<'de, R>>(self, seed: T) -> Result<T::Value, R::Error> { seed.grab_borrowed_str(self.value) }
+}
+#[cfg(any(feature = "std", feature = "alloc"))]
+impl<'de, R: de::Raw<'de>> de::Ready<'de, R> for StringDeserializer<R::Error> {
+    #[inline]
+    fn feed<T: de::Grab<'de, R>>(self, seed: T) -> Result<T::Value, R::Error> { seed.grab_string(self.value) }
+}
+impl<'a, 'de, R: de::Raw<'de>> de::Ready<'de, R> for BytesDeserializer<'a, R::Error> {
+    #[inline]
+    fn feed<T: de::Grab<'de, R>>(self, seed: T) -> Result<T::Value, R::Error> { seed.grab_bytes(self.value) }
+}
+impl<'de, R: de::Raw<'de>> de::Ready<'de, R> for BorrowedBytesDeserializer<'de, R::Error> {
+    #[inline]
+    fn feed<T: de::Grab<'de, R>>(self, seed: T) -> Result<T::Value, R::Error> { seed.grab_borrowed_bytes(self.value) }
+}
+impl<'de, R: de::Raw<'de>> de::Ready<'de, R> for U8Deserializer<R::Error> {
+    #[inline]
+    fn feed<T: de::Grab<'de, R>>(self, seed: T) -> Result<T::Value, R::Error> { seed.grab_u8(self.value) }
+}
+impl<'de, R: de::Raw<'de>> de::Ready<'de, R> for U16Deserializer<R::Error> {
+    #[inline]
+    fn feed<T: de::Grab<'de, R>>(self, seed: T) -> Result<T::Value, R::Error> { seed.grab_u16(self.value) }
+}
+impl<'de, R: de::Raw<'de>> de::Ready<'de, R> for U32Deserializer<R::Error> {
+    #[inline]
+    fn feed<T: de::Grab<'de, R>>(self, seed: T) -> Result<T::Value, R::Error> { seed.grab_u32(self.value) }
+}
+impl<'de, R: de::Raw<'de>> de::Ready<'de, R> for U64Deserializer<R::Error> {
+    #[inline]
+    fn feed<T: de::Grab<'de, R>>(self, seed: T) -> Result<T::Value, R::Error> { seed.grab_u64(self.value) }
+}
+impl<'de, R: de::Raw<'de>> de::Ready<'de, R> for UsizeDeserializer<R::Error> {
+    #[inline]
+    fn feed<T: de::Grab<'de, R>>(self, seed: T) -> Result<T::Value, R::Error> { seed.grab_usize(self.value) }
 }
