@@ -1,0 +1,26 @@
+# bytes: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
+rattle_library(
+    name = "bytes",
+    const_eval = True,
+    crate_features = ["rattle", "std"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "bytes_test",
+    size = "large",
+    crate = ":bytes",
+    proved = False,
+)
+
+# Kanıtlı hedef yok: crate'te `unsafe` kod var, Rattle'ın kanıtı elle kanıt (proofs/) ister.

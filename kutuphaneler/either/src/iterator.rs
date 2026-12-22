@@ -97,6 +97,7 @@ where
         for_both!(self, inner => inner.size_hint())
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     #[inline]
     fn fold<Acc, G>(self, init: Acc, f: G) -> Acc
     where
@@ -105,6 +106,7 @@ where
         for_both!(self, inner => inner.fold(init, f))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::for_each` final; trait'inki aynı sonucu verir
     fn for_each<F>(self, f: F)
     where
         F: FnMut(Self::Item),
@@ -124,6 +126,7 @@ where
         for_both!(self, inner => inner.nth(n))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::collect` final; trait'inki aynı sonucu verir
     fn collect<B>(self) -> B
     where
         B: iter::FromIterator<Self::Item>,
@@ -131,6 +134,7 @@ where
         for_both!(self, inner => inner.collect())
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::partition` final; trait'inki aynı sonucu verir
     fn partition<B, F>(self, f: F) -> (B, B)
     where
         B: Default + Extend<Self::Item>,
@@ -139,6 +143,7 @@ where
         for_both!(self, inner => inner.partition(f))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::all` final; trait'inki aynı sonucu verir
     fn all<F>(&mut self, f: F) -> bool
     where
         F: FnMut(Self::Item) -> bool,
@@ -146,6 +151,7 @@ where
         for_both!(self, inner => inner.all(f))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::any` final; trait'inki aynı sonucu verir
     fn any<F>(&mut self, f: F) -> bool
     where
         F: FnMut(Self::Item) -> bool,
@@ -153,6 +159,7 @@ where
         for_both!(self, inner => inner.any(f))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::find` final; trait'inki aynı sonucu verir
     fn find<P>(&mut self, predicate: P) -> Option<Self::Item>
     where
         P: FnMut(&Self::Item) -> bool,
@@ -160,6 +167,7 @@ where
         for_both!(self, inner => inner.find(predicate))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::find_map` final; trait'inki aynı sonucu verir
     fn find_map<B, F>(&mut self, f: F) -> Option<B>
     where
         F: FnMut(Self::Item) -> Option<B>,
@@ -167,6 +175,7 @@ where
         for_both!(self, inner => inner.find_map(f))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::position` final; trait'inki aynı sonucu verir
     fn position<P>(&mut self, predicate: P) -> Option<usize>
     where
         P: FnMut(Self::Item) -> bool,
@@ -188,6 +197,7 @@ where
         for_both!(self, inner => inner.nth_back(n))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `DoubleEndedIterator::rfold` final; trait'inki aynı sonucu verir
     #[inline]
     fn rfold<Acc, G>(self, init: Acc, f: G) -> Acc
     where
@@ -196,6 +206,7 @@ where
         for_both!(self, inner => inner.rfold(init, f))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `DoubleEndedIterator::rfind` final; trait'inki aynı sonucu verir
     fn rfind<P>(&mut self, predicate: P) -> Option<Self::Item>
     where
         P: FnMut(&Self::Item) -> bool,
@@ -236,6 +247,7 @@ where
         for_both!(self.inner, ref inner => inner.size_hint())
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     #[inline]
     fn fold<Acc, G>(self, init: Acc, f: G) -> Acc
     where
@@ -244,6 +256,7 @@ where
         wrap_either!(self.inner => .fold(init, f))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::for_each` final; trait'inki aynı sonucu verir
     fn for_each<F>(self, f: F)
     where
         F: FnMut(Self::Item),
@@ -263,6 +276,7 @@ where
         Some(map_both!(self.inner, ref mut inner => inner.nth(n)?))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::collect` final; trait'inki aynı sonucu verir
     fn collect<B>(self) -> B
     where
         B: iter::FromIterator<Self::Item>,
@@ -270,6 +284,7 @@ where
         wrap_either!(self.inner => .collect())
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::partition` final; trait'inki aynı sonucu verir
     fn partition<B, F>(self, f: F) -> (B, B)
     where
         B: Default + Extend<Self::Item>,
@@ -278,6 +293,7 @@ where
         wrap_either!(self.inner => .partition(f))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::all` final; trait'inki aynı sonucu verir
     fn all<F>(&mut self, f: F) -> bool
     where
         F: FnMut(Self::Item) -> bool,
@@ -285,6 +301,7 @@ where
         wrap_either!(&mut self.inner => .all(f))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::any` final; trait'inki aynı sonucu verir
     fn any<F>(&mut self, f: F) -> bool
     where
         F: FnMut(Self::Item) -> bool,
@@ -292,6 +309,7 @@ where
         wrap_either!(&mut self.inner => .any(f))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::find` final; trait'inki aynı sonucu verir
     fn find<P>(&mut self, predicate: P) -> Option<Self::Item>
     where
         P: FnMut(&Self::Item) -> bool,
@@ -299,6 +317,7 @@ where
         wrap_either!(&mut self.inner => .find(predicate))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::find_map` final; trait'inki aynı sonucu verir
     fn find_map<B, F>(&mut self, f: F) -> Option<B>
     where
         F: FnMut(Self::Item) -> Option<B>,
@@ -306,6 +325,7 @@ where
         wrap_either!(&mut self.inner => .find_map(f))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::position` final; trait'inki aynı sonucu verir
     fn position<P>(&mut self, predicate: P) -> Option<usize>
     where
         P: FnMut(Self::Item) -> bool,
@@ -327,6 +347,7 @@ where
         Some(map_both!(self.inner, ref mut inner => inner.nth_back(n)?))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `DoubleEndedIterator::rfold` final; trait'inki aynı sonucu verir
     #[inline]
     fn rfold<Acc, G>(self, init: Acc, f: G) -> Acc
     where
@@ -335,6 +356,7 @@ where
         wrap_either!(self.inner => .rfold(init, f))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `DoubleEndedIterator::rfind` final; trait'inki aynı sonucu verir
     fn rfind<P>(&mut self, predicate: P) -> Option<Self::Item>
     where
         P: FnMut(&Self::Item) -> bool,

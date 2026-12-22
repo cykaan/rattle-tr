@@ -167,7 +167,7 @@ mod expression;
 mod multi;
 mod sequence;
 
-#[cfg(all(test, feature = "ascii", feature = "binary"))]
+#[cfg(all(all(test, feature = "ascii", feature = "binary"), not(feature = "rattle")))] // rattle-tr: Rattle'da olmayan test bağımlılığı
 mod tests;
 
 pub mod impls;

@@ -2,12 +2,12 @@
 
 load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 
-# Rattle'da, kanıtsız: derlenir (kendi testi yok).
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
 # const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
 rattle_library(
     name = "winnow",
     const_eval = True,
-    crate_features = ["rattle", "alloc", "std"],
+    crate_features = ["rattle", "alloc", "ascii", "binary", "parser", "std"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
@@ -16,15 +16,28 @@ rattle_library(
     ],
 )
 
+rattle_test(
+    name = "winnow_test",
+    size = "large",
+    crate = ":winnow",
+    proved = False,
+)
+
 # Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
 # Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
 rattle_library(
     name = "winnow.kanitli",
     const_eval = True,
-    crate_features = ["rattle", "r2r_kanit", "alloc", "std"],
+    crate_features = ["rattle", "r2r_kanit", "alloc", "ascii", "binary", "parser", "std"],
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
     deps = [
         "@rattle//library/std",
     ],
+)
+
+rattle_test(
+    name = "winnow_kanitli_test",
+    size = "large",
+    crate = ":winnow.kanitli",
 )

@@ -1,6 +1,6 @@
 //! Parsers extracting tokens from the stream
 
-#[cfg(all(test, feature = "ascii"))]
+#[cfg(all(all(test, feature = "ascii"), not(feature = "rattle")))] // rattle-tr: Rattle'da olmayan test bağımlılığı
 mod tests;
 
 use crate::combinator::trace;

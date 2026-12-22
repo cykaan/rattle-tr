@@ -580,7 +580,7 @@ impl<L, R> Either<L, R> {
     pub fn as_pin_ref(self: Pin<&Self>) -> Either<Pin<&L>, Pin<&R>> {
         // SAFETY: We can use `new_unchecked` because the `inner` parts are
         // guaranteed to be pinned, as they come from `self` which is pinned.
-        unsafe { map_both!(Pin::get_ref(self), inner => Pin::new_unchecked(inner)) }
+        unsafe { map_both!(crate::__r2r_pin::get_ref(self), inner => crate::__r2r_pin::Make::make(inner)) }
     }
 
     /// Convert `Pin<&mut Either<L, R>>` to `Either<Pin<&mut L>, Pin<&mut R>>`,
@@ -591,7 +591,7 @@ impl<L, R> Either<L, R> {
         // to be pinned, as they come from `self` which is pinned, and we never
         // offer an unpinned `&mut L` or `&mut R` through `Pin<&mut Self>`. We
         // also don't have an implementation of `Drop`, nor manual `Unpin`.
-        unsafe { map_both!(Pin::get_unchecked_mut(self), inner => Pin::new_unchecked(inner)) }
+        unsafe { map_both!(crate::__r2r_pin::get_mut(self), inner => crate::__r2r_pin::Make::make(inner)) }
     }
 
     /// Convert `Either<L, R>` to `Either<R, L>`.
@@ -1695,6 +1695,7 @@ where
         for_both!(self, inner => inner.write_all(buf))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Write::write_fmt` final; trait'inki aynı sonucu verir
     fn write_fmt(&mut self, fmt: fmt::Arguments<'_>) -> io::Result<()> {
         for_both!(self, inner => inner.write_fmt(fmt))
     }
@@ -1864,6 +1865,7 @@ where
         for_both!(self, inner => inner.write_char(c))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Write::write_fmt` final; trait'inki aynı sonucu verir
     fn write_fmt(&mut self, args: fmt::Arguments<'_>) -> fmt::Result {
         for_both!(self, inner => inner.write_fmt(args))
     }
@@ -2059,4 +2061,83 @@ fn _unsized_std_propagation() {
     check_t!(::std::ffi::OsStr);
     #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle boyutsuz tipi trait argümanı olarak henüz almıyor
     check_t!(::std::ffi::CStr);
+}
+
+// rust2rattle: `Pin`'in denetimsiz yöntemleri; Rattle'da `Pin<&mut T>` dilin `&pin mut T`'si, bunlar yok.
+#[doc(hidden)]
+#[allow(dead_code, missing_docs, clippy::missing_safety_doc)]
+pub(crate) mod __r2r_pin {
+    use ::core::pin::Pin;
+
+    /// `Pin::new_unchecked`.
+    pub(crate) trait Make: Sized {
+        type Pinned;
+        unsafe fn make(self) -> Self::Pinned;
+    }
+
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+    mod with {
+        use super::{Make, Pin};
+        #[inline(always)]
+        pub(crate) unsafe fn get_mut<T: ?Sized>(pinned: Pin<&mut T>) -> &mut T {
+            unsafe { pinned.get_unchecked_mut() }
+        }
+        #[inline(always)]
+        pub(crate) fn get_ref<T: ?Sized>(pinned: Pin<&T>) -> &T {
+            pinned.get_ref()
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn map_mut<'a, T: ?Sized, U: ?Sized, F: FnOnce(&mut T) -> &mut U>(pinned: Pin<&'a mut T>, part: F) -> Pin<&'a mut U> {
+            unsafe { pinned.map_unchecked_mut(part) }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn map<'a, T: ?Sized, U: ?Sized, F: FnOnce(&T) -> &U>(pinned: Pin<&'a T>, part: F) -> Pin<&'a U> {
+            unsafe { pinned.map_unchecked(part) }
+        }
+        impl<P: ::core::ops::Deref> Make for P {
+            type Pinned = Pin<P>;
+            #[inline(always)]
+            unsafe fn make(self) -> Pin<P> {
+                unsafe { Pin::new_unchecked(self) }
+            }
+        }
+    }
+
+    // `&pin mut T` ile `&mut T` aynı baytlar.
+    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
+    mod with {
+        use super::{Make, Pin};
+        #[inline(always)]
+        pub(crate) unsafe fn get_mut<'a, T>(pinned: Pin<&'a mut T>) -> &'a mut T {
+            unsafe { ::core::mem::transmute::<Pin<&'a mut T>, &'a mut T>(pinned) }
+        }
+        #[inline(always)]
+        pub(crate) fn get_ref<'a, T>(pinned: Pin<&'a T>) -> &'a T {
+            unsafe { ::core::mem::transmute::<Pin<&'a T>, &'a T>(pinned) }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn map_mut<'a, T, U, F: FnOnce(&mut T) -> &mut U>(pinned: Pin<&'a mut T>, part: F) -> Pin<&'a mut U> {
+            unsafe { Make::make(part(get_mut(pinned))) }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn map<'a, T, U, F: FnOnce(&T) -> &U>(pinned: Pin<&'a T>, part: F) -> Pin<&'a U> {
+            unsafe { Make::make(part(get_ref(pinned))) }
+        }
+        impl<'a, T> Make for &'a mut T {
+            type Pinned = Pin<&'a mut T>;
+            #[inline(always)]
+            unsafe fn make(self) -> Pin<&'a mut T> {
+                unsafe { ::core::mem::transmute::<&'a mut T, Pin<&'a mut T>>(self) }
+            }
+        }
+        impl<'a, T> Make for &'a T {
+            type Pinned = Pin<&'a T>;
+            #[inline(always)]
+            unsafe fn make(self) -> Pin<&'a T> {
+                unsafe { ::core::mem::transmute::<&'a T, Pin<&'a T>>(self) }
+            }
+        }
+    }
+    #[allow(unused_imports)]
+    pub(crate) use with::{get_mut, get_ref, map, map_mut};
 }

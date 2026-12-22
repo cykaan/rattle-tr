@@ -2,7 +2,7 @@
 //!
 
 mod stream;
-#[cfg(test)]
+#[cfg(all(test, not(feature = "rattle")))] // rattle-tr: Rattle'da olmayan test bağımlılığı
 mod tests;
 
 pub use self::stream::BitOffsets;
