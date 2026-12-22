@@ -159,7 +159,7 @@ pub trait SeedableRng: Sized {
         Ok(Self::from_seed(seed))
     }
 
-    #[cfg(not(feature = "rattle"))]
+    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Fork this PRNG
     ///
     /// This creates a new PRNG from the current one by initializing a new one and
@@ -173,7 +173,7 @@ pub trait SeedableRng: Sized {
         Self::from_rng(self)
     }
 
-    #[cfg(not(feature = "rattle"))]
+    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Fork this PRNG
     ///
     /// This creates a new PRNG from the current one by initializing a new one and

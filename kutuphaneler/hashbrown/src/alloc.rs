@@ -15,7 +15,7 @@ mod inner {
     pub(crate) use stdalloc::alloc::AllocError;
     pub(crate) use stdalloc::alloc::{Allocator, Global};
 
-    pub(crate) fn do_alloc<A: Allocator>(alloc: &A, layout: Layout) -> Result<NonNull<[u8]>, ()> {
+    pub(crate) fn do_alloc<A: Allocator>(alloc: &A, layout: Layout) -> Result<crate::__r2r_bytes::Bytes, ()> {
         match alloc.allocate(layout) {
             Ok(ptr) => Ok(ptr),
             Err(_) => Err(()),
@@ -37,7 +37,7 @@ mod inner {
     use core::alloc::Layout;
     use core::ptr::NonNull;
 
-    pub(crate) fn do_alloc<A: Allocator>(alloc: &A, layout: Layout) -> Result<NonNull<[u8]>, ()> {
+    pub(crate) fn do_alloc<A: Allocator>(alloc: &A, layout: Layout) -> Result<crate::__r2r_bytes::Bytes, ()> {
         match alloc.allocate(layout) {
             Ok(ptr) => Ok(ptr),
             Err(_) => Err(()),
@@ -61,7 +61,7 @@ mod inner {
 
     #[expect(clippy::missing_safety_doc)] // not exposed outside of this crate
     pub unsafe trait Allocator {
-        fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, ()>;
+        fn allocate(&self, layout: Layout) -> Result<crate::__r2r_bytes::Bytes, ()>;
         unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout);
     }
 
@@ -70,15 +70,15 @@ mod inner {
 
     unsafe impl Allocator for Global {
         #[inline]
-        fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, ()> {
+        fn allocate(&self, layout: Layout) -> Result<crate::__r2r_bytes::Bytes, ()> {
             match unsafe { NonNull::new(alloc(layout)) } {
                 Some(data) => {
                     // SAFETY: this is NonNull::slice_from_raw_parts.
                     Ok(unsafe {
-                        NonNull::new_unchecked(core::ptr::slice_from_raw_parts_mut(
+                        <crate::__r2r_bytes::Bytes as crate::__r2r_bytes::New>::from_raw_len(
                             data.as_ptr(),
                             layout.size(),
-                        ))
+                        )
                     })
                 }
                 None => Err(()),
@@ -99,7 +99,7 @@ mod inner {
         }
     }
 
-    pub(crate) fn do_alloc<A: Allocator>(alloc: &A, layout: Layout) -> Result<NonNull<[u8]>, ()> {
+    pub(crate) fn do_alloc<A: Allocator>(alloc: &A, layout: Layout) -> Result<crate::__r2r_bytes::Bytes, ()> {
         alloc.allocate(layout)
     }
 }

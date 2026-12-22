@@ -359,7 +359,7 @@ macro_rules! impl_fill {
     (fill_slice! $t:ty, $to_le:tt) => {
         fn fill_slice<R: Rng + ?Sized>(this: &mut [Self], rng: &mut R) {
             if this.len() > 0 {
-                let size = mem::size_of_val(this);
+                let size = crate::__r2r_dilim::size_of_val(this);
                 rng.fill_bytes(
                     // SAFETY: `this` non-null and valid for reads and writes within its `size`
                     // bytes. `this` meets the alignment requirements of `&mut [u8]`.

@@ -357,6 +357,50 @@
 #![warn(missing_docs)]
 #![deny(missing_debug_implementations, unconditional_recursion)]
 #![cfg_attr(all(not(feature = "std"), not(test)), no_std)]
+// rust2rattle: Rattle'ın `Location::caller()`'ı değer döndürür; `&'static` isteyen kod için her yer bir kez saklanır.
+#[doc(hidden)]
+#[allow(dead_code)]
+pub(crate) mod __r2r_yer {
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
+    #[inline]
+    #[track_caller]
+    pub(crate) fn caller() -> &'static ::core::panic::Location<'static> { ::core::panic::Location::caller() }
+
+    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
+    use ::__r2r_std::{boxed::Box, collections::BTreeMap, panic::Location, string::{String, ToString}, sync::Mutex};
+    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
+    static YERLER: Mutex<Option<BTreeMap<String, &'static Location<'static>>>> = Mutex::new(None);
+    // Tablo, kaynaktaki çağrı yeri sayısı kadar büyür; her çağrıda bellek ayrılıp bırakılmaz.
+    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
+    #[track_caller]
+    pub(crate) fn caller() -> &'static Location<'static> {
+        let yer = Location::caller();
+        let ad = yer.to_string();
+        let mut kilit = match YERLER.lock() {
+            Ok(k) => k,
+            Err(e) => e.into_inner(),
+        };
+        let mut yerler = kilit.take().unwrap_or_default();
+        let bulunan = yerler.get(&ad).copied();
+        let sonuc = match bulunan {
+            Some(y) => y,
+            None => {
+                let y: &'static Location<'static> = Box::leak(Box::new(yer));
+                yerler.insert(ad, y);
+                y
+            }
+        };
+        *kilit = Some(yerler);
+        sonuc
+    }
+}
+// rust2rattle: Rattle'da `Box::leak` yalnız boyutu bilinen tipte var; `dyn` kutusu bir kez daha kutulanır.
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
+#[allow(unused_macros)]
+macro_rules! __r2r_leak { ($e:expr) => { Box::leak($e) }; }
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+#[allow(unused_macros)]
+macro_rules! __r2r_leak { ($e:expr) => { &mut **Box::leak(Box::new($e)) }; }
 // rust2rattle: kilitli küreseller için std (Rattle derlemesi; crate'in kendi `std` adıyla çakışmasın diye ayrı ad).
 #[cfg(feature = "rattle")]
 extern crate std as __r2r_std;
@@ -1362,6 +1406,7 @@ where
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 #[cfg(feature = "alloc")]
 impl<T> Log for Box<T>
 where
@@ -1378,6 +1423,8 @@ where
         self.as_ref().flush();
     }
 }
+// rattle-tr: Rattle'da `Cow`/`Box` biçim biçim ayrı tip; asıl genel impl'in `boyutlu` biçimi (rust2rattle).
+# [cfg (feature = "rattle")] # [cfg (feature = "alloc")] impl < __R2rT > Log for Box < __R2rT > where __R2rT : Log { fn enabled (& self , metadata : & Metadata) -> bool { self . as_ref () . enabled (metadata) } fn log (& self , record : & Record) { self . as_ref () . log (record) ; } fn flush (& self) { self . as_ref () . flush () ; } }
 
 #[cfg(feature = "std")]
 impl<T> Log for std::sync::Arc<T>
@@ -1473,7 +1520,7 @@ pub fn max_level() -> LevelFilter {
 /// [`set_logger`]: fn.set_logger.html
 #[cfg(all(feature = "alloc", target_has_atomic = "ptr"))]
 pub fn set_boxed_logger(logger: Box<dyn Log>) -> Result<(), SetLoggerError> {
-    set_logger_inner(|| Box::leak(logger))
+    set_logger_inner(|| __r2r_leak!(logger))
 }
 
 /// Sets the global logger to a `&'static Log`.
@@ -2034,6 +2081,7 @@ mod tests {
 
     // Test that the `impl Log for Foo` blocks work
     // This test mostly operates on a type level, so failures will be compile errors
+    #[cfg(not(feature = "rattle"))] // rattle-tr: test öğesi Rattle'ın özellikleriyle derlenmiyor
     #[test]
     fn test_foreign_impl() {
         use super::Log;

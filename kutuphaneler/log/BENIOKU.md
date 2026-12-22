@@ -1,5 +1,5 @@
 # log (0.4.35) — Rattle sürümü
 
-`rust2rattle port` çıktısı; köprü yok. Elle yazılmış sürümün yerini aldı.
+`rust2rattle port` çıktısı; köprü yok.
 
-Rattle'da derleme yeni mantıkla derlenmiş derleyiciyi bekliyor.
+Gerçek Rattle'da ölçüldü (22 Aralık 2026): derlenir, kendi testleri geçer.

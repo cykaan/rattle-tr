@@ -139,8 +139,7 @@ pub fn next_word_via_fill<W: Word, R: TryRng>(rng: &mut R) -> Result<W, R::Error
 /// Panics if `size_of_val(src) != size_of::<[W; N]>()`.
 #[inline(always)]
 pub fn read_words<W: Word, const N: usize>(src: &[u8]) -> [W; N] {
-    // rattle-tr: `size_of_val(src)` bir bayt diliminde `src.len()` ile aynı; Rattle dilim türünü genel parametre almıyor.
-    assert_eq!(src.len(), size_of::<[W; N]>());
+    assert_eq!(crate::__r2r_dilim::size_of_val(src), size_of::<[W; N]>());
     let mut dst = [W::from_usize(0); N];
     let chunks = src.chunks_exact(size_of::<W>());
     for (out, chunk) in dst.iter_mut().zip(chunks) {

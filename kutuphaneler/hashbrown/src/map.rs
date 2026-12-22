@@ -2315,6 +2315,7 @@ impl<K, V, A: Allocator> Iterator for IntoKeys<K, V, A> {
     fn size_hint(&self) -> (usize, Option<usize>) {
         self.inner.size_hint()
     }
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     #[inline]
     fn fold<B, F>(self, init: B, mut f: F) -> B
     where
@@ -2392,6 +2393,7 @@ impl<K, V, A: Allocator> Iterator for IntoValues<K, V, A> {
     fn size_hint(&self) -> (usize, Option<usize>) {
         self.inner.size_hint()
     }
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     #[inline]
     fn fold<B, F>(self, init: B, mut f: F) -> B
     where
@@ -3162,6 +3164,7 @@ impl<'a, K, V> Iterator for Iter<'a, K, V> {
     fn size_hint(&self) -> (usize, Option<usize>) {
         self.inner.size_hint()
     }
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     #[cfg_attr(feature = "inline-more", inline)]
     fn fold<B, F>(self, init: B, mut f: F) -> B
     where
@@ -3210,6 +3213,7 @@ impl<'a, K, V> Iterator for IterMut<'a, K, V> {
     fn size_hint(&self) -> (usize, Option<usize>) {
         self.inner.size_hint()
     }
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     #[cfg_attr(feature = "inline-more", inline)]
     fn fold<B, F>(self, init: B, mut f: F) -> B
     where
@@ -3259,6 +3263,7 @@ impl<K, V, A: Allocator> Iterator for IntoIter<K, V, A> {
     fn size_hint(&self) -> (usize, Option<usize>) {
         self.inner.size_hint()
     }
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     #[cfg_attr(feature = "inline-more", inline)]
     fn fold<B, F>(self, init: B, f: F) -> B
     where
@@ -3305,6 +3310,7 @@ impl<'a, K, V> Iterator for Keys<'a, K, V> {
     fn size_hint(&self) -> (usize, Option<usize>) {
         self.inner.size_hint()
     }
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     #[cfg_attr(feature = "inline-more", inline)]
     fn fold<B, F>(self, init: B, mut f: F) -> B
     where
@@ -3345,6 +3351,7 @@ impl<'a, K, V> Iterator for Values<'a, K, V> {
     fn size_hint(&self) -> (usize, Option<usize>) {
         self.inner.size_hint()
     }
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     #[cfg_attr(feature = "inline-more", inline)]
     fn fold<B, F>(self, init: B, mut f: F) -> B
     where
@@ -3385,6 +3392,7 @@ impl<'a, K, V> Iterator for ValuesMut<'a, K, V> {
     fn size_hint(&self) -> (usize, Option<usize>) {
         self.inner.size_hint()
     }
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     #[cfg_attr(feature = "inline-more", inline)]
     fn fold<B, F>(self, init: B, mut f: F) -> B
     where
@@ -3421,6 +3429,7 @@ impl<K, V, A: Allocator> Iterator for Drain<'_, K, V, A> {
     fn size_hint(&self) -> (usize, Option<usize>) {
         self.inner.size_hint()
     }
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     #[cfg_attr(feature = "inline-more", inline)]
     fn fold<B, F>(self, init: B, f: F) -> B
     where
@@ -6528,7 +6537,7 @@ mod test_map {
     }
 
     unsafe impl Allocator for MyAlloc {
-        fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        fn allocate(&self, layout: Layout) -> Result<crate::__r2r_bytes::Bytes, AllocError> {
             let g = Global;
             g.allocate(layout)
         }
@@ -6781,7 +6790,6 @@ mod test_map {
         }
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `clone_from` final; varsayılanı aynı sonucu verir
     /// We check that we have a working table if the clone operation from another
     /// thread ended in a panic (when buckets of maps are equal to each other).
     #[test]
@@ -6848,7 +6856,6 @@ mod test_map {
         assert_eq!(dropped.load(Ordering::SeqCst), 0);
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `clone_from` final; varsayılanı aynı sonucu verir
     /// We check that we have a working table if the clone operation from another
     /// thread ended in a panic (when buckets of maps are not equal to each other).
     #[test]
@@ -6926,7 +6933,7 @@ mod test_map {
     }
 }
 
-#[cfg(all(test, unix, any(feature = "nightly", feature = "allocator-api2")))]
+#[cfg(all(all(test, unix, any(feature = "nightly", feature = "allocator-api2")), not(feature = "rattle")))] // rattle-tr: Rattle'da olmayan test bağımlılığı
 mod test_map_with_mmap_allocations {
     use super::HashMap;
     use crate::raw::prev_pow2;
@@ -6974,7 +6981,7 @@ mod test_map_with_mmap_allocations {
     }
 
     unsafe impl Allocator for MmapAllocator {
-        fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+        fn allocate(&self, layout: Layout) -> Result<crate::__r2r_bytes::Bytes, AllocError> {
             if layout.align() > self.page_size {
                 return Err(AllocError);
             }
@@ -6993,7 +7000,7 @@ mod test_map_with_mmap_allocations {
             if let Some(data) = NonNull::new(addr.cast()) {
                 // SAFETY: this is NonNull::slice_from_raw_parts.
                 Ok(unsafe {
-                    NonNull::new_unchecked(core::ptr::slice_from_raw_parts_mut(data.as_ptr(), len))
+                    <crate::__r2r_bytes::Bytes as crate::__r2r_bytes::New>::from_raw_len(data.as_ptr(), len)
                 })
             } else {
                 // This branch shouldn't be taken in practice, but since we

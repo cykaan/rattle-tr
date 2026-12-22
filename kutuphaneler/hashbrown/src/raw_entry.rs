@@ -1502,7 +1502,7 @@ mod test_map {
             RawEntryMut::Vacant(_) => panic!(),
         }
 
-        assert_eq!(a[key], new_value);
+        assert_eq!(a[&key], new_value);
         assert_eq!(a.len(), 1);
 
         let entry = match a.raw_entry_mut().from_key(&key) {
@@ -1519,7 +1519,7 @@ mod test_map {
             RawEntryMut::Occupied(_) => panic!(),
         }
 
-        assert!(!a.contains_key(key));
+        assert!(!a.contains_key(&key));
         assert_eq!(a.len(), 0);
     }
 
@@ -1560,7 +1560,7 @@ mod test_map {
             RawEntryMut::Vacant(_) => panic!(),
         }
 
-        assert_eq!(a[key], new_value);
+        assert_eq!(a[&key], new_value);
         assert_eq!(a.len(), 1);
 
         let entry = a
@@ -1577,7 +1577,7 @@ mod test_map {
             RawEntryMut::Occupied(_) => panic!(),
         }
 
-        assert!(!a.contains_key(key));
+        assert!(!a.contains_key(&key));
         assert_eq!(a.len(), 0);
     }
 

@@ -28,7 +28,7 @@ where
     }
 }
 
-impl<M> StdError for MessageError<M> where M: Display + Debug + 'static {}
+impl<M> StdError for MessageError<M> where M: Display + Debug + 'static + ::core::any::Any {}
 
 #[repr(transparent)]
 pub struct DisplayError<M>(pub M);
@@ -51,7 +51,7 @@ where
     }
 }
 
-impl<M> StdError for DisplayError<M> where M: Display + 'static {}
+impl<M> StdError for DisplayError<M> where M: Display + 'static + ::core::any::Any {}
 
 #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
 #[repr(transparent)]

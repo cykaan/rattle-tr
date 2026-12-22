@@ -62,13 +62,13 @@ pub trait AdhocKind: Sized {
     }
 }
 
-impl<T> AdhocKind for &T where T: ?Sized + Display + Debug + Send + Sync + 'static {}
+impl<T> AdhocKind for &T where T: ?Sized + Display + Debug + Send + Sync + 'static + ::core::any::Any {}
 
 impl Adhoc {
     #[cold]
     pub fn new<M>(self, message: M) -> Error
     where
-        M: Display + Debug + Send + Sync + 'static,
+        M: Display + Debug + Send + Sync + 'static + ::core::any::Any,
     {
         Error::construct_from_adhoc(message, backtrace!())
     }

@@ -14,8 +14,10 @@ use crate::{Rng, RngExt};
 use core::arch::x86::__m512i;
 #[cfg(target_arch = "x86")]
 use core::arch::x86::{__m128i, __m256i};
+#[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: Rattle'da `core::arch` yok (rust2rattle)
 #[cfg(all(target_arch = "x86_64", feature = "simd_support"))]
 use core::arch::x86_64::__m512i;
+#[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: Rattle'da `core::arch` yok (rust2rattle)
 #[cfg(target_arch = "x86_64")]
 use core::arch::x86_64::{__m128i, __m256i};
 use core::num::{
@@ -106,6 +108,7 @@ impl_nzint!(NonZeroI32, NonZeroI32::new);
 impl_nzint!(NonZeroI64, NonZeroI64::new);
 impl_nzint!(NonZeroI128, NonZeroI128::new);
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: Rattle'da `core::arch` yok (rust2rattle)
 #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
 impl Distribution<__m128i> for StandardUniform {
     #[inline]
@@ -123,6 +126,7 @@ impl Distribution<__m128i> for StandardUniform {
     }
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: Rattle'da `core::arch` yok (rust2rattle)
 #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
 impl Distribution<__m256i> for StandardUniform {
     #[inline]
@@ -136,6 +140,7 @@ impl Distribution<__m256i> for StandardUniform {
     }
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: Rattle'da `core::arch` yok (rust2rattle)
 #[cfg(all(
     any(target_arch = "x86", target_arch = "x86_64"),
     feature = "simd_support"

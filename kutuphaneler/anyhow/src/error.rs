@@ -29,7 +29,7 @@ impl Error {
     #[must_use]
     pub fn new<E>(error: E) -> Self
     where
-        E: StdError + Send + Sync + 'static,
+        E: StdError + Send + Sync + 'static + ::core::any::Any,
     {
         let backtrace = backtrace_if_absent!(&error);
         Error::construct_from_std(error, backtrace)
@@ -76,7 +76,7 @@ impl Error {
     #[must_use]
     pub fn msg<M>(message: M) -> Self
     where
-        M: Display + Debug + Send + Sync + 'static,
+        M: Display + Debug + Send + Sync + 'static + ::core::any::Any,
     {
         Error::construct_from_adhoc(message, backtrace!())
     }
@@ -146,9 +146,9 @@ impl Error {
     #[cold]
     pub(crate) fn construct_from_std<E>(error: E, backtrace: Option<Backtrace>) -> Self
     where
-        E: StdError + Send + Sync + 'static,
+        E: StdError + Send + Sync + 'static + ::core::any::Any,
     {
-        let vtable = &ErrorVTable {
+        let vtable = __r2r_tablo!(ErrorVTable, (E), ErrorVTable {
             object_drop: object_drop::<E>,
             object_ref: object_ref::<E>,
             object_boxed: object_boxed::<E>,
@@ -157,7 +157,7 @@ impl Error {
             object_drop_rest: object_drop_front::<E>,
             #[cfg(all(not(error_generic_member_access), feature = "std"))]
             object_backtrace: no_backtrace,
-        };
+        });
 
         // Safety: passing vtable that operates on the right type E.
         unsafe { Error::construct(error, vtable, backtrace) }
@@ -166,11 +166,11 @@ impl Error {
     #[cold]
     pub(crate) fn construct_from_adhoc<M>(message: M, backtrace: Option<Backtrace>) -> Self
     where
-        M: Display + Debug + Send + Sync + 'static,
+        M: Display + Debug + Send + Sync + 'static + ::core::any::Any,
     {
         use crate::wrapper::MessageError;
         let error: MessageError<M> = MessageError(message);
-        let vtable = &ErrorVTable {
+        let vtable = __r2r_tablo!(ErrorVTable, (M), ErrorVTable {
             object_drop: object_drop::<MessageError<M>>,
             object_ref: object_ref::<MessageError<M>>,
             #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
@@ -181,7 +181,7 @@ impl Error {
             object_drop_rest: object_drop_front::<M>,
             #[cfg(all(not(error_generic_member_access), feature = "std"))]
             object_backtrace: no_backtrace,
-        };
+        });
 
         // Safety: MessageError is repr(transparent) so it is okay for the
         // vtable to allow casting the MessageError<M> to M.
@@ -191,11 +191,11 @@ impl Error {
     #[cold]
     pub(crate) fn construct_from_display<M>(message: M, backtrace: Option<Backtrace>) -> Self
     where
-        M: Display + Send + Sync + 'static,
+        M: Display + Send + Sync + 'static + ::core::any::Any,
     {
         use crate::wrapper::DisplayError;
         let error: DisplayError<M> = DisplayError(message);
-        let vtable = &ErrorVTable {
+        let vtable = __r2r_tablo!(ErrorVTable, (M), ErrorVTable {
             object_drop: object_drop::<DisplayError<M>>,
             object_ref: object_ref::<DisplayError<M>>,
             #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
@@ -206,7 +206,7 @@ impl Error {
             object_drop_rest: object_drop_front::<M>,
             #[cfg(all(not(error_generic_member_access), feature = "std"))]
             object_backtrace: no_backtrace,
-        };
+        });
 
         // Safety: DisplayError is repr(transparent) so it is okay for the
         // vtable to allow casting the DisplayError<M> to M.
@@ -221,12 +221,12 @@ impl Error {
         backtrace: Option<Backtrace>,
     ) -> Self
     where
-        C: Display + Send + Sync + 'static,
-        E: StdError + Send + Sync + 'static,
+        C: Display + Send + Sync + 'static + ::core::any::Any,
+        E: StdError + Send + Sync + 'static + ::core::any::Any,
     {
         let error: ContextError<C, E> = ContextError { context, error };
 
-        let vtable = &ErrorVTable {
+        let vtable = __r2r_tablo!(ErrorVTable, (C, E), ErrorVTable {
             object_drop: object_drop::<ContextError<C, E>>,
             object_ref: object_ref::<ContextError<C, E>>,
             #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
@@ -237,7 +237,7 @@ impl Error {
             object_drop_rest: context_drop_rest::<C, E>,
             #[cfg(all(not(error_generic_member_access), feature = "std"))]
             object_backtrace: no_backtrace,
-        };
+        });
 
         // Safety: passing vtable that operates on the right type.
         unsafe { Error::construct(error, vtable, backtrace) }
@@ -281,7 +281,7 @@ impl Error {
         backtrace: Option<Backtrace>,
     ) -> Self
     where
-        E: StdError + Send + Sync + 'static,
+        E: StdError + Send + Sync + 'static + ::core::any::Any,
     {
         let inner: Box<ErrorImpl<E>> = Box::new(ErrorImpl {
             vtable,
@@ -356,14 +356,14 @@ impl Error {
     #[must_use]
     pub fn context<C>(self, context: C) -> Self
     where
-        C: Display + Send + Sync + 'static,
+        C: Display + Send + Sync + 'static + ::core::any::Any,
     {
         let error: ContextError<C, Error> = ContextError {
             context,
             error: self,
         };
 
-        let vtable = &ErrorVTable {
+        let vtable = __r2r_tablo!(ErrorVTable, (C), ErrorVTable {
             object_drop: object_drop::<ContextError<C, Error>>,
             object_ref: object_ref::<ContextError<C, Error>>,
             #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
@@ -374,7 +374,7 @@ impl Error {
             object_drop_rest: context_chain_drop_rest::<C>,
             #[cfg(all(not(error_generic_member_access), feature = "std"))]
             object_backtrace: context_backtrace::<C>,
-        };
+        });
 
         // As the cause is anyhow::Error, we already have a backtrace for it.
         let backtrace = None;
@@ -463,7 +463,7 @@ impl Error {
     /// [see here]: crate::Context#effect-on-downcasting
     pub fn is<E>(&self) -> bool
     where
-        E: Display + Debug + Send + Sync + 'static,
+        E: Display + Debug + Send + Sync + 'static + ::core::any::Any,
     {
         self.downcast_ref::<E>().is_some()
     }
@@ -471,7 +471,7 @@ impl Error {
     /// Attempt to downcast the error object to a concrete type.
     pub fn downcast<E>(mut self) -> Result<E, Self>
     where
-        E: Display + Debug + Send + Sync + 'static,
+        E: Display + Debug + Send + Sync + 'static + ::core::any::Any,
     {
         let target = TypeId::of::<E>();
         let inner = self.inner.by_mut();
@@ -535,7 +535,7 @@ impl Error {
     /// ```
     pub fn downcast_ref<E>(&self) -> Option<&E>
     where
-        E: Display + Debug + Send + Sync + 'static,
+        E: Display + Debug + Send + Sync + 'static + ::core::any::Any,
     {
         let target = TypeId::of::<E>();
         unsafe {
@@ -549,7 +549,7 @@ impl Error {
     /// Downcast this error object by mutable reference.
     pub fn downcast_mut<E>(&mut self) -> Option<&mut E>
     where
-        E: Display + Debug + Send + Sync + 'static,
+        E: Display + Debug + Send + Sync + 'static + ::core::any::Any,
     {
         let target = TypeId::of::<E>();
         unsafe {
@@ -673,7 +673,7 @@ impl Error {
 #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
 impl<E> From<E> for Error
 where
-    E: StdError + Send + Sync + 'static,
+    E: StdError + Send + Sync + 'static + ::core::any::Any,
 {
     #[cold]
     fn from(error: E) -> Self {
@@ -682,6 +682,7 @@ where
     }
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
 #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
 impl Deref for Error {
     type Target = dyn StdError + Send + Sync + 'static;
@@ -691,9 +692,32 @@ impl Deref for Error {
     }
 }
 
+// rust2rattle: Rattle'da boyutsuz `Target` yok; aynı gövde `DerefUnsized` ile.
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+# [cfg (any (feature = "std" , not (anyhow_no_core_error)))]
+impl<'r2r> ::__r2r_std::ops::DerefUnsized<'r2r> for Error  {
+    type Ref = &'r2r (dyn StdError + Send + Sync + 'static);
+
+    fn deref(&'r2r self) -> &'r2r (dyn StdError + Send + Sync + 'static) {
+        unsafe { ErrorImpl::error(self.inner.by_ref()) }
+    }
+}
+
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
 #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
 impl DerefMut for Error {
     fn deref_mut(&mut self) -> &mut Self::Target {
+        unsafe { ErrorImpl::error_mut(self.inner.by_mut()) }
+    }
+}
+
+// rust2rattle: Rattle'da boyutsuz `Target` yok; aynı gövde `DerefUnsizedMut` ile.
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+# [cfg (any (feature = "std" , not (anyhow_no_core_error)))]
+impl<'r2r> ::__r2r_std::ops::DerefUnsizedMut<'r2r> for Error  {
+    type Mut = &'r2r mut (dyn StdError + Send + Sync + 'static);
+
+    fn deref_mut(&'r2r mut self) -> &'r2r mut (dyn StdError + Send + Sync + 'static) {
         unsafe { ErrorImpl::error_mut(self.inner.by_mut()) }
     }
 }
@@ -721,7 +745,7 @@ impl Drop for Error {
 
 struct ErrorVTable {
     object_drop: unsafe fn(Own<ErrorImpl>),
-    object_ref: unsafe fn(Ref<ErrorImpl>) -> Ref<dyn StdError + Send + Sync + 'static>,
+    object_ref: unsafe fn(Ref<ErrorImpl>) -> __R2rDynRef0<'_>,
     #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
     object_boxed: unsafe fn(Own<ErrorImpl>) -> Box<dyn StdError + Send + Sync + 'static>,
     #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
@@ -751,13 +775,13 @@ unsafe fn object_drop_front<E>(e: Own<ErrorImpl>, target: TypeId) {
 }
 
 // Safety: requires layout of *e to match ErrorImpl<E>.
-unsafe fn object_ref<E>(e: Ref<ErrorImpl>) -> Ref<dyn StdError + Send + Sync + 'static>
+unsafe fn object_ref<E>(e: Ref<ErrorImpl>) -> __R2rDynRef0<'_>
 where
-    E: StdError + Send + Sync + 'static,
+    E: StdError + Send + Sync + 'static + ::core::any::Any,
 {
     // Attach E's native StdError vtable onto a pointer to self._object.
     let unerased_ref = e.cast::<ErrorImpl<E>>();
-    Ref::from_raw(unsafe {
+    __R2rDynRef0::from_raw(unsafe {
         NonNull::new_unchecked(ptr::addr_of!((*unerased_ref.as_ptr())._object).cast_mut())
     })
 }
@@ -766,7 +790,7 @@ where
 #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
 unsafe fn object_boxed<E>(e: Own<ErrorImpl>) -> Box<dyn StdError + Send + Sync + 'static>
 where
-    E: StdError + Send + Sync + 'static,
+    E: StdError + Send + Sync + 'static + ::core::any::Any,
 {
     // Attach ErrorImpl<E>'s native StdError vtable. The StdError impl is below.
     let unerased_own = e.cast::<ErrorImpl<E>>();
@@ -777,7 +801,7 @@ where
 #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
 unsafe fn object_reallocate_boxed<E>(e: Own<ErrorImpl>) -> Box<dyn StdError + Send + Sync + 'static>
 where
-    E: StdError + Send + Sync + 'static,
+    E: StdError + Send + Sync + 'static + ::core::any::Any,
 {
     // Attach E's native StdError vtable.
     let unerased_own = e.cast::<ErrorImpl<E>>();
@@ -796,7 +820,7 @@ unsafe fn boxed_reallocate_boxed(e: Own<ErrorImpl>) -> Box<dyn StdError + Send +
 // Safety: requires layout of *e to match ErrorImpl<E>.
 unsafe fn object_downcast<E>(e: Ref<ErrorImpl>, target: TypeId) -> Option<Ref<()>>
 where
-    E: 'static,
+    E: 'static + ::core::any::Any,
 {
     if TypeId::of::<E>() == target {
         // Caller is looking for an E pointer and e is ErrorImpl<E>, take a
@@ -823,8 +847,8 @@ fn no_backtrace(e: Ref<ErrorImpl>) -> Option<&Backtrace> {
 #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
 unsafe fn context_downcast<C, E>(e: Ref<ErrorImpl>, target: TypeId) -> Option<Ref<()>>
 where
-    C: 'static,
-    E: 'static,
+    C: 'static + ::core::any::Any,
+    E: 'static + ::core::any::Any,
 {
     if TypeId::of::<C>() == target {
         let unerased_ref = e.cast::<ErrorImpl<ContextError<C, E>>>();
@@ -843,8 +867,8 @@ where
 #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
 unsafe fn context_drop_rest<C, E>(e: Own<ErrorImpl>, target: TypeId)
 where
-    C: 'static,
-    E: 'static,
+    C: 'static + ::core::any::Any,
+    E: 'static + ::core::any::Any,
 {
     // Called after downcasting by value to either the C or the E and doing a
     // ptr::read to take ownership of that value.
@@ -860,7 +884,7 @@ where
 // Safety: requires layout of *e to match ErrorImpl<ContextError<C, Error>>.
 unsafe fn context_chain_downcast<C>(e: Ref<ErrorImpl>, target: TypeId) -> Option<Ref<()>>
 where
-    C: 'static,
+    C: 'static + ::core::any::Any,
 {
     let unerased_ref = e.cast::<ErrorImpl<ContextError<C, Error>>>();
     if TypeId::of::<C>() == target {
@@ -877,7 +901,7 @@ where
 // Safety: requires layout of *e to match ErrorImpl<ContextError<C, Error>>.
 unsafe fn context_chain_drop_rest<C>(e: Own<ErrorImpl>, target: TypeId)
 where
-    C: 'static,
+    C: 'static + ::core::any::Any,
 {
     // Called after downcasting by value to either the C or one of the causes
     // and doing a ptr::read to take ownership of that value.
@@ -902,7 +926,7 @@ where
 #[allow(clippy::unnecessary_wraps)]
 unsafe fn context_backtrace<C>(e: Ref<ErrorImpl>) -> Option<&Backtrace>
 where
-    C: 'static,
+    C: 'static + ::core::any::Any,
 {
     let unerased_ref = e.cast::<ErrorImpl<ContextError<C, Error>>>();
     let unerased = unsafe { unerased_ref.deref() };
@@ -1051,6 +1075,7 @@ impl From<Error> for Box<dyn StdError + 'static> {
     }
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: Rattle boyutsuz tipi bu trait'in argümanı olarak almıyor
 #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
 impl AsRef<dyn StdError + Send + Sync> for Error {
     fn as_ref(&self) -> &(dyn StdError + Send + Sync + 'static) {
@@ -1058,6 +1083,17 @@ impl AsRef<dyn StdError + Send + Sync> for Error {
     }
 }
 
+// rust2rattle: Rattle'da aynı iş tipin kendi yöntemiyle (trait'in argümanı boyutsuz olamıyor).
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+# [cfg (any (feature = "std" , not (anyhow_no_core_error)))]
+impl Error  {
+    #[allow(clippy::should_implement_trait)]
+    pub fn as_ref(&self) -> &(dyn StdError + Send + Sync + 'static) {
+        &**self
+    }
+}
+
+#[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: Rattle boyutsuz tipi bu trait'in argümanı olarak almıyor
 #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
 impl AsRef<dyn StdError> for Error {
     fn as_ref(&self) -> &(dyn StdError + 'static) {
@@ -1067,3 +1103,27 @@ impl AsRef<dyn StdError> for Error {
 
 impl UnwindSafe for Error {}
 impl RefUnwindSafe for Error {}
+
+// rust2rattle: Rattle'da `dyn`'e ham gösterici yok; veri ve onu `dyn` yapan fonksiyonlar birlikte taşınır.
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
+type __R2rDynRef0<'r2r> = Ref<'r2r, dyn StdError + Send + Sync + 'static>;
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+#[derive(Clone, Copy)]
+pub(crate) struct __R2rDynRef0<'r2r> {
+    veri: ::core::ptr::NonNull<()>,
+    oku: unsafe fn(::core::ptr::NonNull<()>) -> &'r2r (dyn StdError + Send + Sync + 'static),
+    yaz: unsafe fn(::core::ptr::NonNull<()>) -> &'r2r mut (dyn StdError + Send + Sync + 'static),
+}
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+#[allow(dead_code)]
+impl<'r2r> __R2rDynRef0<'r2r> {
+    unsafe fn r2r_oku<R2rE: StdError + Send + Sync + 'static>(p: ::core::ptr::NonNull<()>) -> &'r2r (dyn StdError + Send + Sync + 'static) { unsafe { &*p.cast::<R2rE>().as_ptr() } }
+    unsafe fn r2r_yaz<R2rE: StdError + Send + Sync + 'static>(p: ::core::ptr::NonNull<()>) -> &'r2r mut (dyn StdError + Send + Sync + 'static) { unsafe { &mut *p.cast::<R2rE>().as_ptr() } }
+    pub(crate) fn by_mut(self) -> Self { self }
+    pub(crate) fn by_ref(self) -> Self { self }
+    pub(crate) unsafe fn deref(self) -> &'r2r (dyn StdError + Send + Sync + 'static) { unsafe { (self.oku)(self.veri) } }
+    pub(crate) unsafe fn deref_mut(self) -> &'r2r mut (dyn StdError + Send + Sync + 'static) { unsafe { (self.yaz)(self.veri) } }
+    pub(crate) fn from_raw<R2rE: StdError + Send + Sync + 'static>(isaretci: ::core::ptr::NonNull<R2rE>) -> Self {
+        __R2rDynRef0 { veri: isaretci.cast::<()>(), oku: Self::r2r_oku::<R2rE>, yaz: Self::r2r_yaz::<R2rE> }
+    }
+}

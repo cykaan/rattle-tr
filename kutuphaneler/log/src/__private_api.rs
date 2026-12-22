@@ -108,7 +108,7 @@ pub fn enabled<L: Log>(logger: L, level: Level, target: &str) -> bool {
 
 #[track_caller]
 pub fn loc() -> &'static Location<'static> {
-    Location::caller()
+    crate::__r2r_yer::caller()
 }
 
 #[cfg(feature = "kv")]

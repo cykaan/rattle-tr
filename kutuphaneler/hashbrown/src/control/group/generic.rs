@@ -5,21 +5,14 @@ use core::ptr;
 // a 32-bit architecture will just end up being more expensive because
 // shifts and multiplies will need to be emulated.
 
-cfg_select! {
-    any(
-        target_pointer_width = "64",
-        target_arch = "aarch64",
-        target_arch = "x86_64",
-        target_arch = "wasm32",
-    ) => {
+        #[cfg(any (target_pointer_width = "64" , target_arch = "aarch64" , target_arch = "x86_64" , target_arch = "wasm32" ,))]
         type GroupWord = u64;
+        #[cfg(any (target_pointer_width = "64" , target_arch = "aarch64" , target_arch = "x86_64" , target_arch = "wasm32" ,))]
         type NonZeroGroupWord = core::num::NonZeroU64;
-    }
-    _ => {
+        #[cfg(not(any(any (target_pointer_width = "64" , target_arch = "aarch64" , target_arch = "x86_64" , target_arch = "wasm32" ,))))]
         type GroupWord = u32;
+        #[cfg(not(any(any (target_pointer_width = "64" , target_arch = "aarch64" , target_arch = "x86_64" , target_arch = "wasm32" ,))))]
         type NonZeroGroupWord = core::num::NonZeroU32;
-    }
-}
 
 pub(crate) type BitMaskWord = GroupWord;
 pub(crate) type NonZeroBitMaskWord = NonZeroGroupWord;
