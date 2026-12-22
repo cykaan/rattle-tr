@@ -1,15 +1,5 @@
 use crate::lib::*;
 
-// rattle-tr: `str` anahtarları `Ad` ile yazılıyor. `str` doğrudan verilince genel parametre `str` olur, `&str`
-// verilince `&T` impl'i `T = str` ile seçilir; Rattle ikisini de kabul etmiyor. Çıktı aynı (`serialize_str`).
-struct Ad(&'static str);
-
-impl Serialize for Ad {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(self.0)
-    }
-}
-
 use crate::ser::{self, Impossible, Serialize, SerializeMap, SerializeStruct, Serializer};
 
 #[cfg(any(feature = "std", feature = "alloc"))]
@@ -106,7 +96,7 @@ where
     S: Serializer,
 {
     type Ok = S::Ok;
-    type Error = S::Error;
+    type Error = S::Error;    type Raw = S::Raw;
 
     type SerializeSeq = Impossible<S::Ok, S::Error>;
     type SerializeTuple = Impossible<S::Ok, S::Error>;
@@ -186,20 +176,20 @@ where
 
     fn serialize_some<T>(self, _: &T) -> Result<Self::Ok, Self::Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
         Err(self.bad_type(Unsupported::Optional))
     }
 
     fn serialize_unit(self) -> Result<Self::Ok, Self::Error> {
         let mut map = tri!(self.delegate.serialize_map(Some(1)));
-        tri!(map.serialize_entry(&Ad(self.tag), &Ad(self.variant_name)));
+        tri!(map.serialize_entry(&self.tag, &self.variant_name));
         map.end()
     }
 
     fn serialize_unit_struct(self, _: &'static str) -> Result<Self::Ok, Self::Error> {
         let mut map = tri!(self.delegate.serialize_map(Some(1)));
-        tri!(map.serialize_entry(&Ad(self.tag), &Ad(self.variant_name)));
+        tri!(map.serialize_entry(&self.tag, &self.variant_name));
         map.end()
     }
 
@@ -210,8 +200,8 @@ where
         inner_variant: &'static str,
     ) -> Result<Self::Ok, Self::Error> {
         let mut map = tri!(self.delegate.serialize_map(Some(2)));
-        tri!(map.serialize_entry(&Ad(self.tag), &Ad(self.variant_name)));
-        tri!(map.serialize_entry(&Ad(inner_variant), &()));
+        tri!(map.serialize_entry(&self.tag, &self.variant_name));
+        tri!(map.serialize_entry(&inner_variant, &()));
         map.end()
     }
 
@@ -221,9 +211,9 @@ where
         value: &T,
     ) -> Result<Self::Ok, Self::Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
-        value.serialize(self)
+        crate::ser::emit_to(value, self)
     }
 
     fn serialize_newtype_variant<T>(
@@ -234,11 +224,11 @@ where
         inner_value: &T,
     ) -> Result<Self::Ok, Self::Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
         let mut map = tri!(self.delegate.serialize_map(Some(2)));
-        tri!(map.serialize_entry(&Ad(self.tag), &Ad(self.variant_name)));
-        tri!(map.serialize_entry(&Ad(inner_variant), inner_value));
+        tri!(map.serialize_entry(&self.tag, &self.variant_name));
+        tri!(map.serialize_entry(&inner_variant, &crate::ser::ByRef(inner_value)));
         map.end()
     }
 
@@ -280,8 +270,8 @@ where
         len: usize,
     ) -> Result<Self::SerializeTupleVariant, Self::Error> {
         let mut map = tri!(self.delegate.serialize_map(Some(2)));
-        tri!(map.serialize_entry(&Ad(self.tag), &Ad(self.variant_name)));
-        tri!(map.serialize_key(&Ad(inner_variant)));
+        tri!(map.serialize_entry(&self.tag, &self.variant_name));
+        tri!(map.serialize_key(&inner_variant));
         Ok(SerializeTupleVariantAsMapValue::new(
             map,
             inner_variant,
@@ -291,7 +281,7 @@ where
 
     fn serialize_map(self, len: Option<usize>) -> Result<Self::SerializeMap, Self::Error> {
         let mut map = tri!(self.delegate.serialize_map(len.map(|len| len + 1)));
-        tri!(map.serialize_entry(&Ad(self.tag), &Ad(self.variant_name)));
+        tri!(map.serialize_entry(&self.tag, &self.variant_name));
         Ok(map)
     }
 
@@ -301,7 +291,7 @@ where
         len: usize,
     ) -> Result<Self::SerializeStruct, Self::Error> {
         let mut state = tri!(self.delegate.serialize_struct(name, len + 1));
-        tri!(state.serialize_field(self.tag, &Ad(self.variant_name)));
+        tri!(state.serialize_field(self.tag, &self.variant_name));
         Ok(state)
     }
 
@@ -327,8 +317,8 @@ where
         len: usize,
     ) -> Result<Self::SerializeStructVariant, Self::Error> {
         let mut map = tri!(self.delegate.serialize_map(Some(2)));
-        tri!(map.serialize_entry(&Ad(self.tag), &Ad(self.variant_name)));
-        tri!(map.serialize_key(&Ad(inner_variant)));
+        tri!(map.serialize_entry(&self.tag, &self.variant_name));
+        tri!(map.serialize_key(&inner_variant));
         Ok(SerializeStructVariantAsMapValue::new(
             map,
             inner_variant,
@@ -373,13 +363,13 @@ mod content {
         M: ser::SerializeMap,
     {
         type Ok = M::Ok;
-        type Error = M::Error;
+        type Error = M::Error;        type Raw = M::Raw;
 
         fn serialize_field<T>(&mut self, value: &T) -> Result<(), M::Error>
         where
-            T: ?Sized + Serialize,
+            T: ?Sized + crate::ser::Emit<Self::Raw>,
         {
-            let value = tri!(value.serialize(ContentSerializer::<M::Error>::new()));
+            let value = tri!(crate::ser::emit_to(value, ContentSerializer::<M::Error>::new()));
             self.fields.push(value);
             Ok(())
         }
@@ -414,13 +404,13 @@ mod content {
         M: ser::SerializeMap,
     {
         type Ok = M::Ok;
-        type Error = M::Error;
+        type Error = M::Error;        type Raw = M::Raw;
 
         fn serialize_field<T>(&mut self, key: &'static str, value: &T) -> Result<(), M::Error>
         where
-            T: ?Sized + Serialize,
+            T: ?Sized + crate::ser::Emit<Self::Raw>,
         {
-            let value = tri!(value.serialize(ContentSerializer::<M::Error>::new()));
+            let value = tri!(crate::ser::emit_to(value, ContentSerializer::<M::Error>::new()));
             self.fields.push((key, value));
             Ok(())
         }
@@ -575,7 +565,7 @@ mod content {
         E: ser::Error,
     {
         type Ok = Content;
-        type Error = E;
+        type Error = E;        type Raw = crate::ser::NoRaw<Self::Error>;
 
         type SerializeSeq = SerializeSeq<E>;
         type SerializeTuple = SerializeTuple<E>;
@@ -647,9 +637,9 @@ mod content {
 
         fn serialize_some<T>(self, value: &T) -> Result<Content, E>
         where
-            T: ?Sized + Serialize,
+            T: ?Sized + crate::ser::Emit<Self::Raw>,
         {
-            Ok(Content::Some(Box::new(tri!(value.serialize(self)))))
+            Ok(Content::Some(Box::new(tri!(crate::ser::emit_to(value, self)))))
         }
 
         fn serialize_unit(self) -> Result<Content, E> {
@@ -671,11 +661,11 @@ mod content {
 
         fn serialize_newtype_struct<T>(self, name: &'static str, value: &T) -> Result<Content, E>
         where
-            T: ?Sized + Serialize,
+            T: ?Sized + crate::ser::Emit<Self::Raw>,
         {
             Ok(Content::NewtypeStruct(
                 name,
-                Box::new(tri!(value.serialize(self))),
+                Box::new(tri!(crate::ser::emit_to(value, self))),
             ))
         }
 
@@ -687,13 +677,13 @@ mod content {
             value: &T,
         ) -> Result<Content, E>
         where
-            T: ?Sized + Serialize,
+            T: ?Sized + crate::ser::Emit<Self::Raw>,
         {
             Ok(Content::NewtypeVariant(
                 name,
                 variant_index,
                 variant,
-                Box::new(tri!(value.serialize(self))),
+                Box::new(tri!(crate::ser::emit_to(value, self))),
             ))
         }
 
@@ -787,13 +777,13 @@ mod content {
         E: ser::Error,
     {
         type Ok = Content;
-        type Error = E;
+        type Error = E;        type Raw = crate::ser::NoRaw<Self::Error>;
 
         fn serialize_element<T>(&mut self, value: &T) -> Result<(), E>
         where
-            T: ?Sized + Serialize,
+            T: ?Sized + crate::ser::Emit<Self::Raw>,
         {
-            let value = tri!(value.serialize(ContentSerializer::<E>::new()));
+            let value = tri!(crate::ser::emit_to(value, ContentSerializer::<E>::new()));
             self.elements.push(value);
             Ok(())
         }
@@ -814,13 +804,13 @@ mod content {
         E: ser::Error,
     {
         type Ok = Content;
-        type Error = E;
+        type Error = E;        type Raw = crate::ser::NoRaw<Self::Error>;
 
         fn serialize_element<T>(&mut self, value: &T) -> Result<(), E>
         where
-            T: ?Sized + Serialize,
+            T: ?Sized + crate::ser::Emit<Self::Raw>,
         {
-            let value = tri!(value.serialize(ContentSerializer::<E>::new()));
+            let value = tri!(crate::ser::emit_to(value, ContentSerializer::<E>::new()));
             self.elements.push(value);
             Ok(())
         }
@@ -842,13 +832,13 @@ mod content {
         E: ser::Error,
     {
         type Ok = Content;
-        type Error = E;
+        type Error = E;        type Raw = crate::ser::NoRaw<Self::Error>;
 
         fn serialize_field<T>(&mut self, value: &T) -> Result<(), E>
         where
-            T: ?Sized + Serialize,
+            T: ?Sized + crate::ser::Emit<Self::Raw>,
         {
-            let value = tri!(value.serialize(ContentSerializer::<E>::new()));
+            let value = tri!(crate::ser::emit_to(value, ContentSerializer::<E>::new()));
             self.fields.push(value);
             Ok(())
         }
@@ -872,13 +862,13 @@ mod content {
         E: ser::Error,
     {
         type Ok = Content;
-        type Error = E;
+        type Error = E;        type Raw = crate::ser::NoRaw<Self::Error>;
 
         fn serialize_field<T>(&mut self, value: &T) -> Result<(), E>
         where
-            T: ?Sized + Serialize,
+            T: ?Sized + crate::ser::Emit<Self::Raw>,
         {
-            let value = tri!(value.serialize(ContentSerializer::<E>::new()));
+            let value = tri!(crate::ser::emit_to(value, ContentSerializer::<E>::new()));
             self.fields.push(value);
             Ok(())
         }
@@ -905,26 +895,26 @@ mod content {
         E: ser::Error,
     {
         type Ok = Content;
-        type Error = E;
+        type Error = E;        type Raw = crate::ser::NoRaw<Self::Error>;
 
         fn serialize_key<T>(&mut self, key: &T) -> Result<(), E>
         where
-            T: ?Sized + Serialize,
+            T: ?Sized + crate::ser::Emit<Self::Raw>,
         {
-            let key = tri!(key.serialize(ContentSerializer::<E>::new()));
+            let key = tri!(crate::ser::emit_to(key, ContentSerializer::<E>::new()));
             self.key = Some(key);
             Ok(())
         }
 
         fn serialize_value<T>(&mut self, value: &T) -> Result<(), E>
         where
-            T: ?Sized + Serialize,
+            T: ?Sized + crate::ser::Emit<Self::Raw>,
         {
             let key = self
                 .key
                 .take()
                 .expect("serialize_value called before serialize_key");
-            let value = tri!(value.serialize(ContentSerializer::<E>::new()));
+            let value = tri!(crate::ser::emit_to(value, ContentSerializer::<E>::new()));
             self.entries.push((key, value));
             Ok(())
         }
@@ -935,11 +925,11 @@ mod content {
 
         fn serialize_entry<K, V>(&mut self, key: &K, value: &V) -> Result<(), E>
         where
-            K: ?Sized + Serialize,
-            V: ?Sized + Serialize,
+            K: ?Sized + crate::ser::Emit<Self::Raw>,
+            V: ?Sized + crate::ser::Emit<Self::Raw>,
         {
-            let key = tri!(key.serialize(ContentSerializer::<E>::new()));
-            let value = tri!(value.serialize(ContentSerializer::<E>::new()));
+            let key = tri!(crate::ser::emit_to(key, ContentSerializer::<E>::new()));
+            let value = tri!(crate::ser::emit_to(value, ContentSerializer::<E>::new()));
             self.entries.push((key, value));
             Ok(())
         }
@@ -957,13 +947,13 @@ mod content {
         E: ser::Error,
     {
         type Ok = Content;
-        type Error = E;
+        type Error = E;        type Raw = crate::ser::NoRaw<Self::Error>;
 
         fn serialize_field<T>(&mut self, key: &'static str, value: &T) -> Result<(), E>
         where
-            T: ?Sized + Serialize,
+            T: ?Sized + crate::ser::Emit<Self::Raw>,
         {
-            let value = tri!(value.serialize(ContentSerializer::<E>::new()));
+            let value = tri!(crate::ser::emit_to(value, ContentSerializer::<E>::new()));
             self.fields.push((key, value));
             Ok(())
         }
@@ -987,13 +977,13 @@ mod content {
         E: ser::Error,
     {
         type Ok = Content;
-        type Error = E;
+        type Error = E;        type Raw = crate::ser::NoRaw<Self::Error>;
 
         fn serialize_field<T>(&mut self, key: &'static str, value: &T) -> Result<(), E>
         where
-            T: ?Sized + Serialize,
+            T: ?Sized + crate::ser::Emit<Self::Raw>,
         {
-            let value = tri!(value.serialize(ContentSerializer::<E>::new()));
+            let value = tri!(crate::ser::emit_to(value, ContentSerializer::<E>::new()));
             self.fields.push((key, value));
             Ok(())
         }
@@ -1029,7 +1019,7 @@ where
     M: SerializeMap + 'a,
 {
     type Ok = ();
-    type Error = M::Error;
+    type Error = M::Error;    type Raw = M::Raw;
 
     type SerializeSeq = Impossible<Self::Ok, M::Error>;
     type SerializeTuple = Impossible<Self::Ok, M::Error>;
@@ -1101,9 +1091,9 @@ where
 
     fn serialize_some<T>(self, value: &T) -> Result<Self::Ok, Self::Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
-        value.serialize(self)
+        crate::ser::emit_to(value, self)
     }
 
     fn serialize_unit(self) -> Result<Self::Ok, Self::Error> {
@@ -1120,7 +1110,7 @@ where
         _: u32,
         variant: &'static str,
     ) -> Result<Self::Ok, Self::Error> {
-        self.0.serialize_entry(&Ad(variant), &())
+        self.0.serialize_entry(&variant, &())
     }
 
     fn serialize_newtype_struct<T>(
@@ -1129,9 +1119,9 @@ where
         value: &T,
     ) -> Result<Self::Ok, Self::Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
-        value.serialize(self)
+        crate::ser::emit_to(value, self)
     }
 
     fn serialize_newtype_variant<T>(
@@ -1142,9 +1132,9 @@ where
         value: &T,
     ) -> Result<Self::Ok, Self::Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
-        self.0.serialize_entry(&Ad(variant), value)
+        self.0.serialize_entry(&variant, value)
     }
 
     fn serialize_seq(self, _: Option<usize>) -> Result<Self::SerializeSeq, Self::Error> {
@@ -1170,7 +1160,7 @@ where
         variant: &'static str,
         _: usize,
     ) -> Result<Self::SerializeTupleVariant, Self::Error> {
-        tri!(self.0.serialize_key(&Ad(variant)));
+        tri!(self.0.serialize_key(&variant));
         Ok(FlatMapSerializeTupleVariantAsMapValue::new(self.0))
     }
 
@@ -1193,7 +1183,7 @@ where
         inner_variant: &'static str,
         _: usize,
     ) -> Result<Self::SerializeStructVariant, Self::Error> {
-        tri!(self.0.serialize_key(&Ad(inner_variant)));
+        tri!(self.0.serialize_key(&inner_variant));
         Ok(FlatMapSerializeStructVariantAsMapValue::new(
             self.0,
             inner_variant,
@@ -1211,26 +1201,26 @@ where
     M: SerializeMap + 'a,
 {
     type Ok = ();
-    type Error = M::Error;
+    type Error = M::Error;    type Raw = M::Raw;
 
     fn serialize_key<T>(&mut self, key: &T) -> Result<(), Self::Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
         self.0.serialize_key(key)
     }
 
     fn serialize_value<T>(&mut self, value: &T) -> Result<(), Self::Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
         self.0.serialize_value(value)
     }
 
     fn serialize_entry<K, V>(&mut self, key: &K, value: &V) -> Result<(), Self::Error>
     where
-        K: ?Sized + Serialize,
-        V: ?Sized + Serialize,
+        K: ?Sized + crate::ser::Emit<Self::Raw>,
+        V: ?Sized + crate::ser::Emit<Self::Raw>,
     {
         self.0.serialize_entry(key, value)
     }
@@ -1250,13 +1240,13 @@ where
     M: SerializeMap + 'a,
 {
     type Ok = ();
-    type Error = M::Error;
+    type Error = M::Error;    type Raw = M::Raw;
 
     fn serialize_field<T>(&mut self, key: &'static str, value: &T) -> Result<(), Self::Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
-        self.0.serialize_entry(&Ad(key), value)
+        self.0.serialize_entry(&key, value)
     }
 
     fn end(self) -> Result<(), Self::Error> {
@@ -1292,13 +1282,13 @@ where
     M: SerializeMap + 'a,
 {
     type Ok = ();
-    type Error = M::Error;
+    type Error = M::Error;    type Raw = M::Raw;
 
     fn serialize_field<T>(&mut self, value: &T) -> Result<(), Self::Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
-        let value = tri!(value.serialize(ContentSerializer::<M::Error>::new()));
+        let value = tri!(crate::ser::emit_to(value, ContentSerializer::<M::Error>::new()));
         self.fields.push(value);
         Ok(())
     }
@@ -1339,13 +1329,13 @@ where
     M: SerializeMap + 'a,
 {
     type Ok = ();
-    type Error = M::Error;
+    type Error = M::Error;    type Raw = M::Raw;
 
     fn serialize_field<T>(&mut self, key: &'static str, value: &T) -> Result<(), Self::Error>
     where
-        T: ?Sized + Serialize,
+        T: ?Sized + crate::ser::Emit<Self::Raw>,
     {
-        let value = tri!(value.serialize(ContentSerializer::<M::Error>::new()));
+        let value = tri!(crate::ser::emit_to(value, ContentSerializer::<M::Error>::new()));
         self.fields.push((key, value));
         Ok(())
     }

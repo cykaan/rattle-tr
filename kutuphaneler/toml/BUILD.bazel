@@ -1,0 +1,55 @@
+# toml: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
+rattle_library(
+    name = "toml",
+    const_eval = True,
+    crate_features = ["rattle", "display", "parse", "serde", "std"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//serde_core:serde_core",
+        "//serde_spanned:serde_spanned",
+        "//toml_datetime:toml_datetime",
+        "//toml_parser:toml_parser",
+        "//toml_writer:toml_writer",
+        "//winnow:winnow",
+    ],
+)
+
+rattle_test(
+    name = "toml_test",
+    size = "large",
+    crate = ":toml",
+    proved = False,
+)
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
+rattle_library(
+    name = "toml.kanitli",
+    const_eval = True,
+    crate_features = ["rattle", "display", "parse", "serde", "std"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//serde_core:serde_core.kanitli",
+        "//serde_spanned:serde_spanned.kanitli",
+        "//toml_datetime:toml_datetime.kanitli",
+        "//toml_parser:toml_parser.kanitli",
+        "//toml_writer:toml_writer.kanitli",
+        "//winnow:winnow.kanitli",
+    ],
+)
+
+rattle_test(
+    name = "toml_kanitli_test",
+    size = "large",
+    crate = ":toml.kanitli",
+)

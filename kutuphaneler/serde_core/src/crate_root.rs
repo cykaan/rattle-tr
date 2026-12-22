@@ -14,8 +14,9 @@ macro_rules! crate_root {
             pub use self::core::{f32, f64};
             pub use self::core::{iter, num, str};
 
+            pub use self::core::mem;
             #[cfg(any(feature = "std", feature = "alloc"))]
-            pub use self::core::{cmp, mem};
+            pub use self::core::cmp;
 
             pub use self::core::cell::{Cell, RefCell};
             pub use self::core::cmp::Reverse;
@@ -147,14 +148,20 @@ macro_rules! crate_root {
             #[doc(hidden)]
             pub use crate::private::doc;
             #[doc(hidden)]
-            pub use core::result::Result;
+            pub use core::result::Result::{self, Err, Ok};
+            #[doc(hidden)]
+            pub use core::{fmt::Display, iter::Iterator, mem::{forget, replace}, option::Option, unreachable};
+            #[doc(hidden)]
+            #[cfg(any(feature = "std", feature = "alloc"))]
+            pub use crate::private::Content;
         }
 
-        #[cfg(not(feature = "rattle"))]
-include!(concat!(env!("OUT_DIR"), "/private.rs"));
-// rattle-tr: betiğin bu makinede ürettiği dosya (Rattle'da derleme betiği yok).
-#[cfg(feature = "rattle")]
-include!("__r2r_out/private.rs");
+        // rattle-tr: derleme betiğinin ürettiği `private.rs` buraya açıldı (Rattle'da derleme betiği ve `include!` yok).
+#[doc(hidden)]
+pub mod __private230 {
+    #[doc(hidden)]
+    pub use crate::private::*;
+}
 
         #[cfg(all(not(feature = "std"), no_core_error))]
         #[cfg_attr(all(docsrs, if_docsrs_then_no_serde_core), path = "core/std_error.rs")]

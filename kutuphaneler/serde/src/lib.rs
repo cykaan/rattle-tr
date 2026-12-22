@@ -157,6 +157,9 @@
 #![deny(clippy::question_mark_used)]
 // Rustc lints.
 #![deny(missing_docs, unused_imports)]
+// rust2rattle: kilitli küreseller için std (Rattle derlemesi; crate'in kendi `std` adıyla çakışmasın diye ayrı ad).
+#[cfg(feature = "rattle")]
+extern crate std as __r2r_std;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -244,24 +247,30 @@ macro_rules! crate_root {
         ////////////////////////////////////////////////////////////////////////////////
 
         pub use serde_core::{
-            de, forward_to_deserialize_any, ser, Deserialize, Deserializer, Serialize, Serializer,
+            de, forward_to_deserialize_any, raw_deserializer, raw_serializer, raw_values, ser, Deserialize, Deserializer, Serialize, Serializer,
         };
 
         // Used by generated code and doc tests. Not public API.
         #[doc(hidden)]
         mod private;
 
-        // rattle-tr: build.rs'in OUT_DIR'e yazdığı modül (Rattle'da derleme betiği yok), sürüm 1.0.230 için.
-        #[doc(hidden)]
-        pub mod __private230 {
-            #[doc(hidden)]
-            pub use crate::private::*;
-        }
-        use serde_core::__private230 as serde_core_private;
+        // rattle-tr: derleme betiğinin ürettiği `private.rs` buraya açıldı (Rattle'da derleme betiği ve `include!` yok).
+#[doc(hidden)]
+pub mod __private230 {
+    #[doc(hidden)]
+    pub use crate::private::*;
+}
+use serde_core::__private230 as serde_core_private;
     };
 }
 
-crate_root!();
+// rust2rattle: `crate_root!` çağrısı açıldı (Rattle makronun tanımladığı modülleri okumuyor).
+# [doc = " A facade around all the types we need from the `std`, `core`, and `alloc`"] # [doc = " crates. This avoids elaborate import wrangling having to happen in every"] # [doc = " module."] mod lib { mod core { # [cfg (not (feature = "std"))] pub use core :: * ; # [cfg (feature = "std")] pub use std :: * ; } pub use self :: core :: { f32 , f64 } ; pub use self :: core :: { ptr , str } ; # [cfg (any (feature = "std" , feature = "alloc"))] pub use self :: core :: slice ; pub use self :: core :: clone ; pub use self :: core :: convert ; pub use self :: core :: default ; pub use self :: core :: fmt :: { self , Debug , Display , Write as FmtWrite } ; pub use self :: core :: marker :: { self , PhantomData } ; pub use self :: core :: option ; pub use self :: core :: result ; # [cfg (all (feature = "alloc" , not (feature = "std")))] pub use alloc :: borrow :: { Cow , ToOwned } ; # [cfg (feature = "std")] pub use std :: borrow :: { Cow , ToOwned } ; # [cfg (all (feature = "alloc" , not (feature = "std")))] pub use alloc :: string :: { String , ToString } ; # [cfg (feature = "std")] pub use std :: string :: { String , ToString } ; # [cfg (all (feature = "alloc" , not (feature = "std")))] pub use alloc :: vec :: Vec ; # [cfg (feature = "std")] pub use std :: vec :: Vec ; # [cfg (all (feature = "alloc" , not (feature = "std")))] pub use alloc :: boxed :: Box ; # [cfg (feature = "std")] pub use std :: boxed :: Box ; }
+macro_rules ! tri { ($ expr : expr) => { match $ expr { Ok (val) => val , Err (err) => return Err (err) , } } ; }
+pub use serde_core :: { de , forward_to_deserialize_any , raw_deserializer , raw_serializer , raw_values , ser , Deserialize , Deserializer , Serialize , Serializer , } ;
+# [doc (hidden)] mod private ;
+# [doc (hidden)] pub mod __private230 { # [doc (hidden)] pub use crate :: private :: * ; }
+use serde_core :: __private230 as serde_core_private ;
 
 mod integer128;
 

@@ -14,8 +14,9 @@ macro_rules! crate_root {
             pub use self::core::{f32, f64};
             pub use self::core::{iter, num, str};
 
+            pub use self::core::mem;
             #[cfg(any(feature = "std", feature = "alloc"))]
-            pub use self::core::{cmp, mem};
+            pub use self::core::cmp;
 
             pub use self::core::cell::{Cell, RefCell};
             pub use self::core::cmp::Reverse;
@@ -120,12 +121,12 @@ macro_rules! crate_root {
             };
         }
 
-        #[cfg_attr(all(docsrs, if_docsrs_then_no_serde_core), path = "core/de/mod.rs")]
+        #[cfg_attr(all(docsrs, any(if_docsrs_then_no_serde_core, feature = "rattle")), path = "core/de/mod.rs")]
         pub mod de;
-        #[cfg_attr(all(docsrs, if_docsrs_then_no_serde_core), path = "core/ser/mod.rs")]
+        #[cfg_attr(all(docsrs, any(if_docsrs_then_no_serde_core, feature = "rattle")), path = "core/ser/mod.rs")]
         pub mod ser;
 
-        #[cfg_attr(all(docsrs, if_docsrs_then_no_serde_core), path = "core/format.rs")]
+        #[cfg_attr(all(docsrs, any(if_docsrs_then_no_serde_core, feature = "rattle")), path = "core/format.rs")]
         mod format;
 
         #[doc(inline)]
@@ -136,7 +137,7 @@ macro_rules! crate_root {
         // Used by generated code. Not public API.
         #[doc(hidden)]
         #[cfg_attr(
-            all(docsrs, if_docsrs_then_no_serde_core),
+            all(docsrs, any(if_docsrs_then_no_serde_core, feature = "rattle")),
             path = "core/private/mod.rs"
         )]
         mod private;
@@ -147,18 +148,24 @@ macro_rules! crate_root {
             #[doc(hidden)]
             pub use crate::private::doc;
             #[doc(hidden)]
-            pub use core::result::Result;
+            pub use core::result::Result::{self, Err, Ok};
+            #[doc(hidden)]
+            pub use core::{fmt::Display, iter::Iterator, mem::{forget, replace}, option::Option, unreachable};
+            #[doc(hidden)]
+            #[cfg(any(feature = "std", feature = "alloc"))]
+            pub use crate::private::Content;
         }
 
-        // rattle-tr: build.rs'in OUT_DIR'e yazdığı modül (Rattle'da derleme betiği yok), sürüm 1.0.230 için.
-        #[doc(hidden)]
-        pub mod __private230 {
-            #[doc(hidden)]
-            pub use crate::private::*;
-        }
+        // rattle-tr: derleme betiğinin ürettiği `private.rs` buraya açıldı (Rattle'da derleme betiği ve `include!` yok).
+#[doc(hidden)]
+pub mod __private230 {
+    #[doc(hidden)]
+    pub use crate::private::*;
+}
+use serde_core::__private230 as serde_core_private;
 
         #[cfg(all(not(feature = "std"), no_core_error))]
-        #[cfg_attr(all(docsrs, if_docsrs_then_no_serde_core), path = "core/std_error.rs")]
+        #[cfg_attr(all(docsrs, any(if_docsrs_then_no_serde_core, feature = "rattle")), path = "core/std_error.rs")]
         mod std_error;
     };
 }

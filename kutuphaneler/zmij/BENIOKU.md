@@ -1,5 +1,3 @@
-# zmij (1.0.23) — Rattle sürümü
+# zmij
 
-`rust2rattle port` çıktısı; köprü yok. Temel ölçümden (21 Ara) sonra düzeltilmiş kurallarla yeniden üretildi; Rattle'da denenecek.
-
-Rattle'da derleme yeni mantıkla derlenmiş derleyiciyi bekliyor.
+rust2rattle `port` çıktısı, elle değişiklik yok. Rattle'da ölçüldü (22 Ara 2026, derleyici 5398941b1): Derlendi, `zmij.kanitli` kanıtlandı.

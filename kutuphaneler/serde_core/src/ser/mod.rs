@@ -109,10 +109,15 @@
 
 use crate::lib::*;
 
+mod emit;
+mod raw;
 mod fmt;
 mod impls;
 mod impossible;
 
+pub use self::emit::{emit_to, AnyEmit, ByRef, ByValue, Item, Plain, Sink, Stop};
+use self::emit::ToSink;
+pub use self::raw::{Emit, Never, NoRaw, Out, Parts, Raw, Shape};
 pub use self::impossible::Impossible;
 
 #[cfg(all(not(feature = "std"), no_core_error))]
@@ -265,6 +270,20 @@ pub trait Serialize {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer;
+
+    /// The value itself, if `serialize` only hands it to the serializer.
+    #[doc(hidden)]
+    #[inline]
+    fn __plain(&self) -> Option<Plain<'_>> {
+        None
+    }
+
+    /// Hands its calls to a sink. A value that only stands for another one gives
+    /// the sink to that, or each level of nesting would add a sink.
+    #[doc(hidden)]
+    fn __emit(&self, out: &mut dyn Sink) -> Result<(), Stop> {
+        self.serialize(ToSink { out })
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -365,6 +384,9 @@ pub trait Serializer: Sized {
 
     /// The error type when some error occurs during serialization.
     type Error: Error;
+
+    /// The format as a type without a lifetime, or `NoRaw<Self::Error>`.
+    type Raw: crate::ser::Raw<Error = Self::Error>;
 
     /// Type returned from [`serialize_seq`] for serializing the content of the
     /// sequence.
@@ -820,7 +842,7 @@ pub trait Serializer: Sized {
     /// [`Some(T)`]: core::option::Option::Some
     fn serialize_some<T>(self, value: &T) -> Result<Self::Ok, Self::Error>
     where
-        T: ?Sized + Serialize;
+        T: ?Sized + crate::ser::Emit<Self::Raw>;
 
     /// Serialize a `()` value.
     ///
@@ -919,7 +941,7 @@ pub trait Serializer: Sized {
         value: &T,
     ) -> Result<Self::Ok, Self::Error>
     where
-        T: ?Sized + Serialize;
+        T: ?Sized + crate::ser::Emit<Self::Raw>;
 
     /// Serialize a newtype variant like `E::N` in `enum E { N(u8) }`.
     ///
@@ -955,7 +977,7 @@ pub trait Serializer: Sized {
         value: &T,
     ) -> Result<Self::Ok, Self::Error>
     where
-        T: ?Sized + Serialize;
+        T: ?Sized + crate::ser::Emit<Self::Raw>;
 
     /// Begin to serialize a variably sized sequence. This call must be
     /// followed by zero or more calls to `serialize_element`, then a call to
@@ -1296,7 +1318,7 @@ pub trait Serializer: Sized {
     fn collect_seq<I>(self, iter: I) -> Result<Self::Ok, Self::Error>
     where
         I: IntoIterator,
-        <I as IntoIterator>::Item: Serialize,
+        <I as IntoIterator>::Item: crate::ser::Emit<<Self::SerializeSeq as SerializeSeq>::Raw>,
     {
         let mut iter = iter.into_iter();
         let mut serializer = tri!(self.serialize_seq(iterator_len_hint(&iter)));
@@ -1332,8 +1354,8 @@ pub trait Serializer: Sized {
     /// [`serialize_map`]: #tymethod.serialize_map
     fn collect_map<K, V, I>(self, iter: I) -> Result<Self::Ok, Self::Error>
     where
-        K: Serialize,
-        V: Serialize,
+        K: crate::ser::Emit<<Self::SerializeMap as SerializeMap>::Raw>,
+        V: crate::ser::Emit<<Self::SerializeMap as SerializeMap>::Raw>,
         I: IntoIterator<Item = (K, V)>,
     {
         let mut iter = iter.into_iter();
@@ -1522,10 +1544,13 @@ pub trait SerializeSeq {
     /// Must match the `Error` type of our `Serializer`.
     type Error: Error;
 
+    /// The format as a type without a lifetime, or `NoRaw<Self::Error>`.
+    type Raw: crate::ser::Raw<Error = Self::Error>;
+
     /// Serialize a sequence element.
     fn serialize_element<T>(&mut self, value: &T) -> Result<(), Self::Error>
     where
-        T: ?Sized + Serialize;
+        T: ?Sized + crate::ser::Emit<Self::Raw>;
 
     /// Finish serializing a sequence.
     fn end(self) -> Result<Self::Ok, Self::Error>;
@@ -1628,10 +1653,13 @@ pub trait SerializeTuple {
     /// Must match the `Error` type of our `Serializer`.
     type Error: Error;
 
+    /// The format as a type without a lifetime, or `NoRaw<Self::Error>`.
+    type Raw: crate::ser::Raw<Error = Self::Error>;
+
     /// Serialize a tuple element.
     fn serialize_element<T>(&mut self, value: &T) -> Result<(), Self::Error>
     where
-        T: ?Sized + Serialize;
+        T: ?Sized + crate::ser::Emit<Self::Raw>;
 
     /// Finish serializing a tuple.
     fn end(self) -> Result<Self::Ok, Self::Error>;
@@ -1679,10 +1707,13 @@ pub trait SerializeTupleStruct {
     /// Must match the `Error` type of our `Serializer`.
     type Error: Error;
 
+    /// The format as a type without a lifetime, or `NoRaw<Self::Error>`.
+    type Raw: crate::ser::Raw<Error = Self::Error>;
+
     /// Serialize a tuple struct field.
     fn serialize_field<T>(&mut self, value: &T) -> Result<(), Self::Error>
     where
-        T: ?Sized + Serialize;
+        T: ?Sized + crate::ser::Emit<Self::Raw>;
 
     /// Finish serializing a tuple struct.
     fn end(self) -> Result<Self::Ok, Self::Error>;
@@ -1743,10 +1774,13 @@ pub trait SerializeTupleVariant {
     /// Must match the `Error` type of our `Serializer`.
     type Error: Error;
 
+    /// The format as a type without a lifetime, or `NoRaw<Self::Error>`.
+    type Raw: crate::ser::Raw<Error = Self::Error>;
+
     /// Serialize a tuple variant field.
     fn serialize_field<T>(&mut self, value: &T) -> Result<(), Self::Error>
     where
-        T: ?Sized + Serialize;
+        T: ?Sized + crate::ser::Emit<Self::Raw>;
 
     /// Finish serializing a tuple variant.
     fn end(self) -> Result<Self::Ok, Self::Error>;
@@ -1815,6 +1849,9 @@ pub trait SerializeMap {
     /// Must match the `Error` type of our `Serializer`.
     type Error: Error;
 
+    /// The format as a type without a lifetime, or `NoRaw<Self::Error>`.
+    type Raw: crate::ser::Raw<Error = Self::Error>;
+
     /// Serialize a map key.
     ///
     /// If possible, `Serialize` implementations are encouraged to use
@@ -1823,7 +1860,7 @@ pub trait SerializeMap {
     /// `serialize_value`.
     fn serialize_key<T>(&mut self, key: &T) -> Result<(), Self::Error>
     where
-        T: ?Sized + Serialize;
+        T: ?Sized + crate::ser::Emit<Self::Raw>;
 
     /// Serialize a map value.
     ///
@@ -1833,7 +1870,7 @@ pub trait SerializeMap {
     /// allowed to panic or produce bogus results.
     fn serialize_value<T>(&mut self, value: &T) -> Result<(), Self::Error>
     where
-        T: ?Sized + Serialize;
+        T: ?Sized + crate::ser::Emit<Self::Raw>;
 
     /// Serialize a map entry consisting of a key and a value.
     ///
@@ -1854,8 +1891,8 @@ pub trait SerializeMap {
     /// [`serialize_value`]: Self::serialize_value
     fn serialize_entry<K, V>(&mut self, key: &K, value: &V) -> Result<(), Self::Error>
     where
-        K: ?Sized + Serialize,
-        V: ?Sized + Serialize,
+        K: ?Sized + crate::ser::Emit<Self::Raw>,
+        V: ?Sized + crate::ser::Emit<Self::Raw>,
     {
         tri!(self.serialize_key(key));
         self.serialize_value(value)
@@ -1911,10 +1948,13 @@ pub trait SerializeStruct {
     /// Must match the `Error` type of our `Serializer`.
     type Error: Error;
 
+    /// The format as a type without a lifetime, or `NoRaw<Self::Error>`.
+    type Raw: crate::ser::Raw<Error = Self::Error>;
+
     /// Serialize a struct field.
     fn serialize_field<T>(&mut self, key: &'static str, value: &T) -> Result<(), Self::Error>
     where
-        T: ?Sized + Serialize;
+        T: ?Sized + crate::ser::Emit<Self::Raw>;
 
     /// Indicate that a struct field has been skipped.
     ///
@@ -1981,10 +2021,13 @@ pub trait SerializeStructVariant {
     /// Must match the `Error` type of our `Serializer`.
     type Error: Error;
 
+    /// The format as a type without a lifetime, or `NoRaw<Self::Error>`.
+    type Raw: crate::ser::Raw<Error = Self::Error>;
+
     /// Serialize a struct variant field.
     fn serialize_field<T>(&mut self, key: &'static str, value: &T) -> Result<(), Self::Error>
     where
-        T: ?Sized + Serialize;
+        T: ?Sized + crate::ser::Emit<Self::Raw>;
 
     /// Indicate that a struct variant field has been skipped.
     ///
