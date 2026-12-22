@@ -7,26 +7,15 @@ load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 rattle_library(
     name = "getrandom",
     const_eval = True,
-    crate_features = ["rattle"],
+    crate_features = ["rattle", "std", "sys_rng"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
     deps = [
         "@rattle//library/std",
         "//cfg-if:cfg_if",
+        "//rand_core:rand_core",
     ],
 )
 
-# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
-# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
-rattle_library(
-    name = "getrandom.kanitli",
-    const_eval = True,
-    crate_features = ["rattle"],
-    root = "src/lib.rs",
-    visibility = ["//visibility:public"],
-    deps = [
-        "@rattle//library/std",
-        "//cfg-if:cfg_if.kanitli",
-    ],
-)
+# Kanıtlı hedef yok: crate'te `unsafe` kod var, Rattle'ın kanıtı elle kanıt (proofs/) ister.

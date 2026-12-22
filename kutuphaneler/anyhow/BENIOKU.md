@@ -1,5 +1,5 @@
 # anyhow (1.0.105) — Rattle sürümü
 
-`rust2rattle port` çıktısı; köprü yok. Altıncı ölçümde denenecek. `AsRef<dyn Error>` Rattle'da `Error::as_ref` yöntemi.
+`rust2rattle port` çıktısı; köprü yok. Ölçüm 6, tur 2.
 
 Rattle'da derleme yeni mantıkla derlenmiş derleyiciyi bekliyor.

@@ -12,17 +12,17 @@ mod ext {
     pub trait StdError {
         fn ext_context<C>(self, context: C) -> Error
         where
-            C: Display + Send + Sync + 'static;
+            C: Display + Send + Sync + 'static + ::core::any::Any;
     }
 
     #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
     impl<E> StdError for E
     where
-        E: crate::StdError + Send + Sync + 'static,
+        E: crate::StdError + Send + Sync + 'static + ::core::any::Any,
     {
         fn ext_context<C>(self, context: C) -> Error
         where
-            C: Display + Send + Sync + 'static,
+            C: Display + Send + Sync + 'static + ::core::any::Any,
         {
             let backtrace = backtrace_if_absent!(&self);
             Error::construct_from_context(context, self, backtrace)
@@ -32,7 +32,7 @@ mod ext {
     impl StdError for Error {
         fn ext_context<C>(self, context: C) -> Error
         where
-            C: Display + Send + Sync + 'static,
+            C: Display + Send + Sync + 'static + ::core::any::Any,
         {
             self.context(context)
         }
@@ -41,11 +41,11 @@ mod ext {
 
 impl<T, E> Context<T, E> for Result<T, E>
 where
-    E: ext::StdError + Send + Sync + 'static,
+    E: ext::StdError + Send + Sync + 'static + ::core::any::Any,
 {
     fn context<C>(self, context: C) -> Result<T, Error>
     where
-        C: Display + Send + Sync + 'static,
+        C: Display + Send + Sync + 'static + ::core::any::Any,
     {
         // Not using map_err to save 2 useless frames off the captured backtrace
         // in ext_context.
@@ -57,7 +57,7 @@ where
 
     fn with_context<C, F>(self, context: F) -> Result<T, Error>
     where
-        C: Display + Send + Sync + 'static,
+        C: Display + Send + Sync + 'static + ::core::any::Any,
         F: FnOnce() -> C,
     {
         match self {
@@ -90,7 +90,7 @@ where
 impl<T> Context<T, Infallible> for Option<T> {
     fn context<C>(self, context: C) -> Result<T, Error>
     where
-        C: Display + Send + Sync + 'static,
+        C: Display + Send + Sync + 'static + ::core::any::Any,
     {
         // Not using ok_or_else to save 2 useless frames off the captured
         // backtrace.
@@ -102,7 +102,7 @@ impl<T> Context<T, Infallible> for Option<T> {
 
     fn with_context<C, F>(self, context: F) -> Result<T, Error>
     where
-        C: Display + Send + Sync + 'static,
+        C: Display + Send + Sync + 'static + ::core::any::Any,
         F: FnOnce() -> C,
     {
         match self {
@@ -137,7 +137,7 @@ where
 impl<C, E> StdError for ContextError<C, E>
 where
     C: Display,
-    E: StdError + 'static,
+    E: StdError + 'static + ::core::any::Any,
 {
     fn source(&self) -> Option<&(dyn StdError + 'static)> {
         Some(&self.error)

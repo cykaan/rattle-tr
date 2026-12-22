@@ -649,13 +649,13 @@ pub trait Context<T, E>: context::private::Sealed {
     /// Wrap the error value with additional context.
     fn context<C>(self, context: C) -> Result<T, Error>
     where
-        C: Display + Send + Sync + 'static;
+        C: Display + Send + Sync + 'static + ::core::any::Any;
 
     /// Wrap the error value with additional context that is evaluated lazily
     /// only once an error does occur.
     fn with_context<C, F>(self, f: F) -> Result<T, Error>
     where
-        C: Display + Send + Sync + 'static,
+        C: Display + Send + Sync + 'static + ::core::any::Any,
         F: FnOnce() -> C;
 }
 
