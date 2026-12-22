@@ -1,5 +1,5 @@
 # bytes (1.12.2) — Rattle sürümü
 
-`rust2rattle port` çıktısı; köprü yok. Rust'ta denendi; gerçek Rattle'da ölçülmedi (deneme dalı).
+`rust2rattle port` çıktısı; köprü yok.
 
-Rattle'da derleme yeni mantıkla derlenmiş derleyiciyi bekliyor.
+Gerçek Rattle'da ölçüldü (22 Aralık 2026, yedinci ölçüm): derlenir, kendi (kaynak içi) testi geçer.

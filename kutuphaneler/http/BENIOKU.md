@@ -1,5 +1,5 @@
 # http (1.6.0) — Rattle sürümü
 
-`rust2rattle port` çıktısı; köprü yok. Rust'ta denendi; gerçek Rattle'da ölçülmedi (deneme dalı).
+`rust2rattle port` çıktısı; köprü yok.
 
-Rattle'da derleme yeni mantıkla derlenmiş derleyiciyi bekliyor.
+Gerçek Rattle'da ölçüldü (22 Aralık 2026, yedinci ölçüm): derlenir, 133 testi geçer (tip adının metnini karşılaştıran bir test Rattle'da kapalı).

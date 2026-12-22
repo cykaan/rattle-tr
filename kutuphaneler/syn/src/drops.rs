@@ -4,9 +4,11 @@ use core::ops::{Deref, DerefMut};
 use core::option;
 use core::slice;
 
+#[cfg(not(feature = "rattle"))]
 #[repr(transparent)]
 pub(crate) struct NoDrop<T: ?Sized>(ManuallyDrop<T>);
 
+#[cfg(not(feature = "rattle"))]
 impl<T> NoDrop<T> {
     pub(crate) fn new(value: T) -> Self
     where
@@ -16,6 +18,7 @@ impl<T> NoDrop<T> {
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 impl<T: ?Sized> Deref for NoDrop<T> {
     type Target = T;
     fn deref(&self) -> &Self::Target {
@@ -23,6 +26,7 @@ impl<T: ?Sized> Deref for NoDrop<T> {
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 impl<T: ?Sized> DerefMut for NoDrop<T> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.0
@@ -55,4 +59,15 @@ fn test_needs_drop() {
     assert!(!needs_drop::<slice::IterMut<NeedsDrop>>());
     assert!(!needs_drop::<option::IntoIter<&NeedsDrop>>());
     assert!(!needs_drop::<option::IntoIter<&mut NeedsDrop>>());
+}
+
+// rattle-tr: Rattle'da `dyn` bu sarmalayıcının içinde duramaz; `TrivialDrop` tiplerinin bırakılması boş olduğundan değer çıplak kalır.
+#[cfg(feature = "rattle")]
+pub (crate) struct NoDrop;
+
+#[cfg(feature = "rattle")]
+impl NoDrop {
+    pub (crate) fn new<T: TrivialDrop>(value: T) -> T {
+        value
+    }
 }

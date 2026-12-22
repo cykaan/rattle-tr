@@ -1,5 +1,5 @@
 # heck (0.5.0) — Rattle sürümü
 
-`rust2rattle port` çıktısı; köprü yok. 
+`rust2rattle port` çıktısı; köprü yok.
 
-Rust'ta sınandı; gerçek Rattle'da henüz ölçülmedi (yedinci ölçüm).
+Gerçek Rattle'da ölçüldü (22 Aralık 2026, yedinci ölçüm): derlenir, testleri geçer; `heck.kanitli` de kanıtlandı.

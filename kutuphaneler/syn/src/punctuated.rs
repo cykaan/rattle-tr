@@ -784,11 +784,17 @@ where
 ///
 /// [module documentation]: self
 pub struct Iter<'a, T: 'a> {
+    #[cfg(not(feature = "rattle"))]
     inner: Box<NoDrop<dyn IterTrait<'a, T> + 'a>>,
+    #[cfg(feature = "rattle")]
+    inner: Box<dyn IterTrait<'a, T> + 'a>,
 }
 
 trait IterTrait<'a, T: 'a>: Iterator<Item = &'a T> + DoubleEndedIterator + ExactSizeIterator {
+    #[cfg(not(feature = "rattle"))]
     fn clone_box(&self) -> Box<NoDrop<dyn IterTrait<'a, T> + 'a>>;
+    #[cfg(feature = "rattle")]
+    fn clone_box(&self) -> Box<dyn IterTrait<'a, T> + 'a>;
 }
 
 struct PrivateIter<'a, T: 'a, P: 'a> {
@@ -887,7 +893,12 @@ where
         + TrivialDrop
         + 'a,
 {
+    #[cfg(not(feature = "rattle"))]
     fn clone_box(&self) -> Box<NoDrop<dyn IterTrait<'a, T> + 'a>> {
+        Box::new(NoDrop::new(self.clone()))
+    }
+    #[cfg(feature = "rattle")]
+    fn clone_box(&self) -> Box<dyn IterTrait<'a, T> + 'a> {
         Box::new(NoDrop::new(self.clone()))
     }
 }
@@ -898,7 +909,10 @@ where
 ///
 /// [module documentation]: self
 pub struct IterMut<'a, T: 'a> {
+    #[cfg(not(feature = "rattle"))]
     inner: Box<NoDrop<dyn IterMutTrait<'a, T, Item = &'a mut T> + 'a>>,
+    #[cfg(feature = "rattle")]
+    inner: Box<dyn IterMutTrait<'a, T, Item = &'a mut T> + 'a>,
 }
 
 trait IterMutTrait<'a, T: 'a>:
