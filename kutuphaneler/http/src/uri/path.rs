@@ -14,6 +14,14 @@ pub struct PathAndQuery {
     pub(super) query: u16,
 }
 
+#[cfg(all(feature = "rattle", not(r2r_rustc)))] // rattle-tr: Rust'ta hazır gelen dönüşüm Rattle'ın std'sinde yok
+impl ::core::convert::TryFrom<PathAndQuery> for PathAndQuery {
+    type Error = ::core::convert::Infallible;
+    fn try_from(value: PathAndQuery) -> ::core::result::Result<PathAndQuery, ::core::convert::Infallible> {
+        Ok(value)
+    }
+}
+
 const NONE: u16 = u16::MAX;
 
 impl PathAndQuery {

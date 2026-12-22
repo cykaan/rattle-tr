@@ -122,6 +122,7 @@ mod if_alloc {
         }
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `AssertUnwindSafe` `Future` değil
     #[cfg(feature = "std")]
     impl<F: FusedFuture> FusedFuture for std::panic::AssertUnwindSafe<F> {
         fn is_terminated(&self) -> bool {

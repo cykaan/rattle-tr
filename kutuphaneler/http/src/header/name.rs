@@ -34,6 +34,14 @@ pub struct HeaderName {
     inner: Repr<Custom>,
 }
 
+#[cfg(all(feature = "rattle", not(r2r_rustc)))] // rattle-tr: Rust'ta hazır gelen dönüşüm Rattle'ın std'sinde yok
+impl ::core::convert::TryFrom<HeaderName> for HeaderName {
+    type Error = ::core::convert::Infallible;
+    fn try_from(value: HeaderName) -> ::core::result::Result<HeaderName, ::core::convert::Infallible> {
+        Ok(value)
+    }
+}
+
 // Almost a full `HeaderName`
 #[derive(Debug, Hash)]
 pub struct HdrName<'a> {

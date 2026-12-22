@@ -54,8 +54,15 @@ impl Error {
         }
     }
 
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
     /// Return true if the underlying error has the same type as T.
     pub fn is<T: error::Error + 'static + ::core::any::Any>(&self) -> bool {
+        self.get_ref().is::<T>()
+    }
+
+    #[cfg(all(feature = "rattle", not(r2r_rustc)))] // rattle-tr: geri dönülen tip ömür taşımaz
+    /// Return true if the underlying error has the same type as T.
+    pub fn is<T: error::Error + 'static + ::core::any::Any + ::core::any::NotGeneric>(&self) -> bool {
         self.get_ref().is::<T>()
     }
 

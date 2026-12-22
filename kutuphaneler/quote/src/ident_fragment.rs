@@ -58,6 +58,7 @@ impl IdentFragment for Ident {
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 impl<T> IdentFragment for Cow<'_, T>
 where
     T: IdentFragment + ToOwned + ?Sized,
@@ -70,6 +71,10 @@ where
         T::fmt(self, f)
     }
 }
+
+// rattle-tr: Rattle'ın `Cow`'u genel tiple yazılamıyor; `str` için
+#[cfg(feature = "rattle")]
+impl IdentFragment for Cow < '_ , str > { fn span (& self) -> Option < Span > { < str > :: span (self) } fn fmt (& self , f : & mut fmt :: Formatter) -> fmt :: Result { < str > :: fmt (self , f) } }
 
 // Limited set of types which this is implemented for, as we want to avoid types
 // which will often include non-identifier characters in their `Display` impl.

@@ -159,10 +159,12 @@
 #[cfg(not(feature = "std"))]
 compile_error!("`std` feature currently required, support for `no_std` may be added later");
 
+#[cfg(not(feature = "rattle"))]
 #[cfg(test)]
 #[macro_use]
 extern crate doc_comment;
 
+#[cfg(not(feature = "rattle"))]
 #[cfg(test)]
 doctest!("../README.md");
 

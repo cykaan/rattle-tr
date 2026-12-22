@@ -44,6 +44,14 @@ use std::str::FromStr;
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct StatusCode(NonZeroU16);
 
+#[cfg(all(feature = "rattle", not(r2r_rustc)))] // rattle-tr: Rust'ta hazır gelen dönüşüm Rattle'ın std'sinde yok
+impl ::core::convert::TryFrom<StatusCode> for StatusCode {
+    type Error = ::core::convert::Infallible;
+    fn try_from(value: StatusCode) -> ::core::result::Result<StatusCode, ::core::convert::Infallible> {
+        Ok(value)
+    }
+}
+
 /// A possible error value when converting a `StatusCode` from a `u16` or `&str`.
 ///
 /// This error indicates that the supplied input was not a valid number, was less

@@ -23,6 +23,14 @@ pub struct HeaderValue {
     is_sensitive: bool,
 }
 
+#[cfg(all(feature = "rattle", not(r2r_rustc)))] // rattle-tr: Rust'ta hazır gelen dönüşüm Rattle'ın std'sinde yok
+impl ::core::convert::TryFrom<HeaderValue> for HeaderValue {
+    type Error = ::core::convert::Infallible;
+    fn try_from(value: HeaderValue) -> ::core::result::Result<HeaderValue, ::core::convert::Infallible> {
+        Ok(value)
+    }
+}
+
 /// A possible error when converting a `HeaderValue` from a string or byte
 /// slice.
 pub struct InvalidHeaderValue {
@@ -741,7 +749,7 @@ impl PartialEq<String> for HeaderValue {
 impl PartialOrd<String> for HeaderValue {
     #[inline]
     fn partial_cmp(&self, other: &String) -> Option<cmp::Ordering> {
-        self.inner.partial_cmp(other.as_bytes())
+        self.inner[..].partial_cmp(other.as_bytes())
     }
 }
 

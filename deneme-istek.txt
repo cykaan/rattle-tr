@@ -1,12 +1,8 @@
 r2r sohbetb-deneme
 futures-core 0.3.34 -
-//zz_deneme:all
-pin-project-lite 0.2.19 -
-crossbeam-utils 0.8.23 -
 bytes 1.12.2 -
-either 1.19.0 -
 quote 1.0.47 -
-futures-sink 0.3.34 -
+//zz_deneme:all
 futures-channel 0.3.34 -
 http 1.6.0 -
 http-body 1.1.0 -

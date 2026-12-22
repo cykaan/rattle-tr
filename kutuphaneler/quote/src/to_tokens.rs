@@ -87,11 +87,16 @@ impl<T: ?Sized + ToTokens> ToTokens for &mut T {
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 impl<'a, T: ?Sized + ToOwned + ToTokens> ToTokens for Cow<'a, T> {
     fn to_tokens(&self, tokens: &mut TokenStream) {
         (**self).to_tokens(tokens);
     }
 }
+
+// rattle-tr: Rattle'ın `Cow`'u genel tiple yazılamıyor; `str` için
+#[cfg(feature = "rattle")]
+impl < 'a > ToTokens for Cow < 'a , str > { fn to_tokens (& self , tokens : & mut TokenStream) { (* * self) . to_tokens (tokens) ; } }
 
 impl<T: ?Sized + ToTokens> ToTokens for Box<T> {
     fn to_tokens(&self, tokens: &mut TokenStream) {

@@ -1891,7 +1891,7 @@ impl PartialEq<BytesMut> for String {
 
 impl PartialOrd<BytesMut> for String {
     fn partial_cmp(&self, other: &BytesMut) -> Option<cmp::Ordering> {
-        <[u8] as PartialOrd<[u8]>>::partial_cmp(self.as_bytes(), other)
+        { let r2r_a: &[u8] = self.as_bytes(); let r2r_b: &[u8] = other; r2r_a.partial_cmp(r2r_b) }
     }
 }
 
@@ -1972,7 +1972,7 @@ impl PartialEq<BytesMut> for &[u8] {
 
 impl PartialOrd<BytesMut> for &[u8] {
     fn partial_cmp(&self, other: &BytesMut) -> Option<cmp::Ordering> {
-        <[u8] as PartialOrd<[u8]>>::partial_cmp(self, other)
+        { let r2r_a: &[u8] = self; let r2r_b: &[u8] = other; r2r_a.partial_cmp(r2r_b) }
     }
 }
 
@@ -2020,7 +2020,7 @@ impl From<BytesMut> for Vec<u8> {
 
                 vec
             } else {
-                return ManuallyDrop::into_inner(bytes).deref().to_vec();
+                return (&*ManuallyDrop::into_inner(bytes)).to_vec();
             }
         };
 

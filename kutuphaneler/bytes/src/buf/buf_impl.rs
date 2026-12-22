@@ -27,7 +27,7 @@ macro_rules! buf_try_get_impl {
         let ret = $this
             .chunk()
             .get(..SIZE)
-            .map(|src| unsafe { $typ::$conv(*(src as *const _ as *const [_; SIZE])) });
+            .map(|src| unsafe { $typ::$conv(*(src.as_ptr() as *const [_; SIZE])) });
 
         if let Some(ret) = ret {
             // if the direct conversion was possible, advance and return

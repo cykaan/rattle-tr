@@ -44,6 +44,14 @@ use std::{fmt, str};
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub struct Method(Inner);
 
+#[cfg(all(feature = "rattle", not(r2r_rustc)))] // rattle-tr: Rust'ta hazır gelen dönüşüm Rattle'ın std'sinde yok
+impl ::core::convert::TryFrom<Method> for Method {
+    type Error = ::core::convert::Infallible;
+    fn try_from(value: Method) -> ::core::result::Result<Method, ::core::convert::Infallible> {
+        Ok(value)
+    }
+}
+
 /// A possible error value when converting `Method` from bytes.
 pub struct InvalidMethod {
     _priv: (),

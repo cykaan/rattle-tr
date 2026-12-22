@@ -14,6 +14,14 @@ pub struct Scheme {
     pub(super) inner: Scheme2,
 }
 
+#[cfg(all(feature = "rattle", not(r2r_rustc)))] // rattle-tr: Rust'ta hazır gelen dönüşüm Rattle'ın std'sinde yok
+impl ::core::convert::TryFrom<Scheme> for Scheme {
+    type Error = ::core::convert::Infallible;
+    fn try_from(value: Scheme) -> ::core::result::Result<Scheme, ::core::convert::Infallible> {
+        Ok(value)
+    }
+}
+
 #[derive(Clone, Debug)]
 pub(super) enum Scheme2<T = Box<ByteStr>> {
     None,

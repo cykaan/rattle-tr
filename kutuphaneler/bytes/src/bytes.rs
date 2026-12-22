@@ -253,7 +253,7 @@ impl Bytes {
     /// will always create a deep copy of the buffer into newly allocated memory.
     pub fn from_owner<T>(owner: T) -> Self
     where
-        T: AsRef<[u8]> + Send + 'static,
+        T: AsRef<[u8]> + Send + 'static + ::core::any::Any,
     {
         // Safety & Miri:
         // The ownership of `owner` is first transferred to the `Owned` wrapper and `Bytes` object.
@@ -926,7 +926,7 @@ impl PartialEq<Bytes> for Vec<u8> {
 
 impl PartialOrd<Bytes> for Vec<u8> {
     fn partial_cmp(&self, other: &Bytes) -> Option<cmp::Ordering> {
-        <[u8] as PartialOrd<[u8]>>::partial_cmp(self, other)
+        { let r2r_a: &[u8] = self; let r2r_b: &[u8] = other; r2r_a.partial_cmp(r2r_b) }
     }
 }
 
@@ -950,7 +950,7 @@ impl PartialEq<Bytes> for String {
 
 impl PartialOrd<Bytes> for String {
     fn partial_cmp(&self, other: &Bytes) -> Option<cmp::Ordering> {
-        <[u8] as PartialOrd<[u8]>>::partial_cmp(self.as_bytes(), other)
+        { let r2r_a: &[u8] = self.as_bytes(); let r2r_b: &[u8] = other; r2r_a.partial_cmp(r2r_b) }
     }
 }
 
@@ -962,7 +962,7 @@ impl PartialEq<Bytes> for &[u8] {
 
 impl PartialOrd<Bytes> for &[u8] {
     fn partial_cmp(&self, other: &Bytes) -> Option<cmp::Ordering> {
-        <[u8] as PartialOrd<[u8]>>::partial_cmp(self, other)
+        { let r2r_a: &[u8] = self; let r2r_b: &[u8] = other; r2r_a.partial_cmp(r2r_b) }
     }
 }
 
@@ -974,7 +974,7 @@ impl PartialEq<Bytes> for &str {
 
 impl PartialOrd<Bytes> for &str {
     fn partial_cmp(&self, other: &Bytes) -> Option<cmp::Ordering> {
-        <[u8] as PartialOrd<[u8]>>::partial_cmp(self.as_bytes(), other)
+        { let r2r_a: &[u8] = self.as_bytes(); let r2r_b: &[u8] = other; r2r_a.partial_cmp(r2r_b) }
     }
 }
 
@@ -1115,7 +1115,7 @@ impl From<Box<[u8]>> for Bytes {
         }
 
         let len = slice.len();
-        let ptr = Box::into_raw(slice) as *mut u8;
+        let ptr = slice.into_vec().leak().as_mut_ptr();
 
         if ptr as usize & 0x1 == 0 {
             let data = ptr_map(ptr, |addr| addr | KIND_VEC);
@@ -1178,8 +1178,8 @@ impl From<Bytes> for Vec<u8> {
 impl fmt::Debug for Vtable {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Vtable")
-            .field("clone", &(self.clone as *const ()))
-            .field("drop", &(self.drop as *const ()))
+            .field("clone", &(unsafe { ::core::mem::transmute_copy::<_, *const ()>(&self.clone) }))
+            .field("drop", &(unsafe { ::core::mem::transmute_copy::<_, *const ()>(&self.drop) }))
             .finish()
     }
 }

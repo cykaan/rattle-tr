@@ -99,6 +99,14 @@ pub struct Uri {
     path_and_query: PathAndQuery,
 }
 
+#[cfg(all(feature = "rattle", not(r2r_rustc)))] // rattle-tr: Rust'ta hazır gelen dönüşüm Rattle'ın std'sinde yok
+impl ::core::convert::TryFrom<Uri> for Uri {
+    type Error = ::core::convert::Infallible;
+    fn try_from(value: Uri) -> ::core::result::Result<Uri, ::core::convert::Infallible> {
+        Ok(value)
+    }
+}
+
 /// The various parts of a URI.
 ///
 /// This struct is used to provide to and retrieve from a URI.

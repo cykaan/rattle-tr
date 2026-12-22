@@ -27,6 +27,14 @@ pub struct Authority {
     pub(super) data: ByteStr,
 }
 
+#[cfg(all(feature = "rattle", not(r2r_rustc)))] // rattle-tr: Rust'ta hazır gelen dönüşüm Rattle'ın std'sinde yok
+impl ::core::convert::TryFrom<Authority> for Authority {
+    type Error = ::core::convert::Infallible;
+    fn try_from(value: Authority) -> ::core::result::Result<Authority, ::core::convert::Infallible> {
+        Ok(value)
+    }
+}
+
 impl Authority {
     pub(super) fn empty() -> Self {
         Authority {
