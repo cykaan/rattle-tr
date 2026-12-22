@@ -120,7 +120,7 @@ macro_rules! impl_parse_for_custom_punctuation {
                 $crate::__private::peek_punct(cursor, $crate::stringify_punct!($($tt)+))
             }
 
-            fn display() -> &'static $crate::__private::str {
+            fn display() -> &'static str {
                 $crate::__private::concat!("`", $crate::stringify_punct!($($tt)+), "`")
             }
         }

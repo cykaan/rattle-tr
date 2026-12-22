@@ -138,7 +138,7 @@ macro_rules! impl_parse_for_custom_keyword {
                 }
             }
 
-            fn display() -> &'static $crate::__private::str {
+            fn display() -> &'static str {
                 $crate::__private::concat!("`", $crate::__private::stringify!($ident), "`")
             }
         }

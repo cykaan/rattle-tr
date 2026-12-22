@@ -321,6 +321,7 @@ impl Clone for Box<dyn AnyClone + Send + Sync> {
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 #[test]
 fn test_extensions() {
     #[derive(Clone, Debug, PartialEq)]

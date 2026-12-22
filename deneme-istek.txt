@@ -1,6 +1,4 @@
 r2r sohbetb-deneme
-quote 1.0.47 -
 http 1.6.0 -
 http-body 1.1.0 -
-git:cykaan/tellforge dea1a6ff2e6f4f4aa737d7bf94509f8b74bec77d -
 syn 3.0.10 -

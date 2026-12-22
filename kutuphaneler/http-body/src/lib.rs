@@ -149,11 +149,11 @@ impl<'r2r, R2rT: ?Sized + Body> Body for ::core::pin::Pin<&'r2r mut R2rT> {
     }
 
     fn is_end_stream(&self) -> bool {
-        self.as_ref().is_end_stream()
+        (**self).is_end_stream()
     }
 
     fn size_hint(&self) -> SizeHint {
-        self.as_ref().size_hint()
+        (**self).size_hint()
     }
 }
 
@@ -171,11 +171,11 @@ impl<R2rT: ?Sized + Body> Body for ::core::pin::Pin<::__r2r_std::boxed::Box<R2rT
     }
 
     fn is_end_stream(&self) -> bool {
-        self.as_ref().is_end_stream()
+        (**self).is_end_stream()
     }
 
     fn size_hint(&self) -> SizeHint {
-        self.as_ref().size_hint()
+        (**self).size_hint()
     }
 }
 

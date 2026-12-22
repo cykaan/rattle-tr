@@ -27,7 +27,8 @@ pub type FmtResult = core::fmt::Result;
 #[doc(hidden)]
 pub type bool = core::primitive::bool;
 #[doc(hidden)]
-pub type str = r2r_ilkel::Str;
+#[cfg(not(feature = "rattle"))]
+pub type str = core::primitive::str;
 
 #[cfg(feature = "printing")]
 #[doc(hidden)]
@@ -71,8 +72,3 @@ pub use quote::{ToTokens, TokenStreamExt};
 
 #[doc(hidden)]
 pub struct private(pub(crate) ());
-
-#[doc(hidden)]
-mod r2r_ilkel {
-    pub type Str = str;
-}
