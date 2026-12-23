@@ -40,7 +40,6 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/rust-itertools/itertools"
 
 [features]
-r2r_kanit = []
 rattle = []
 default = ["use_std"]
 use_alloc = []
@@ -184,7 +183,3 @@ version = "0.7"
 
 [profile.bench]
 debug = 2
-
-# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
-[lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(r2r_rustc)'] }

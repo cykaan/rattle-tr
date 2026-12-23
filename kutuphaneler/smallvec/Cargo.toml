@@ -96,8 +96,3 @@ default-features = false
 [dev-dependencies.bincode1]
 version = "1.0.1"
 package = "bincode"
-
-
-# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
-[lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(r2r_rustc)'] }

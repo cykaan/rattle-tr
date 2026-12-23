@@ -106,7 +106,3 @@ check-cfg = [
 
 [package.metadata.rust2rattle]
 build_rs = "pinned"
-
-# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
-
-# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.

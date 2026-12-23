@@ -564,7 +564,6 @@ impl<T> ScopedJoinHandle<'_, T> {
     }
 }
 
-#[cfg(not(feature = "rattle"))] // rattle-tr: kullandığı `std::os` modülü Rattle'da yok
 /// Unix-specific extensions.
 #[cfg(unix)]
 mod unix {

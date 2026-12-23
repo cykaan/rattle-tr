@@ -83,7 +83,6 @@ where
         (lower_bound, upper_bound)
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<B, G>(self, init: B, mut f: G) -> B
     where
         G: FnMut(B, Self::Item) -> B,

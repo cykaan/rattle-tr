@@ -45,7 +45,6 @@ where
         (self.n, Some(self.n))
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<B, F>(self, mut init: B, mut f: F) -> B
     where
         F: FnMut(B, Self::Item) -> B,
@@ -70,7 +69,6 @@ where
         self.next()
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `DoubleEndedIterator::rfold` final; trait'inki aynı sonucu verir
     #[inline]
     fn rfold<B, F>(self, init: B, f: F) -> B
     where

@@ -66,6 +66,7 @@ impl<T> AtomicCell<T> {
         }
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: kısmi taşıma
     /// Consumes the atomic and returns the contained value.
     ///
     /// This is safe because passing `self` by value guarantees that no other threads are
@@ -98,16 +99,20 @@ impl<T> AtomicCell<T> {
         #[inline]
         #[must_use]
         const unsafe fn transmute_copy_by_val<Src, Dst>(src: Src) -> Dst {
-            
+            #[repr(C)]
+            union ConstHack<Src, Dst> {
+                src: ManuallyDrop<Src>,
+                dst: ManuallyDrop<Dst>,
+            }
             assert!(mem::size_of::<Src>() >= mem::size_of::<Dst>()); // assertion copied from transmute_copy
             // SAFETY: ConstHack is #[repr(C)] union, and the caller must guarantee that
             // transmuting Src to Dst is safe.
-            {
-        // rattle-tr: `union` yerine aynı baytları okuyan çağrı (rust2rattle)
-        let r2r_yeni = unsafe { ::core::mem::transmute_copy::<Src, Dst>(&src) };
-        ::core::mem::forget(src);
-        r2r_yeni
-    }
+            ManuallyDrop::into_inner(
+                ConstHack::<Src, Dst> {
+                    src: ManuallyDrop::new(src),
+                }
+                .dst,
+            )
         }
 
         // SAFETY:

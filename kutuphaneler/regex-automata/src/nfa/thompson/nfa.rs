@@ -630,7 +630,7 @@ impl NFA {
     /// ```
     #[inline]
     pub fn state(&self, id: StateID) -> &State {
-        &self.states()[id.as_usize()]
+        &self.states()[id]
     }
 
     /// Returns a slice of all states in this NFA.
@@ -1450,10 +1450,10 @@ impl Inner {
         for state in &mut self.states {
             state.remap(old_to_new);
         }
-        self.start_anchored = old_to_new[self.start_anchored.as_usize()];
-        self.start_unanchored = old_to_new[self.start_unanchored.as_usize()];
+        self.start_anchored = old_to_new[self.start_anchored];
+        self.start_unanchored = old_to_new[self.start_unanchored];
         for id in self.start_pattern.iter_mut() {
-            *id = old_to_new[(*id).as_usize()];
+            *id = old_to_new[*id];
         }
     }
 }
@@ -1696,29 +1696,29 @@ impl State {
     fn remap(&mut self, remap: &[StateID]) {
         match *self {
             State::ByteRange { ref mut trans } => {
-                trans.next = remap[trans.next.as_usize()]
+                trans.next = remap[trans.next]
             }
             State::Sparse(SparseTransitions { ref mut transitions }) => {
                 for t in transitions.iter_mut() {
-                    t.next = remap[t.next.as_usize()];
+                    t.next = remap[t.next];
                 }
             }
             State::Dense(DenseTransitions { ref mut transitions }) => {
                 for sid in transitions.iter_mut() {
-                    *sid = remap[(*sid).as_usize()];
+                    *sid = remap[*sid];
                 }
             }
-            State::Look { ref mut next, .. } => *next = remap[(*next).as_usize()],
+            State::Look { ref mut next, .. } => *next = remap[*next],
             State::Union { ref mut alternates } => {
                 for alt in alternates.iter_mut() {
-                    *alt = remap[(*alt).as_usize()];
+                    *alt = remap[*alt];
                 }
             }
             State::BinaryUnion { ref mut alt1, ref mut alt2 } => {
-                *alt1 = remap[(*alt1).as_usize()];
-                *alt2 = remap[(*alt2).as_usize()];
+                *alt1 = remap[*alt1];
+                *alt2 = remap[*alt2];
             }
-            State::Capture { ref mut next, .. } => *next = remap[(*next).as_usize()],
+            State::Capture { ref mut next, .. } => *next = remap[*next],
             State::Fail => {}
             State::Match { .. } => {}
         }

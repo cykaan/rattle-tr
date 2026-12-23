@@ -750,8 +750,8 @@ fn test_borrow_mut() {
 
 #[test]
 fn test_from() {
-    assert_eq!(&(*SmallVec::<[u32; 2]>::from(&[1][..]))[..], [1]);
-    assert_eq!(&(*SmallVec::<[u32; 2]>::from(&[1, 2, 3][..]))[..], [1, 2, 3]);
+    assert_eq!(&SmallVec::<[u32; 2]>::from(&[1][..])[..], [1]);
+    assert_eq!(&SmallVec::<[u32; 2]>::from(&[1, 2, 3][..])[..], [1, 2, 3]);
 
     let vec = alloc::vec![];
     let small_vec: SmallVec<[u8; 3]> = SmallVec::from(vec);
@@ -781,9 +781,9 @@ fn test_from() {
 
 #[test]
 fn test_from_slice() {
-    assert_eq!(&(*SmallVec::<[u32; 2]>::from_slice(&[1][..]))[..], [1]);
+    assert_eq!(&SmallVec::<[u32; 2]>::from_slice(&[1][..])[..], [1]);
     assert_eq!(
-        &(*SmallVec::<[u32; 2]>::from_slice(&[1, 2, 3][..]))[..],
+        &SmallVec::<[u32; 2]>::from_slice(&[1, 2, 3][..])[..],
         [1, 2, 3]
     );
 }
@@ -1010,7 +1010,7 @@ fn test_retain_patterns_and_zst() {
         thread_local
     };
 
-    thread_local! { static ZST_DROPS: ::std::cell::Cell<usize> = ::std::cell::Cell::new(0); }
+    thread_local! { static ZST_DROPS: Cell<usize> = Cell::new(0); }
     struct Zst;
     impl Drop for Zst {
         fn drop(&mut self) { ZST_DROPS.with(|x| x.set(x.get() + 1)); }
@@ -1067,10 +1067,10 @@ fn test_resize() {
     let mut v: SmallVec<[i32; 8]> = SmallVec::new();
     v.push(1);
     v.resize(5, 0);
-    assert_eq!((*v)[..], [1, 0, 0, 0, 0][..]);
+    assert_eq!(v[..], [1, 0, 0, 0, 0][..]);
 
     v.resize(2, -1);
-    assert_eq!((*v)[..], [1, 0][..]);
+    assert_eq!(v[..], [1, 0][..]);
 }
 
 #[cfg(feature = "write")]
@@ -1129,7 +1129,7 @@ fn grow_to_shrink() {
     assert_eq!(v.capacity(), 2);
     assert_eq!(v.len(), 0);
     v.push(4);
-    assert_eq!((*v)[..], [4]);
+    assert_eq!(v[..], [4]);
 }
 
 #[test]
@@ -1141,7 +1141,7 @@ fn resumable_extend() {
         .scan(0, |_, ch| if ch.is_whitespace() { None } else { Some(ch) });
     let mut v: SmallVec<[char; 4]> = SmallVec::new();
     v.extend(it);
-    assert_eq!((*v)[..], ['a']);
+    assert_eq!(v[..], ['a']);
 }
 
 // #139
@@ -1162,7 +1162,7 @@ fn grow_spilled_same_size() {
     // grow with the same capacity
     v.grow(4);
     assert_eq!(v.capacity(), 4);
-    assert_eq!((*v)[..], [0, 1, 2]);
+    assert_eq!(v[..], [0, 1, 2]);
 }
 
 #[cfg(feature = "const_generics")]

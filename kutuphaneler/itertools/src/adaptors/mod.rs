@@ -75,7 +75,6 @@ where
         size_hint::add(self.i.size_hint(), self.j.size_hint())
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<B, F>(self, mut init: B, mut f: F) -> B
     where
         F: FnMut(B, Self::Item) -> B,
@@ -197,7 +196,6 @@ where
         (lower, upper)
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<B, F>(self, mut init: B, mut f: F) -> B
     where
         F: FnMut(B, Self::Item) -> B,
@@ -325,7 +323,6 @@ where
         }
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::all` final; trait'inki aynı sonucu verir
     fn all<G>(&mut self, mut f: G) -> bool
     where
         G: FnMut(Self::Item) -> bool,
@@ -338,7 +335,6 @@ where
         self.iter.all(f)
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<Acc, G>(mut self, init: Acc, mut f: G) -> Acc
     where
         G: FnMut(Acc, Self::Item) -> Acc,
@@ -429,7 +425,6 @@ where
         sh
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<Acc, G>(self, mut accum: Acc, mut f: G) -> Acc
     where
         G: FnMut(Acc, Self::Item) -> Acc,
@@ -588,7 +583,6 @@ where
         (0, self.iter.size_hint().1)
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<B, F>(mut self, acc: B, mut f: F) -> B
     where
         Self: Sized,
@@ -658,7 +652,6 @@ where
         self.iter.count()
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<B, F>(self, init: B, f: F) -> B
     where
         F: FnMut(B, Self::Item) -> B,
@@ -700,7 +693,6 @@ impl<I: Iterator> Iterator for Tuple1Combination<I> {
         self.iter.count()
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<B, F>(self, init: B, f: F) -> B
     where
         F: FnMut(B, Self::Item) -> B,
@@ -918,7 +910,6 @@ where
         (0, self.iter.size_hint().1)
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<Acc, Fold>(self, init: Acc, fold_f: Fold) -> Acc
     where
         Fold: FnMut(Acc, Self::Item) -> Acc,
@@ -929,7 +920,6 @@ where
             .fold(init, fold_f)
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::collect` final; trait'inki aynı sonucu verir
     fn collect<C>(self) -> C
     where
         C: FromIterator<Self::Item>,
@@ -954,7 +944,6 @@ where
         })
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `DoubleEndedIterator::rfold` final; trait'inki aynı sonucu verir
     fn rfold<Acc, Fold>(self, init: Acc, fold_f: Fold) -> Acc
     where
         Fold: FnMut(Acc, Self::Item) -> Acc,
@@ -1026,7 +1015,6 @@ where
         (0, self.iter.size_hint().1)
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<Acc, Fold>(self, init: Acc, fold_f: Fold) -> Acc
     where
         Fold: FnMut(Acc, Self::Item) -> Acc,
@@ -1037,7 +1025,6 @@ where
             .fold(init, fold_f)
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::collect` final; trait'inki aynı sonucu verir
     fn collect<C>(self) -> C
     where
         C: FromIterator<Self::Item>,
@@ -1062,7 +1049,6 @@ where
         })
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `DoubleEndedIterator::rfold` final; trait'inki aynı sonucu verir
     fn rfold<Acc, Fold>(self, init: Acc, fold_f: Fold) -> Acc
     where
         Fold: FnMut(Acc, Self::Item) -> Acc,
@@ -1124,7 +1110,6 @@ where
         (0, self.iter.size_hint().1)
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<B, G>(self, init: B, mut func: G) -> B
     where
         G: FnMut(B, Self::Item) -> B,
@@ -1152,7 +1137,6 @@ where
             .find_map(|(count, val)| f(val).then_some(count))
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `DoubleEndedIterator::rfold` final; trait'inki aynı sonucu verir
     fn rfold<B, G>(self, init: B, mut func: G) -> B
     where
         G: FnMut(B, Self::Item) -> B,

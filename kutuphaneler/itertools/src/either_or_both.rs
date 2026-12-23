@@ -402,7 +402,7 @@ impl<A, B> EitherOrBoth<A, B> {
                 } else {
                     // SAFETY: The above pattern will always match, since we just
                     // set `self` equal to `Both`.
-                    { #[cfg(not(feature = "rattle"))] { unsafe { std::hint::unreachable_unchecked () } } #[cfg(feature = "rattle")] { unreachable!() } }
+                    unsafe { std::hint::unreachable_unchecked() }
                 }
             }
         }
@@ -443,7 +443,7 @@ impl<A, B> EitherOrBoth<A, B> {
                 } else {
                     // SAFETY: The above pattern will always match, since we just
                     // set `self` equal to `Both`.
-                    { #[cfg(not(feature = "rattle"))] { unsafe { std::hint::unreachable_unchecked () } } #[cfg(feature = "rattle")] { unreachable!() } }
+                    unsafe { std::hint::unreachable_unchecked() }
                 }
             }
         }
@@ -458,7 +458,7 @@ impl<A, B> EitherOrBoth<A, B> {
         } else {
             // SAFETY: The above pattern will always match, since we just
             // set `self` equal to `Both`.
-            { #[cfg(not(feature = "rattle"))] { unsafe { std::hint::unreachable_unchecked () } } #[cfg(feature = "rattle")] { unreachable!() } }
+            unsafe { std::hint::unreachable_unchecked() }
         }
     }
 }

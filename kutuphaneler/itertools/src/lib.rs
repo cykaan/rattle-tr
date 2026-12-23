@@ -1,6 +1,6 @@
 #![warn(missing_docs, clippy::default_numeric_fallback)]
 #![warn(missing_debug_implementations)]
-
+#![crate_name = "itertools"]
 #![cfg_attr(not(feature = "use_std"), no_std)]
 #![doc(test(attr(deny(warnings), allow(deprecated, unstable_name_collisions))))]
 
@@ -795,7 +795,6 @@ pub trait Itertools: Iterator {
         groupbylazy::new_chunks(self, size)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Return an iterator over all contiguous windows producing tuples of
     /// a specific size (up to 12).
     ///
@@ -838,7 +837,6 @@ pub trait Itertools: Iterator {
         tuple_impl::tuple_windows(self)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Return an iterator over all windows, wrapping back to the first
     /// elements when the window would otherwise exceed the length of the
     /// iterator, producing tuples of a specific size (up to 12).
@@ -874,7 +872,6 @@ pub trait Itertools: Iterator {
     {
         tuple_impl::circular_tuple_windows(self)
     }
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Return an iterator that groups the items in tuples of a specific size
     /// (up to 12).
     ///
@@ -1078,7 +1075,6 @@ pub trait Itertools: Iterator {
         adaptors::map_into(self)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Return an iterator adaptor that applies the provided closure
     /// to every `Result::Ok` value. `Result::Err` values are
     /// unchanged.
@@ -1098,7 +1094,6 @@ pub trait Itertools: Iterator {
         adaptors::map_ok(self, f)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Return an iterator adaptor that filters every `Result::Ok`
     /// value with the provided closure. `Result::Err` values are
     /// unchanged.
@@ -1118,7 +1113,6 @@ pub trait Itertools: Iterator {
         adaptors::filter_ok(self, f)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Return an iterator adaptor that filters and transforms every
     /// `Result::Ok` value with the provided closure. `Result::Err`
     /// values are unchanged.
@@ -1138,7 +1132,6 @@ pub trait Itertools: Iterator {
         adaptors::filter_map_ok(self, f)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Return an iterator adaptor that flattens every `Result::Ok` value into
     /// a series of `Result::Ok` values. `Result::Err` values are unchanged.
     ///
@@ -1164,7 +1157,6 @@ pub trait Itertools: Iterator {
         flatten_ok::flatten_ok(self)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// “Lift” a function of the values of the current iterator so as to process
     /// an iterator of `Result` values instead.
     ///
@@ -1311,7 +1303,7 @@ pub trait Itertools: Iterator {
     /// ```
     #[inline]
     #[doc(alias = "comm")]
-    fn merge_join_by<J, F, T>(self, other: J, cmp_fn: F) -> crate :: merge_join :: MergeBy < Self , J :: IntoIter , crate :: merge_join :: MergeFuncLR < F , T > >
+    fn merge_join_by<J, F, T>(self, other: J, cmp_fn: F) -> MergeJoinBy<Self, J::IntoIter, F>
     where
         J: IntoIterator,
         F: FnMut(&Self::Item, &J::Item) -> T,
@@ -1810,7 +1802,6 @@ pub trait Itertools: Iterator {
         unique_impl::unique_by_with_hasher(self, f, hash_builder)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Return an iterator adaptor that borrows from this iterator and
     /// takes items while the closure `accept` returns `true`.
     ///
@@ -1831,7 +1822,6 @@ pub trait Itertools: Iterator {
         peeking_take_while::peeking_take_while(self, accept)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Return an iterator adaptor that borrows from a `Clone`-able iterator
     /// to only pick off elements while the predicate `accept` returns `true`.
     ///
@@ -1926,7 +1916,6 @@ pub trait Itertools: Iterator {
         take_while_inclusive::TakeWhileInclusive::new(self, accept)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Return an iterator adaptor that filters `Option<A>` iterator elements
     /// and produces `A`. Stops on the first `None` encountered.
     ///
@@ -2327,6 +2316,7 @@ pub trait Itertools: Iterator {
     }
 
     // non-adaptor methods
+    #[cfg(not(feature = "rattle"))] // rattle-tr: kısmi taşıma
     /// Advances the iterator and returns the next items grouped in an array of
     /// a specific size.
     ///
@@ -2347,6 +2337,7 @@ pub trait Itertools: Iterator {
         next_array::next_array(self)
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: kısmi taşıma
     /// Collects all items from the iterator into an array of a specific size.
     ///
     /// If the number of elements inside the iterator is **exactly** equal to
@@ -2371,7 +2362,6 @@ pub trait Itertools: Iterator {
         self.next_array().filter(|_| self.next().is_none())
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Advances the iterator and returns the next items grouped in a tuple of
     /// a specific size (up to 12).
     ///
@@ -2393,7 +2383,6 @@ pub trait Itertools: Iterator {
         T::collect_from_iter_no_buf(self)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Collects all items from the iterator into a tuple of a specific size
     /// (up to 12).
     ///
@@ -2680,7 +2669,6 @@ pub trait Itertools: Iterator {
         self
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Consume the last `n` elements from the iterator eagerly,
     /// and return the same iterator again.
     ///
@@ -2739,7 +2727,6 @@ pub trait Itertools: Iterator {
         self.collect()
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// `.try_collect()` is more convenient way of writing
     /// `.collect::<Result<_, _>>()`
     ///
@@ -2771,7 +2758,6 @@ pub trait Itertools: Iterator {
         self.collect()
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Assign to each reference in `self` from the `from` iterator,
     /// stopping at the shortest of the two iterators.
     ///
@@ -2892,7 +2878,6 @@ pub trait Itertools: Iterator {
         format::new_format(self, sep, format)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Fold `Result` values from an iterator.
     ///
     /// Only `Ok` values are folded. If no error is encountered, the folded
@@ -2949,7 +2934,6 @@ pub trait Itertools: Iterator {
         Ok(start)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Fold `Option` values from an iterator.
     ///
     /// Only `Some` values are folded. If no `None` is encountered, the folded
@@ -4037,7 +4021,6 @@ pub trait Itertools: Iterator {
         (left, right)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Partition a sequence of `Result`s into one list of all the `Ok` elements
     /// and another list of all the `Err` elements.
     ///
@@ -4065,7 +4048,6 @@ pub trait Itertools: Iterator {
         })
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Return a `HashMap` of keys mapped to `Vec`s of values. Keys and values
     /// are taken from `(Key, Value)` tuple pairs yielded by the input iterator.
     ///
@@ -4091,7 +4073,6 @@ pub trait Itertools: Iterator {
         group_map::into_group_map_with_hasher(self, RandomState::new())
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Return a `HashMap` of keys mapped to `Vec`s of values, using the hash builder for hashing.
     /// See [.into_group_map()](crate::Itertools::into_group_map) for more information.
     ///
@@ -4121,7 +4102,6 @@ pub trait Itertools: Iterator {
         group_map::into_group_map_with_hasher(self, hash_builder)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Return a `HashMap` of keys mapped to `Vec`s of values. The key is specified
     /// in the closure. The values are taken from the input iterator.
     ///
@@ -4159,7 +4139,6 @@ pub trait Itertools: Iterator {
         group_map::into_group_map_by_with_hasher(self, f, RandomState::new())
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Return a `HashMap` of keys mapped to `Vec`s of values, using the hash builder for hashing.
     /// See [.into_group_map_by()](crate::Itertools::into_group_map_by) for more information.
     ///
@@ -4205,7 +4184,6 @@ pub trait Itertools: Iterator {
         group_map::into_group_map_by_with_hasher(self, f, hash_builder)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Constructs a `GroupingMap` to be used later with one of the efficient
     /// group-and-fold operations it allows to perform.
     ///
@@ -4224,7 +4202,6 @@ pub trait Itertools: Iterator {
         grouping_map::new(self, RandomState::new())
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Constructs a `GroupingMap` to be used later with one of the efficient
     /// group-and-fold operations it allows to perform, using the specified hash builder for
     /// hashing the elements.
@@ -4239,7 +4216,6 @@ pub trait Itertools: Iterator {
         grouping_map::new(self, hash_builder)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Constructs a `GroupingMap` to be used later with one of the efficient
     /// group-and-fold operations it allows to perform.
     ///
@@ -4261,7 +4237,6 @@ pub trait Itertools: Iterator {
         )
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Constructs a `GroupingMap` to be used later with one of the efficient
     /// group-and-fold operations it allows to perform, using the specified hash builder for
     /// hashing the keys.
@@ -5115,7 +5090,6 @@ pub trait Itertools: Iterator {
         self.map(f).counts_with_hasher(hash_builder)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Converts an iterator of tuples into a tuple of containers.
     ///
     /// It consumes an entire iterator of n-ary tuples, producing `n` collections, one for each
