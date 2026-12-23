@@ -327,6 +327,10 @@ impl<'a> Terms<'a> {
                         return Err(Error::Unsupported(Feature::NestedRankedBound));
                     }
                     let inside = current.inside;
+                    if let Some(term) = self.cite_bound(&inner, index, method, inside)? {
+                        current.given.push(term);
+                        continue;
+                    }
                     waiting.push(current);
                     current = self.open_method(&inner, index, method, inside)?;
                 }
@@ -400,12 +404,14 @@ impl<'a> Terms<'a> {
 
         let mut left = constraints_from(self, picked.first_slot, picked.first_bound)?;
         left.reverse();
+        let inside = depth.saturating_add(2);
+        self.open_parts(inside);
         Ok(Opened {
             witness: witness.clone(),
             index,
             method,
             arguments: picked.arguments.clone(),
-            inside: depth.saturating_add(2),
+            inside,
             left,
             given: Vec::new(),
         })
@@ -421,14 +427,17 @@ impl<'a> Terms<'a> {
             given,
             ..
         } = opened;
+        let given = self.close_parts(list(given));
+        self.open_parts(inside);
         let callable = self.callable(summaries, method, &arguments, inside)?;
+        let callable = self.close_parts(callable);
         let instance = Named::new()
             .with(
                 "generic_args",
                 self.generic_args(&own_arguments(method.item(), &arguments))?,
             )
-            .with("Ghosts", self.type_of_picked_ghosts()?)
-            .with("constraints", self.over_ghosts(list(given)))
+            .with("Ghosts", self.type_of_picked_ghosts(inside.saturating_sub(1))?)
+            .with("constraints", self.over_ghosts(given))
             .with("callable", self.over_ghosts(callable));
         let at_picked = self.over_picked(instance.into_record());
         self.end_picking();

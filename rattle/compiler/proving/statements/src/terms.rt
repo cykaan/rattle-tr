@@ -5,6 +5,7 @@
 
 pub(crate) mod built_in;
 mod erasure;
+pub(crate) mod remembered;
 pub(crate) mod shared;
 
 ghost { from Rattle.statements.specs.Slots use least_path };
@@ -113,6 +114,7 @@ pub struct Terms<'a> {
     pub(crate) opened: Vec<crate::scope::Opened<'a>>,
     /// What `find_slot` has found, since each search follows every earlier slot's path.
     pub(crate) found: Vec<(Value<'a>, Slot)>,
+    pub(crate) remembered: Option<Arc<remembered::Remembered<'a>>>,
     /// The scopes of the items that it has cited.
     pub(crate) scopes: BTreeMap<ItemId, Arc<Scope<'a>>>,
     /// While a type's values are being declared, the crate's types that have a `Model` or an `Owns`.
@@ -139,6 +141,10 @@ pub struct Terms<'a> {
     /// Only a proof's terms may. See `shared.rt`.
     pub shares_parts: bool,
     parts: Vec<shared::Parts<'a>>,
+    /// While a contract's bounds are being stated, where what a bound says of a method is defined.
+    pub(crate) citing: Option<crate::callable::sharing::Citing>,
+    /// The generic methods whose definitions it has cited there.
+    pub(crate) cites: Vec<types::FunctionRef<'a>>,
 }
 
 /// It isn't derived, so that a proof sees one call and not each field's drop.
@@ -167,6 +173,7 @@ impl<'a> Terms<'a> {
             opened_lives: Vec::new(),
             open_impls: 0,
             found: Vec::new(),
+            remembered: None,
             scopes: BTreeMap::new(),
             picked: Vec::new(),
             opened: Vec::new(),
@@ -183,6 +190,8 @@ impl<'a> Terms<'a> {
             changing: Vec::new(),
             shares_parts: false,
             parts: Vec::new(),
+            citing: None,
+            cites: Vec::new(),
         })
     }
 
@@ -538,6 +547,9 @@ impl<'a> Terms<'a> {
         requires { 0 < least_path sort }
     {
         let witness = witness.general();
+        if let Some(slot) = self.remembered_slot(&witness, sort) {
+            return Ok(slot);
+        }
         for (other, slot) in &self.found {
             if slot.sort == sort && other.is(&witness) {
                 return Ok(slot.clone());
@@ -670,6 +682,9 @@ impl<'a> Terms<'a> {
             Sort::Kept => self.draft_kept(&value),
             _ => {
                 self.scope.check_routes(&other.scope, path, at)?;
+                if self.has_open_parts() {
+                    return Ok(members(&value));
+                }
                 self.draft_members(&value)
             }
         }

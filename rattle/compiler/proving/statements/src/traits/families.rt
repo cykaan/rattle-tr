@@ -6,6 +6,7 @@
 //! A method of such a type's bound is like a generic one, so its arguments' bounds promise nothing. No
 //! constraint says that the type is `Copy` or `Sync`, or has a bound's generic method.
 
+use crate::functions::idle_bounds::idle_bounds;
 use crate::callable::{Constraint, add_constraints, method_arguments};
 use crate::functions::summarize_unwritten;
 use crate::names::{Named, list, logic, quote_bool, quote_id, quote_index, take_from};
@@ -266,8 +267,9 @@ impl<'a> Terms<'a> {
     pub fn given_by(&mut self, argument: &Value<'a>) -> Result<Vec<Constraint<'a>>, Error> {
         let (mut witnesses, mut given) = (Vec::new(), Vec::new());
         self.add_witnesses(argument, &mut witnesses)?;
+        let idle = idle_bounds(self)?;
         for witness in witnesses {
-            add_constraints(self, &witness, &mut given)?;
+            add_constraints(self, &witness, &idle, &mut given)?;
         }
         Ok(given)
     }
@@ -277,10 +279,11 @@ impl<'a> Terms<'a> {
         self.add_witnesses(root, &mut witnesses)?;
         witnesses.pop();
 
+        let idle = idle_bounds(self)?;
         for witness in witnesses {
             if !self.is_marker(&witness)? {
                 let mut constraints = Vec::new();
-                add_constraints(self, &witness, &mut constraints)?;
+                add_constraints(self, &witness, &idle, &mut constraints)?;
                 all.push(OfFamily::Parts(witness.clone()));
                 for constraint in constraints {
                     if let Constraint::Method(_, index, method) = constraint {

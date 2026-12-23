@@ -21,7 +21,7 @@ pub(crate) mod specs;
 mod summarizing;
 pub(crate) mod values;
 
-use crate::callable::sharing::IN_CONTRACT;
+use crate::callable::sharing::{Citing, IN_CONTRACT};
 use crate::callable::{
     all_constraints, has_traits_spec, is_raised, method_arguments, parameter_count,
 };
@@ -518,9 +518,15 @@ impl<'w, 'a> Function<'w, 'a> {
         let (header, summary) = (self.header, self.summary);
 
         // Each crate states such a constant anew, and two declared records are never the same type.
+        let mut seen = None;
         let slots = if self.returns_value() && self.terms.read_constant().is_none() {
             logic("ConstantGenerics")
         } else {
+            // A term can't be cloned.
+            if let Some(shared) = &mut stated.shared {
+                let fields = self.terms.bind(Selection::All, 0)?.into_fields();
+                seen = Some(shared.see(Term::Telescope(Box::new(fields))));
+            }
             Term::Declared(Box::new(self.terms.bind(Selection::All, 0)?.into_fields()))
         };
         written.define(
@@ -537,11 +543,41 @@ impl<'w, 'a> Function<'w, 'a> {
             all_constraints(&mut self.terms, written.summaries)?,
             Vec::new(),
         );
+        let citing = match &stated.shared {
+            Some(_) => Citing::from_contract(written, self.library),
+            None => None,
+        };
+        let mut cites = Vec::new();
         for constraint in &asked {
-            constraints.push(
-                self.terms
-                    .constraint(written.summaries, constraint, IN_CONTRACT)?,
-            );
+            let before = match (&stated.shared, seen) {
+                (Some(shared), Some(seen)) => {
+                    shared.cited_before(written, self.library, &mut self.terms, constraint, seen)
+                }
+                _ => None,
+            };
+            if let Some(term) = before {
+                constraints.push(term);
+                cites.push(Vec::new());
+                continue;
+            }
+
+            let mut within = citing.clone();
+            let (term, methods) = loop {
+                self.terms.citing = within.clone();
+                let term = self.terms.constraint(written.summaries, constraint, IN_CONTRACT);
+                self.terms.citing = None;
+                let (term, methods) = (term?, std::mem::take(&mut self.terms.cites));
+                let next = match (&mut stated.shared, &within) {
+                    (Some(shared), Some(it)) => shared.without_missing(written, it, &methods),
+                    _ => None,
+                };
+                if next.is_none() {
+                    break (term, methods);
+                }
+                within = next;
+            };
+            constraints.push(term);
+            cites.push(methods);
         }
 
         let callable = match &self.role {
@@ -558,9 +594,11 @@ impl<'w, 'a> Function<'w, 'a> {
         };
         let (code, passed) = self.terms.code_of(header, &own)?;
         let generic_args = self.terms.generic_args(&passed)?;
-        if let Some(shared) = &mut stated.shared {
-            for (constraint, term) in asked.iter().zip(&mut constraints) {
-                shared.cite_in(written, self.library, &mut self.terms, constraint, term);
+        if let (Some(shared), Some(citing)) = (&mut stated.shared, &citing) {
+            for ((constraint, term), methods) in asked.iter().zip(&mut constraints).zip(&cites) {
+                if !shared.cite_in(written, citing, &mut self.terms, constraint, term, seen) {
+                    shared.note_cited(written, citing, methods);
+                }
             }
         }
         let instance = Named::new()

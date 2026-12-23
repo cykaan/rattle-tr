@@ -82,6 +82,23 @@ impl<'a> Builder<'a> {
         Ok((terms, all))
     }
 
+    /// The same for the function itself, as it is with the choices so far.
+    pub(crate) fn own_constrained_scope(
+        &self,
+    ) -> Result<(Terms<'a>, Constraints<'a>), Unsupported> {
+        let known = &self.calling.own_constrained;
+        let (scope, all) = match known.replace(None) {
+            Some(found) => found,
+            None => {
+                let mut terms = self.own_scope.clone();
+                let all = self.stated(all_constraints(&mut terms, self.plan.summaries()))?;
+                (Arc::new(terms), Arc::new(all))
+            }
+        };
+        known.set(Some((scope.clone(), all.clone())));
+        Ok((Terms::clone(&scope), all))
+    }
+
     /// For each constraint of a trait's method, whether it doesn't get that from its trait.
     pub(crate) fn own_constraints_of(
         &self,

@@ -13,7 +13,7 @@ use crate::items::Member;
 use crate::terms::expr::{Expr, count};
 use crate::terms::instances::Type;
 use base::ItemPath;
-use statements::{Constraint, Sort, Terms, all_constraints, constraints_of};
+use statements::{Constraint, Sort, Terms, constraints_of};
 use types::{Head, ItemRef, KindRef, Lifetime};
 
 pub(crate) const KEPT_TOO_LONG: &str =
@@ -168,8 +168,7 @@ impl<'a> Builder<'a> {
         span: Span<'a>,
     ) -> Result<Expr<'a>, Unsupported> {
         let [now, always, meanwhile, throughout] = rules;
-        let (x, mut terms) = (self.exprs, self.own_scope.clone());
-        let constraints = self.stated(all_constraints(&mut terms, self.plan.summaries()))?;
+        let (x, (mut terms, constraints)) = (self.exprs, self.own_constrained_scope()?);
 
         match (self.own_span(&mut terms, constraint)?, span) {
             (None, Span::TheCall) => Ok(x.call(now, &[position, x.refl(), x.refl(), x.refl()])),

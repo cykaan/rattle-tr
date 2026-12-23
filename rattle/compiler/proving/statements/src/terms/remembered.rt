@@ -1,0 +1,85 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! What a scope that many terms are written in has worked out before the first of them. Each is written in a
+//! clone, which would forget whatever it finds itself.
+
+use super::Terms;
+use crate::scope::{Region, Slot, Sort, Value};
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+/// It holds while the scope has at least these slots.
+#[derive(Drop)]
+pub(crate) struct Remembered<'a> {
+    slots: usize,
+    bounds: usize,
+    knows_closures: bool,
+    /// The witnesses' slots, by the number of what they stand for.
+    of_witnesses: BTreeMap<usize, Vec<Slot>>,
+    brief: Option<Vec<(Value<'a>, Region)>>,
+}
+
+impl<'a> Terms<'a> {
+    /// Does so, once the scope is whole.
+    pub fn remember(&mut self) {
+        let (own, slots) = (self.scope.own(), self.scope.slots().len());
+        let mut of_witnesses = BTreeMap::<usize, Vec<Slot>>::new();
+        for sort in [Sort::Witness, Sort::Members, Sort::HiddenLifetime] {
+            for slot in self.scope.slots_of(sort) {
+                let Ok(witness) = self.scope.follow(&slot.path, &own) else {
+                    continue;
+                };
+                match of_witnesses.get_mut(&witness.number()) {
+                    Some(known) => known.push(slot),
+                    None => {
+                        of_witnesses.insert(witness.number(), vec![slot]);
+                    }
+                }
+            }
+        }
+
+        let mut remembered = Remembered {
+            slots,
+            bounds: self.scope.bound_count(),
+            knows_closures: self.closures.is_some(),
+            of_witnesses,
+            brief: None,
+        };
+        self.remembered = Some(Arc::new(remembered.clone()));
+        remembered.brief = self.brief_bounds().ok();
+        self.remembered = Some(Arc::new(remembered));
+    }
+
+    /// After slots have been taken away.
+    pub(crate) fn forget_missing(&mut self) {
+        if matches!(&self.remembered, Some(it) if it.slots > self.scope.slots().len()) {
+            self.remembered = None;
+        }
+    }
+
+    pub(super) fn remembered_slot(&self, witness: &Value<'a>, sort: Sort) -> Option<Slot> {
+        let known = self.remembered.as_ref()?.of_witnesses.get(&witness.number())?;
+        known.iter().find(|it| it.sort == sort).cloned()
+    }
+
+    pub(crate) fn remembered_brief(&self) -> Option<Vec<(Value<'a>, Region)>> {
+        let known = self.remembered.as_ref()?;
+        let is_whole = known.slots == self.scope.slots().len()
+            && known.bounds == self.scope.bound_count()
+            && known.knows_closures == self.closures.is_some();
+        if is_whole { known.brief.clone() } else { None }
+    }
+}
+
+impl Clone for Remembered<'_> {
+    fn clone(&self) -> Self {
+        Remembered {
+            slots: self.slots,
+            bounds: self.bounds,
+            knows_closures: self.knows_closures,
+            of_witnesses: self.of_witnesses.clone(),
+            brief: self.brief.clone(),
+        }
+    }
+}

@@ -310,7 +310,10 @@ impl<'a> Terms<'a> {
 
     /// Each such bound of the function's, with a lifetime that it ends with. That is the `'a` of a written `T: 'a`, or
     /// for a generic method's own bound the call or its own lifetime.
-    fn brief_bounds(&mut self) -> Result<Vec<(Value<'a>, Region)>, Error> {
+    pub(crate) fn brief_bounds(&mut self) -> Result<Vec<(Value<'a>, Region)>, Error> {
+        if let Some(known) = self.remembered_brief() {
+            return Ok(known);
+        }
         let (is_written, mut brief) = (!self.item.outliving_types().is_empty(), Vec::new());
         let unused = unused_witnesses(self)?;
         for witness in &self.scope.bounds.clone() {

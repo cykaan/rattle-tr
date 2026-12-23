@@ -190,8 +190,8 @@ impl<'a> Terms<'a> {
         )
     }
 
-    /// Of the innermost picking.
-    pub(crate) fn type_of_picked_ghosts(&mut self) -> Result<Term, Error> {
+    /// Of the innermost picking, under `inside` variables.
+    pub(crate) fn type_of_picked_ghosts(&mut self, inside: usize) -> Result<Term, Error> {
         let (first, mut fields) = (self.set_declaring(true), Named::new());
         let own = self.scope.own();
         for slot in self.scope.slots_of(Sort::Members) {
@@ -203,9 +203,11 @@ impl<'a> Terms<'a> {
                 continue;
             }
             let position = position_of(self.scope.slots(), first, slot.index);
+            self.open_parts(inside);
             let make = self
                 .cite_trait(&witness, "at-ghosts")?
                 .apply(picked_conditions(self.picked.len(), position));
+            let make = self.close_parts(make);
             fields.push(&nth_ghosts(position), logic("DataAndLaws").apply(make));
         }
         self.set_declaring(false);
@@ -274,6 +276,7 @@ impl<'a> Terms<'a> {
         if let Some(picked) = self.picked.pop() {
             self.scope.slots.truncate(picked.first_slot);
             self.found.clear();
+            self.forget_missing();
             self.scope.bounds.truncate(picked.first_bound);
             self.scope
                 .lives

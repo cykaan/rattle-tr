@@ -272,11 +272,11 @@ impl<'a> Builder<'a> {
         need: &Need<'a>,
     ) -> Option<(Expr<'a>, Constraint<'a>)> {
         self.openings.current()?;
-        let (own, mut terms) = (self.itself(), self.own_scope.clone());
-        let mut position = self
-            .stated(all_constraints(&mut terms, self.plan.summaries()))
-            .ok()?
-            .len();
+        let (own, (mut terms, constraints)) = (
+            self.itself(),
+            self.own_constrained_scope().ok()?,
+        );
+        let mut position = constraints.len();
         if self.is_main() {
             position = MAIN_CONSTRAINTS;
         }

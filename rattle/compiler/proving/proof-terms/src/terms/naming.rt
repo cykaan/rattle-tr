@@ -544,9 +544,11 @@ impl<'a> Builder<'a> {
             self.planned = planned;
         }
         self.own = own;
+        terms.remember();
         self.own_scope = terms;
         self.recalled = Recalled::new();
         self.calling.own_needs = None;
+        self.calling.own_constrained.set(None);
         self.reused.own_facts.clear();
         self.calling.own_taken = None;
         self.calling.own_witnesses = None;

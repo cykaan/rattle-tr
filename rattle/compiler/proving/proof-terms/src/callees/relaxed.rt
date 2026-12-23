@@ -549,14 +549,19 @@ impl<'a> Builder<'a> {
         self.check_not_picked(longer);
 
         let (x, mut rest) = (self.exprs, self.exprs.the("outlive"));
-        for _ in 0..self.calling.described.bounds.len() {
+        let bound = x.pair(self.position_of(shorter), self.position_of(longer));
+        let bounds = &mut self.calling.described.bounds;
+        // Many bounds of an impl need the same one.
+        let position = match bounds.iter().position(|it| *it == bound) {
+            Some(known) => known,
+            None => {
+                bounds.push(bound);
+                bounds.len().saturating_sub(1)
+            }
+        };
+        for _ in 0..position {
             rest = x.field(rest, "1");
         }
-
-        self.calling.described.bounds.push(x.pair(
-            self.position_of(shorter),
-            self.position_of(longer),
-        ));
         x.field(rest, "0")
     }
 
@@ -637,13 +642,10 @@ impl<'a> Builder<'a> {
 
     /// The same for any of the function's own lifetimes.
     pub(crate) fn lasting_constraint(&self, region: Region) -> Option<(Expr<'a>, Constraint<'a>)> {
-        let mut terms = self.own_scope.clone();
-        let constraints = self
-            .stated(all_constraints(&mut terms, self.plan.summaries()))
-            .ok()?;
-        for (position, constraint) in constraints.into_iter().enumerate() {
-            if says_it_lasts(&constraint, region) {
-                return Some((self.exprs.number(count(position)), constraint));
+        let (_, constraints) = self.own_constrained_scope().ok()?;
+        for (position, constraint) in constraints.iter().enumerate() {
+            if says_it_lasts(constraint, region) {
+                return Some((self.exprs.number(count(position)), constraint.clone()));
             }
         }
         None

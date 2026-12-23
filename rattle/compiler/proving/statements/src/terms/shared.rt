@@ -7,7 +7,7 @@ use super::{Taken, Terms};
 use crate::Error;
 use crate::scope::Value;
 use crate::writing::{After, Draft, Wanted};
-use antt::Term;
+use antt::{Subterms, SubtermsMut, Term};
 use base::Name;
 use std::collections::BTreeMap;
 
@@ -29,6 +29,8 @@ pub(crate) struct Parts<'a> {
     /// A newer value may name one of the term's own binders.
     first_new: usize,
     is_at_root: bool,
+    /// If it is for all that is written until `close_parts`, how many variables are in scope there.
+    inside: Option<usize>,
     found: BTreeMap<(usize, View), (Value<'a>, usize)>,
     written: Vec<Term>,
 }
@@ -43,6 +45,7 @@ impl<'a> Terms<'a> {
             picked: self.picked.len(),
             first_new: self.scope.value_count(),
             is_at_root: matches!(whole, Draft::Wanted(_)),
+            inside: None,
             found: BTreeMap::new(),
             written: Vec::new(),
         });
@@ -54,6 +57,41 @@ impl<'a> Terms<'a> {
             term = Term::let_in(&name_of_part(written.len()), part, term);
         }
         Ok(term)
+    }
+
+    /// Until `close_parts`, the terms that are written share their parts, if this is a contract's bound.
+    /// Those terms are under `inside` variables.
+    pub(crate) fn open_parts(&mut self, inside: usize) {
+        if self.citing.is_none() {
+            return;
+        }
+        self.parts.push(Parts {
+            picked: self.picked.len(),
+            first_new: self.scope.value_count(),
+            is_at_root: false,
+            inside: Some(inside),
+            found: BTreeMap::new(),
+            written: Vec::new(),
+        });
+    }
+
+    pub(super) fn has_open_parts(&self) -> bool {
+        matches!(self.parts.last(), Some(it) if it.inside.is_some())
+    }
+
+    /// Puts those parts around the term, whose own variables are further in now.
+    pub(crate) fn close_parts(&mut self, mut term: Term) -> Term {
+        if !self.has_open_parts() {
+            return term;
+        }
+        let Some(Parts { inside: Some(inside), mut written, .. }) = self.parts.pop() else {
+            return term;
+        };
+        move_in(&mut term, inside, written.len());
+        while let Some(part) = written.pop() {
+            term = Term::let_in(&name_of_part(written.len()), part, term);
+        }
+        term
     }
 
     /// Whether a term that is written here may cite a variable by how far out it is.
@@ -76,10 +114,13 @@ impl<'a> Terms<'a> {
             Wanted::Members(value) => (View::Members, value),
             _ => return None,
         };
-        let is_shared = value.number() < parts.first_new
-            && !value.children().is_empty()
+        let spans = parts.inside.is_some();
+        let may_be_shared = value.number() < parts.first_new
             && picked == parts.picked
             && !counts_binders;
+        let is_shared = may_be_shared
+            && (!value.children().is_empty()
+                || spans && view == View::Members && self.is_picked(value));
         is_shared.then(|| (view, value.clone()))
     }
 
@@ -92,6 +133,12 @@ impl<'a> Terms<'a> {
         let Some(parts) = self.parts.last_mut() else {
             return term;
         };
+        // It may name a method's lifetimes, which are bound further in than the `let` is.
+        if let Some(inside) = parts.inside
+            && names_any(&term, inside)
+        {
+            return term;
+        }
         let number = parts.written.len();
         parts.written.push(term);
         parts
@@ -111,6 +158,25 @@ impl<'a> Terms<'a> {
     }
 }
 
+/// Whether it names any variable from `first` on.
+fn names_any(term: &Term, first: usize) -> bool {
+    Subterms::of(term).any(|it| matches!(it, Term::Local(level) if *level >= first))
+}
+
+/// Moves the variables from `first` on so much further in.
+fn move_in(term: &mut Term, first: usize, by: usize) {
+    if by == 0 {
+        return;
+    }
+    let mut subterms = SubtermsMut::of(term);
+    while let Some(next) = subterms.next() {
+        match next {
+            Term::Local(level) if *level >= first => *level = level.saturating_add(by),
+            _ => subterms.enter(next),
+        }
+    }
+}
+
 /// Only a term that is being written has any.
 impl Clone for Parts<'_> {
     fn clone(&self) -> Self {
@@ -118,6 +184,7 @@ impl Clone for Parts<'_> {
             picked: self.picked,
             first_new: 0,
             is_at_root: false,
+            inside: None,
             found: BTreeMap::new(),
             written: Vec::new(),
         }

@@ -8,7 +8,7 @@ ghost { from RattleLemmas.Tests use IsTrue };
 
 use crate::callable::method_arguments;
 use crate::error::if_supported;
-use crate::functions::idle_bounds::{idle_bounds, is_idle, is_lifetime_of};
+use crate::functions::idle_bounds::{idle_bounds, is_lifetime_of};
 use crate::names::{logic, quote_id, quote_index};
 use crate::scope::{Form, Region, Slot, Sort, TypeSlot, Value};
 use crate::terms::{Taken, Terms};
@@ -162,7 +162,7 @@ pub(crate) fn constraints_from<'a>(
     }
 
     for witness in terms.scope.assumed().into_iter().skip(first_bound) {
-        add_constraints(terms, &witness, &mut constraints)?;
+        add_constraints(terms, &witness, &idle, &mut constraints)?;
         terms.add_family_constraints(&witness, &mut constraints)?;
     }
     constraints.retain(|it| !is_lacking(terms, it));
@@ -209,10 +209,11 @@ fn has_to_live(terms: &Terms<'_>, slot: &Slot, is_picked: bool) -> bool
     }
 }
 
-/// One witness's, apart from its families that take types.
+/// One witness's, apart from its families that take types. `idle` is what `idle_bounds` gives.
 pub(crate) fn add_constraints<'a>(
     terms: &mut Terms<'a>,
     witness: &Value<'a>,
+    idle: &[(Slot, Value<'a>)],
     constraints: &mut Vec<Constraint<'a>>,
 ) -> Result<(), Error> {
     let (of, at) = terms.scope.bound_of(witness)?;
@@ -240,10 +241,10 @@ pub(crate) fn add_constraints<'a>(
                 return Err(Error::Unsupported(Feature::AnyOfBuiltType));
             }
             constraints.push(Constraint::IsPlain(subject, taken));
-            add_table(terms, witness, of, constraints)?
+            add_table(terms, witness, of, idle, constraints)?
         }
         _ if terms.is_marker(witness)? => {}
-        _ => add_table(terms, witness, of, constraints)?,
+        _ => add_table(terms, witness, of, idle, constraints)?,
     }
     Ok(())
 }
@@ -281,6 +282,7 @@ fn add_table<'a>(
     terms: &mut Terms<'a>,
     witness: &Value<'a>,
     of: TraitRef<'a>,
+    idle: &[(Slot, Value<'a>)],
     constraints: &mut Vec<Constraint<'a>>,
 ) -> Result<(), Error> {
     if crate::is_relied_on(of) {
@@ -296,7 +298,7 @@ fn add_table<'a>(
     for it in of.constants() {
         constraints.push(Constraint::Constant(witness.clone(), it));
     }
-    if is_idle(terms, witness)? {
+    if idle.iter().any(|(_, it)| it.is(witness)) {
         return Ok(());
     }
 
@@ -416,6 +418,32 @@ impl<'a> Terms<'a> {
             }
             _ => Ok(all),
         }
+    }
+
+    /// The constraint of a bound's method, given what it says of the method. There is none for a method that
+    /// changes the bound, or where the bound is for any lifetimes.
+    pub(crate) fn constraint_saying(
+        &mut self,
+        constraint: &Constraint<'a>,
+        said: Term,
+    ) -> Result<Option<Term>, Error> {
+        let (witness, index, head) = match constraint {
+            Constraint::GenericMethod(witness, index, _) => (witness, *index, "for_any_picked"),
+            Constraint::Method(witness, index, _) => (witness, *index, "method_is"),
+            _ => return Ok(None),
+        };
+        if self.lifetimes_taken(constraint) > 0
+            || head == "method_is" && self.own_rule(witness, index)?.is_some()
+        {
+            return Ok(None);
+        }
+        let of = self.scope.bound_of(witness)?.0;
+        let term = logic(head)
+            .apply(self.concrete(witness)?)
+            .apply(quote_id(of.id()))
+            .apply(quote_index(index))
+            .apply(said);
+        Ok(Some(self.relax(witness, term)?))
     }
 
     fn one_constraint(

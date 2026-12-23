@@ -42,15 +42,6 @@ pub fn idle_bounds<'a>(terms: &mut Terms<'a>) -> Result<Vec<(Slot, Value<'a>)>, 
     Ok(idle)
 }
 
-pub(crate) fn is_idle<'a>(terms: &mut Terms<'a>, witness: &Value<'a>) -> Result<bool, Error> {
-    for (_, other) in &idle_bounds(terms)? {
-        if other.is(witness) {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
 /// Whether it is the hidden lifetime of one of them, which only their methods need to last.
 pub(crate) fn is_lifetime_of(slot: &Slot, idle: &[(Slot, Value<'_>)]) -> bool {
     for (witness, _) in idle {

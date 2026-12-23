@@ -42,7 +42,7 @@ use crate::terms::instances::Type;
 use crate::terms::naming::own_scope;
 use crate::terms::recalled::Recalled;
 use crate::terms::refusals::Flaw;
-use crate::terms::scopes::Scopes;
+use crate::terms::scopes::{Constraints, Scopes};
 use crate::{Definition, Modules, Proof, Role, SharedGoal, Unsupported, Written};
 use base::ItemId;
 use derivation::Source;
@@ -123,6 +123,8 @@ pub(crate) struct Calling<'a> {
     pub(crate) picking: Vec<crate::callees::generic::Picking<'a>>,
     /// Kept from the last search, until `own_scope` is replaced.
     pub(crate) own_needs: Option<OwnNeeds<'a>>,
+    /// The same, of the function's constraints, with its scope as it is once they have been listed.
+    pub(crate) own_constrained: Cell<Option<(Arc<Terms<'a>>, Constraints<'a>)>>,
     /// The same, of how many lifetimes each of them is for all of.
     pub(crate) own_taken: Option<Vec<u32>>,
     /// The same, of the witnesses that its default guarantees mention.
@@ -361,6 +363,7 @@ impl<'a> Builder<'a> {
                 members_paths: Vec::new(),
                 picking: Vec::new(),
                 own_needs: None,
+                own_constrained: Cell::new(None),
                 own_taken: None,
                 own_witnesses: None,
                 is_at_named_bounds: false,

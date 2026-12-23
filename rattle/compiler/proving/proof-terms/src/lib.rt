@@ -526,6 +526,7 @@ impl<'a> Given<'a> {
         if way.outlasts_unused {
             builder.own_scope.closures = Some(self.plan.summaries());
         }
+        builder.own_scope.remember();
         builder.shortens_lone = way.shortens_lone;
         builder.tables.has_further_positions = way.has_further_positions;
         builder.openings.start_from(self.unopened);

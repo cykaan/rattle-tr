@@ -613,6 +613,10 @@ impl<'a> Scope<'a> {
         })
     }
 
+    pub(crate) fn bound_count(&self) -> usize {
+        self.bounds.len()
+    }
+
     pub(crate) fn value_count(&self) -> usize {
         self.count
     }
