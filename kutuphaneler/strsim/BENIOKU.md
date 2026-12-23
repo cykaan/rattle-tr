@@ -5,3 +5,5 @@ Dizeler arası benzerlik ölçüleri (Levenshtein, Jaro, Hamming…). Kendi test
 
 20 Aralık 2026'da Rattle'ın kendi derleyicisiyle derlendi, kendi testleri geçti ve tanımsız davranış olmadığı kanıtlandı
 (`rust2rattle port` + Bazel; ayrıntılar: github.com/cykaan/rattle-ready).
+
+**Kanıtlandı**: `.kanitli` hedefi tanımsız davranış olmadığını Rattle'ın ispatlayıcısından geçirir (23 Aralık 2026, yerel).

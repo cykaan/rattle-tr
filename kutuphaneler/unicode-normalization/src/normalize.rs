@@ -152,18 +152,18 @@ where
     let l_index = s_index / N_COUNT;
     unsafe {
         // Safety: L_BASE (0x1100) plus at most 19 is still going to be in range for a valid Unicode code point in the BMP (< 0xD800)
-        emit_char(char::from_u32_unchecked(L_BASE + l_index));
+        emit_char(crate::__r2r_denetim::char_of(L_BASE + l_index));
 
         // Safety: This will be at most (N_COUNT - 1) / T_COUNT = (V*T - 1) / T, which gives us an upper bound of V_COUNT = 21
         let v_index = (s_index % N_COUNT) / T_COUNT;
         // Safety: V_BASE (0x1161) plus at most 21 is still going to be in range for a valid Unicode code point in the BMP (< 0xD800)
-        emit_char(char::from_u32_unchecked(V_BASE + v_index));
+        emit_char(crate::__r2r_denetim::char_of(V_BASE + v_index));
 
         // Safety: This will be at most T_COUNT - 1 (27)
         let t_index = s_index % T_COUNT;
         if t_index > 0 {
             // Safety: T_BASE (0x11A7) plus at most 27 is still going to be in range for a valid Unicode code point in the BMP (< 0xD800)
-            emit_char(char::from_u32_unchecked(T_BASE + t_index));
+            emit_char(crate::__r2r_denetim::char_of(T_BASE + t_index));
         }
     }
 }
@@ -198,14 +198,14 @@ fn compose_hangul(a: char, b: char) -> Option<char> {
             // for BMP unicode
             let s = S_BASE + lv_index;
             // Safety: We've verified this is in-range
-            Some(unsafe { char::from_u32_unchecked(s) })
+            Some(unsafe { crate::__r2r_denetim::char_of(s) })
         }
         // Compose an LV_Syllable and a trailing consonant into an LVT_Syllable
         (S_BASE..=S_LAST, T_FIRST..=T_LAST) if (a - S_BASE) % T_COUNT == 0 => {
             // Safety: a is between 0xAC00 and (0xAC00 + 19 * 21 * 28). b - T_BASE is between 0 and 19.
             // Adding a number 0 to 19 to a number that is at largest 0xD7A4 will not go out of bounds to 0xD800 (where the
             // surrogates start), so this is safe.
-            Some(unsafe { char::from_u32_unchecked(a + (b - T_BASE)) })
+            Some(unsafe { crate::__r2r_denetim::char_of(a + (b - T_BASE)) })
         }
         _ => None,
     }

@@ -69,6 +69,7 @@ features = [
 ]
 
 [features]
+r2r_kanit = []
 rattle = []
 alloc = []
 debugger_visualizer = []

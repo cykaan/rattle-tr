@@ -62,7 +62,8 @@ impl<'a, T: 'a + Default> DoubleEndedIterator for ArrayVecDrain<'a, T> {
   }
 
   #[inline]
-  fn nth_back(&mut self, n: usize) -> Option<Self::Item> {
+  #[cfg(not(feature = "r2r_kanit"))]
+    fn nth_back(&mut self, n: usize) -> Option<Self::Item> {
     self.iter.nth_back(n).map(core::mem::take)
   }
 }
@@ -78,11 +79,13 @@ impl<'a, T: 'a + Default> Iterator for ArrayVecDrain<'a, T> {
     self.iter.size_hint()
   }
   #[inline]
-  fn nth(&mut self, n: usize) -> Option<Self::Item> {
+  #[cfg(not(feature = "r2r_kanit"))]
+    fn nth(&mut self, n: usize) -> Option<Self::Item> {
     self.iter.nth(n).map(core::mem::take)
   }
   #[inline]
-  fn last(self) -> Option<Self::Item> {
+  #[cfg(not(feature = "r2r_kanit"))]
+    fn last(self) -> Option<Self::Item> {
     self.iter.last().map(core::mem::take)
   }
   #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::for_each` final; trait'inki aynı sonucu verir

@@ -18,4 +18,19 @@ rattle_library(
     ],
 )
 
-# Kanıtlı hedef yok: crate'te `unsafe` kod var, Rattle'ın kanıtı elle kanıt (proofs/) ister.
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez). yerel-rattle.py --kanit ile geçti.
+rattle_library(
+    name = "chacha20.kanitli",
+    const_eval = True,
+    crate_features = [
+        "rattle",
+        "rng",
+    ],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//cfg-if:cfg_if.kanitli",
+        "//rand_core:rand_core.kanitli",
+    ],
+)

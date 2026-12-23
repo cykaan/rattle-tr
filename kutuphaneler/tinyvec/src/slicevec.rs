@@ -689,7 +689,7 @@ impl<'s, T> SliceVec<'s, T> {
   #[must_use]
   #[inline(always)]
   pub fn grab_spare_slice(&self) -> &[T] {
-    &(*self.data)[self.len..]
+    &(**self.data)[self.len..]
   }
 
   /// Obtain the mutable slice of the array _after_ the active memory.
@@ -706,7 +706,7 @@ impl<'s, T> SliceVec<'s, T> {
   /// ```
   #[inline(always)]
   pub fn grab_spare_slice_mut(&mut self) -> &mut [T] {
-    &mut (*self.data)[self.len..]
+    &mut (**self.data)[self.len..]
   }
 }
 
@@ -883,8 +883,8 @@ impl<'s> core::fmt::Write for SliceVec<'s, u8> {
     let my_len = self.len();
     let str_len = s.as_bytes().len();
     if my_len + str_len <= self.capacity() {
-      let remainder = &mut (*self.data)[my_len..];
-      let target = &mut (*remainder)[..str_len];
+      let remainder = &mut (**self.data)[my_len..];
+      let target = &mut (**remainder)[..str_len];
       target.copy_from_slice(s.as_bytes());
       Ok(())
     } else {

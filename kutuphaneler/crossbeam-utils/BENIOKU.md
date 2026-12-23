@@ -2,4 +2,4 @@
 
 `rust2rattle port` çıktısı; köprü yok.
 
-Gerçek Rattle derleyicisiyle ölçüldü (23 Aralık 2026, onuncu ölçüm, yerel): derlenir, 1 testi geçer. `AtomicCell`'in iyimser okuması Rattle'da kapalı (`read_volatile` yok), kilitli yol kullanılır. Kanıtı (`.kanitli`) henüz denenmedi.
+Gerçek Rattle derleyicisiyle ölçüldü (23 Aralık 2026, onuncu ölçüm, yerel): derlenir, 1 testi geçer. `AtomicCell`'in iyimser okuması Rattle'da kapalı (`read_volatile` yok), kilitli yol kullanılır. Kanıtlanmadı: ispatlayıcı denendi, açık kalan yerler var; `.kanitli` hedefi yok (23 Aralık 2026, yerel).

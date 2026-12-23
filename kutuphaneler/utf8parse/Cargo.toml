@@ -50,3 +50,7 @@ path = "tests/utf-8-demo.rs"
 rattle = []
 default = []
 nightly = []
+
+# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(r2r_rustc)'] }

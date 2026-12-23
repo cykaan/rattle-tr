@@ -1064,7 +1064,8 @@ impl<A: Array> TinyVec<A> {
     }
   }
 
-  /// This is an internal implementation detail of the `tiny_vec!` macro, and
+  #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
+    /// This is an internal implementation detail of the `tiny_vec!` macro, and
   /// using it other than from that macro is not supported by this crate's
   /// SemVer guarantee.
   #[inline(always)]
@@ -1347,12 +1348,15 @@ impl<'p, A: Array> Iterator for TinyVecDrain<'p, A> {
     #[inline]
     fn next(self: &mut Self) -> Option<Self::Item>;
     #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn nth(self: &mut Self, n: usize) -> Option<Self::Item>;
     #[inline]
     fn size_hint(self: &Self) -> (usize, Option<usize>);
     #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn last(self: Self) -> Option<Self::Item>;
     #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self: Self) -> usize;
   }
 
@@ -1374,6 +1378,7 @@ impl<'p, A: Array> DoubleEndedIterator for TinyVecDrain<'p, A> {
     fn next_back(self: &mut Self) -> Option<Self::Item>;
 
     #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn nth_back(self: &mut Self, n: usize) -> Option<Self::Item>;
   }
 }
@@ -1682,12 +1687,15 @@ impl<A: Array> Iterator for TinyVecIterator<A> {
     fn size_hint(self: &Self) -> (usize, Option<usize>);
 
     #[inline(always)]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self: Self) -> usize;
 
     #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn last(self: Self) -> Option<Self::Item>;
 
     #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn nth(self: &mut Self, n: usize) -> Option<A::Item>;
   }
 }
@@ -1700,6 +1708,7 @@ impl<A: Array> DoubleEndedIterator for TinyVecIterator<A> {
     fn next_back(self: &mut Self) -> Option<Self::Item>;
 
     #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn nth_back(self: &mut Self, n: usize) -> Option<Self::Item>;
   }
 }

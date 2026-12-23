@@ -28,7 +28,7 @@ rattle_test(
 rattle_library(
     name = "tinyvec.kanitli",
     const_eval = True,
-    crate_features = ["rattle", "alloc"],
+    crate_features = ["rattle", "r2r_kanit", "alloc"],
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
     deps = [

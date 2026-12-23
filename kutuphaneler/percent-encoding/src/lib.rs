@@ -485,7 +485,7 @@ mod tests {
 // rust2rattle: denetimsiz UTF-8 dönüşümleri. Rust'ta aynı çağrı; Rattle derlemesinde denetimli
 // `from_utf8` (girdi geçerli UTF-8, sonuç aynı; denetimsiz yol Rattle'da elle kanıt istiyor).
 #[doc(hidden)]
-#[allow(dead_code, unused_unsafe)]
+#[allow(dead_code, unused_unsafe, unsafe_code)]
 pub(crate) mod __r2r_utf8 {
     #[cfg(not(feature = "rattle"))]
     #[inline]

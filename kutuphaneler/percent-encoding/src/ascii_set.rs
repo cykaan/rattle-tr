@@ -115,11 +115,7 @@ pub const CONTROLS: &AsciiSet = &AsciiSet {
 
 macro_rules! static_assert {
     ($( $bool: expr, )+) => {
-        fn _static_assert() {
-            $(
-                let _ = mem::transmute::<[u8; $bool as usize], u8>;
-            )+
-        }
+        $( const _: () = assert!($bool); )+
     }
 }
 

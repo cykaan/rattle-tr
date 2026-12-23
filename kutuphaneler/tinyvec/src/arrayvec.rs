@@ -1635,17 +1635,20 @@ impl<A: Array> Iterator for ArrayVecIterator<A> {
     (s, Some(s))
   }
   #[inline(always)]
-  fn count(self) -> usize {
+  #[cfg(not(feature = "r2r_kanit"))]
+    fn count(self) -> usize {
     self.size_hint().0
   }
   #[inline]
-  fn last(mut self) -> Option<Self::Item> {
+  #[cfg(not(feature = "r2r_kanit"))]
+    fn last(mut self) -> Option<Self::Item> {
     self.next_back()
   }
   #[inline]
-  fn nth(&mut self, n: usize) -> Option<A::Item> {
+  #[cfg(not(feature = "r2r_kanit"))]
+    fn nth(&mut self, n: usize) -> Option<A::Item> {
     let slice = &mut self.data.as_slice_mut();
-    let slice = &mut (*slice)[self.base as usize..self.tail as usize];
+    let slice = &mut (**slice)[self.base as usize..self.tail as usize];
 
     if let Some(x) = slice.get_mut(n) {
       /* n is in range [0 .. self.tail - self.base) so in u16 range */
@@ -1669,7 +1672,8 @@ impl<A: Array> DoubleEndedIterator for ArrayVecIterator<A> {
   }
 
   #[inline]
-  fn nth_back(&mut self, n: usize) -> Option<Self::Item> {
+  #[cfg(not(feature = "r2r_kanit"))]
+    fn nth_back(&mut self, n: usize) -> Option<Self::Item> {
     let base = self.base as usize;
     let tail = self.tail as usize;
     let slice = &mut self.data.as_slice_mut()[base..tail];
@@ -1810,7 +1814,7 @@ impl<A: Array<Item = u8>> core::fmt::Write for ArrayVec<A> {
     let str_len = s.len();
     if my_len + str_len <= A::CAPACITY {
       let remainder = &mut self.data.as_slice_mut()[my_len..];
-      let target = &mut (*remainder)[..str_len];
+      let target = &mut (**remainder)[..str_len];
       target.copy_from_slice(s.as_bytes());
       self.len += str_len as u16;
       Ok(())
