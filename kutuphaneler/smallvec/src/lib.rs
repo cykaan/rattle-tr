@@ -2408,7 +2408,7 @@ unsafe impl<#[may_dangle] A: Array> Drop for SmallVec<A> {
                 let (ptr, &mut len) = self.data.heap_mut();
                 Vec::from_raw_parts(ptr.as_ptr(), len, self.capacity);
             } else {
-                crate::__r2r_birak::slice(&mut self[..]);
+                crate::__r2r_birak::slice(&mut (*self)[..]);
             }
         }
     }

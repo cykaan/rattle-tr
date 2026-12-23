@@ -1,0 +1,27 @@
+# unicode-normalization: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
+rattle_library(
+    name = "unicode_normalization",
+    const_eval = True,
+    crate_features = ["rattle", "std"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//tinyvec:tinyvec",
+    ],
+)
+
+rattle_test(
+    name = "unicode_normalization_test",
+    size = "large",
+    crate = ":unicode_normalization",
+    proved = False,
+)
+
+# Kanıtlı hedef yok: crate'te `unsafe` kod var, Rattle'ın kanıtı elle kanıt (proofs/) ister.

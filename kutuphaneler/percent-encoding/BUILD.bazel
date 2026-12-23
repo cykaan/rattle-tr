@@ -1,10 +1,13 @@
-# percent-encoding'in Rattle derlemesi (bkz. BENIOKU.md).
+# percent-encoding: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
 
 load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
 rattle_library(
     name = "percent_encoding",
-    crate_features = ["alloc", "rattle", "std"],
+    const_eval = True,
+    crate_features = ["rattle", "alloc", "std"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
@@ -20,19 +23,4 @@ rattle_test(
     proved = False,
 )
 
-rattle_library(
-    name = "percent_encoding.kanitli",
-    const_eval = True,
-    crate_features = ["alloc", "rattle", "std"],
-    root = "src/lib.rs",
-    visibility = ["//visibility:public"],
-    deps = [
-        "@rattle//library/std",
-    ],
-)
-
-rattle_test(
-    name = "percent_encoding_kanitli_test",
-    size = "large",
-    crate = ":percent_encoding.kanitli",
-)
+# Kanıtlı hedef yok: crate'te `unsafe` kod var, Rattle'ın kanıtı elle kanıt (proofs/) ister.

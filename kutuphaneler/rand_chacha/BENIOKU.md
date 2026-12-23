@@ -12,4 +12,4 @@ yani davranış aynı.
 Doğrulama: Rattle'da derleniyor ve kendi 13 testi (bilinen sonuç vektörleri dahil) Rattle'da geçiyor; Rust'ta
 da geçiyor. Kanıtlı derleme henüz yok (bkz. ppv-lite86).
 
-Gerçek Rattle'da ölçüldü (23 Aralık 2026, sekizinci ölçüm, derleyici 5398941b1): DERLENMİYOR: güncel derleyicide `guts.rs`'te iki yoldan gelen trait.
+Gerçek Rattle'da ölçüldü (23 Aralık 2026): bu girdi derlenir ve 13 testi geçer. Sekizinci ölçümdeki "derlenmiyor" notu yanlıştı: orada bu girdi değil, crates.io'daki asıl kaynağın yeni portu denenmişti.

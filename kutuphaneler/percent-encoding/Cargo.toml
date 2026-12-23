@@ -31,7 +31,6 @@ repository = "https://github.com/servo/rust-url/"
 rustdoc-args = ["--generate-link-to-definition"]
 
 [features]
-# rattle-tr: Rattle derlemesi.
 rattle = []
 alloc = []
 default = ["std"]
@@ -40,3 +39,7 @@ std = ["alloc"]
 [lib]
 name = "percent_encoding"
 path = "src/lib.rs"
+
+# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(r2r_rustc)'] }

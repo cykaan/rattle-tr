@@ -203,7 +203,12 @@ where
             if panics.is_empty() {
                 Ok(res)
             } else {
-                Err(Box::new(panics))
+                {
+                    #[cfg(not(feature = "rattle"))]
+                    { Err(Box::new(panics)) }
+                    #[cfg(feature = "rattle")]
+                    { unreachable!() }
+                }
             }
         }
     }
@@ -332,10 +337,17 @@ impl fmt::Debug for Scope<'_> {
 /// [`io::Result`]: std::io::Result
 /// [naming-threads]: std::thread#naming-threads
 /// [stack-size]: std::thread#stack-size
-#[derive(Debug)]
+#[cfg_attr(not(feature = "rattle"), derive(Debug))]
 pub struct ScopedThreadBuilder<'scope, 'env> {
     scope: &'scope Scope<'env>,
     builder: thread::Builder,
+}
+
+#[cfg(feature = "rattle")]
+impl< 'scope , 'env > ::core::fmt::Debug for ScopedThreadBuilder< 'scope , 'env >  {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.write_str("ScopedThreadBuilder { .. }")
+    }
 }
 
 impl<'scope, 'env> ScopedThreadBuilder<'scope, 'env> {
@@ -564,6 +576,7 @@ impl<T> ScopedJoinHandle<'_, T> {
     }
 }
 
+#[cfg(not(feature = "rattle"))] // rattle-tr: kullandığı `std::os` modülü Rattle'da yok
 /// Unix-specific extensions.
 #[cfg(unix)]
 mod unix {

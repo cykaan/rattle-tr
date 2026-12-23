@@ -1,0 +1,27 @@
+# utf8_iter: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
+rattle_library(
+    name = "utf8_iter",
+    const_eval = True,
+    crate_features = ["rattle"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//utf_types:utf_types",
+    ],
+)
+
+rattle_test(
+    name = "utf8_iter_test",
+    size = "large",
+    crate = ":utf8_iter",
+    proved = False,
+)
+
+# Kanıtlı hedef yok: crate'te `unsafe` kod var, Rattle'ın kanıtı elle kanıt (proofs/) ister.

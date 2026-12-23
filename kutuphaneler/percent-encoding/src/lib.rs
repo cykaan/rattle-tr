@@ -57,23 +57,6 @@ pub use self::ascii_set::{AsciiSet, CONTROLS, NON_ALPHANUMERIC};
 
 mod ascii_set;
 
-// rattle-tr: `from_utf8_unchecked` Rattle'ın kanıtlayıcısında elle kanıt istiyor; Rattle derlemesi denetimli
-// `from_utf8` kullanır (baytlar zaten ASCII, sonuç aynı). Rust'ta denetimsiz yol değişmedi.
-#[cfg(not(feature = "rattle"))]
-#[inline]
-fn ascii_str(bytes: &[u8]) -> &str {
-    unsafe { str::from_utf8_unchecked(bytes) }
-}
-
-#[cfg(feature = "rattle")]
-#[inline]
-fn ascii_str(bytes: &[u8]) -> &str {
-    match str::from_utf8(bytes) {
-        Ok(text) => text,
-        Err(_) => unreachable!(),
-    }
-}
-
 /// Return the percent-encoding of the given byte.
 ///
 /// This is unconditional, unlike `percent_encode()` which has an `AsciiSet` parameter.
@@ -110,7 +93,7 @@ pub fn percent_encode_byte(byte: u8) -> &'static str {
     let index = usize::from(byte) * 3;
     // SAFETY: ENC_TABLE is ascii-only, so any subset of it should be
     // ascii-only too, which is valid utf8.
-    ascii_str(&ENC_TABLE[index..index + 3])
+    unsafe { crate::__r2r_utf8::str_(&ENC_TABLE[index..index + 3]) }
 }
 
 /// Percent-encode the given bytes with the given set.
@@ -177,12 +160,12 @@ impl<'a> Iterator for PercentEncode<'a> {
                         // 1 for first_byte + i for previous iterations of this loop
                         let (unchanged_slice, remaining) = self.bytes.split_at(1 + i);
                         self.bytes = remaining;
-                        return Some(ascii_str(unchanged_slice));
+                        return Some(unsafe { crate::__r2r_utf8::str_(unchanged_slice) });
                     }
                 }
                 let unchanged_slice = self.bytes;
                 self.bytes = &[][..];
-                Some(ascii_str(unchanged_slice))
+                Some(unsafe { crate::__r2r_utf8::str_(unchanged_slice) })
             }
         } else {
             None
@@ -359,11 +342,6 @@ fn decode_utf8_lossy(input: Cow<'_, [u8]>) -> Cow<'_, str> {
         Cow::Borrowed(bytes) => String::from_utf8_lossy(bytes),
         Cow::Owned(bytes) => {
             match String::from_utf8_lossy(&bytes) {
-                // rattle-tr: Rattle'da boyutsuz türe ham işaretçi (`*const [u8]`) yok; Rattle derlemesi aynı metni
-                // güvenli yoldan, bir kopya ile döndürür.
-                #[cfg(feature = "rattle")]
-                Cow::Borrowed(utf8) => Cow::Owned(String::from(utf8)),
-                #[cfg(not(feature = "rattle"))]
                 Cow::Borrowed(utf8) => {
                     // If from_utf8_lossy returns a Cow::Borrowed, then we can
                     // be sure our original bytes were valid UTF-8. This is because
@@ -372,13 +350,15 @@ fn decode_utf8_lossy(input: Cow<'_, [u8]>) -> Cow<'_, str> {
                     // replace invalid bytes with a placeholder.
 
                     // First we do a debug_assert to confirm our description above.
+                    #[cfg(not(feature = "rattle"))] // rattle-tr: yalnız hata ayıklama denetimi; Rattle'da boyutsuz tipe ham işaretçi yok
                     let raw_utf8: *const [u8] = utf8.as_bytes();
+                    #[cfg(not(feature = "rattle"))] // rattle-tr: yalnız hata ayıklama denetimi; Rattle'da boyutsuz tipe ham işaretçi yok
                     debug_assert!(core::ptr::eq(raw_utf8, &*bytes));
 
                     // Given we know the original input bytes are valid UTF-8,
                     // and we have ownership of those bytes, we re-use them and
                     // return a Cow::Owned here.
-                    Cow::Owned(unsafe { String::from_utf8_unchecked(bytes) })
+                    Cow::Owned(unsafe { crate::__r2r_utf8::string(bytes) })
                 }
                 Cow::Owned(s) => Cow::Owned(s),
             }
@@ -472,7 +452,7 @@ mod tests {
         assert_eq!(Cow::from(decoded), Cow::Owned::<[u8]>(b"foo bar?".to_vec()));
 
         let decoded = super::percent_decode(b"foo bar?");
-        assert_eq!(Cow::from(decoded), Cow::Borrowed(&b"foo bar?"[..])); // rattle-tr: dizi değil dilim (aynı anlam)
+        assert_eq!(Cow::from(decoded), Cow::Borrowed(&b"foo bar?"[..]));
     }
 
     #[test]
@@ -499,5 +479,41 @@ mod tests {
             super::percent_decode(b"%00%9F%92%96").decode_utf8_lossy(),
             "\u{0}���"
         );
+    }
+}
+
+// rust2rattle: denetimsiz UTF-8 dönüşümleri. Rust'ta aynı çağrı; Rattle derlemesinde denetimli
+// `from_utf8` (girdi geçerli UTF-8, sonuç aynı; denetimsiz yol Rattle'da elle kanıt istiyor).
+#[doc(hidden)]
+#[allow(dead_code, unused_unsafe)]
+pub(crate) mod __r2r_utf8 {
+    #[cfg(not(feature = "rattle"))]
+    #[inline]
+    pub(crate) unsafe fn str_(bytes: &[u8]) -> &str {
+        unsafe { core::str::from_utf8_unchecked(bytes) }
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    pub(crate) fn str_(bytes: &[u8]) -> &str {
+        match core::str::from_utf8(bytes) {
+            Ok(text) => text,
+            Err(_) => unreachable!(),
+        }
+    }
+
+    #[cfg(not(feature = "rattle"))]
+    #[inline]
+    pub(crate) unsafe fn string(bytes: alloc::vec::Vec<u8>) -> alloc::string::String {
+        unsafe { alloc::string::String::from_utf8_unchecked(bytes) }
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    pub(crate) fn string(bytes: alloc::vec::Vec<u8>) -> alloc::string::String {
+        match alloc::string::String::from_utf8(bytes) {
+            Ok(text) => text,
+            Err(_) => unreachable!(),
+        }
     }
 }

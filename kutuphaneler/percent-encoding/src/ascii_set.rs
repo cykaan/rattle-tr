@@ -113,7 +113,6 @@ pub const CONTROLS: &AsciiSet = &AsciiSet {
     ],
 };
 
-#[cfg(not(feature = "rattle"))]
 macro_rules! static_assert {
     ($( $bool: expr, )+) => {
         fn _static_assert() {
@@ -124,18 +123,6 @@ macro_rules! static_assert {
     }
 }
 
-// rattle-tr: asıl denetim `mem::transmute`'a işaretçi alıyor (Rattle'ın kanıtlayıcısı bunu desteklemiyor); Rattle
-// derlemesi aynı koşulları derleme anında `assert!` ile denetler.
-#[cfg(feature = "rattle")]
-const _: () = {
-    assert!(CONTROLS.contains(0x00));
-    assert!(CONTROLS.contains(0x1F));
-    assert!(!CONTROLS.contains(0x20));
-    assert!(!CONTROLS.contains(0x7E));
-    assert!(CONTROLS.contains(0x7F));
-};
-
-#[cfg(not(feature = "rattle"))]
 static_assert! {
     CONTROLS.contains(0x00),
     CONTROLS.contains(0x1F),

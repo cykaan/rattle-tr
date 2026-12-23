@@ -1,0 +1,27 @@
+# url: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
+rattle_library(
+    name = "url",
+    const_eval = True,
+    crate_features = ["rattle", "std"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//form_urlencoded:form_urlencoded",
+        "//idna:idna",
+        "//percent-encoding:percent_encoding",
+    ],
+)
+
+rattle_test(
+    name = "url_test",
+    size = "large",
+    crate = ":url",
+    proved = False,
+)

@@ -7,7 +7,7 @@ load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 rattle_library(
     name = "smallvec",
     const_eval = True,
-    crate_features = ["rattle"],
+    crate_features = ["rattle", "const_generics"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],

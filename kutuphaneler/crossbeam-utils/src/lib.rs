@@ -108,3 +108,13 @@ pub mod sync;
 #[cfg(feature = "std")]
 #[cfg(not(crossbeam_loom))]
 pub mod thread;
+
+// rust2rattle: `a = crate::__r2r_bakis::view(p.cast::<u8>())`; tip dönüşten bulunur.
+#[doc(hidden)]
+#[allow(dead_code)]
+pub(crate) mod __r2r_bakis {
+    #[inline(always)]
+    pub(crate) unsafe fn view<'a, T>(at: *const u8) -> &'a T {
+        unsafe { &*at.cast::<T>() }
+    }
+}
