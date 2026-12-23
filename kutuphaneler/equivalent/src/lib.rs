@@ -111,6 +111,7 @@ impl<Q: ?Sized, K: ?Sized> Comparable<K> for Q
 where
     Q: Ord,
     K: Borrow<Q>,
+    Q: Equivalent < K >,
 {
     #[inline]
     fn compare(&self, key: &K) -> Ordering {

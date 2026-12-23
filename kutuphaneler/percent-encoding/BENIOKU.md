@@ -10,3 +10,5 @@ Rust'ta kod değişmedi. `rattle` özelliği açıkken:
 - Bir testte `Cow::Borrowed(b"..")` dizi yerine dilimle yazıldı (aynı anlam).
 
 Rust'ta 18 iç testi iki yolda da geçiyor.
+
+Gerçek Rattle'da ölçüldü (23 Aralık 2026, sekizinci ölçüm, derleyici 5398941b1): kütüphane derlenir; testleri henüz derlenmiyor.

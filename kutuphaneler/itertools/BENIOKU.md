@@ -19,4 +19,4 @@
   - src/array_impl.rs:110 `impl_array_windows_exact_size!`
  Rust'ta testler iki yolda da geçiyor.
 
-Rattle'da derleme yeni mantıkla derlenmiş derleyiciyi bekliyor.
+Gerçek Rattle'da ölçüldü (23 Aralık 2026, sekizinci ölçüm, derleyici 5398941b1): DERLENMİYOR: `merge_join_by` takma adının sınırları (dalda çalışılıyor).

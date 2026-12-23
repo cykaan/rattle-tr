@@ -447,7 +447,7 @@ pub unsafe trait Automaton: private::Sealed {
         );
         let mut dst = String::with_capacity(haystack.len());
         self.try_replace_all_with(haystack, &mut dst, |mat, _, dst| {
-            dst.push_str(replace_with[mat.pattern()].as_ref());
+            dst.push_str(replace_with[mat.pattern().as_usize()].as_ref());
             true
         })?;
         Ok(dst)
@@ -478,7 +478,7 @@ pub unsafe trait Automaton: private::Sealed {
         );
         let mut dst = Vec::with_capacity(haystack.len());
         self.try_replace_all_with_bytes(haystack, &mut dst, |mat, _, dst| {
-            dst.extend(replace_with[mat.pattern()].as_ref());
+            dst.extend(replace_with[mat.pattern().as_usize()].as_ref());
             true
         })?;
         Ok(dst)
@@ -594,7 +594,7 @@ pub unsafe trait Automaton: private::Sealed {
              in the automaton",
         );
         self.try_stream_replace_all_with(rdr, wtr, |mat, _, wtr| {
-            wtr.write_all(replace_with[mat.pattern()].as_ref())
+            wtr.write_all(replace_with[mat.pattern().as_usize()].as_ref())
         })
     }
 

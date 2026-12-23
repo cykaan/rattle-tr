@@ -1,4 +1,4 @@
-# once_cell'in Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
+# once_cell: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
 
 load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 
@@ -23,21 +23,4 @@ rattle_test(
     proved = False,
 )
 
-# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
-# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
-rattle_library(
-    name = "once_cell.kanitli",
-    const_eval = True,
-    crate_features = ["rattle", "alloc", "race", "std"],
-    root = "src/lib.rs",
-    visibility = ["//visibility:public"],
-    deps = [
-        "@rattle//library/std",
-    ],
-)
-
-rattle_test(
-    name = "once_cell_kanitli_test",
-    size = "large",
-    crate = ":once_cell.kanitli",
-)
+# Kanıtlı hedef yok: crate'te `unsafe` kod var, Rattle'ın kanıtı elle kanıt (proofs/) ister.

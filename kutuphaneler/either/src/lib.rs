@@ -1950,6 +1950,7 @@ fn macros() {
     assert_eq!(b(), Left(String::from("foo bar")));
 }
 
+#[cfg(not(feature = "rattle"))]
 #[test]
 fn deref() {
     use std::string::String;

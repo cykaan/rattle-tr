@@ -11,3 +11,5 @@
 Rattle'da olmayan test bağımlılıklarını (quickcheck, regex-test …) kullanan 3 test modülü Rattle derlemesinde
 kapalı. Köprü yok. Rust'ta 208 kütüphane testi iki yolda da geçiyor. Zincir: memchr → aho-corasick,
 regex-syntax → regex-automata → regex.
+
+Gerçek Rattle'da ölçüldü (23 Aralık 2026, sekizinci ölçüm, derleyici 5398941b1): DERLENMİYOR: `meta/regex.rs`'te havuz tipinin sınırı (dalda çalışılıyor).

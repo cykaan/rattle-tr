@@ -1,0 +1,45 @@
+# crc32fast: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
+rattle_library(
+    name = "crc32fast",
+    const_eval = True,
+    crate_features = ["rattle", "std"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//cfg-if:cfg_if",
+    ],
+)
+
+rattle_test(
+    name = "crc32fast_test",
+    size = "large",
+    crate = ":crc32fast",
+    proved = False,
+)
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
+rattle_library(
+    name = "crc32fast.kanitli",
+    const_eval = True,
+    crate_features = ["rattle", "std"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//cfg-if:cfg_if.kanitli",
+    ],
+)
+
+rattle_test(
+    name = "crc32fast_kanitli_test",
+    size = "large",
+    crate = ":crc32fast.kanitli",
+)

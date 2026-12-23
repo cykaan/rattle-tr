@@ -373,6 +373,12 @@
 //!   your own mutex)
 
 #![cfg_attr(not(feature = "std"), no_std)]
+// rust2rattle: Rattle kapalı öğeyi de okur; okuyamadığı yazım makronun içinde durur.
+#[allow(unused_macros)]
+macro_rules! __r2r_oge {
+    ($($oge:tt)*) => { $($oge)* };
+}
+
 
 #[cfg(feature = "alloc")]
 extern crate alloc;

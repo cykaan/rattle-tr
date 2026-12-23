@@ -1,11 +1,13 @@
-# aho-corasick'in Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md). Asıl regex'in parçası.
+# aho-corasick: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
 
 load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
 rattle_library(
     name = "aho_corasick",
     const_eval = True,
-    crate_features = ["perf-literal", "rattle", "std"],
+    crate_features = ["rattle", "perf-literal", "std"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
@@ -22,20 +24,4 @@ rattle_test(
     proved = False,
 )
 
-rattle_library(
-    name = "aho_corasick.kanitli",
-    const_eval = True,
-    crate_features = ["perf-literal", "rattle", "std"],
-    root = "src/lib.rs",
-    visibility = ["//visibility:public"],
-    deps = [
-        "@rattle//library/std",
-        "//memchr:memchr.kanitli",
-    ],
-)
-
-rattle_test(
-    name = "aho_corasick_kanitli_test",
-    size = "large",
-    crate = ":aho_corasick.kanitli",
-)
+# Kanıtlı hedef yok: crate'te `unsafe` kod var, Rattle'ın kanıtı elle kanıt (proofs/) ister.

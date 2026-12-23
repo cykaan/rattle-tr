@@ -1,0 +1,28 @@
+# flate2: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
+rattle_library(
+    name = "flate2",
+    const_eval = True,
+    crate_features = ["rattle", "any_impl", "miniz_oxide", "runtime_detection", "rust_backend"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//crc32fast:crc32fast",
+        "//miniz_oxide:miniz_oxide",
+    ],
+)
+
+rattle_test(
+    name = "flate2_test",
+    size = "large",
+    crate = ":flate2",
+    proved = False,
+)
+
+# Kanıtlı hedef yok: crate'te `unsafe` kod var, Rattle'ın kanıtı elle kanıt (proofs/) ister.
