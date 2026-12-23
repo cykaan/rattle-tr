@@ -1,0 +1,32 @@
+# fdeflate: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# Rattle'da, kanıtsız: derlenir (Rattle'da koşacak testi yok).
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
+rattle_library(
+    name = "fdeflate",
+    const_eval = True,
+    crate_features = ["rattle"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//simd-adler32:simd_adler32",
+    ],
+)
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
+rattle_library(
+    name = "fdeflate.kanitli",
+    const_eval = True,
+    crate_features = ["rattle"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//simd-adler32:simd_adler32.kanitli",
+    ],
+)
