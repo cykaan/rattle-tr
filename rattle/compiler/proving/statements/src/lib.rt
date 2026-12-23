@@ -123,8 +123,8 @@ pub use traits::constants::{MODEL, cite_held, state_held};
 pub use traits::default_bodies::{BY_DEFAULT, relied_defaults};
 pub use traits::families::OfFamily;
 pub use traits::generic_methods::{
-    counted_methods, has_picked_ghosts, is_counted, is_cycle_method, is_generic_method,
-    markable_methods, own_constraints,
+    counted_methods, has_picked_ghosts, is_counted, is_generic_method, markable_methods,
+    own_constraints,
 };
 pub use traits::total_defaults::{
     is_among, unassumed_by_inherited, unassumed_in, unassumed_methods,

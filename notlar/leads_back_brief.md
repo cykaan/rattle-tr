@@ -1,5 +1,10 @@
 # Research brief: "leads back" generic methods in the Rattle prover
 
+> **23 Ara 2026: derleyici tarafı geri alındı.** Yakıtlı seçim (c2a30ce42 … d50dbcb18) `dongu`'yu kanıtlatamadı: impl'in kendi metodunun
+> sözleşmesine, özelliğin seçiminin vermediği bir kısıt ekliyordu. Derleyicinin kendi örneklerinden ikisini de bozuyordu
+> (`proof-terms/tests/examples/generic_defaults`, `generic_defaults/static_self`). Mantıktaki `by_fuel`/`at_fuel` duruyor, kullanan yok.
+> Yeni bir deneme, o örnekleri ve `tests/unsupported`'ı da koşmalı.
+
 Repository: this checkout (rattle-tr, a fork of Anthropic's Rattle). Read `AGENTS.md`, then
 `skills/rattle/SKILL.md` and `skills/antt/SKILL.md` before reading `.rt` or `.antt` files:
 Rattle is a Rust-like language and AnTT is its proof assistant; neither is Rust, Lean or Agda.

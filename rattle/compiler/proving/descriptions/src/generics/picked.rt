@@ -16,52 +16,10 @@ use crate::functions::{Method, describe_signature};
 use crate::terms::{call, lets, library, list, name_of, opening, record, variable, word};
 use crate::traits::picking::has_picked_ghosts;
 use crate::traits::{declared_members, ending_with, hiding_one, no_guarantee};
-use crate::values::{Arguments, Cycle, Region, Value, Values};
+use crate::values::{Arguments, Region, Value, Values};
 use crate::{Error, Written};
 use antt::Term;
 use types::{FunctionRef, Head, ItemRef, ParameterRef, TraitImplRef, TraitRef};
-
-/// The fuel at which a bound outside a cycle's own picks asks the cycle's methods. A program whose
-/// generic parameters nest deeper than this through a cycle is refused, never accepted wrongly.
-pub const TOP_FUEL: u64 = 32;
-
-/// A crate's cycles share one record of their methods' picks: its type, its value at no fuel, and the
-/// step from a fuel to the next (`claims::add_cycles`).
-pub const CYCLE_FAMILIES: &str = "cycle-families";
-pub const CYCLE_BASE: &str = "cycle-base";
-pub const CYCLE_STEP: &str = "cycle-step";
-
-/// Whether a trait's generic method has an own bound with a generic method that leads back to it.
-pub fn is_in_a_cycle(method: FunctionRef<'_>) -> bool {
-    let inherited = method.item().generics().inherited() as usize;
-    for parameter in method.item().parameters().into_iter().skip(inherited) {
-        if let ParameterRef::Witness(bound) = parameter {
-            for other in bound.of.methods() {
-                if is_generic_method(other.item()) && other.leads_to(method) {
-                    return true;
-                }
-            }
-        }
-    }
-    false
-}
-
-/// A trait's generic method of a cycle, which is picked and declared at a fuel. One that is async or
-/// names a future is left as it was. `statements::is_cycle_method` decides the same, and has to: it
-/// keeps such a method's bound in the contract, where this puts it at the fuel below.
-pub fn of_a_cycle(item: ItemRef<'_>) -> Option<FunctionRef<'_>> {
-    let types::KindRef::Function(it) = item.kind() else {
-        return None;
-    };
-    let is_of_trait = matches!(it.owner(), types::OwnerRef::Trait(..));
-    let names_no_future =
-        !it.get().is_async() && item.futures().is_empty() && item.impl_results().is_empty();
-    if is_of_trait && is_generic_method(item) && is_in_a_cycle(it) && names_no_future {
-        Some(it)
-    } else {
-        None
-    }
-}
 
 pub fn is_generic_method(method: ItemRef<'_>) -> bool {
     method.generics().parameters().len() > method.generics().inherited() as usize
@@ -114,13 +72,11 @@ pub fn describe_generic_method<'a>(
     function: FunctionRef<'a>,
     member: (TraitRef<'a>, u32),
     owner: Written<'a>,
-    cycle: Cycle,
 ) -> Result<(Term, Term), Error>
     panics_only_if { AnttMayPanic }
 {
     let (of, index) = member;
     let (mut generics, clauses) = (generics_of(method)?, Clauses::new(method, function)?);
-    generics.values.cycle = cycle;
     let ghosts: Vec<&str> = declared_members(of, owner.syntax)?
         .iter()
         .map(|it| it.name)
@@ -203,10 +159,8 @@ pub fn describe_generic_method<'a>(
 pub fn describe_picked_method(
     method: Written<'_>,
     owner: ItemRef<'_>,
-    cycle: Cycle,
 ) -> Result<(Term, Term), Error> {
     let mut generics = generics_of(method)?;
-    generics.values.cycle = cycle;
     let own = generics.own.clone();
     let at_own = generics.values.generic_method_at(method.item, &own)?;
 
@@ -290,19 +244,11 @@ impl<'a> Values<'a> {
             .regions
             .retain(|region| !matches!(region, Region::OfCall(_)));
         let name = format!("{}-as-declared", name_of(method.get()));
-        let global = |suffix: &str| Term::global(&library(method.krate()), &format!("{name}{suffix}"));
-        let declared = match (of_a_cycle(method).is_some(), self.cycle) {
-            (false, _) => global(""),
-            (true, Cycle::Spent) => global("-spent"),
-            (true, Cycle::Below) => call(
-                global("-from"),
-                vec![variable("fuel-below"), variable("lower")],
-            ),
-            // shortcut: outside a cycle's own definitions a declaration is read at the top fuel; an
-            // impl's method should be at its own fuel ghost, once impls have one.
-            (true, Cycle::Top | Cycle::Own) => global("").apply(Term::Number(TOP_FUEL)),
-        };
-        self.applied(declared, method, &early)
+        self.applied(
+            Term::global(&library(method.krate()), &name),
+            method,
+            &early,
+        )
     }
 
     /// What a bound asks of each generic method. `at` ends with the witness, which has this name.
@@ -317,18 +263,8 @@ impl<'a> Values<'a> {
         let mut all = Vec::new();
         for (index, it) in of.methods().iter().enumerate() {
             let method = it.item().get();
-            let leads_back = matches!(bounded, Some(outer) if it.leads_to(outer));
-            // A method of a cycle is cited by fuel; outside a cycle's own picks, what leads back is left out.
-            let in_cycle = of_a_cycle(it.item()).is_some();
-            if in_cycle && matches!(self.cycle, Cycle::Spent) {
-                all.push(word("unmet_method"));
-                continue;
-            }
-            // At the top (an impl's own method) a method of the cycle that leads back is asked too, by its
-            // `-picked-own`: `statements::keeps_cycle` keeps it among such a function's own constraints and
-            // opens it with what leads back left out. In `-picked-own` (`Own`) what leads back is left out.
             if is_generic_method(it.item())
-                && (!leads_back || in_cycle && matches!(self.cycle, Cycle::Below | Cycle::Top))
+                && !matches!(bounded, Some(outer) if it.leads_to(outer))
             {
                 // Its own bounds are outside the call, which is what binds those lifetimes.
                 if binds > 0 && it.has_bound_on_arguments(of) {
@@ -338,22 +274,10 @@ impl<'a> Values<'a> {
                 if binds_around_self(*it) && self.binds_in_self(at) {
                     return Err(Error::NotDescribedYet);
                 }
-                let picked = match (in_cycle, self.cycle) {
-                    (true, Cycle::Below) => Term::project(variable("lower"), &name_of(method)),
-                    (true, Cycle::Top) if leads_back => Term::global(
-                        &library(method.krate()),
-                        &format!("{}-picked-own", name_of(method)),
-                    ),
-                    (true, _) => Term::global(
-                        &library(method.krate()),
-                        &format!("{}-picked", name_of(method)),
-                    )
-                    .apply(Term::Number(TOP_FUEL)),
-                    (false, _) => Term::global(
-                        &library(method.krate()),
-                        &format!("{}-picked", name_of(method)),
-                    ),
-                };
+                let picked = Term::global(
+                    &library(method.krate()),
+                    &format!("{}-picked", name_of(method)),
+                );
                 let asked = call(
                     word("generic_method"),
                     vec![

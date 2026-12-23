@@ -213,23 +213,6 @@ pub struct Values<'a> {
     pub own_bound: String,
     /// The item whose header these are in.
     pub described: ItemRef<'a>,
-    /// How a pick cites a generic method of a cycle (`generics::picked::is_in_a_cycle`).
-    pub cycle: Cycle,
-}
-
-/// Generic methods whose bounds lead back to each other are picked at a fuel (`by_fuel` in
-/// `RattleGenerated.Source.GenericMethods`), so that no bound contains itself.
-#[derive(Clone, Copy)]
-pub enum Cycle {
-    /// Outside a cycle's own picks: cite one at the top fuel.
-    Top,
-    /// In a cycle's pick at no fuel: what leads back is `unmet`.
-    Spent,
-    /// In a cycle's pick a unit above `lower`: cite from `lower`.
-    Below,
-    /// In `-picked-own`, a cycle method's pick as a function's own bound asks it (an impl's method): what
-    /// leads back is left out, as `statements` opens it there. No fuel.
-    Own,
 }
 
 impl<'a> Values<'a> {
@@ -251,7 +234,6 @@ impl<'a> Values<'a> {
             next_id: 0,
             extended: BTreeMap::new(),
             own_bound: String::new(),
-            cycle: Cycle::Top,
             described,
         }
     }
