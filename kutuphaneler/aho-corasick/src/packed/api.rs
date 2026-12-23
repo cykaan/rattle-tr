@@ -549,6 +549,7 @@ impl Searcher {
         }
     }
 
+    #[cfg(not(feature = "rattle"))]
     /// Return an iterator of non-overlapping occurrences of the patterns in
     /// this searcher, according to its match semantics, in the given haystack.
     ///
@@ -589,6 +590,17 @@ impl Searcher {
         let span = Span::from(0..haystack.len());
         FindIter { searcher: self, haystack, span }
     }
+
+    // rattle-tr: Rattle'da tip parametresi `str`/dilim olamaz; parametre başvurunun kendisi
+    #[cfg(feature = "rattle")]
+    #[allow(missing_docs)]
+    # [inline]
+    pub fn find_iter < 'a , 'b , B : crate :: __r2r_basvuru :: Bytes < 'b > > (& 'a self , haystack : B ,) -> FindIter < 'a , 'b > {
+        let haystack: &'b [u8] = haystack.r2r_ref();
+        let haystack = haystack . as_ref () ;
+        let span = Span :: from (0 .. haystack . len ()) ;
+        FindIter { searcher : self , haystack , span }
+        }
 
     /// Returns the match kind used by this packed searcher.
     ///

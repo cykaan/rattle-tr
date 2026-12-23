@@ -103,6 +103,12 @@
 #![cfg_attr(feature = "specialization", feature(specialization))]
 #![cfg_attr(feature = "may_dangle", feature(dropck_eyepatch))]
 #![deny(missing_docs)]
+// rust2rattle: Rattle kapalı öğeyi de okur; okuyamadığı yazım makronun içinde durur.
+#[allow(unused_macros)]
+macro_rules! __r2r_oge {
+    ($($oge:tt)*) => { $($oge)* };
+}
+
 
 #[doc(hidden)]
 pub extern crate alloc;
@@ -142,7 +148,7 @@ use {
     alloc::{
         alloc::{
             Layout,
-            LayoutErr
+            LayoutError
         },
         boxed::Box,
         vec,
@@ -358,8 +364,8 @@ impl fmt::Display for CollectionAllocErr {
 }
 
 #[allow(deprecated)]
-impl From<LayoutErr> for CollectionAllocErr {
-    fn from(_: LayoutErr) -> Self { CollectionAllocErr::CapacityOverflow }
+impl From<LayoutError> for CollectionAllocErr {
+    fn from(_: LayoutError) -> Self { CollectionAllocErr::CapacityOverflow }
 }
 
 fn infallible<T>(result: Result<T, CollectionAllocErr>) -> T {
@@ -494,7 +500,7 @@ impl<'a, T: 'a + Array> Drop for Drain<'a, T> {
             // initialized range still owned by Drain and excluded from the
             // vector's length
             unsafe {
-                ptr::drop_in_place(slice::from_raw_parts_mut(
+                crate::__r2r_birak::slice(slice::from_raw_parts_mut(
                     self.vec.as_mut().as_mut_ptr().add(remaining_start),
                     remaining_len
                 ));
@@ -701,9 +707,12 @@ where
 }
 
 #[cfg(feature = "union")]
+__r2r_oge! {
+#[cfg(feature = "union")]
 union SmallVecData<A: Array> {
     inline: core::mem::ManuallyDrop<MaybeUninit<A>>,
     heap: (NonNull<A::Item>, usize)
+}
 }
 
 #[cfg(all(feature = "union", feature = "const_new"))]
@@ -1211,7 +1220,7 @@ impl<A: Array> SmallVec<A> {
                 iter: range_slice.iter(),
                 // Since self is a &mut, passing it to a function would
                 // invalidate the slice iterator.
-                vec: NonNull::new_unchecked(self as *mut Self)
+                vec: NonNull::new_unchecked(::core::ptr::from_mut(self))
             }
         }
     }
@@ -1531,7 +1540,7 @@ impl<A: Array> SmallVec<A> {
         let len = self.len();
         self.swap(len - 1, index);
         self.pop()
-            .unwrap_or_else(|| unsafe { unreachable_unchecked() })
+            .unwrap_or_else(|| { #[cfg(not(feature = "rattle"))] { unsafe { unreachable_unchecked () } } #[cfg(feature = "rattle")] { unreachable!() } })
     }
 
     /// Remove all elements from the vector.
@@ -2282,7 +2291,10 @@ trait SpecFrom<A: Array, S> {
 }
 
 #[cfg(feature = "specialization")]
+__r2r_oge! {
+#[cfg(feature = "specialization")]
 mod specialization;
+}
 
 #[cfg(feature = "arbitrary")]
 mod arbitrary;
@@ -2317,15 +2329,21 @@ impl<A: Array> From<A> for SmallVec<A> {
     fn from(array: A) -> SmallVec<A> { SmallVec::from_buf(array) }
 }
 
+#[cfg(not(feature = "rattle"))]
 impl<A: Array, I: SliceIndex<[A::Item]>> ops::Index<I> for SmallVec<A> {
     type Output = I::Output;
 
     fn index(&self, index: I) -> &I::Output { &(**self)[index] }
 }
+#[cfg(feature = "rattle")]
+impl < A : Array > ops :: Index < usize > for SmallVec < A > { type Output = A :: Item ; fn index (& self , index : usize) -> & A :: Item { & (* * self) [index] } }
 
+#[cfg(not(feature = "rattle"))]
 impl<A: Array, I: SliceIndex<[A::Item]>> ops::IndexMut<I> for SmallVec<A> {
     fn index_mut(&mut self, index: I) -> &mut I::Output { &mut (&mut **self)[index] }
 }
+#[cfg(feature = "rattle")]
+impl < A : Array > ops :: IndexMut < usize > for SmallVec < A > { fn index_mut (& mut self , index : usize) -> & mut A :: Item { & mut (& mut * * self) [index] } }
 
 #[allow(deprecated)]
 impl<A: Array> ExtendFromSlice<A::Item> for SmallVec<A>
@@ -2390,7 +2408,7 @@ unsafe impl<#[may_dangle] A: Array> Drop for SmallVec<A> {
                 let (ptr, &mut len) = self.data.heap_mut();
                 Vec::from_raw_parts(ptr.as_ptr(), len, self.capacity);
             } else {
-                ptr::drop_in_place(&mut self[..]);
+                crate::__r2r_birak::slice(&mut self[..]);
             }
         }
     }
@@ -2404,7 +2422,7 @@ impl<A: Array> Drop for SmallVec<A> {
                 let (ptr, &mut len) = self.data.heap_mut();
                 drop(Vec::from_raw_parts(ptr.as_ptr(), len, self.capacity));
             } else {
-                ptr::drop_in_place(&mut self[..]);
+                crate::__r2r_birak::slice(&mut (**self)[..]);
             }
         }
     }
@@ -2437,7 +2455,7 @@ impl<A: Array, B: Array> PartialEq<SmallVec<B>> for SmallVec<A>
 where A::Item: PartialEq<B::Item>
 {
     #[inline]
-    fn eq(&self, other: &SmallVec<B>) -> bool { self[..] == other[..] }
+    fn eq(&self, other: &SmallVec<B>) -> bool { (**self)[..] == (**other)[..] }
 }
 
 impl<A: Array> Eq for SmallVec<A> where A::Item: Eq {}
@@ -2493,7 +2511,7 @@ where A::Item: Clone
 
 impl<A: Array> Drop for IntoIter<A> {
     // SAFETY: we drop the underlying slice items
-    fn drop(&mut self) { unsafe { ptr::drop_in_place(self.as_mut_slice()) } }
+    fn drop(&mut self) { unsafe { crate::__r2r_birak::slice(self.as_mut_slice()) } }
 }
 
 impl<A: Array> Iterator for IntoIter<A> {
@@ -2708,12 +2726,16 @@ pub trait ToSmallVec<A: Array> {
     fn to_smallvec(&self) -> SmallVec<A>;
 }
 
+#[cfg(not(feature = "rattle"))]
 impl<A: Array> ToSmallVec<A> for [A::Item]
 where A::Item: Copy
 {
     #[inline]
     fn to_smallvec(&self) -> SmallVec<A> { SmallVec::from_slice(self) }
 }
+
+#[cfg(feature = "rattle")]
+impl < '__r2r , A : Array > ToSmallVec < A > for & '__r2r [A :: Item] where A :: Item : Copy { # [inline] fn to_smallvec (& self) -> SmallVec < A > { SmallVec :: from_slice (self) } }
 
 // Immutable counterpart for `NonNull<T>`.
 #[repr(transparent)]
@@ -2943,5 +2965,28 @@ where
             }
         }
         Ok(())
+    }
+}
+
+// rust2rattle: `ptr::drop_in_place(dilim)`; Rattle'da `*mut [T]` yok, öğeler tek tek bırakılır.
+#[doc(hidden)]
+#[allow(dead_code)]
+pub(crate) mod __r2r_birak {
+    #[cfg(not(feature = "rattle"))]
+    #[inline(always)]
+    pub(crate) unsafe fn slice<T>(items: *mut [T]) {
+        unsafe { ::core::ptr::drop_in_place(items) }
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline(always)]
+    pub(crate) unsafe fn slice<T>(items: &mut [T]) {
+        let len = items.len();
+        let first = items.as_mut_ptr();
+        let mut i = 0;
+        while i < len {
+            unsafe { ::core::ptr::drop_in_place(first.add(i)) };
+            i += 1;
+        }
     }
 }

@@ -88,6 +88,7 @@ pub struct Input<'h> {
 }
 
 impl<'h> Input<'h> {
+    #[cfg(not(feature = "rattle"))]
     /// Create a new search configuration for the given haystack.
     #[inline]
     pub fn new<H: ?Sized + AsRef<[u8]>>(haystack: &'h H) -> Input<'h> {
@@ -98,6 +99,15 @@ impl<'h> Input<'h> {
             earliest: false,
         }
     }
+
+    // rattle-tr: Rattle'da tip parametresi `str`/dilim olamaz; parametre başvurunun kendisi
+    #[cfg(feature = "rattle")]
+    #[allow(missing_docs)]
+    # [inline]
+    pub fn new < H : crate :: __r2r_basvuru :: Bytes < 'h > > (haystack : H) -> Input < 'h > {
+        let haystack: &'h [u8] = haystack.r2r_ref();
+        Input { haystack : haystack . as_ref () , span : Span { start : 0 , end : haystack . as_ref () . len () } , anchored : Anchored :: No , earliest : false , }
+        }
 
     /// Set the span for this search.
     ///
@@ -643,12 +653,19 @@ impl<'h> core::fmt::Debug for Input<'h> {
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 impl<'h, H: ?Sized + AsRef<[u8]>> From<&'h H> for Input<'h> {
     #[inline]
     fn from(haystack: &'h H) -> Input<'h> {
         Input::new(haystack)
     }
 }
+#[cfg(feature = "rattle")]
+impl < 'h , H : AsRef < [u8] > > From < & 'h H > for Input < 'h > { # [inline] fn from (haystack : & 'h H) -> Input < 'h > { Input :: new (haystack) } }
+#[cfg(feature = "rattle")]
+impl < 'h > From < & 'h str > for Input < 'h > { # [inline] fn from (haystack : & 'h str) -> Input < 'h > { Input :: new (haystack) } }
+#[cfg(feature = "rattle")]
+impl < 'h > From < & 'h [u8] > for Input < 'h > { # [inline] fn from (haystack : & 'h [u8]) -> Input < 'h > { Input :: new (haystack) } }
 
 /// A representation of a range in a haystack.
 ///

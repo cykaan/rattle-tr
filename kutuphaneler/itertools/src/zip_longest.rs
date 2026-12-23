@@ -54,6 +54,7 @@ where
         size_hint::max(self.a.size_hint(), self.b.size_hint())
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     #[inline]
     fn fold<B, F>(self, init: B, mut f: F) -> B
     where
@@ -92,6 +93,7 @@ where
         }
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `DoubleEndedIterator::rfold` final; trait'inki aynı sonucu verir
     fn rfold<B, F>(self, mut init: B, mut f: F) -> B
     where
         F: FnMut(B, Self::Item) -> B,

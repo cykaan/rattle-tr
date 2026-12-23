@@ -72,6 +72,7 @@ where
         }
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<B, F>(self, init: B, mut f: F) -> B
     where
         Self: Sized,
@@ -154,6 +155,7 @@ where
         }
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `DoubleEndedIterator::rfold` final; trait'inki aynı sonucu verir
     fn rfold<B, F>(self, init: B, mut f: F) -> B
     where
         Self: Sized,

@@ -649,3 +649,46 @@ pub mod meta;
 #[cfg(feature = "nfa-thompson")]
 pub mod nfa;
 pub mod util;
+
+// rust2rattle: `&H`, `H: ?Sized + AsRef<..>` alan fonksiyonların Rattle biçimi (orada `H`, `str` ya da dilim olamaz).
+#[doc(hidden)]
+#[cfg(feature = "rattle")]
+#[allow(dead_code)]
+pub mod __r2r_basvuru {
+    pub trait Bytes<'a> {
+        fn r2r_ref(self) -> &'a [u8];
+    }
+    impl<'a> Bytes<'a> for &'a str {
+        #[inline(always)]
+        fn r2r_ref(self) -> &'a [u8] {
+            self.as_bytes()
+        }
+    }
+    impl<'a> Bytes<'a> for &'a [u8] {
+        #[inline(always)]
+        fn r2r_ref(self) -> &'a [u8] {
+            self
+        }
+    }
+    impl<'a, T: AsRef<[u8]>> Bytes<'a> for &'a T {
+        #[inline(always)]
+        fn r2r_ref(self) -> &'a [u8] {
+            self.as_ref()
+        }
+    }
+    pub trait Text<'a> {
+        fn r2r_ref(self) -> &'a str;
+    }
+    impl<'a> Text<'a> for &'a str {
+        #[inline(always)]
+        fn r2r_ref(self) -> &'a str {
+            self
+        }
+    }
+    impl<'a, T: AsRef<str>> Text<'a> for &'a T {
+        #[inline(always)]
+        fn r2r_ref(self) -> &'a str {
+            self.as_ref()
+        }
+    }
+}
