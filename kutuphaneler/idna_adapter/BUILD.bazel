@@ -18,3 +18,20 @@ rattle_library(
         "//unicode-normalization:unicode_normalization",
     ],
 )
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez). yerel-rattle.py --kanit ile geçti.
+rattle_library(
+    name = "idna_adapter.kanitli",
+    const_eval = True,
+    crate_features = [
+        "compiled_data",
+    ],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//idna_mapping:idna_mapping.kanitli",
+        "//unicode-bidi:unicode_bidi.kanitli",
+        "//unicode-normalization:unicode_normalization.kanitli",
+    ],
+)

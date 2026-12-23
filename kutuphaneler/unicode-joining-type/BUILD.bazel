@@ -7,6 +7,7 @@ load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 rattle_library(
     name = "unicode_joining_type",
     const_eval = True,
+    crate_features = ["rattle"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
@@ -22,4 +23,21 @@ rattle_test(
     proved = False,
 )
 
-# Kanıtlı hedef yok: tablosu Rattle ispatlayıcısının sabit sınırından büyük (23 Aralık 2026).
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
+rattle_library(
+    name = "unicode_joining_type.kanitli",
+    const_eval = True,
+    crate_features = ["rattle", "r2r_kanit"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "unicode_joining_type_kanitli_test",
+    size = "large",
+    crate = ":unicode_joining_type.kanitli",
+)

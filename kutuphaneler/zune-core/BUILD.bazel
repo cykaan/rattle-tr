@@ -1,13 +1,13 @@
 # zune-core: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
 
-load("@rattle//bazel:rules.bzl", "rattle_library")
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 
 # Rattle'da, kanıtsız: derlenir (kendi testi yok).
 # const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
 rattle_library(
     name = "zune_core",
     const_eval = True,
-    crate_features = ["rattle"],
+    crate_features = ["rattle", "std"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
@@ -21,7 +21,7 @@ rattle_library(
 rattle_library(
     name = "zune_core.kanitli",
     const_eval = True,
-    crate_features = ["rattle"],
+    crate_features = ["rattle", "std"],
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
     deps = [

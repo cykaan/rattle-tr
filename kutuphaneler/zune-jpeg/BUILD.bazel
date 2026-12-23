@@ -1,0 +1,45 @@
+# zune-jpeg: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
+rattle_library(
+    name = "zune_jpeg",
+    const_eval = True,
+    crate_features = ["rattle", "std"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//zune-core:zune_core",
+    ],
+)
+
+rattle_test(
+    name = "zune_jpeg_test",
+    size = "large",
+    crate = ":zune_jpeg",
+    proved = False,
+)
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
+rattle_library(
+    name = "zune_jpeg.kanitli",
+    const_eval = True,
+    crate_features = ["rattle", "std"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//zune-core:zune_core.kanitli",
+    ],
+)
+
+rattle_test(
+    name = "zune_jpeg_kanitli_test",
+    size = "large",
+    crate = ":zune_jpeg.kanitli",
+)

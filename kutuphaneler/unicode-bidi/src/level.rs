@@ -308,6 +308,7 @@ impl Level {
         v.iter().map(|&x| x.into()).collect()
     }
 
+    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: ham gösterici dönüşümü elle kanıt ister; yalnız kanıtlı hedefte kapalı
     /// Converts a byte slice to a slice of Levels
     ///
     /// Does _not_ check if each level is within bounds (`<=` [`MAX_IMPLICIT_DEPTH`]),

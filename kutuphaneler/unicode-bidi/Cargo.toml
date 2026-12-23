@@ -72,6 +72,7 @@ optional = true
 version = ">=0.8, <2.0"
 
 [features]
+r2r_kanit = []
 rattle = []
 bench_it = []
 default = [
@@ -90,3 +91,7 @@ with_serde = ["serde"]
 [badges.appveyor]
 repository = "servo/unicode-bidi"
 
+
+# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(r2r_rustc)'] }

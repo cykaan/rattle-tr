@@ -42,3 +42,11 @@ path = "src/lib.rs"
 
 [package.metadata.rust2rattle]
 build_rs = "pinned"
+
+[features]
+r2r_kanit = []
+rattle = []
+
+# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(r2r_rustc)'] }
