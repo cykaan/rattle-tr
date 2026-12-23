@@ -79,6 +79,7 @@ where
         (usize::from(low > 0), hi)
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<Acc, FnAcc>(self, acc: Acc, mut fn_acc: FnAcc) -> Acc
     where
         FnAcc: FnMut(Acc, Self::Item) -> Acc,

@@ -240,6 +240,7 @@ peeking_next_by_clone! { ['a] ::std::str::Chars<'a> }
 peeking_next_by_clone! { ['a] ::std::str::CharIndices<'a> }
 peeking_next_by_clone! { ['a] ::std::str::Bytes<'a> }
 peeking_next_by_clone! { ['a, T] ::std::option::Iter<'a, T> }
+#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da yukarıdaki tiplerden birinin takma adı
 peeking_next_by_clone! { ['a, T] ::std::result::Iter<'a, T> }
 peeking_next_by_clone! { [T] ::std::iter::Empty<T> }
 
@@ -257,6 +258,7 @@ peeking_next_by_clone! { ['a, K, V] alloc::collections::btree_map::Values<'a, K,
 
 #[cfg(feature = "use_alloc")]
 peeking_next_by_clone! { ['a, T] alloc::collections::btree_set::Iter<'a, T> }
+#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da yukarıdaki tiplerden birinin takma adı
 #[cfg(feature = "use_alloc")]
 peeking_next_by_clone! { ['a, T] alloc::collections::binary_heap::Iter<'a, T> }
 
@@ -266,6 +268,7 @@ peeking_next_by_clone! { ['a, K, V] std::collections::hash_map::Iter<'a, K, V> }
 peeking_next_by_clone! { ['a, K, V] std::collections::hash_map::Keys<'a, K, V> }
 #[cfg(feature = "use_std")]
 peeking_next_by_clone! { ['a, K, V] std::collections::hash_map::Values<'a, K, V> }
+#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da yukarıdaki tiplerden birinin takma adı
 #[cfg(feature = "use_std")]
 peeking_next_by_clone! { ['a, T] std::collections::hash_set::Iter<'a, T> }
 

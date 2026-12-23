@@ -1743,7 +1743,7 @@ impl<T: AsMut<[u8]>> Transitions<T> {
             let npats = wire::read_u32(&state).as_usize();
             state[4..].split_at_mut(npats * 4)
         } else {
-            (&mut [][..], state)
+            (Default::default(), state)
         };
 
         let accel_len = usize::from(state[0]);

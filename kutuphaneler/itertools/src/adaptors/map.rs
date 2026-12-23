@@ -28,6 +28,7 @@ where
         self.iter.size_hint()
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<Acc, Fold>(self, init: Acc, mut fold_f: Fold) -> Acc
     where
         Fold: FnMut(Acc, Self::Item) -> Acc,
@@ -36,6 +37,7 @@ where
         self.iter.fold(init, move |acc, v| fold_f(acc, f.call(v)))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::collect` final; trait'inki aynı sonucu verir
     fn collect<C>(self) -> C
     where
         C: FromIterator<Self::Item>,
@@ -54,6 +56,7 @@ where
         self.iter.next_back().map(|i| self.f.call(i))
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `DoubleEndedIterator::rfold` final; trait'inki aynı sonucu verir
     fn rfold<Acc, Fold>(self, init: Acc, mut fold_f: Fold) -> Acc
     where
         Fold: FnMut(Acc, Self::Item) -> Acc,

@@ -107,6 +107,7 @@ pub struct Input<'h> {
 }
 
 impl<'h> Input<'h> {
+    #[cfg(not(feature = "rattle"))]
     /// Create a new search configuration for the given haystack.
     #[inline]
     pub fn new<H: ?Sized + AsRef<[u8]>>(haystack: &'h H) -> Input<'h> {
@@ -122,6 +123,16 @@ impl<'h> Input<'h> {
             earliest: false,
         }
     }
+
+    // rattle-tr: Rattle'da tip parametresi `str`/dilim olamaz; parametre başvurunun kendisi
+    #[cfg(feature = "rattle")]
+    #[allow(missing_docs)]
+    # [inline]
+    pub fn new < H : crate :: __r2r_basvuru :: Bytes < 'h > > (haystack : H) -> Input < 'h > {
+        let haystack: &'h [u8] = haystack.r2r_ref();
+        let haystack = haystack . as_ref () ;
+        Input { haystack , span : Span { start : 0 , end : haystack . len () } , anchored : Anchored :: No , earliest : false , }
+        }
 
     /// Set the span for this search.
     ///
@@ -782,11 +793,18 @@ impl<'h> core::fmt::Debug for Input<'h> {
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 impl<'h, H: ?Sized + AsRef<[u8]>> From<&'h H> for Input<'h> {
     fn from(haystack: &'h H) -> Input<'h> {
         Input::new(haystack)
     }
 }
+#[cfg(feature = "rattle")]
+impl < 'h , H : AsRef < [u8] > > From < & 'h H > for Input < 'h > { fn from (haystack : & 'h H) -> Input < 'h > { Input :: new (haystack) } }
+#[cfg(feature = "rattle")]
+impl < 'h > From < & 'h str > for Input < 'h > { fn from (haystack : & 'h str) -> Input < 'h > { Input :: new (haystack) } }
+#[cfg(feature = "rattle")]
+impl < 'h > From < & 'h [u8] > for Input < 'h > { fn from (haystack : & 'h [u8]) -> Input < 'h > { Input :: new (haystack) } }
 
 /// A representation of a span reported by a regex engine.
 ///
@@ -1225,7 +1243,7 @@ impl PatternSet {
 
     /// Return true if and only if the given pattern identifier is in this set.
     pub fn contains(&self, pid: PatternID) -> bool {
-        pid.as_usize() < self.capacity() && self.which[pid]
+        pid.as_usize() < self.capacity() && self.which[pid.as_usize()]
     }
 
     /// Insert the given pattern identifier into this set and return `true` if
@@ -1263,11 +1281,11 @@ impl PatternSet {
                 capacity: self.capacity(),
             });
         }
-        if self.which[pid] {
+        if self.which[pid.as_usize()] {
             return Ok(false);
         }
         self.len += 1;
-        self.which[pid] = true;
+        self.which[pid.as_usize()] = true;
         Ok(true)
     }
 

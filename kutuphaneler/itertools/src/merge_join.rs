@@ -79,7 +79,7 @@ pub fn merge_join_by<I, J, F, T>(
     left: I,
     right: J,
     cmp_fn: F,
-) -> MergeJoinBy<I::IntoIter, J::IntoIter, F>
+) -> MergeBy < I :: IntoIter , J :: IntoIter , MergeFuncLR < F , T > >
 where
     I: IntoIterator,
     J: IntoIterator,
@@ -261,6 +261,7 @@ where
         }
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<B, G>(mut self, init: B, mut f: G) -> B
     where
         Self: Sized,

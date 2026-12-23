@@ -1180,7 +1180,7 @@ testconfig!(
 // And also write out the test combinations for ASCII case insensitivity.
 testconfig!(
     acasei_standard_default,
-    &[ASCII_CASE_INSENSITIVE],
+    (const { &[ASCII_CASE_INSENSITIVE] }),
     Standard,
     |b: &mut AhoCorasickBuilder| {
         b.prefilter(false).ascii_case_insensitive(true);
@@ -1188,7 +1188,7 @@ testconfig!(
 );
 testconfig!(
     acasei_standard_nfa_noncontig_default,
-    &[ASCII_CASE_INSENSITIVE],
+    (const { &[ASCII_CASE_INSENSITIVE] }),
     Standard,
     |b: &mut AhoCorasickBuilder| {
         b.kind(Some(AhoCorasickKind::NoncontiguousNFA))
@@ -1198,7 +1198,7 @@ testconfig!(
 );
 testconfig!(
     acasei_standard_nfa_contig_default,
-    &[ASCII_CASE_INSENSITIVE],
+    (const { &[ASCII_CASE_INSENSITIVE] }),
     Standard,
     |b: &mut AhoCorasickBuilder| {
         b.kind(Some(AhoCorasickKind::ContiguousNFA))
@@ -1208,7 +1208,7 @@ testconfig!(
 );
 testconfig!(
     acasei_standard_dfa_default,
-    &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_NON_OVERLAPPING],
+    (const { &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_NON_OVERLAPPING] }),
     Standard,
     |b: &mut AhoCorasickBuilder| {
         b.kind(Some(AhoCorasickKind::DFA)).ascii_case_insensitive(true);
@@ -1217,7 +1217,7 @@ testconfig!(
 testconfig!(
     overlapping,
     acasei_standard_overlapping_default,
-    &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_OVERLAPPING],
+    (const { &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_OVERLAPPING] }),
     Standard,
     |b: &mut AhoCorasickBuilder| {
         b.ascii_case_insensitive(true);
@@ -1226,7 +1226,7 @@ testconfig!(
 testconfig!(
     overlapping,
     acasei_standard_overlapping_nfa_noncontig_default,
-    &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_OVERLAPPING],
+    (const { &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_OVERLAPPING] }),
     Standard,
     |b: &mut AhoCorasickBuilder| {
         b.kind(Some(AhoCorasickKind::NoncontiguousNFA))
@@ -1236,7 +1236,7 @@ testconfig!(
 testconfig!(
     overlapping,
     acasei_standard_overlapping_nfa_contig_default,
-    &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_OVERLAPPING],
+    (const { &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_OVERLAPPING] }),
     Standard,
     |b: &mut AhoCorasickBuilder| {
         b.kind(Some(AhoCorasickKind::ContiguousNFA))
@@ -1246,7 +1246,7 @@ testconfig!(
 testconfig!(
     overlapping,
     acasei_standard_overlapping_dfa_default,
-    &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_OVERLAPPING],
+    (const { &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_OVERLAPPING] }),
     Standard,
     |b: &mut AhoCorasickBuilder| {
         b.kind(Some(AhoCorasickKind::DFA)).ascii_case_insensitive(true);
@@ -1254,7 +1254,7 @@ testconfig!(
 );
 testconfig!(
     acasei_leftmost_first_default,
-    &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_NON_OVERLAPPING],
+    (const { &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_NON_OVERLAPPING] }),
     LeftmostFirst,
     |b: &mut AhoCorasickBuilder| {
         b.ascii_case_insensitive(true);
@@ -1262,7 +1262,7 @@ testconfig!(
 );
 testconfig!(
     acasei_leftmost_first_nfa_noncontig_default,
-    &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_NON_OVERLAPPING],
+    (const { &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_NON_OVERLAPPING] }),
     LeftmostFirst,
     |b: &mut AhoCorasickBuilder| {
         b.kind(Some(AhoCorasickKind::NoncontiguousNFA))
@@ -1271,7 +1271,7 @@ testconfig!(
 );
 testconfig!(
     acasei_leftmost_first_nfa_contig_default,
-    &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_NON_OVERLAPPING],
+    (const { &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_NON_OVERLAPPING] }),
     LeftmostFirst,
     |b: &mut AhoCorasickBuilder| {
         b.kind(Some(AhoCorasickKind::ContiguousNFA))
@@ -1280,7 +1280,7 @@ testconfig!(
 );
 testconfig!(
     acasei_leftmost_first_dfa_default,
-    &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_NON_OVERLAPPING],
+    (const { &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_NON_OVERLAPPING] }),
     LeftmostFirst,
     |b: &mut AhoCorasickBuilder| {
         b.kind(Some(AhoCorasickKind::DFA)).ascii_case_insensitive(true);
@@ -1288,7 +1288,7 @@ testconfig!(
 );
 testconfig!(
     acasei_leftmost_longest_default,
-    &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_NON_OVERLAPPING],
+    (const { &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_NON_OVERLAPPING] }),
     LeftmostLongest,
     |b: &mut AhoCorasickBuilder| {
         b.ascii_case_insensitive(true);
@@ -1296,7 +1296,7 @@ testconfig!(
 );
 testconfig!(
     acasei_leftmost_longest_nfa_noncontig_default,
-    &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_NON_OVERLAPPING],
+    (const { &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_NON_OVERLAPPING] }),
     LeftmostLongest,
     |b: &mut AhoCorasickBuilder| {
         b.kind(Some(AhoCorasickKind::NoncontiguousNFA))
@@ -1305,7 +1305,7 @@ testconfig!(
 );
 testconfig!(
     acasei_leftmost_longest_nfa_contig_default,
-    &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_NON_OVERLAPPING],
+    (const { &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_NON_OVERLAPPING] }),
     LeftmostLongest,
     |b: &mut AhoCorasickBuilder| {
         b.kind(Some(AhoCorasickKind::ContiguousNFA))
@@ -1314,7 +1314,7 @@ testconfig!(
 );
 testconfig!(
     acasei_leftmost_longest_dfa_default,
-    &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_NON_OVERLAPPING],
+    (const { &[ASCII_CASE_INSENSITIVE, ASCII_CASE_INSENSITIVE_NON_OVERLAPPING] }),
     LeftmostLongest,
     |b: &mut AhoCorasickBuilder| {
         b.kind(Some(AhoCorasickKind::DFA)).ascii_case_insensitive(true);

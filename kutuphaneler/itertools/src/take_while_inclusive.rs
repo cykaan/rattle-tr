@@ -65,6 +65,7 @@ where
         }
     }
 
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
     fn fold<B, Fold>(mut self, init: B, mut f: Fold) -> B
     where
         Fold: FnMut(B, Self::Item) -> B,

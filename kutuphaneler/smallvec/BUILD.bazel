@@ -23,21 +23,4 @@ rattle_test(
     proved = False,
 )
 
-# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
-# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
-rattle_library(
-    name = "smallvec.kanitli",
-    const_eval = True,
-    crate_features = ["rattle"],
-    root = "src/lib.rs",
-    visibility = ["//visibility:public"],
-    deps = [
-        "@rattle//library/std",
-    ],
-)
-
-rattle_test(
-    name = "smallvec_kanitli_test",
-    size = "large",
-    crate = ":smallvec.kanitli",
-)
+# Kanıtlı hedef yok: crate'te `unsafe` kod var, Rattle'ın kanıtı elle kanıt (proofs/) ister.

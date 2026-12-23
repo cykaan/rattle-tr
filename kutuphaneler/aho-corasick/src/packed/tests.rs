@@ -391,10 +391,10 @@ macro_rules! testconfig {
                     None => {
                         // For x86-64 and aarch64, not building a searcher is
                         // probably a bug, so be loud.
-                        if cfg!(any(
+                        if cfg!(all(not(feature = "rattle"), any(
                             target_arch = "x86_64",
                             target_arch = "aarch64"
-                        )) {
+                        ))) {
                             panic!("failed to build packed searcher")
                         }
                         return None;
@@ -441,7 +441,7 @@ testconfig!(
     PACKED_LEFTMOST_FIRST,
     |c: &mut Config| {
         c.only_teddy(true);
-        #[cfg(target_arch = "x86_64")]
+        #[cfg(all(target_arch = "x86_64", not(feature = "rattle")))]
         if std::is_x86_feature_detected!("ssse3") {
             c.only_teddy_256bit(Some(false));
         }
@@ -453,7 +453,7 @@ testconfig!(
     PACKED_LEFTMOST_LONGEST,
     |c: &mut Config| {
         c.only_teddy(true).match_kind(MatchKind::LeftmostLongest);
-        #[cfg(target_arch = "x86_64")]
+        #[cfg(all(target_arch = "x86_64", not(feature = "rattle")))]
         if std::is_x86_feature_detected!("ssse3") {
             c.only_teddy_256bit(Some(false));
         }
@@ -465,7 +465,7 @@ testconfig!(
     PACKED_LEFTMOST_FIRST,
     |c: &mut Config| {
         c.only_teddy(true);
-        #[cfg(target_arch = "x86_64")]
+        #[cfg(all(target_arch = "x86_64", not(feature = "rattle")))]
         if std::is_x86_feature_detected!("avx2") {
             c.only_teddy_256bit(Some(true));
         }
@@ -477,7 +477,7 @@ testconfig!(
     PACKED_LEFTMOST_LONGEST,
     |c: &mut Config| {
         c.only_teddy(true).match_kind(MatchKind::LeftmostLongest);
-        #[cfg(target_arch = "x86_64")]
+        #[cfg(all(target_arch = "x86_64", not(feature = "rattle")))]
         if std::is_x86_feature_detected!("avx2") {
             c.only_teddy_256bit(Some(true));
         }
@@ -489,7 +489,7 @@ testconfig!(
     PACKED_LEFTMOST_FIRST,
     |c: &mut Config| {
         c.only_teddy(true);
-        #[cfg(target_arch = "x86_64")]
+        #[cfg(all(target_arch = "x86_64", not(feature = "rattle")))]
         if std::is_x86_feature_detected!("avx2") {
             c.only_teddy_fat(Some(true));
         }
@@ -501,7 +501,7 @@ testconfig!(
     PACKED_LEFTMOST_LONGEST,
     |c: &mut Config| {
         c.only_teddy(true).match_kind(MatchKind::LeftmostLongest);
-        #[cfg(target_arch = "x86_64")]
+        #[cfg(all(target_arch = "x86_64", not(feature = "rattle")))]
         if std::is_x86_feature_detected!("avx2") {
             c.only_teddy_fat(Some(true));
         }

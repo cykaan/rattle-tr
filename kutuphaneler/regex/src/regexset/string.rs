@@ -361,7 +361,7 @@ impl RegexSet {
         input.set_start(start);
         self.meta.which_overlapping_matches(&input, &mut patset);
         for pid in patset.iter() {
-            matches[pid] = true;
+            matches[pid.as_usize()] = true;
         }
         !patset.is_empty()
     }

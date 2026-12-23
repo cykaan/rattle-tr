@@ -79,7 +79,7 @@ impl Builder {
         meta::Builder::new()
             .configure(metac)
             .syntax(syntaxc)
-            .build(&pattern)
+            .build(AsRef::<str>::as_ref(&pattern))
             .map(|meta| crate::Regex { meta, pattern })
             .map_err(Error::from_meta_build_error)
     }
@@ -96,7 +96,7 @@ impl Builder {
         meta::Builder::new()
             .configure(metac)
             .syntax(syntaxc)
-            .build(&pattern)
+            .build(AsRef::<str>::as_ref(&pattern))
             .map(|meta| crate::bytes::Regex { meta, pattern })
             .map_err(Error::from_meta_build_error)
     }
@@ -113,7 +113,7 @@ impl Builder {
         meta::Builder::new()
             .configure(metac)
             .syntax(syntaxc)
-            .build_many(&patterns)
+            .build_many(AsRef::<[_]>::as_ref(&patterns))
             .map(|meta| crate::RegexSet { meta, patterns })
             .map_err(Error::from_meta_build_error)
     }
@@ -130,7 +130,7 @@ impl Builder {
         meta::Builder::new()
             .configure(metac)
             .syntax(syntaxc)
-            .build_many(&patterns)
+            .build_many(AsRef::<[_]>::as_ref(&patterns))
             .map(|meta| crate::bytes::RegexSet { meta, patterns })
             .map_err(Error::from_meta_build_error)
     }

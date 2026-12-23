@@ -2048,6 +2048,7 @@ impl<'h> core::fmt::Debug for Captures<'h> {
     }
 }
 
+#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Output` boyutlu olmalı
 /// Get a matching capture group's haystack substring by index.
 ///
 /// The haystack substring returned can't outlive the `Captures` object if this
@@ -2074,6 +2075,13 @@ impl<'h> core::ops::Index<usize> for Captures<'h> {
     }
 }
 
+impl< '__r2r , 'h > crate::__r2r_dizin::At<'__r2r, usize> for Captures < 'h >  {
+    type Out = &'__r2r str;
+    #[inline]
+    fn r2r_at(&'__r2r self, i: usize) -> &'__r2r str { self . get (i) . map (| m | m . as_str ()) . unwrap_or_else (| | panic ! ("no group at index '{i}'")) }
+}
+
+#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Output` boyutlu olmalı
 /// Get a matching capture group's haystack substring by name.
 ///
 /// The haystack substring returned can't outlive the `Captures` object if this
@@ -2098,6 +2106,12 @@ impl<'h, 'n> core::ops::Index<&'n str> for Captures<'h> {
             .map(|m| m.as_str())
             .unwrap_or_else(|| panic!("no group named '{name}'"))
     }
+}
+
+impl< '__r2r , 'h , 'n > crate::__r2r_dizin::At<'__r2r, & 'n str> for Captures < 'h >  {
+    type Out = &'__r2r str;
+    #[inline]
+    fn r2r_at(&'__r2r self, name: & 'n str) -> &'__r2r str { self . name (name) . map (| m | m . as_str ()) . unwrap_or_else (| | panic ! ("no group named '{name}'")) }
 }
 
 /// A low level representation of the byte offsets of each capture group.
@@ -2337,7 +2351,7 @@ impl<'r, 'h> Iterator for Split<'r, 'h> {
 
     #[inline]
     fn next(&mut self) -> Option<&'h str> {
-        self.it.next().map(|span| &self.haystack[span])
+        self.it.next().map(|span| &self.haystack[span.range()])
     }
 }
 
@@ -2372,7 +2386,7 @@ impl<'r, 'h> Iterator for SplitN<'r, 'h> {
 
     #[inline]
     fn next(&mut self) -> Option<&'h str> {
-        self.it.next().map(|span| &self.haystack[span])
+        self.it.next().map(|span| &self.haystack[span.range()])
     }
 
     #[inline]

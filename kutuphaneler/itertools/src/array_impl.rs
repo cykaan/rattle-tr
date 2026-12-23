@@ -43,7 +43,6 @@ impl<T: Clone, const N: usize> ArrayWindowsInner<T, N> {
     }
 }
 
-#[cfg(not(feature = "rattle"))] // rattle-tr: kısmi taşıma
 impl<I, const N: usize> Iterator for ArrayWindows<I, N>
 where
     I: Iterator + Sized,
@@ -93,7 +92,6 @@ where
 }
 
 // Zero-length windows can yield more than usize::MAX items.
-#[cfg(not(feature = "rattle"))] // rattle-tr: kısmi taşıma
 macro_rules! impl_array_windows_exact_size {
     ($($n:literal),+) => {
         $(
@@ -107,7 +105,6 @@ macro_rules! impl_array_windows_exact_size {
     };
 }
 
-#[cfg(not(feature = "rattle"))] // rattle-tr: kısmi taşıma
 impl_array_windows_exact_size!(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12);
 
 pub fn array_windows<I, const N: usize>(iter: I) -> ArrayWindows<I, N>

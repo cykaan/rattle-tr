@@ -1964,7 +1964,7 @@ mod tests {
     use super::*;
 
     fn teddy_probably_available() -> bool {
-        cfg!(any(target_arch = "x86_64", target_arch = "aarch64"))
+        cfg!(all(not(feature = "rattle"), any(target_arch = "x86_64", target_arch = "aarch64")))
     }
 
     #[track_caller]

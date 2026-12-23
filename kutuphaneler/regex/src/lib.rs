@@ -1384,3 +1384,13 @@ pub fn escape(pattern: &str) -> alloc::string::String {
 pub mod __private {
     pub use regex_automata::util::lazy::Lazy;
 }
+
+// rust2rattle: metin ya da dilim veren `Index` impl'leri; Rattle'da `Output` boyutlu olmak zorunda.
+#[doc(hidden)]
+#[allow(dead_code)]
+pub mod __r2r_dizin {
+    pub trait At<'a, I> {
+        type Out;
+        fn r2r_at(&'a self, index: I) -> Self::Out;
+    }
+}
