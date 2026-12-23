@@ -113,7 +113,7 @@ pub fn is_its_io_contract(item: ItemRef<'_>, summaries: &Summaries) -> Result<Te
 }
 
 /// The function's `Generics` record, under `λ choice.`. A choice has a variable of each slot's name.
-fn generics_from_choice(function: ItemRef<'_>, summaries: &Summaries) -> Result<Term, Error> {
+pub(crate) fn generics_from_choice(function: ItemRef<'_>, summaries: &Summaries) -> Result<Term, Error> {
     let unknown = Error::Unsupported(Feature::OtherType);
     let variables = descriptions::variables_of(function, &statements::late_lifetimes(function))
         .ok()

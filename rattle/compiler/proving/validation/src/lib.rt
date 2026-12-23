@@ -8,12 +8,14 @@
 #![total(derives)]
 #![never_panics]
 
+mod by_parts;
 mod data;
 mod functions;
 mod futures;
 
 use antt::Term;
 use base::ItemId;
+pub use by_parts::{Step, prove_by_parts, split};
 use descriptions::{Choices, Kind};
 pub use futures::{members_of, pick};
 use statements::{Error, Summaries, if_stated};

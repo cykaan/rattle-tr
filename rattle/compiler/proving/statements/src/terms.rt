@@ -682,7 +682,7 @@ impl<'a> Terms<'a> {
             Sort::Kept => self.draft_kept(&value),
             _ => {
                 self.scope.check_routes(&other.scope, path, at)?;
-                if self.has_open_parts() {
+                if self.shares_parts || self.has_open_parts() {
                     return Ok(members(&value));
                 }
                 self.draft_members(&value)

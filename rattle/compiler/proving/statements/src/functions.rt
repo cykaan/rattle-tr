@@ -55,6 +55,19 @@ pub(crate) fn is_exported(function: FunctionRef<'_>) -> bool {
     item.is_public() || is_method || item.lang().is_some() || is_main(item.get())
 }
 
+/// Of each constraint of a function's contract, whether it is of a bound's generic method.
+pub fn are_of_generic_methods(
+    function: FunctionRef<'_>,
+    summaries: &crate::Summaries,
+) -> Result<Vec<bool>, Error> {
+    let mut terms = Terms::new(function.item())?;
+    terms.unassumed = crate::unassumed_in(summaries, function);
+    terms.leave_out_unused(summaries);
+    terms.outliving = summaries.outliving(function.id());
+    let all = all_constraints(&mut terms, summaries)?;
+    Ok(all.iter().map(|it| matches!(it, crate::Constraint::GenericMethod(..))).collect())
+}
+
 pub(crate) fn state_function<'a>(
     written: &Written<'a>,
     header: FunctionRef<'a>,
@@ -561,6 +574,16 @@ impl<'w, 'a> Function<'w, 'a> {
                 continue;
             }
 
+            // A closure's contract is for proofs alone, which can cite the definitions of the traits' crates.
+            if matches!(self.library.of_item(written.item), Library::Closures)
+                && let Some(term) =
+                    self.terms.constraint_by_definition(written.summaries, constraint, IN_CONTRACT)
+            {
+                constraints.push(term);
+                cites.push(Vec::new());
+                continue;
+            }
+
             let mut within = citing.clone();
             let (term, methods) = loop {
                 self.terms.citing = within.clone();
@@ -595,6 +618,7 @@ impl<'w, 'a> Function<'w, 'a> {
         let (code, passed) = self.terms.code_of(header, &own)?;
         let generic_args = self.terms.generic_args(&passed)?;
         if let (Some(shared), Some(citing)) = (&mut stated.shared, &citing) {
+            shared.define_own(written, citing, header);
             for ((constraint, term), methods) in asked.iter().zip(&mut constraints).zip(&cites) {
                 if !shared.cite_in(written, citing, &mut self.terms, constraint, term, seen) {
                     shared.note_cited(written, citing, methods);

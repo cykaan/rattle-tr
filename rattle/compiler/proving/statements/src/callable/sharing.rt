@@ -69,6 +69,21 @@ impl Citing {
         })
     }
 
+    /// For a trait's generic method, whose definition its own crate always has.
+    fn from_trait(method: FunctionRef<'_>) -> Option<Citing> {
+        let is_of_trait = matches!(method.owner(), types::OwnerRef::Trait(..));
+        let library = Library::Contracts.of_item(method.item());
+        if !is_of_trait || !crate::is_generic_method(method) {
+            return None;
+        }
+        Some(Citing {
+            library,
+            krate: String::from(method.item().krate()),
+            is_private: is_private_in(library)?,
+            without: Vec::new(),
+        })
+    }
+
     /// The same, to write a term anew that cites a definition that can't be written.
     fn also_without(&self, names: Vec<String>) -> Citing {
         let mut citing = self.clone();
@@ -221,6 +236,22 @@ impl Shared {
         is_defined
     }
 
+    /// Has the definition for a trait's generic method, if this is one, though nothing here cites it. Proofs do, in
+    /// this crate and in others.
+    pub(crate) fn define_own<'a>(
+        &mut self,
+        written: &Written<'a>,
+        citing: &Citing,
+        method: FunctionRef<'a>,
+    ) {
+        if matches!(citing.library, Library::Contracts)
+            && Citing::from_trait(method).is_some()
+            && self.defines(written, citing, method)
+        {
+            self.note_cited(written, citing, &[method]);
+        }
+    }
+
     /// How to write a term that cites these, if some of them can't be written.
     pub(crate) fn without_missing<'a>(
         &mut self,
@@ -340,6 +371,29 @@ impl<'a> Terms<'a> {
     }
 }
 
+impl<'a> Terms<'a> {
+    /// The constraint for a bound's generic method, for a proof. It cites the definition in the contracts of the
+    /// trait's crate, where `define_own` has put it. Written out, it can be far larger than the rest of a proof.
+    pub fn constraint_by_definition(
+        &mut self,
+        summaries: &Summaries,
+        constraint: &Constraint<'a>,
+        depth: usize,
+    ) -> Option<Term> {
+        let Constraint::GenericMethod(witness, _, method) = constraint else {
+            return None;
+        };
+        let citing = Citing::from_trait(*method)?;
+        let arguments = arguments_within(self, witness, depth.max(IN_CONTRACT + 1))?;
+        let name = name_of(*method, citing.is_private);
+        if !matches!(define(summaries, &name, *method, citing.clone()), Ok(Some(_))) {
+            return None;
+        }
+        let said = apply_all(citing.definition(&name), arguments);
+        self.constraint_saying(constraint, said).ok()?
+    }
+}
+
 fn is_private_in(library: Library) -> Option<bool> {
     match library {
         Library::Contracts => Some(false),
@@ -388,7 +442,7 @@ fn binds_nothing(term: &Term, depth: usize) -> bool {
     Subterms::of(term).all(|it| match it {
         Term::Local(level) => *level < depth,
         // A picked argument, which only a bound of a generic method is at.
-        Term::Variable(_) | Term::GlobalAt(..) => depth > IN_CONTRACT,
+        Term::Variable(_) | Term::GlobalAt(..) | Term::Let(..) => depth > IN_CONTRACT,
         Term::Global(..) | Term::Number(_) | Term::Apply(..) | Term::Project(..) => true,
         _ => false,
     })

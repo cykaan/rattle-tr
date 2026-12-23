@@ -59,6 +59,7 @@ pub use crate::scope::implicit::{
 pub use crate::scope::lifetimes::{
     early_lifetimes, has_longer_result, late_lifetimes, stated_lifetime,
 };
+pub use crate::functions::are_of_generic_methods;
 pub use crate::terms::built_in::{is_callable, listed_drop_levels};
 pub use callable::{
     Constraint, all_constraints, constraints_of, declared_method, guarantees_see_ghosts,

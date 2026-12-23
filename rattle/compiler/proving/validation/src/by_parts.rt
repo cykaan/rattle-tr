@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! antt checks each definition within a limit, and a contract with many generic methods in its bounds may
+//! need more. Each such constraint then gets a proof of its own, which the contract's cites.
+
+use crate::functions::generics_from_choice;
+use crate::ignoring;
+use antt::Term;
+use base::ItemPath;
+use statements::{Error, Named, Summaries, logic};
+use types::{FunctionRef, ItemRef};
+
+/// A contract with fewer constraints on generic methods has a single proof.
+const FEWEST: usize = 4;
+
+/// What a proof cites, in the module of the claims.
+#[derive(Drop)]
+pub struct Step {
+    pub name: String,
+    pub ty: Term,
+    pub body: Term,
+    /// Whether nothing needs its body.
+    pub is_proof: bool,
+}
+
+/// The contract's constraints up to the last that a proof of its own suits, by whether it does. There are none
+/// if one proof will do.
+pub fn split(function: FunctionRef<'_>, summaries: &Summaries) -> Result<Vec<bool>, Error> {
+    let mut are_split = statements::are_of_generic_methods(function, summaries)?;
+    if are_split.iter().filter(|it| **it).count() < FEWEST {
+        return Ok(Vec::new());
+    }
+    while let Some(false) = are_split.last() {
+        are_split.pop();
+    }
+    Ok(are_split)
+}
+
+/// The steps, and the proof of an `IsContractOf` that has this header and contract.
+pub fn prove_by_parts(
+    item: ItemRef<'_>,
+    summaries: &Summaries,
+    (header, contract): (Term, Term),
+    are_split: &[bool],
+) -> Result<(Vec<Step>, Term), Error> {
+    let own = Names {
+        module: descriptions::library(item.krate()).child("checks"),
+        prefix: format!("Contract-{}", item.id().to_bits()),
+    };
+    let choice = || source("Generics", "Choice").apply(own.cite("header"));
+    let instance = || Term::pi(
+        "choice",
+        choice(),
+        Term::pi("D", declarations(), of_function("Instance")),
+    );
+    let context = || source("Types", "outside_calls").apply(Term::Local(1));
+
+    let mut steps = vec![
+        own.step("header", source("Generics", "Header"), header),
+        own.step("contract", of_function("FunctionContract"), contract),
+    ];
+    steps.push(own.step(
+        "generics",
+        Term::pi("choice", choice(), Term::project(own.cite("contract"), "Generics")),
+        ignoring(1, generics_from_choice(item, summaries)?),
+    ));
+    let stated = Term::project(own.cite("contract"), "at_generics")
+        .apply(Term::Local(1))
+        .apply(own.cite("generics").apply(Term::Local(0)));
+    steps.push(own.step("stated", instance(), ignoring(2, stated)));
+    let chosen = source("Generics", "choose")
+        .apply(context())
+        .apply(own.cite("header"))
+        .apply(Term::Local(0));
+    let meant = source("Claims", "instance_of").apply(context()).apply(chosen);
+    steps.push(own.step("meant", instance(), ignoring(2, meant)));
+
+    // Under `λ D choice i.`, a path between the two instances.
+    let stated = || own.cite("stated").apply(Term::Local(1)).apply(Term::Local(0));
+    let mut constraints = Vec::new();
+    for (index, &is_split) in are_split.iter().enumerate() {
+        if !is_split {
+            constraints.push(constraint_at(stated(), index));
+            continue;
+        }
+        let part = format!("part-{index}");
+        let at = |name: &str| constraint_at(
+            own.cite(name).apply(Term::Local(0)).apply(Term::Local(1)),
+            index,
+        );
+        let same = Term::global(&ItemPath::root("std").child("Path"), "◌≡◌")
+            .apply(at("stated"))
+            .apply(at("meant"));
+        steps.push(Step {
+            name: own.name(&part),
+            ty: Term::pi("choice", choice(), Term::pi("D", declarations(), same)),
+            body: ignoring(2, logic("refl")),
+            is_proof: true,
+        });
+        let proof = own.cite(&part).apply(Term::Local(1)).apply(Term::Local(0));
+        constraints.push(proof.apply(Term::Local(2)));
+    }
+    let mut all = Term::global(&ItemPath::root("native").child("List"), "drop")
+        .apply(Term::Number(constraints.len() as u64))
+        .apply(Term::project(stated(), "constraints"));
+    while let Some(constraint) = constraints.pop() {
+        all = logic("cons").apply(constraint).apply(all);
+    }
+    let same = Named::new()
+        .with("generic_args", Term::project(stated(), "generic_args"))
+        .with("constraints", all)
+        .with("callable", Term::project(stated(), "callable"))
+        .into_record();
+
+    let proof = Named::new()
+        .with("has_id", logic("refl"))
+        .with("is_as_confined", logic("refl"))
+        .with("generics", ignoring(1, generics_from_choice(item, summaries)?))
+        .with("has_instance", ignoring(3, same))
+        .into_record();
+    Ok((steps, proof))
+}
+
+#[derive(Drop)]
+struct Names {
+    module: ItemPath,
+    prefix: String,
+}
+
+impl Names {
+    fn name(&self, part: &str) -> String {
+        format!("{}-{part}", self.prefix)
+    }
+
+    fn cite(&self, part: &str) -> Term {
+        Term::global(&self.module, &self.name(part))
+    }
+
+    fn step(&self, part: &str, ty: Term, body: Term) -> Step {
+        Step {
+            name: self.name(part),
+            ty,
+            body,
+            is_proof: false,
+        }
+    }
+}
+
+fn constraint_at(instance: Term, index: usize) -> Term {
+    let none = of_function("finds_alive").apply(Term::Number(0));
+    Term::global(&ItemPath::root("native").child("List"), "get_or")
+        .apply(Term::project(instance, "constraints"))
+        .apply(Term::Number(index as u64))
+        .apply(none)
+}
+
+fn declarations() -> Term {
+    Term::global(&ItemPath::root("RattleLanguage").child("Types"), "Declarations")
+}
+
+fn of_function(name: &str) -> Term {
+    Term::global(&ItemPath::root("RattleDescriptions").child("Function"), name)
+}
+
+fn source(module: &str, name: &str) -> Term {
+    let path = ItemPath::root("RattleGenerated").child("Source").child(module);
+    Term::global(&path, name)
+}
