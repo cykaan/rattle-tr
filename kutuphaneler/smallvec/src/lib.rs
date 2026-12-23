@@ -2329,15 +2329,21 @@ impl<A: Array> From<A> for SmallVec<A> {
     fn from(array: A) -> SmallVec<A> { SmallVec::from_buf(array) }
 }
 
+#[cfg(not(feature = "rattle"))]
 impl<A: Array, I: SliceIndex<[A::Item]>> ops::Index<I> for SmallVec<A> {
     type Output = I::Output;
 
     fn index(&self, index: I) -> &I::Output { &(**self)[index] }
 }
+#[cfg(feature = "rattle")]
+impl < A : Array > ops :: Index < usize > for SmallVec < A > { type Output = A :: Item ; fn index (& self , index : usize) -> & A :: Item { & (* * self) [index] } }
 
+#[cfg(not(feature = "rattle"))]
 impl<A: Array, I: SliceIndex<[A::Item]>> ops::IndexMut<I> for SmallVec<A> {
     fn index_mut(&mut self, index: I) -> &mut I::Output { &mut (&mut **self)[index] }
 }
+#[cfg(feature = "rattle")]
+impl < A : Array > ops :: IndexMut < usize > for SmallVec < A > { fn index_mut (& mut self , index : usize) -> & mut A :: Item { & mut (& mut * * self) [index] } }
 
 #[allow(deprecated)]
 impl<A: Array> ExtendFromSlice<A::Item> for SmallVec<A>
@@ -2416,7 +2422,7 @@ impl<A: Array> Drop for SmallVec<A> {
                 let (ptr, &mut len) = self.data.heap_mut();
                 drop(Vec::from_raw_parts(ptr.as_ptr(), len, self.capacity));
             } else {
-                ptr::drop_in_place(&mut self[..]);
+                ptr::drop_in_place(&mut (**self)[..]);
             }
         }
     }
@@ -2449,7 +2455,7 @@ impl<A: Array, B: Array> PartialEq<SmallVec<B>> for SmallVec<A>
 where A::Item: PartialEq<B::Item>
 {
     #[inline]
-    fn eq(&self, other: &SmallVec<B>) -> bool { self[..] == other[..] }
+    fn eq(&self, other: &SmallVec<B>) -> bool { (**self)[..] == (**other)[..] }
 }
 
 impl<A: Array> Eq for SmallVec<A> where A::Item: Eq {}

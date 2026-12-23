@@ -354,7 +354,7 @@ impl TryFrom<usize> for SmallIndex {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "rattle")))]
 impl quickcheck::Arbitrary for SmallIndex {
     fn arbitrary(gen: &mut quickcheck::Gen) -> SmallIndex {
         use core::cmp::max;
@@ -625,7 +625,7 @@ macro_rules! index_type_impls {
             }
         }
 
-        #[cfg(test)]
+        #[cfg(all(test, not(feature = "rattle")))]
         impl quickcheck::Arbitrary for $name {
             fn arbitrary(gen: &mut quickcheck::Gen) -> $name {
                 $name(SmallIndex::arbitrary(gen))

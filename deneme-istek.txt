@@ -1,6 +1,11 @@
 r2r sohbetb-deneme
-equivalent 1.0.3 -
-aho-corasick 1.1.5 -
+adler2 2.0.1 -
 regex-automata 0.4.19 -
+paket - -
 regex 1.13.2 -
+smallvec 1.16.7 -
+itertools 0.16.0 -
+earcutr 0.5.0 -
+aho-corasick 1.1.5 -
+url 2.5.9 -
 syn 3.0.10 -

@@ -1,0 +1,14 @@
+// Copyright 2013-2016 The rust-url developers.
+//
+// Licensed under the Apache License, Version 2.0 <LICENSE-APACHE or
+// http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
+// <LICENSE-MIT or http://opensource.org/licenses/MIT>, at your
+// option. This file may not be copied, modified, or distributed
+// except according to those terms.
+
+// `host_kabuk.rs`'in Rattle'dan görüldüğü hâli; Rust tarafı `host_kabuk_kopru.rs`. rust2rattle kopru üretti.
+// Sözleşmeleri kanıtsız kabul edilir (Rattle'da dış kod); Rust tarafı güvenli Rust olduğundan `safe`.
+
+#[rust_path = "url_rust::kopru_host_kabuk"]
+unsafe extern "Rust" {
+}

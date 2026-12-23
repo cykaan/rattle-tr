@@ -1311,7 +1311,7 @@ pub trait Itertools: Iterator {
     /// ```
     #[inline]
     #[doc(alias = "comm")]
-    fn merge_join_by<J, F, T>(self, other: J, cmp_fn: F) -> MergeJoinBy<Self, J::IntoIter, F>
+    fn merge_join_by<J, F, T>(self, other: J, cmp_fn: F) -> crate :: merge_join :: MergeBy < Self , J :: IntoIter , crate :: merge_join :: MergeFuncLR < F , T > >
     where
         J: IntoIterator,
         F: FnMut(&Self::Item, &J::Item) -> T,

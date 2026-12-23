@@ -79,7 +79,7 @@ pub fn merge_join_by<I, J, F, T>(
     left: I,
     right: J,
     cmp_fn: F,
-) -> MergeJoinBy<I::IntoIter, J::IntoIter, F>
+) -> MergeBy < I :: IntoIter , J :: IntoIter , MergeFuncLR < F , T > >
 where
     I: IntoIterator,
     J: IntoIterator,

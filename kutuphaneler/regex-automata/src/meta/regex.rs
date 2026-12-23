@@ -35,10 +35,13 @@ type CachePool = Pool<Cache, CachePoolFn>;
 /// Same as above, but for the guard returned by a pool.
 type CachePoolGuard<'a> = PoolGuard<'a, Cache, CachePoolFn>;
 
+#[cfg(not(feature = "rattle"))]
 /// The type of the closure we use to create new caches. We need to spell out
 /// all of the marker traits or else we risk leaking !MARKER impls.
 type CachePoolFn =
     Box<dyn Fn() -> Cache + Send + Sync + UnwindSafe + RefUnwindSafe>;
+#[cfg(feature = "rattle")]
+type CachePoolFn = Box < dyn Fn () -> Cache + Send + Sync > ;
 
 /// A regex matcher that works by composing several other regex matchers
 /// automatically.
