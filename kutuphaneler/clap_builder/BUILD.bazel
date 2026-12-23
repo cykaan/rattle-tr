@@ -1,0 +1,29 @@
+# clap_builder: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
+rattle_library(
+    name = "clap_builder",
+    const_eval = True,
+    crate_features = ["rattle", "cargo", "color", "env", "error-context", "help", "std", "string", "suggestions", "usage"],
+    crate_env = {"CARGO_PKG_NAME": "clap_builder", "CARGO_PKG_VERSION": "4.6.10", "CARGO_PKG_AUTHORS": "", "CARGO_PKG_DESCRIPTION": "A simple to use, efficient, and full-featured Command Line Argument Parser"},
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//anstream:anstream",
+        "//anstyle:anstyle",
+        "//clap_lex:clap_lex",
+        "//strsim:strsim",
+    ],
+)
+
+rattle_test(
+    name = "clap_builder_test",
+    size = "large",
+    crate = ":clap_builder",
+    proved = False,
+)
