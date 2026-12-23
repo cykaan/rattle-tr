@@ -2,4 +2,4 @@
 
 `rust2rattle port` çıktısı; köprü yok. Dördüncü ölçüm için yeniden üretildi; Rattle'da denenecek.
 
-Rattle'da derleme yeni mantıkla derlenmiş derleyiciyi bekliyor.
+Gerçek Rattle'da ölçüldü (23 Aralık 2026, sekizinci ölçüm, derleyici 5398941b1): derlenir, testleri geçer; `base64.kanitli` de kanıtlandı.

@@ -1,5 +1,5 @@
 # aho-corasick (1.1.5) — Rattle sürümü
 
-`rust2rattle port` çıktısı; köprü yok. Rust'ta denendi; gerçek Rattle'da ölçülmedi (deneme dalı).
+`rust2rattle port` çıktısı; köprü yok.
 
-Rattle'da derleme yeni mantıkla derlenmiş derleyiciyi bekliyor.
+Gerçek Rattle'da ölçüldü (23 Aralık 2026, sekizinci ölçüm): kütüphane derlenir (regex zincirinde); testleri henüz derlenmiyor (`str`'ye genel test yardımcıları).

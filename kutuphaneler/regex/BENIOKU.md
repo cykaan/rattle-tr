@@ -11,3 +11,5 @@ regex-automata 208) port edilmiş ve asıl hâlde aynı geçiyor. Rattle'daki de
 derlenmiş derleyici gelince yapılacak (bkz. `notlar/YOL_HARITASI.md`).
 
 Eski regex-lite kopyası `../regex-lite` altında duruyor; gerçek regex Rattle'da doğrulanınca kaldırılabilir.
+
+Gerçek Rattle'da ölçüldü (23 Aralık 2026, sekizinci ölçüm, derleyici 5398941b1): DERLENMİYOR: regex-automata'yı bekliyor.

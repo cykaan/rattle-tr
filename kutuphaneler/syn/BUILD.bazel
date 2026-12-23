@@ -2,7 +2,7 @@
 
 load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 
-# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# Rattle'da, kanıtsız: derlenir (kendi testi yok).
 # const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
 rattle_library(
     name = "syn",
@@ -17,13 +17,6 @@ rattle_library(
         "//quote:quote",
         "//unicode-ident:unicode_ident",
     ],
-)
-
-rattle_test(
-    name = "syn_test",
-    size = "large",
-    crate = ":syn",
-    proved = False,
 )
 
 # Kanıtlı hedef yok: crate'te `unsafe` kod var, Rattle'ın kanıtı elle kanıt (proofs/) ister.
