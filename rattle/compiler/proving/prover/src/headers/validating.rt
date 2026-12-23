@@ -209,8 +209,20 @@ pub fn validate<'a>(
             panics_only_if { ⊥ }
         { validation::prove(claim.item, claim.kind, summaries).unwrap_or(logic("no_ghosts")) },
     );
-    let checked = claims.iter().map(|it| it.item.id()).collect();
-    let proved = claims.into_iter().zip(proofs).collect();
+    let (mut checked, mut proved) = (Vec::new(), Vec::new());
+    for (claim, proof) in claims.into_iter().zip(proofs) {
+        let (id, mut cited) = (claim.item.id(), Vec::new());
+        let mut proof = proof;
+        if let Some((steps, by_parts)) = prove_by_parts(&claim, &all, summaries) {
+            for step in steps {
+                checked.push(id);
+                cited.push((step.name, step.ty, step.body, step.is_proof));
+            }
+            proof = by_parts;
+        }
+        checked.push(id);
+        proved.push((claim, cited, proof));
+    }
     Validation {
         descriptions: descriptions::module_of_definitions(krate, definitions),
         checks: descriptions::module_of_claims(krate, proved),
@@ -225,6 +237,47 @@ pub fn validate<'a>(
             &plain_traits,
         ),
     }
+}
+
+/// The proof of a contract that is too much for one definition.
+fn prove_by_parts(
+    claim: &descriptions::Claim<'_>,
+    all: &BTreeMap<ItemId, Written<'_>>,
+    summaries: &Summaries,
+) -> Option<(Vec<validation::Step>, Term)>
+    panics_only_if { AnttMayPanic }
+{
+    let (Kind::Contract, KindRef::Function(function)) = (&claim.kind, claim.item.kind()) else {
+        return None;
+    };
+    // The claim may be for any hidden type, and the steps can't be.
+    if !is_of_contract(&claim.statement) {
+        return None;
+    }
+    let are_split = validation::split(function, summaries).ok()?;
+    if are_split.is_empty() {
+        return None;
+    }
+    let written = *all.get(&claim.item.id())?;
+    let mut statement = descriptions::has_contract(written, function).ok()?;
+    let Term::Apply(rest, contract) = &mut statement else {
+        return None;
+    };
+    let Term::Apply(_, header) = &mut **rest else {
+        return None;
+    };
+    let header = std::mem::replace(&mut **header, Term::Number(0));
+    let contract = std::mem::replace(&mut **contract, Term::Number(0));
+    validation::prove_by_parts(claim.item, summaries, (header, contract), &are_split).ok()
+}
+
+/// Whether it is `IsContractOf` itself.
+fn is_of_contract(statement: &Term) -> bool {
+    let mut head = statement;
+    while let Term::Apply(function, _) = head {
+        head = &**function;
+    }
+    matches!(head, Term::Global(_, name) if name.as_str() == "IsContractOf")
 }
 
 /// Leaves only the checks of these items.

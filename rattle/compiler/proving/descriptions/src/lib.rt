@@ -47,7 +47,7 @@ mod writing;
 use antt::{Import, Location, Snippet, Term};
 pub use assembly::{AsmFunction, AsmType, assembly_library, state_assembly, struct_part};
 use base::{ItemId, ItemPath, Name, Span};
-pub use claims::{Claim, Definition, Described, Kind, Pick, describe_crate};
+pub use claims::{Claim, Definition, Described, Kind, Pick, describe_crate, has_contract};
 pub use clauses::misread::type_after;
 pub use data::rings::InRing;
 pub use functions::variables_of;

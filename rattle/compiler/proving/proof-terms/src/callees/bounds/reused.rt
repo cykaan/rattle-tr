@@ -229,8 +229,12 @@ impl<'a> Builder<'a> {
         let (x, what) = (self.exprs, self.meaning_of_need(witness, member)?);
         let (mut terms, value, variables) = self.in_own_scope(witness).ok()?;
         let asked = Constraint::GenericMethod(value, member.index, member.declared);
-        let stated = terms.constraint(self.plan.summaries(), &asked, variables.len());
-        let stated = self.unless_refused(self.import(&stated.ok()?, &variables))?;
+        let (summaries, depth) = (self.plan.summaries(), variables.len());
+        let stated = match terms.constraint_by_definition(summaries, &asked, depth) {
+            Some(stated) => stated,
+            None => terms.constraint(summaries, &asked, depth).ok()?,
+        };
+        let stated = self.unless_refused(self.import(&stated, &variables))?;
         let listed = x.list(&[self.logic("RattleTyping.Relaxed", "unrelaxed", &[stated])]);
 
         let (met, shown) = (Met { what, position: 0 }, self.each_shown(&[proof]));

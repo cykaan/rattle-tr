@@ -199,7 +199,7 @@ pub fn modules<'a>(
         let proof = validation::prove(claim.item, claim.kind, summaries).unwrap_or(logic(
             "no_ghosts",
         ));
-        proved.push((claim, proof));
+        proved.push((claim, Vec::new(), proof));
     }
     (
         descriptions::module_of_definitions(krate, definitions),

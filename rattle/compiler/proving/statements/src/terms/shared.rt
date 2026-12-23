@@ -114,13 +114,12 @@ impl<'a> Terms<'a> {
             Wanted::Members(value) => (View::Members, value),
             _ => return None,
         };
-        let spans = parts.inside.is_some();
         let may_be_shared = value.number() < parts.first_new
             && picked == parts.picked
             && !counts_binders;
         let is_shared = may_be_shared
             && (!value.children().is_empty()
-                || spans && view == View::Members && self.is_picked(value));
+                || view == View::Members && self.is_picked(value));
         is_shared.then(|| (view, value.clone()))
     }
 

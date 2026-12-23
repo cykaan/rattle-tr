@@ -25,12 +25,16 @@ pub fn module_of_definitions(krate: &str, definitions: Vec<Definition>) -> Modul
     generated
 }
 
-/// Each claim with a proof, which needn't be trusted.
-pub fn module_of_claims(krate: &str, claims: Vec<(Claim<'_>, Term)>) -> Module {
+/// Each claim with a proof, and before it what the proof cites: its name, type and body, and whether it is a proof.
+/// None of these needs to be trusted.
+pub fn module_of_claims(
+    krate: &str,
+    claims: Vec<(Claim<'_>, Vec<(String, Term, Term, bool)>, Term)>,
+) -> Module {
     let mut generated = module_for_clauses(krate);
     generated.use_module(ItemPath::root("Rattle").child(krate).child("contracts"));
 
-    for (claim, proof) in claims {
+    for (claim, cited, proof) in claims {
         let Claim {
             item,
             location,
@@ -38,6 +42,13 @@ pub fn module_of_claims(krate: &str, claims: Vec<(Claim<'_>, Term)>) -> Module {
             statement,
         } = claim;
         generated.set_signature(signature_of(item));
+        for (name, ty, body, is_proof) in cited {
+            if is_proof {
+                generated.define_opaque(&name, ty, body, Some(location));
+            } else {
+                generated.define(&name, ty, body, Some(location));
+            }
+        }
         generated.define_opaque(
             &format!("{}-{}", kind.name(), item.id().to_bits()),
             statement,
