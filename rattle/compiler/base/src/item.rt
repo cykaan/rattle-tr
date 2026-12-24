@@ -23,7 +23,6 @@ pub use claims::{Claim, NoClaims, claims, start_claims};
 use crate::Name;
 use std::fmt;
 use std::marker::Model;
-use std::sync::Arc;
 
 /// The hash of an item's path. Any thread can compute it, with no table.
 ///
@@ -127,8 +126,8 @@ impl ItemId {
 /// The path to an item, such as `geometry::area`.
 #[derive(Debug, Drop)]
 pub struct ItemPath {
-    /// Shared, since terms have far more paths than there are modules.
-    whole: Arc<Whole>,
+    /// In a box, so that a term is small.
+    whole: Box<Whole>,
 }
 
 #[derive(Debug, Drop)]
@@ -154,7 +153,7 @@ impl ItemPath {
     {
         let empty = ItemId::from_bits(FNV_OFFSET_BASIS);
         let id = names.iter().fold(empty, |id, name| id.child(name.as_str()));
-        ItemPath { whole: Arc::new(Whole { names, id }) }
+        ItemPath { whole: Box::new(Whole { names, id }) }
     }
 
     /// The path to a crate's root module.
@@ -171,7 +170,7 @@ impl ItemPath {
         let mut names = self.whole.names.clone();
         names.push(Name::new(name));
         let id = self.whole.id.child(name);
-        ItemPath { whole: Arc::new(Whole { names, id }) }
+        ItemPath { whole: Box::new(Whole { names, id }) }
     }
 
     #[inline]
@@ -210,7 +209,12 @@ impl Clone for ItemPath {
     ghost exact = { always };
 
     fn clone(&self) -> Self {
-        ItemPath { whole: self.whole.clone() }
+        ItemPath {
+            whole: Box::new(Whole {
+                names: self.whole.names.clone(),
+                id: self.whole.id,
+            }),
+        }
     }
 }
 
