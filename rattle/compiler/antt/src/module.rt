@@ -106,7 +106,8 @@ fn words_of(mut raw: facade::Module, mut locations: Locations, imports: &[Import
     total_if { bounds-end }
     panics_only_if { AnttMayPanic }
 {
-    add_imports(&mut raw, &mut locations, 0, imports);
+    let count = locations.count();
+    add_imports(&mut raw, &mut locations, 0, count, imports);
 
     let fingerprint = facade::fingerprint(&raw);
     let mut words = Vec::new();

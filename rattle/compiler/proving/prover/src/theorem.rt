@@ -45,7 +45,7 @@ use crate::instances::Leveled;
 use crate::layers::{Gathering, Layers, Need, Place, move_linked_types};
 use crate::layouts::typing::Defined;
 use crate::link::items::Needs;
-use crate::prover::read_bytes;
+use crate::prover::{FOR_TESTS, read_bytes};
 use crate::select::{Selected, Selection, select, select_usable};
 use crate::theorem::starts::add_starts;
 use crate::verdict::owners;
@@ -334,6 +334,7 @@ impl Prover {
             private_contracts,
             checks,
             closures,
+            selection.is_trial,
             &mut hiding,
             &mut project,
             pool,
@@ -763,22 +764,32 @@ fn opaque_among(
     Err(vec![Error::OpaqueCycle(location, name)])
 }
 
-#[never_panics]
+/// As terms, these would take gigabytes until antt gets them. A trial may still drop some.
 fn add_stated(
     krate: &str,
     private_contracts: Module,
     checks: Module,
     closures: Module,
+    is_trial: bool,
     hiding: &mut Hiding,
     project: &mut Project,
     pool: &Pool,
-) {
-    let private = statements::Library::PrivateContracts.path(krate);
-    hiding.add_on(project, private, private_contracts, pool);
-    let described = descriptions::library(krate).child("checks");
-    hiding.add_on(project, described, checks, pool);
-    let in_bodies = statements::Library::Closures.path(krate);
-    hiding.add_on(project, in_bodies, closures, pool);
+)
+    panics_only_if { AnttMayPanic }
+{
+    let libraries = vec![
+        (statements::Library::PrivateContracts.path(krate), private_contracts),
+        (descriptions::library(krate).child("checks"), checks),
+        (statements::Library::Closures.path(krate), closures),
+    ];
+    for (library, mut generated) in libraries {
+        if is_trial {
+            hiding.add_on(project, library, generated, pool);
+        } else {
+            hiding.rewrite_on(&library, &mut generated, pool);
+            project.add_packed(library, generated, FOR_TESTS, pool);
+        }
+    }
 }
 
 fn export_statements(krate: &str, project: &mut Project)

@@ -203,6 +203,9 @@ impl Drop for Source {
 /// they can't be read back.
 pub struct LargeModule {
     raw: facade::Module,
+    /// Its locations' places among those of all the project's large modules.
+    first: usize,
+    last: usize,
 }
 
 impl Drop for LargeModule {
@@ -387,8 +390,11 @@ impl Project {
         total_if { bounds-end }
         panics_only_if { AnttMayPanic }
     {
+        let first = self.large_locations.count();
         LargeModule {
             raw: raw_module(&mut self.large_locations, start),
+            first,
+            last: first,
         }
     }
 
@@ -408,11 +414,29 @@ impl Project {
         parallel::drop_all(pool, more);
     }
 
-    /// Adds a library of one large module.
-    pub fn add_large<level l>(&mut self, library: ItemPath, large: LargeModule)
+    /// The same as `add_module`, but the module is packed at once. So it can't lose definitions later, and it
+    /// follows the moves of [`Project::split_off`] by `split` here. No other large module may be begun before.
+    #[partial]
+    pub fn add_packed(&mut self, library: ItemPath, mut module: Module, split: &str, pool: &Pool)
+        panics_only_if { AnttMayPanic }
+    {
+        for (from, moved) in &self.moves_by_split(split) {
+            if !moved.is_empty() {
+                follow_split(&mut module, from, &from.child(split), moved);
+            }
+        }
+        let definitions = module.take_definitions();
+        let mut large = self.begin_large(&module);
+        self.extend_large(&mut large, definitions, pool);
+        self.add_large(library, large);
+    }
+
+    /// Adds a library of one large module, which gets no more definitions.
+    pub fn add_large<level l>(&mut self, library: ItemPath, mut large: LargeModule)
         logic l
         ensures { (libraries_of {l}) self.new ≡ (libraries_of {l}) self.old ++ [ (library, unseen) ] }
     {
+        large.last = self.large_locations.count();
         self.libraries.push((library, Source::Large(large)));
     }
 
@@ -528,7 +552,7 @@ impl Project {
                     }
                     self.add_module(path, generated);
                 }
-                Source::Large(large) => self.add_large(path, large),
+                Source::Large(large) => self.libraries.push((path, Source::Large(large))),
                 Source::Redirect(to) => self.libraries.push((path, Source::Redirect(to))),
             }
         }
@@ -702,14 +726,19 @@ impl Project {
                         }
                         None => into_raw_module(&mut locations, module),
                     };
-                    withhold(&mut sent, &locations, first, &withheld);
-                    add_imports(&mut sent, &mut locations, first, &imports);
+                    let last = locations.count();
+                    withhold(&mut sent, &locations, first, last, &withheld);
+                    add_imports(&mut sent, &mut locations, first, last, &imports);
                     facade::add_module(&mut raw, &path, sent)
                 }
                 Source::Large(large) => {
-                    let LargeModule { raw: mut module } = large;
-                    withhold(&mut module, &large_locations, 0, &withheld);
-                    add_imports(&mut module, &mut large_locations, 0, &imports);
+                    let LargeModule {
+                        raw: mut module,
+                        first,
+                        last,
+                    } = large;
+                    withhold(&mut module, &large_locations, first, last, &withheld);
+                    add_imports(&mut module, &mut large_locations, first, last, &imports);
                     facade::add_module(&mut raw, &path, module)
                 }
                 Source::Redirect(_) => {}
