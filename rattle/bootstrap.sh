@@ -22,8 +22,13 @@ source bootstrap/steps.sh
 
 # Yalnız deneme dalında: aynı derleyici kodu bu sunucuda bir kez kurulur.
 # Kanıt ve test dosyaları derleyiciyi değiştirmez, anahtara girmez.
-anahtar=$(git ls-tree -r HEAD compiler library | grep -vE '/(proofs|tests)/' | sha256sum | cut -c1-16)
+anahtari() { git ls-tree -r "$1" compiler library | grep -vE '/(proofs|tests|specs)/' | sha256sum | cut -c1-16; }
+anahtar=$(anahtari HEAD)
 sakli=/root/derleyici-onbellek/$anahtar
+# Bu sunucuda ilk kurulan commit eski anahtarla saklandı; kaynağı aynıysa onu kullan.
+ilk=6a54ef5d0c58aaebe6e35cd773e565f844b896c4
+eskisi=/root/derleyici-onbellek/$(git ls-tree -r $ilk compiler library | grep -vE '/(proofs|tests)/' | sha256sum | cut -c1-16)
+if [ ! -e "$sakli" ] && [ -x "$eskisi/rattle" ] && [ "$(anahtari $ilk)" = "$anahtar" ]; then ln -s "$eskisi" "$sakli"; fi
 if [ -x "$sakli/rattle" ]; then
   mkdir -p build && install "$sakli/rattle" build/rattle && sha256sum build/rattle && exit
 fi

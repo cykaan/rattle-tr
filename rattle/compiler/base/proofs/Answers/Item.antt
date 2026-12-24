@@ -30,9 +30,10 @@ item-hash_with-returns known =
         λ _ _ _ _ _ it. let said = it.lower in grind usual in
     grind usual
 
-pub item-impl-ItemPath-child-invariant_of-path :
-    goal.item-impl-ItemPath-child-invariant_of-path-goal
-item-impl-ItemPath-child-invariant_of-path known = grind (usual, common_steps)
+pub item-impl-ItemPath-child-invariant_of-result :
+    goal.item-impl-ItemPath-child-invariant_of-result-goal
+item-impl-ItemPath-child-invariant_of-result known =
+    let names = bridge.copied known.clone-names.ensures.value in grind (usual, common_steps)
 
 pub item-impl-ItemPath-new-invariant_of-result :
     goal.item-impl-ItemPath-new-invariant_of-result-goal
