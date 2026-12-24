@@ -63,7 +63,8 @@ pub unsafe trait BufMut {
     /// `remaining_mut` may return value smaller than actual available space.
     fn remaining_mut(&self) -> usize;
 
-    /// Advance the internal cursor of the BufMut
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Advance the internal cursor of the BufMut
     ///
     /// The next call to `chunk_mut` will return a slice starting `cnt` bytes
     /// further into the underlying buffer.
@@ -129,7 +130,8 @@ pub unsafe trait BufMut {
         self.remaining_mut() > 0
     }
 
-    /// Returns a mutable slice starting at the current BufMut position and of
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Returns a mutable slice starting at the current BufMut position and of
     /// length between 0 and `BufMut::remaining_mut()`. Note that this *can* be shorter than the
     /// whole remainder of the buffer (this allows non-continuous implementation).
     ///
@@ -210,7 +212,9 @@ pub unsafe trait BufMut {
             });
         }
 
-        while src.has_remaining() {
+        {
+#[cfg(not(feature = "r2r_kanit"))]
+while src.has_remaining() {
             let s = src.chunk();
             #[allow(unused_mut)] // rattle-tr: Rattle'da bağ bir yapı
             let mut d = self.chunk_mut();
@@ -222,6 +226,14 @@ pub unsafe trait BufMut {
             unsafe { self.advance_mut(cnt) };
             src.advance(cnt);
         }
+#[cfg(feature = "r2r_kanit")]
+{
+while src.has_remaining() {
+let cnt = self.r2r_put_part(src.chunk());
+src.advance(cnt);
+}
+}
+}
     }
 
     /// Transfer bytes into `self` from `src` and advance the cursor by the
@@ -252,7 +264,9 @@ pub unsafe trait BufMut {
             });
         }
 
-        while !src.is_empty() {
+        {
+#[cfg(not(feature = "r2r_kanit"))]
+while !src.is_empty() {
             #[allow(unused_mut)] // rattle-tr: Rattle'da bağ bir yapı
             let mut dst = self.chunk_mut();
             let cnt = usize::min(src.len(), dst.len());
@@ -263,6 +277,14 @@ pub unsafe trait BufMut {
             // SAFETY: We just initialized `cnt` bytes in `self`.
             unsafe { self.advance_mut(cnt) };
         }
+#[cfg(feature = "r2r_kanit")]
+{
+while !src.is_empty() {
+let cnt = self.r2r_put_part(src);
+src = &src[cnt..];
+}
+}
+}
     }
 
     /// Put `cnt` bytes `val` into `self`.
@@ -299,7 +321,9 @@ pub unsafe trait BufMut {
             })
         }
 
-        while cnt > 0 {
+        {
+#[cfg(not(feature = "r2r_kanit"))]
+while cnt > 0 {
             #[allow(unused_mut)] // rattle-tr: Rattle'da bağ bir yapı
             let mut dst = self.chunk_mut();
             let dst_len = usize::min(dst.len(), cnt);
@@ -309,6 +333,14 @@ pub unsafe trait BufMut {
             unsafe { self.advance_mut(dst_len) };
             cnt -= dst_len;
         }
+#[cfg(feature = "r2r_kanit")]
+{
+let fill = [val; 64];
+while cnt > 0 {
+cnt -= self.r2r_put_part(&fill[..usize::min(cnt, 64)]);
+}
+}
+}
     }
 
     /// Writes an unsigned 8 bit integer to `self`.
@@ -1352,6 +1384,16 @@ pub unsafe trait BufMut {
     {
         Chain::new(self, next)
     }
+
+    #[cfg(feature = "r2r_kanit")]
+    fn chain_mut < U > (self , next : U) -> Chain < Self , U > where Self : Sized , {
+        Chain::new(self, next)
+    }
+
+    /// Kanıtlı hedef: `src`'nin başından sığdığı kadarını yazar, kaç bayt yazdığını döndürür.
+    #[cfg(feature = "r2r_kanit")]
+    #[doc(hidden)]
+    fn r2r_put_part(&mut self, src: &[u8]) -> usize;
 }
 
 macro_rules! deref_forward_bufmut {
@@ -1362,12 +1404,15 @@ macro_rules! deref_forward_bufmut {
         }
 
         #[inline]
-        fn chunk_mut(&mut self) -> UninitSliceMut<'_> {
+        #[cfg(feature = "r2r_kanit")] fn r2r_put_part(&mut self, src: &[u8]) -> usize { (**self).r2r_put_part(src) }
+
+        #[inline]
+        #[cfg(not(feature = "r2r_kanit"))] fn chunk_mut(&mut self) -> UninitSliceMut<'_> {
             (**self).chunk_mut()
         }
 
         #[inline]
-        unsafe fn advance_mut(&mut self, cnt: usize) {
+        #[cfg(not(feature = "r2r_kanit"))] unsafe fn advance_mut(&mut self, cnt: usize) {
             (**self).advance_mut(cnt)
         }
 
@@ -1495,12 +1540,14 @@ unsafe impl BufMut for &mut [u8] {
         self.len()
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     fn chunk_mut(&mut self) -> UninitSliceMut<'_> {
         UninitSlice::new(self)
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     unsafe fn advance_mut(&mut self, cnt: usize) {
         if self.len() < cnt {
             panic_advance(&TryGetError {
@@ -1514,7 +1561,8 @@ unsafe impl BufMut for &mut [u8] {
         *self = b;
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     fn put_slice(&mut self, src: &[u8]) {
         if self.len() < src.len() {
             panic_advance(&TryGetError {
@@ -1528,7 +1576,8 @@ unsafe impl BufMut for &mut [u8] {
         unsafe { self.advance_mut(src.len()) };
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     fn put_bytes(&mut self, val: u8, cnt: usize) {
         if self.len() < cnt {
             panic_advance(&TryGetError {
@@ -1543,6 +1592,16 @@ unsafe impl BufMut for &mut [u8] {
             self.advance_mut(cnt);
         }
     }
+
+    #[cfg(feature = "r2r_kanit")]
+    #[inline]
+    fn r2r_put_part(&mut self, src: &[u8]) -> usize {
+let cnt = usize::min(self.len(), src.len());
+let (a, b) = core::mem::take(self).split_at_mut(cnt);
+a.copy_from_slice(&src[..cnt]);
+*self = b;
+cnt
+}
 }
 
 unsafe impl BufMut for &mut [core::mem::MaybeUninit<u8>] {
@@ -1551,12 +1610,14 @@ unsafe impl BufMut for &mut [core::mem::MaybeUninit<u8>] {
         self.len()
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     fn chunk_mut(&mut self) -> UninitSliceMut<'_> {
         UninitSlice::uninit(self)
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     unsafe fn advance_mut(&mut self, cnt: usize) {
         if self.len() < cnt {
             panic_advance(&TryGetError {
@@ -1570,7 +1631,8 @@ unsafe impl BufMut for &mut [core::mem::MaybeUninit<u8>] {
         *self = b;
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     fn put_slice(&mut self, src: &[u8]) {
         if self.len() < src.len() {
             panic_advance(&TryGetError {
@@ -1586,7 +1648,8 @@ unsafe impl BufMut for &mut [core::mem::MaybeUninit<u8>] {
         }
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     fn put_bytes(&mut self, val: u8, cnt: usize) {
         if self.len() < cnt {
             panic_advance(&TryGetError {
@@ -1601,6 +1664,18 @@ unsafe impl BufMut for &mut [core::mem::MaybeUninit<u8>] {
             self.advance_mut(cnt);
         }
     }
+
+    #[cfg(feature = "r2r_kanit")]
+    #[inline]
+    fn r2r_put_part(&mut self, src: &[u8]) -> usize {
+let cnt = usize::min(self.len(), src.len());
+let (a, b) = core::mem::take(self).split_at_mut(cnt);
+for (to, from) in a.iter_mut().zip(src.iter()) {
+*to = core::mem::MaybeUninit::new(*from);
+}
+*self = b;
+cnt
+}
 }
 
 unsafe impl BufMut for Vec<u8> {
@@ -1610,7 +1685,8 @@ unsafe impl BufMut for Vec<u8> {
         isize::MAX as usize - self.len()
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     unsafe fn advance_mut(&mut self, cnt: usize) {
         let len = self.len();
         let remaining = self.capacity() - len;
@@ -1626,7 +1702,8 @@ unsafe impl BufMut for Vec<u8> {
         self.set_len(len + cnt);
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     fn chunk_mut(&mut self) -> UninitSliceMut<'_> {
         if self.capacity() == self.len() {
             self.reserve(64); // Grow the vec
@@ -1681,6 +1758,13 @@ unsafe impl BufMut for Vec<u8> {
         let new_len = self.len().saturating_add(cnt);
         self.resize(new_len, val);
     }
+
+    #[cfg(feature = "r2r_kanit")]
+    #[inline]
+    fn r2r_put_part(&mut self, src: &[u8]) -> usize {
+self.extend_from_slice(src);
+src.len()
+}
 }
 
 // The existence of this function makes the compiler catch if the BufMut

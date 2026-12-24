@@ -176,7 +176,8 @@ impl<'r2r> UninitSliceMut<'r2r> {
 
 #[cfg(not(feature = "rattle"))]
 impl UninitSlice {
-    /// Creates a `&mut UninitSlice` wrapping a slice of initialised memory.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Creates a `&mut UninitSlice` wrapping a slice of initialised memory.
     ///
     /// # Examples
     ///
@@ -191,7 +192,8 @@ impl UninitSlice {
         unsafe { &mut *(slice as *mut [u8] as *mut [MaybeUninit<u8>] as *mut UninitSlice) }
     }
 
-    /// Creates a `&mut UninitSlice` wrapping a slice of uninitialised memory.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Creates a `&mut UninitSlice` wrapping a slice of uninitialised memory.
     ///
     /// # Examples
     ///
@@ -210,11 +212,13 @@ impl UninitSlice {
         unsafe { &mut *(slice as *mut [MaybeUninit<u8>] as *mut UninitSlice) }
     }
 
-    fn uninit_ref(slice: &[MaybeUninit<u8>]) -> UninitSliceRef<'_> {
+    #[cfg(not(feature = "r2r_kanit"))]
+fn uninit_ref(slice: &[MaybeUninit<u8>]) -> UninitSliceRef<'_> {
         unsafe { &*(slice as *const [MaybeUninit<u8>] as *const UninitSlice) }
     }
 
-    /// Create a `&mut UninitSlice` from a pointer and a length.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Create a `&mut UninitSlice` from a pointer and a length.
     ///
     /// # Safety
     ///
@@ -239,7 +243,8 @@ impl UninitSlice {
         Self::uninit(maybe_init)
     }
 
-    /// Write a single byte at the specified offset.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Write a single byte at the specified offset.
     ///
     /// # Panics
     ///
@@ -264,7 +269,8 @@ impl UninitSlice {
         unsafe { self[index..].as_mut_ptr().write(byte) }
     }
 
-    /// Copies bytes from `src` into `self`.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Copies bytes from `src` into `self`.
     ///
     /// The length of `src` must be the same as `self`.
     ///
@@ -295,7 +301,8 @@ impl UninitSlice {
         }
     }
 
-    /// Return a raw pointer to the slice's buffer.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Return a raw pointer to the slice's buffer.
     ///
     /// # Safety
     ///
@@ -316,7 +323,8 @@ impl UninitSlice {
         self.0.as_mut_ptr().cast()
     }
 
-    /// Return a `&mut [MaybeUninit<u8>]` to this slice's buffer.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Return a `&mut [MaybeUninit<u8>]` to this slice's buffer.
     ///
     /// # Safety
     ///
@@ -364,7 +372,8 @@ impl UninitSlice {
 #[cfg(feature = "rattle")]
 #[allow(dead_code, unused_unsafe)]
 impl UninitSlice {
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     pub fn new(slice: &mut [u8]) -> UninitSliceMut<'_> {
         unsafe { {
             let count = slice.len();
@@ -372,16 +381,19 @@ impl UninitSlice {
         } }
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     pub fn uninit(slice: &mut [MaybeUninit<u8>]) -> UninitSliceMut<'_> {
         unsafe { UninitSliceMut::r2r_of(slice) }
     }
 
-    fn uninit_ref(slice: &[MaybeUninit<u8>]) -> UninitSliceRef<'_> {
+    #[cfg(not(feature = "r2r_kanit"))]
+fn uninit_ref(slice: &[MaybeUninit<u8>]) -> UninitSliceRef<'_> {
         unsafe { UninitSliceRef::r2r_of(slice) }
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     pub unsafe fn from_raw_parts_mut<'a>(ptr: *mut u8, len: usize) -> UninitSliceMut<'a> {
         let maybe_init: &mut [MaybeUninit<u8>] =
             core::slice::from_raw_parts_mut(ptr.cast(), len);
@@ -401,14 +413,16 @@ impl<'r2r> UninitSliceRef<'r2r> {
 #[cfg(feature = "rattle")]
 #[allow(dead_code, unused_unsafe)]
 impl UninitSliceMut<'_> {
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     pub fn write_byte(&mut self, index: usize, byte: u8) {
         assert!(index < self.len());
 
         unsafe { self.r2r_index_mut(index..).as_mut_ptr().write(byte) }
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     pub fn copy_from_slice(&mut self, src: &[u8]) {
         use core::ptr;
 
@@ -419,12 +433,14 @@ impl UninitSliceMut<'_> {
         }
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     pub fn as_mut_ptr(&mut self) -> *mut u8 {
         self.0.as_mut_ptr().cast()
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     pub unsafe fn as_uninit_slice_mut(&mut self) -> &mut [MaybeUninit<u8>] {
         self.r2r_slice_mut()
     }
@@ -458,12 +474,14 @@ impl<'r2r> fmt::Debug for UninitSliceMut<'r2r> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<'a> From<&'a mut [u8]> for UninitSliceMut<'a> {
     fn from(slice: &'a mut [u8]) -> Self {
         UninitSlice::new(slice)
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<'a> From<&'a mut [MaybeUninit<u8>]> for UninitSliceMut<'a> {
     fn from(slice: &'a mut [MaybeUninit<u8>]) -> Self {
         UninitSlice::uninit(slice)

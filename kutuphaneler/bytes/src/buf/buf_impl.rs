@@ -27,7 +27,16 @@ macro_rules! buf_try_get_impl {
         let ret = $this
             .chunk()
             .get(..SIZE)
-            .map(|src| unsafe { $typ::$conv(*(src.as_ptr() as *const [_; SIZE])) });
+            .map(|src| {
+#[cfg(not(feature = "r2r_kanit"))]
+unsafe { $typ::$conv(*(src.as_ptr() as *const [_; SIZE])) }
+#[cfg(feature = "r2r_kanit")]
+{
+let mut bytes = [0; SIZE];
+bytes.copy_from_slice(src);
+$typ::$conv(bytes)
+}
+});
 
         if let Some(ret) = ret {
             // if the direct conversion was possible, advance and return
@@ -2424,6 +2433,11 @@ pub trait Buf {
     where
         Self: Sized,
     {
+        Chain::new(self, next)
+    }
+
+    #[cfg(feature = "r2r_kanit")]
+    fn chain < U > (self , next : U) -> Chain < Self , U > where Self : Sized , {
         Chain::new(self, next)
     }
 

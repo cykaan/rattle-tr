@@ -61,16 +61,27 @@ unsafe impl<T: BufMut> BufMut for Limit<T> {
         cmp::min(self.inner.remaining_mut(), self.limit)
     }
 
-    fn chunk_mut(&mut self) -> UninitSliceMut<'_> {
+    #[cfg(not(feature = "r2r_kanit"))]
+fn chunk_mut(&mut self) -> UninitSliceMut<'_> {
         #[allow(unused_mut)] // rattle-tr: Rattle'da bağ bir yapı
         let mut bytes = self.inner.chunk_mut();
         let end = cmp::min(bytes.len(), self.limit);
         bytes.r2r_into_index_mut(..end)
     }
 
-    unsafe fn advance_mut(&mut self, cnt: usize) {
+    #[cfg(not(feature = "r2r_kanit"))]
+unsafe fn advance_mut(&mut self, cnt: usize) {
         assert!(cnt <= self.limit);
         self.inner.advance_mut(cnt);
         self.limit -= cnt;
     }
+
+    #[cfg(feature = "r2r_kanit")]
+    #[inline]
+    fn r2r_put_part(&mut self, src: &[u8]) -> usize {
+let end = cmp::min(src.len(), self.limit);
+let cnt = self.inner.r2r_put_part(&src[..end]);
+self.limit -= cnt;
+cnt
+}
 }

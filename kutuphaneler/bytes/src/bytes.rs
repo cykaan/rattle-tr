@@ -17,6 +17,7 @@ use crate::loom::sync::atomic::AtomicMut;
 use crate::loom::sync::atomic::{AtomicPtr, AtomicUsize, Ordering};
 use crate::{Buf, BytesMut};
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// A cheaply cloneable and sliceable chunk of contiguous memory.
 ///
 /// `Bytes` is an efficient container for storing and operating on contiguous
@@ -110,6 +111,7 @@ pub struct Bytes {
 // when `&mut self` or `self` is consumed.
 // This allows the optimizer to see that the address of the `Bytes` is not
 // captured by the indirect call, enabling further optimizations.
+#[cfg(not(feature = "r2r_kanit"))]
 pub(crate) struct Vtable {
     /// fn(data, ptr, len)
     pub clone: unsafe fn(&AtomicPtr<()>, *const u8, usize) -> Bytes,
@@ -169,6 +171,8 @@ impl Bytes {
     #[inline]
     #[cfg(not(all(loom, test)))]
     pub const fn from_static(bytes: &'static [u8]) -> Self {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         Bytes {
             ptr: bytes.as_ptr(),
             len: bytes.len(),
@@ -176,10 +180,17 @@ impl Bytes {
             vtable: &STATIC_VTABLE,
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+Bytes { ptr: 0, len: bytes.len(), owner: Owner::Static(bytes) }
+}
+}
 
     /// Creates a new `Bytes` from a static slice.
     #[cfg(all(loom, test))]
     pub fn from_static(bytes: &'static [u8]) -> Self {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         Bytes {
             ptr: bytes.as_ptr(),
             len: bytes.len(),
@@ -187,8 +198,14 @@ impl Bytes {
             vtable: &STATIC_VTABLE,
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+Bytes { ptr: 0, len: bytes.len(), owner: Owner::Static(bytes) }
+}
+}
 
-    /// Creates a new `Bytes` with length zero and the given pointer as the address.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Creates a new `Bytes` with length zero and the given pointer as the address.
     fn new_empty_with_ptr(ptr: *const u8) -> Self {
         debug_assert!(!ptr.is_null());
 
@@ -255,6 +272,8 @@ impl Bytes {
     where
         T: AsRef<[u8]> + Send + 'static + ::core::any::Any,
     {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         // Safety & Miri:
         // The ownership of `owner` is first transferred to the `Owned` wrapper and `Bytes` object.
         // This ensures that the owner is pinned in memory, allowing us to call `.as_ref()` safely
@@ -288,6 +307,14 @@ impl Bytes {
 
         ret
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let bytes = owner.as_ref().to_vec();
+let len = bytes.len();
+let owner: Box<dyn Kept> = Box::new(owner);
+Bytes { ptr: 0, len, owner: Owner::Lent(std::sync::Arc::new(Lent { bytes, _owner: std::sync::Mutex::new(owner) })) }
+}
+}
 
     /// Returns the number of bytes contained in this `Bytes`.
     ///
@@ -340,8 +367,18 @@ impl Bytes {
     /// assert!(!a.is_unique());
     /// ```
     pub fn is_unique(&self) -> bool {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         unsafe { (self.vtable.is_unique)(&self.data) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+match &self.owner {
+Owner::Shared(owner) => std::sync::Arc::strong_count(owner) == 1,
+_ => false,
+}
+}
+}
 
     /// Creates `Bytes` instance from slice, by copying it.
     pub fn copy_from_slice(data: &[u8]) -> Self {
@@ -371,6 +408,8 @@ impl Bytes {
     /// Requires that `begin <= end` and `end <= self.len()`, otherwise slicing
     /// will panic.
     pub fn slice(&self, range: impl RangeBounds<usize>) -> Self {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let (begin, end) = crate::range(range, self.len());
 
         if end == begin {
@@ -384,6 +423,24 @@ impl Bytes {
 
         ret
     }
+#[cfg(feature = "r2r_kanit")]
+{
+{
+        let (begin, end) = crate::range(range, self.len());
+
+        if end == begin {
+            return Bytes::new_empty_with_ptr(self.ptr.wrapping_add(begin));
+        }
+
+        let mut ret = self.clone();
+
+        ret.len = end - begin;
+        ret.ptr = ret.ptr + begin;
+
+        ret
+    }
+}
+}
 
     /// Returns a slice of self that is equivalent to the given `subset`.
     ///
@@ -570,6 +627,8 @@ impl Bytes {
     /// ```
     #[inline]
     pub fn truncate(&mut self, len: usize) {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         if len == 0 {
             drop(mem::replace(self, Bytes::new_empty_with_ptr(self.ptr)));
         } else if len < self.len {
@@ -585,6 +644,15 @@ impl Bytes {
             }
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+if len == 0 {
+*self = Bytes::new();
+} else if len < self.len {
+self.len = len;
+}
+}
+}
 
     /// Clears the buffer, removing all data.
     ///
@@ -628,7 +696,8 @@ impl Bytes {
         }
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     pub(crate) unsafe fn with_vtable(
         ptr: *const u8,
         len: usize,
@@ -647,10 +716,23 @@ impl Bytes {
 
     #[inline]
     fn as_slice(&self) -> &[u8] {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         unsafe { slice::from_raw_parts(self.ptr, self.len) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let all: &[u8] = match &self.owner {
+Owner::Static(bytes) => *bytes,
+Owner::Shared(owner) => &owner[..],
+Owner::Lent(owner) => &owner.bytes[..],
+};
+&all[self.ptr..self.ptr + self.len]
+}
+}
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     unsafe fn inc_start(&mut self, by: usize) {
         // should already be asserted, but debug assert for tests
         debug_assert!(self.len >= by, "internal: inc_start out of bounds");
@@ -658,16 +740,20 @@ impl Bytes {
         self.ptr = self.ptr.add(by);
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     fn data_mut(&mut self) -> *mut () {
         self.data.with_mut(|p| *p)
     }
 }
 
 // Vtable must enforce this behavior
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl Send for Bytes {}
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl Sync for Bytes {}
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl Drop for Bytes {
     #[inline]
     fn drop(&mut self) {
@@ -679,8 +765,20 @@ impl Drop for Bytes {
 impl Clone for Bytes {
     #[inline]
     fn clone(&self) -> Bytes {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         unsafe { (self.vtable.clone)(&self.data, self.ptr, self.len) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let owner = match &self.owner {
+Owner::Static(bytes) => Owner::Static(*bytes),
+Owner::Shared(owner) => Owner::Shared(owner.clone()),
+Owner::Lent(owner) => Owner::Lent(owner.clone()),
+};
+Bytes { ptr: self.ptr, len: self.len, owner }
+}
+}
 }
 
 impl Buf for Bytes {
@@ -1070,6 +1168,8 @@ impl From<&'static str> for Bytes {
 
 impl From<Vec<u8>> for Bytes {
     fn from(vec: Vec<u8>) -> Bytes {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         // Avoid an extra allocation if possible.
         if vec.len() == vec.capacity() {
             return Bytes::from(vec.into_boxed_slice());
@@ -1103,10 +1203,18 @@ impl From<Vec<u8>> for Bytes {
             vtable: &SHARED_VTABLE,
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let len = vec.len();
+Bytes { ptr: 0, len, owner: Owner::Shared(std::sync::Arc::new(vec)) }
+}
+}
 }
 
 impl From<Box<[u8]>> for Bytes {
     fn from(slice: Box<[u8]>) -> Bytes {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         // Box<[u8]> doesn't contain a heap allocation for empty slices,
         // so the pointer isn't aligned enough for the KIND_VEC stashing to
         // work.
@@ -1134,6 +1242,14 @@ impl From<Box<[u8]>> for Bytes {
             }
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+if slice.is_empty() {
+return Bytes::new();
+}
+Bytes::from(slice.into_vec())
+}
+}
 }
 
 impl From<Bytes> for BytesMut {
@@ -1153,10 +1269,25 @@ impl From<Bytes> for BytesMut {
     /// assert_eq!(BytesMut::from(bytes), BytesMut::from(&b"hello"[..]));
     /// ```
     fn from(bytes: Bytes) -> Self {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let mut bytes = ManuallyDrop::new(bytes);
         let data = bytes.data_mut();
         unsafe { (bytes.vtable.into_mut)(data, bytes.ptr, bytes.len) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let Bytes { ptr, len, owner } = bytes;
+match owner {
+Owner::Static(all) => BytesMut::from(&all[ptr..ptr + len]),
+Owner::Shared(owner) => match std::sync::Arc::try_unwrap(owner) {
+Ok(all) => BytesMut::r2r_part(all, ptr, len),
+Err(owner) => BytesMut::from(&owner[ptr..ptr + len]),
+},
+Owner::Lent(owner) => BytesMut::from(&owner.bytes[ptr..ptr + len]),
+}
+}
+}
 }
 
 impl From<String> for Bytes {
@@ -1167,14 +1298,33 @@ impl From<String> for Bytes {
 
 impl From<Bytes> for Vec<u8> {
     fn from(bytes: Bytes) -> Vec<u8> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let mut bytes = ManuallyDrop::new(bytes);
         let data = bytes.data_mut();
         unsafe { (bytes.vtable.into_vec)(data, bytes.ptr, bytes.len) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let Bytes { ptr, len, owner } = bytes;
+match owner {
+Owner::Static(all) => all[ptr..ptr + len].to_vec(),
+Owner::Shared(owner) => match std::sync::Arc::try_unwrap(owner) {
+Ok(mut all) => {
+all.truncate(ptr + len);
+crate::bytes_mut::without_start(all, ptr)
+}
+Err(owner) => owner[ptr..ptr + len].to_vec(),
+},
+Owner::Lent(owner) => owner.bytes[ptr..ptr + len].to_vec(),
+}
+}
+}
 }
 
 // ===== impl Vtable =====
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl fmt::Debug for Vtable {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Vtable")
@@ -1186,6 +1336,7 @@ impl fmt::Debug for Vtable {
 
 // ===== impl StaticVtable =====
 
+#[cfg(not(feature = "r2r_kanit"))]
 const STATIC_VTABLE: Vtable = Vtable {
     clone: static_clone,
     into_vec: static_to_vec,
@@ -1194,41 +1345,49 @@ const STATIC_VTABLE: Vtable = Vtable {
     drop: static_drop,
 };
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn static_clone(_: &AtomicPtr<()>, ptr: *const u8, len: usize) -> Bytes {
     let slice = slice::from_raw_parts(ptr, len);
     Bytes::from_static(slice)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn static_to_vec(_: *mut (), ptr: *const u8, len: usize) -> Vec<u8> {
     let slice = slice::from_raw_parts(ptr, len);
     slice.to_vec()
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn static_to_mut(_: *mut (), ptr: *const u8, len: usize) -> BytesMut {
     let slice = slice::from_raw_parts(ptr, len);
     BytesMut::from(slice)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 fn static_is_unique(_: &AtomicPtr<()>) -> bool {
     false
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn static_drop(_: *mut (), _: *const u8, _: usize) {
     // nothing to drop for &'static [u8]
 }
 
 // ===== impl OwnedVtable =====
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[repr(C)]
 struct Owned<T> {
     ref_cnt: AtomicUsize,
     owner: T,
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> Owned<T> {
     
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn owned_clone<T: 'static + ::core::any::Any>(data: &AtomicPtr<()>, ptr: *const u8, len: usize) -> Bytes {
     let owned = data.load(Ordering::Relaxed);
     let old_cnt = (*owned.cast::<AtomicUsize>()).fetch_add(1, Ordering::Relaxed);
@@ -1244,6 +1403,7 @@ unsafe fn owned_clone<T: 'static + ::core::any::Any>(data: &AtomicPtr<()>, ptr: 
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn owned_to_vec<T>(owned: *mut (), ptr: *const u8, len: usize) -> Vec<u8> {
     let slice = slice::from_raw_parts(ptr, len);
     let vec = slice.to_vec();
@@ -1251,14 +1411,17 @@ unsafe fn owned_to_vec<T>(owned: *mut (), ptr: *const u8, len: usize) -> Vec<u8>
     vec
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn owned_to_mut<T>(owned: *mut (), ptr: *const u8, len: usize) -> BytesMut {
     BytesMut::from_vec(owned_to_vec::<T>(owned, ptr, len))
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn owned_is_unique(_data: &AtomicPtr<()>) -> bool {
     false
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn owned_drop_impl<T>(owned: *mut ()) {
     {
         let ref_cnt = &*owned.cast::<AtomicUsize>();
@@ -1277,12 +1440,14 @@ unsafe fn owned_drop_impl<T>(owned: *mut ()) {
     drop(Box::<Owned<T>>::from_raw(owned.cast()));
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn owned_drop<T>(data: *mut (), _ptr: *const u8, _len: usize) {
     owned_drop_impl::<T>(data);
 }
 
 // ===== impl PromotableVtable =====
 
+#[cfg(not(feature = "r2r_kanit"))]
 static PROMOTABLE_EVEN_VTABLE: Vtable = Vtable {
     clone: promotable_even_clone,
     into_vec: promotable_even_to_vec,
@@ -1291,6 +1456,7 @@ static PROMOTABLE_EVEN_VTABLE: Vtable = Vtable {
     drop: promotable_even_drop,
 };
 
+#[cfg(not(feature = "r2r_kanit"))]
 static PROMOTABLE_ODD_VTABLE: Vtable = Vtable {
     clone: promotable_odd_clone,
     into_vec: promotable_odd_to_vec,
@@ -1299,6 +1465,7 @@ static PROMOTABLE_ODD_VTABLE: Vtable = Vtable {
     drop: promotable_odd_drop,
 };
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn promotable_even_clone(data: &AtomicPtr<()>, ptr: *const u8, len: usize) -> Bytes {
     let shared = data.load(Ordering::Acquire);
     let kind = shared as usize & KIND_MASK;
@@ -1312,6 +1479,7 @@ unsafe fn promotable_even_clone(data: &AtomicPtr<()>, ptr: *const u8, len: usize
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn promotable_to_vec(
     shared: *mut (),
     ptr: *const u8,
@@ -1337,6 +1505,7 @@ unsafe fn promotable_to_vec(
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn promotable_to_mut(
     shared: *mut (),
     ptr: *const u8,
@@ -1365,18 +1534,21 @@ unsafe fn promotable_to_mut(
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn promotable_even_to_vec(shared: *mut (), ptr: *const u8, len: usize) -> Vec<u8> {
     promotable_to_vec(shared, ptr, len, |shared| {
         ptr_map(shared.cast(), |addr| addr & !KIND_MASK)
     })
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn promotable_even_to_mut(shared: *mut (), ptr: *const u8, len: usize) -> BytesMut {
     promotable_to_mut(shared, ptr, len, |shared| {
         ptr_map(shared.cast(), |addr| addr & !KIND_MASK)
     })
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn promotable_even_drop(shared: *mut (), ptr: *const u8, len: usize) {
     let kind = shared as usize & KIND_MASK;
 
@@ -1389,6 +1561,7 @@ unsafe fn promotable_even_drop(shared: *mut (), ptr: *const u8, len: usize) {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn promotable_odd_clone(data: &AtomicPtr<()>, ptr: *const u8, len: usize) -> Bytes {
     let shared = data.load(Ordering::Acquire);
     let kind = shared as usize & KIND_MASK;
@@ -1401,14 +1574,17 @@ unsafe fn promotable_odd_clone(data: &AtomicPtr<()>, ptr: *const u8, len: usize)
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn promotable_odd_to_vec(shared: *mut (), ptr: *const u8, len: usize) -> Vec<u8> {
     promotable_to_vec(shared, ptr, len, |shared| shared.cast())
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn promotable_odd_to_mut(shared: *mut (), ptr: *const u8, len: usize) -> BytesMut {
     promotable_to_mut(shared, ptr, len, |shared| shared.cast())
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn promotable_odd_drop(shared: *mut (), ptr: *const u8, len: usize) {
     let kind = shared as usize & KIND_MASK;
 
@@ -1421,6 +1597,7 @@ unsafe fn promotable_odd_drop(shared: *mut (), ptr: *const u8, len: usize) {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn promotable_is_unique(data: &AtomicPtr<()>) -> bool {
     let shared = data.load(Ordering::Acquire);
     let kind = shared as usize & KIND_MASK;
@@ -1433,6 +1610,7 @@ unsafe fn promotable_is_unique(data: &AtomicPtr<()>) -> bool {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn free_boxed_slice(buf: *mut u8, offset: *const u8, len: usize) {
     let cap = offset.offset_from(buf) as usize + len;
     dealloc(buf, Layout::from_size_align(cap, 1).unwrap())
@@ -1440,6 +1618,7 @@ unsafe fn free_boxed_slice(buf: *mut u8, offset: *const u8, len: usize) {
 
 // ===== impl SharedVtable =====
 
+#[cfg(not(feature = "r2r_kanit"))]
 struct Shared {
     // Holds arguments to dealloc upon Drop, but otherwise doesn't use them
     buf: *mut u8,
@@ -1447,6 +1626,7 @@ struct Shared {
     ref_cnt: AtomicUsize,
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl Shared {
     fn init_to_raw(b: Box<MaybeUninit<Self>>, v: Self) -> *mut Self {
         let shared = Box::into_raw(b).cast::<Self>();
@@ -1456,6 +1636,7 @@ impl Shared {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl Drop for Shared {
     fn drop(&mut self) {
         unsafe { dealloc(self.buf, Layout::from_size_align(self.cap, 1).unwrap()) }
@@ -1466,6 +1647,7 @@ impl Drop for Shared {
 // This is a necessary invariant since we depend on allocating `Shared` a
 // shared object to implicitly carry the `KIND_ARC` flag in its pointer.
 // This flag is set when the LSB is 0.
+#[cfg(not(feature = "r2r_kanit"))]
 const _: () = {
     assert!(
         mem::align_of::<Shared>() % 2 == 0,
@@ -1473,6 +1655,7 @@ const _: () = {
     );
 };
 
+#[cfg(not(feature = "r2r_kanit"))]
 static SHARED_VTABLE: Vtable = Vtable {
     clone: shared_clone,
     into_vec: shared_to_vec,
@@ -1481,15 +1664,20 @@ static SHARED_VTABLE: Vtable = Vtable {
     drop: shared_drop,
 };
 
+#[cfg(not(feature = "r2r_kanit"))]
 const KIND_ARC: usize = 0b0;
+#[cfg(not(feature = "r2r_kanit"))]
 const KIND_VEC: usize = 0b1;
+#[cfg(not(feature = "r2r_kanit"))]
 const KIND_MASK: usize = 0b1;
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn shared_clone(data: &AtomicPtr<()>, ptr: *const u8, len: usize) -> Bytes {
     let shared = data.load(Ordering::Relaxed);
     shallow_clone_arc(shared as _, ptr, len)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn shared_to_vec_impl(shared: *mut Shared, ptr: *const u8, len: usize) -> Vec<u8> {
     // Check that the ref_cnt is 1 (unique).
     //
@@ -1519,10 +1707,12 @@ unsafe fn shared_to_vec_impl(shared: *mut Shared, ptr: *const u8, len: usize) ->
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn shared_to_vec(shared: *mut (), ptr: *const u8, len: usize) -> Vec<u8> {
     shared_to_vec_impl(shared.cast(), ptr, len)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn shared_to_mut_impl(shared: *mut Shared, ptr: *const u8, len: usize) -> BytesMut {
     // The goal is to check if the current handle is the only handle
     // that currently has access to the buffer. This is done by
@@ -1558,20 +1748,24 @@ unsafe fn shared_to_mut_impl(shared: *mut Shared, ptr: *const u8, len: usize) ->
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn shared_to_mut(shared: *mut (), ptr: *const u8, len: usize) -> BytesMut {
     shared_to_mut_impl(shared.cast(), ptr, len)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 pub(crate) unsafe fn shared_is_unique(data: &AtomicPtr<()>) -> bool {
     let shared = data.load(Ordering::Acquire);
     let ref_cnt = (*shared.cast::<Shared>()).ref_cnt.load(Ordering::Relaxed);
     ref_cnt == 1
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn shared_drop(shared: *mut (), _ptr: *const u8, _len: usize) {
     release_shared(shared.cast());
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn shallow_clone_arc(shared: *mut Shared, ptr: *const u8, len: usize) -> Bytes {
     let old_size = (*shared).ref_cnt.fetch_add(1, Ordering::Relaxed);
 
@@ -1587,6 +1781,7 @@ unsafe fn shallow_clone_arc(shared: *mut Shared, ptr: *const u8, len: usize) -> 
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cold]
 unsafe fn shallow_clone_vec(
     atom: &AtomicPtr<()>,
@@ -1661,6 +1856,7 @@ unsafe fn shallow_clone_vec(
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn release_shared(ptr: *mut Shared) {
     // `Shared` storage... follow the drop steps from Arc.
     if (*ptr).ref_cnt.fetch_sub(1, Ordering::Release) != 1 {
@@ -1699,6 +1895,7 @@ unsafe fn release_shared(ptr: *mut Shared) {
 // code with miri.
 //
 // See https://github.com/tokio-rs/bytes/pull/545 for more info.
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(miri)]
 fn ptr_map<F>(ptr: *mut u8, f: F) -> *mut u8
 where
@@ -1710,6 +1907,7 @@ where
     ptr.wrapping_add(diff)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(not(miri))]
 fn ptr_map<F>(ptr: *mut u8, f: F) -> *mut u8
 where
@@ -1720,6 +1918,7 @@ where
     new_addr as *mut u8
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 fn without_provenance(ptr: usize) -> *const u8 {
     core::ptr::null::<u8>().wrapping_add(ptr)
 }
@@ -1776,5 +1975,47 @@ mod fuzz {
             t1.join().unwrap();
             t2.join().unwrap();
         });
+    }
+}
+
+
+// rust2rattle: kanıtlı hedefte işlev tablosunun yerine ortak sahip (`ptr`, sahibin içindeki başlangıç).
+#[cfg(feature = "r2r_kanit")]
+pub struct Bytes {
+    ptr: usize,
+    len: usize,
+    owner: Owner,
+}
+
+#[cfg(feature = "r2r_kanit")]
+enum Owner {
+    Static(&'static [u8]),
+    Shared(std::sync::Arc<Vec<u8>>),
+    Lent(std::sync::Arc<Lent>),
+}
+
+/// `from_owner`: baytlar kopyalanır, sahip son parça gidene kadar durur.
+#[cfg(feature = "r2r_kanit")]
+struct Lent {
+    bytes: Vec<u8>,
+    _owner: std::sync::Mutex<Box<dyn Kept>>,
+}
+
+#[cfg(feature = "r2r_kanit")]
+trait Kept: Send {}
+
+#[cfg(feature = "r2r_kanit")]
+impl<T: Send> Kept for T {}
+
+#[cfg(feature = "r2r_kanit")]
+impl Bytes {
+    fn new_empty_with_ptr(_ptr: usize) -> Self {
+        Bytes::new()
+    }
+
+    #[inline]
+    fn inc_start(&mut self, by: usize) {
+        self.len -= by;
+        self.ptr += by;
     }
 }

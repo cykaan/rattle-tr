@@ -12,12 +12,14 @@ use alloc::{
 };
 
 use crate::buf::{IntoIter, UninitSlice, UninitSliceMut};
+#[cfg(not(feature = "r2r_kanit"))]
 use crate::bytes::Vtable;
 #[allow(unused)]
 use crate::loom::sync::atomic::AtomicMut;
 use crate::loom::sync::atomic::{AtomicPtr, AtomicUsize, Ordering};
 use crate::{Buf, BufMut, Bytes, TryGetError};
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// A unique reference to a contiguous slice of memory.
 ///
 /// `BytesMut` represents a unique view into a potentially shared memory region.
@@ -73,12 +75,14 @@ pub struct BytesMut {
 // some of the logic around setting `Inner::arc` and other ways the `arc` field
 // is used. Using `Arc` ended up requiring a number of funky transmutes and
 // other shenanigans to make it work.
+#[cfg(not(feature = "r2r_kanit"))]
 struct Shared {
     vec: Vec<u8>,
     original_capacity_repr: usize,
     ref_count: AtomicUsize,
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl Shared {
     fn init_to_raw(b: Box<MaybeUninit<Self>>, v: Self) -> *mut Self {
         let shared = Box::into_raw(b).cast::<Self>();
@@ -92,6 +96,7 @@ impl Shared {
 // This is a necessary invariant since we depend on allocating `Shared` a
 // shared object to implicitly carry the `KIND_ARC` flag in its pointer.
 // This flag is set when the LSB is 0.
+#[cfg(not(feature = "r2r_kanit"))]
 const _: () = {
     assert!(
         mem::align_of::<Shared>() % 2 == 0,
@@ -100,8 +105,11 @@ const _: () = {
 };
 
 // Buffer storage strategy flags.
+#[cfg(not(feature = "r2r_kanit"))]
 const KIND_ARC: usize = 0b0;
+#[cfg(not(feature = "r2r_kanit"))]
 const KIND_VEC: usize = 0b1;
+#[cfg(not(feature = "r2r_kanit"))]
 const KIND_MASK: usize = 0b1;
 
 // The max original capacity value. Any `Bytes` allocated with a greater initial
@@ -112,15 +120,20 @@ const MAX_ORIGINAL_CAPACITY_WIDTH: usize = 17;
 const MIN_ORIGINAL_CAPACITY_WIDTH: usize = 10;
 // The original capacity is stored in powers of 2 starting at 1kb to a max of
 // 64kb. Representing it as such requires only 3 bits of storage.
+#[cfg(not(feature = "r2r_kanit"))]
 const ORIGINAL_CAPACITY_MASK: usize = 0b11100;
+#[cfg(not(feature = "r2r_kanit"))]
 const ORIGINAL_CAPACITY_OFFSET: usize = 2;
 
+#[cfg(not(feature = "r2r_kanit"))]
 const VEC_POS_OFFSET: usize = 5;
 // When the storage is in the `Vec` representation, the pointer can be advanced
 // at most this value. This is due to the amount of storage available to track
 // the offset is usize - number of KIND bits and number of ORIGINAL_CAPACITY
 // bits.
+#[cfg(not(feature = "r2r_kanit"))]
 const MAX_VEC_POS: usize = usize::MAX >> VEC_POS_OFFSET;
+#[cfg(not(feature = "r2r_kanit"))]
 const NOT_VEC_POS_MASK: usize = 0b11111;
 
 #[cfg(target_pointer_width = "64")]
@@ -198,8 +211,15 @@ impl BytesMut {
     /// ```
     #[inline]
     pub fn len(&self) -> usize {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         self.len
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.data.len() - self.ptr
+}
+}
 
     /// Returns true if the `BytesMut` has a length of 0.
     ///
@@ -213,8 +233,15 @@ impl BytesMut {
     /// ```
     #[inline]
     pub fn is_empty(&self) -> bool {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         self.len == 0
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.len() == 0
+}
+}
 
     /// Returns the number of bytes the `BytesMut` can hold without reallocating.
     ///
@@ -257,6 +284,8 @@ impl BytesMut {
     /// ```
     #[inline]
     pub fn freeze(self) -> Bytes {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let bytes = ManuallyDrop::new(self);
         if bytes.kind() == KIND_VEC {
             // Just re-use `Bytes` internal Vec vtable
@@ -276,6 +305,14 @@ impl BytesMut {
             unsafe { Bytes::with_vtable(ptr, len, data, &SHARED_VTABLE) }
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let BytesMut { ptr, data, .. } = self;
+let mut b = Bytes::from(data);
+b.advance(ptr);
+b
+}
+}
 
     /// Creates a new `BytesMut` containing `len` zeros.
     ///
@@ -331,6 +368,8 @@ impl BytesMut {
     /// Panics if `at > capacity`.
     #[must_use = "consider BytesMut::truncate if you don't need the other half"]
     pub fn split_off(&mut self, at: usize) -> BytesMut {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         assert!(
             at <= self.capacity(),
             "split_off out of bounds: {:?} <= {:?}",
@@ -350,6 +389,26 @@ impl BytesMut {
             other
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+assert!(
+at <= self.capacity(),
+"split_off out of bounds: {:?} <= {:?}",
+at,
+self.capacity(),
+);
+let cap = self.cap - at;
+if at == 0 {
+let mut other = BytesMut { ptr: 0, cap: 0, data: Vec::new() };
+mem::swap(self, &mut other);
+return other;
+}
+let data = if at < self.len() { self.as_slice()[at..].to_vec() } else { Vec::new() };
+self.data.truncate(self.ptr + at);
+self.cap = at;
+BytesMut { ptr: 0, cap, data }
+}
+}
 
     /// Removes the bytes from the current view, returning them in a new
     /// `BytesMut` handle.
@@ -410,6 +469,8 @@ impl BytesMut {
     /// Panics if `at > len`.
     #[must_use = "consider BytesMut::advance if you don't need the other half"]
     pub fn split_to(&mut self, at: usize) -> BytesMut {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         assert!(
             at <= self.len(),
             "split_to out of bounds: {:?} <= {:?}",
@@ -431,6 +492,25 @@ impl BytesMut {
             other
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+assert!(
+at <= self.len(),
+"split_to out of bounds: {:?} <= {:?}",
+at,
+self.len(),
+);
+if at == self.len() {
+let rest = BytesMut { ptr: 0, cap: self.cap - at, data: Vec::new() };
+let mut other = mem::replace(self, rest);
+other.cap = at;
+return other;
+}
+let data = self.as_slice()[..at].to_vec();
+self.advance_unchecked(at);
+BytesMut { ptr: 0, cap: at, data }
+}
+}
 
     /// Shortens the buffer, keeping the first `len` bytes and dropping the
     /// rest.
@@ -453,11 +533,18 @@ impl BytesMut {
     /// assert_eq!(buf, b"hello"[..]);
     /// ```
     pub fn truncate(&mut self, len: usize) {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         if len <= self.len() {
             // SAFETY: Shrinking the buffer cannot expose uninitialized bytes.
             unsafe { self.set_len(len) };
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.data.truncate(self.ptr.saturating_add(len));
+}
+}
 
     /// Clears the buffer, removing all data. Existing capacity is preserved.
     ///
@@ -471,9 +558,16 @@ impl BytesMut {
     /// assert!(buf.is_empty());
     /// ```
     pub fn clear(&mut self) {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         // SAFETY: Setting the length to zero cannot expose uninitialized bytes.
         unsafe { self.set_len(0) };
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.data.truncate(self.ptr);
+}
+}
 
     /// Resizes the buffer so that `len` is equal to `new_len`.
     ///
@@ -498,6 +592,8 @@ impl BytesMut {
     /// assert_eq!(&buf[..], &[0x1, 0x1, 0x3, 0x3]);
     /// ```
     pub fn resize(&mut self, new_len: usize, value: u8) {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let additional = if let Some(additional) = new_len.checked_sub(self.len()) {
             additional
         } else {
@@ -519,8 +615,19 @@ impl BytesMut {
         // uninitialized bytes are being exposed.
         unsafe { self.set_len(new_len) };
     }
+#[cfg(feature = "r2r_kanit")]
+{
+if new_len <= self.len() {
+self.truncate(new_len);
+return;
+}
+self.reserve(new_len - self.len());
+self.data.resize(self.ptr + new_len, value);
+}
+}
 
-    /// Sets the length of the buffer.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Sets the length of the buffer.
     ///
     /// This will explicitly set the size of the buffer without actually
     /// modifying the data, so it is up to the caller to ensure that the data
@@ -613,6 +720,8 @@ impl BytesMut {
     /// Panics if the new capacity overflows `usize`.
     #[inline]
     pub fn reserve(&mut self, additional: usize) {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let len = self.len();
         let rem = self.capacity() - len;
 
@@ -625,10 +734,21 @@ impl BytesMut {
         // will always succeed
         let _ = self.reserve_inner(additional, true);
     }
+#[cfg(feature = "r2r_kanit")]
+{
+if additional <= self.cap - self.len() {
+self.data.reserve(additional);
+return;
+}
+let _ = self.reserve_inner(additional, true);
+}
+}
 
     // In separate function to allow the short-circuits in `reserve` and `try_reclaim` to
     // be inline-able. Significantly helps performance. Returns false if it did not succeed.
     fn reserve_inner(&mut self, additional: usize, allocate: bool) -> bool {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let len = self.len();
         let kind = self.kind();
 
@@ -809,6 +929,27 @@ impl BytesMut {
         debug_assert_eq!(self.len, v.len());
         true
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let len = self.len();
+let spare = self.data.capacity() - self.data.len();
+if spare < additional {
+if spare + self.ptr >= additional && self.ptr >= len {
+self.data.drain(..self.ptr);
+self.ptr = 0;
+} else if allocate {
+if self.data.len().checked_add(additional).is_none_or(|n| n > isize::MAX as usize) {
+panic!("overflow");
+}
+self.data.reserve(additional);
+} else {
+return false;
+}
+}
+self.cap = self.data.capacity() - self.ptr;
+true
+}
+}
 
     /// Attempts to cheaply reclaim already allocated capacity for at least `additional` more
     /// bytes to be inserted into the given `BytesMut` and returns `true` if it succeeded.
@@ -890,6 +1031,8 @@ impl BytesMut {
     /// ```
     #[inline]
     pub fn extend_from_slice(&mut self, extend: &[u8]) {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let cnt = extend.len();
         self.reserve(cnt);
 
@@ -906,6 +1049,12 @@ impl BytesMut {
             self.set_len(self.len() + cnt);
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.reserve(extend.len());
+self.data.extend_from_slice(extend);
+}
+}
 
     /// Clones the elements in the given `range` within this `BytesMut` and
     /// appends them to the end.
@@ -926,6 +1075,8 @@ impl BytesMut {
     /// assert_eq!(b"aaabbb_bbb", &buf[..]);
     /// ```
     pub fn extend_from_within(&mut self, range: impl core::ops::RangeBounds<usize>) {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let (begin, end) = crate::range(range, self.len());
 
         let cnt = end - begin;
@@ -941,6 +1092,13 @@ impl BytesMut {
         // SAFETY: capacity is already reserved and filled with data
         unsafe { self.advance_mut(cnt) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let (begin, end) = crate::range(range, self.len());
+let part = self.as_slice()[begin..end].to_vec();
+self.extend_from_slice(&part);
+}
+}
 
     /// Absorbs a `BytesMut` that was previously split off if they are
     /// contiguous, otherwise appends its bytes to this `BytesMut`.
@@ -988,6 +1146,8 @@ impl BytesMut {
     // suddenly a lot more expensive.
     #[inline]
     pub(crate) fn from_vec(vec: Vec<u8>) -> BytesMut {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let mut vec = ManuallyDrop::new(vec);
         let ptr = vptr(vec.as_mut_ptr());
         let len = vec.len();
@@ -1003,18 +1163,39 @@ impl BytesMut {
             data: invalid_ptr(data),
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let cap = vec.capacity();
+BytesMut { ptr: 0, cap, data: vec }
+}
+}
 
     #[inline]
     fn as_slice(&self) -> &[u8] {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         unsafe { slice::from_raw_parts(self.ptr.as_ptr(), self.len) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+&self.data[self.ptr..]
+}
+}
 
     #[inline]
     fn as_slice_mut(&mut self) -> &mut [u8] {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         unsafe { slice::from_raw_parts_mut(self.ptr.as_ptr(), self.len) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+&mut self.data[self.ptr..]
+}
+}
 
-    /// Advance the buffer without bounds checking.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Advance the buffer without bounds checking.
     ///
     /// # SAFETY
     ///
@@ -1085,6 +1266,8 @@ impl BytesMut {
     /// assert_eq!(b"aaabbbcccddd", &buf[..]);
     /// ```
     pub fn try_unsplit(&mut self, other: BytesMut) -> Result<(), BytesMut> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         if other.capacity() == 0 {
             return Ok(());
         }
@@ -1103,13 +1286,20 @@ impl BytesMut {
             Err(other)
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+if other.capacity() == 0 { Ok(()) } else { Err(other) }
+}
+}
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     fn kind(&self) -> usize {
         self.data as usize & KIND_MASK
     }
 
-    unsafe fn promote_to_shared(&mut self, ref_cnt: usize) {
+    #[cfg(not(feature = "r2r_kanit"))]
+unsafe fn promote_to_shared(&mut self, ref_cnt: usize) {
         debug_assert_eq!(self.kind(), KIND_VEC);
         debug_assert!(ref_cnt == 1 || ref_cnt == 2);
 
@@ -1147,7 +1337,8 @@ impl BytesMut {
         self.data = shared;
     }
 
-    /// Makes an exact shallow clone of `self`.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Makes an exact shallow clone of `self`.
     ///
     /// The kind of `self` doesn't matter, but this is unsafe
     /// because the clone will have the same offsets. You must
@@ -1164,14 +1355,16 @@ impl BytesMut {
         }
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     unsafe fn get_vec_pos(&self) -> usize {
         debug_assert_eq!(self.kind(), KIND_VEC);
 
         self.data as usize >> VEC_POS_OFFSET
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     unsafe fn set_vec_pos(&mut self, pos: usize) {
         debug_assert_eq!(self.kind(), KIND_VEC);
         debug_assert!(pos <= MAX_VEC_POS);
@@ -1179,7 +1372,8 @@ impl BytesMut {
         self.data = invalid_ptr((pos << VEC_POS_OFFSET) | (self.data as usize & NOT_VEC_POS_MASK));
     }
 
-    /// Returns the remaining spare capacity of the buffer as a slice of `MaybeUninit<u8>`.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Returns the remaining spare capacity of the buffer as a slice of `MaybeUninit<u8>`.
     ///
     /// The returned slice can be used to fill the buffer with data (e.g. by
     /// reading from a file) before marking the data as initialized using the
@@ -1218,7 +1412,8 @@ impl BytesMut {
         }
     }
 
-    /// Appends bytes from `iter` into the spare capacity, without growing.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Appends bytes from `iter` into the spare capacity, without growing.
     ///
     /// Goes through `Vec::extend`, which carries std's `TrustedLen`
     /// specialization (slice-like iterators become a memcpy).
@@ -1240,6 +1435,7 @@ impl BytesMut {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl Drop for BytesMut {
     fn drop(&mut self) {
         let kind = self.kind();
@@ -1295,7 +1491,8 @@ unsafe impl BufMut for BytesMut {
         isize::MAX as usize - self.len()
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     unsafe fn advance_mut(&mut self, cnt: usize) {
         let remaining = self.cap - self.len();
         if cnt > remaining {
@@ -1308,7 +1505,8 @@ unsafe impl BufMut for BytesMut {
         self.len = self.len() + cnt;
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     fn chunk_mut(&mut self) -> UninitSliceMut<'_> {
         if self.capacity() == self.len() {
             self.reserve(64);
@@ -1362,6 +1560,8 @@ unsafe impl BufMut for BytesMut {
 
     #[inline]
     fn put_u8(&mut self, n: u8) {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         // Same shape as `Vec::push`, avoiding the default's 1-byte `put_slice`.
         self.reserve(1);
         let len = self.len();
@@ -1372,6 +1572,12 @@ unsafe impl BufMut for BytesMut {
             self.set_len(len + 1);
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.reserve(1);
+self.data.push(n);
+}
+}
 
     #[inline]
     fn put_i8(&mut self, n: i8) {
@@ -1380,6 +1586,8 @@ unsafe impl BufMut for BytesMut {
 
     #[inline]
     fn put_bytes(&mut self, val: u8, cnt: usize) {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         self.reserve(cnt);
         unsafe {
             let dst = self.spare_capacity_mut();
@@ -1392,6 +1600,20 @@ unsafe impl BufMut for BytesMut {
             self.set_len(self.len() + cnt);
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.reserve(cnt);
+let len = self.data.len() + cnt;
+self.data.resize(len, val);
+}
+}
+
+    #[cfg(feature = "r2r_kanit")]
+    #[inline]
+    fn r2r_put_part(&mut self, src: &[u8]) -> usize {
+self.extend_from_slice(src);
+src.len()
+}
 }
 
 impl AsRef<[u8]> for BytesMut {
@@ -1538,6 +1760,8 @@ impl Extend<u8> for BytesMut {
     where
         T: IntoIterator<Item = u8>,
     {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let mut iter = iter.into_iter();
 
         let (lower, _) = iter.size_hint();
@@ -1555,6 +1779,16 @@ impl Extend<u8> for BytesMut {
             self.put_u8(b);
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let iter = iter.into_iter();
+let (lower, _) = iter.size_hint();
+self.reserve(lower);
+for b in iter {
+self.put_u8(b);
+}
+}
+}
 }
 
 impl<'a> Extend<&'a u8> for BytesMut {
@@ -1595,6 +1829,7 @@ impl<'a> FromIterator<&'a u8> for BytesMut {
  *
  */
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn increment_shared(ptr: *mut Shared) {
     let old_size = (*ptr).ref_count.fetch_add(1, Ordering::Relaxed);
 
@@ -1603,6 +1838,7 @@ unsafe fn increment_shared(ptr: *mut Shared) {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn release_shared(ptr: *mut Shared) {
     // `Shared` storage... follow the drop steps from Arc.
     if (*ptr).ref_count.fetch_sub(1, Ordering::Release) != 1 {
@@ -1635,6 +1871,7 @@ unsafe fn release_shared(ptr: *mut Shared) {
     drop(Box::from_raw(ptr));
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl Shared {
     fn is_unique(&self) -> bool {
         // The goal is to check if the current handle is the only handle
@@ -1722,7 +1959,9 @@ mod tests {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl Send for BytesMut {}
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl Sync for BytesMut {}
 
 /*
@@ -2002,6 +2241,8 @@ impl PartialEq<Bytes> for BytesMut {
 
 impl From<BytesMut> for Vec<u8> {
     fn from(bytes: BytesMut) -> Self {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let kind = bytes.kind();
         let bytes = ManuallyDrop::new(bytes);
 
@@ -2033,8 +2274,14 @@ impl From<BytesMut> for Vec<u8> {
 
         vec
     }
+#[cfg(feature = "r2r_kanit")]
+{
+bytes.r2r_into_vec()
+}
+}
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[inline]
 fn vptr(ptr: *mut u8) -> NonNull<u8> {
     if cfg!(debug_assertions) {
@@ -2044,6 +2291,7 @@ fn vptr(ptr: *mut u8) -> NonNull<u8> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Returns a dangling pointer with the given address. This is used to store
 /// integer data in pointer fields.
 ///
@@ -2056,6 +2304,7 @@ fn invalid_ptr<T>(addr: usize) -> *mut T {
     ptr.cast::<T>()
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn rebuild_vec(ptr: *mut u8, mut len: usize, mut cap: usize, off: usize) -> Vec<u8> {
     let ptr = ptr.sub(off);
     len += off;
@@ -2066,6 +2315,7 @@ unsafe fn rebuild_vec(ptr: *mut u8, mut len: usize, mut cap: usize, off: usize) 
 
 // ===== impl SharedVtable =====
 
+#[cfg(not(feature = "r2r_kanit"))]
 static SHARED_VTABLE: Vtable = Vtable {
     clone: shared_v_clone,
     into_vec: shared_v_to_vec,
@@ -2074,6 +2324,7 @@ static SHARED_VTABLE: Vtable = Vtable {
     drop: shared_v_drop,
 };
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn shared_v_clone(data: &AtomicPtr<()>, ptr: *const u8, len: usize) -> Bytes {
     let shared = data.load(Ordering::Relaxed) as *mut Shared;
     increment_shared(shared);
@@ -2082,6 +2333,7 @@ unsafe fn shared_v_clone(data: &AtomicPtr<()>, ptr: *const u8, len: usize) -> By
     Bytes::with_vtable(ptr, len, data, &SHARED_VTABLE)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn shared_v_to_vec(shared: *mut (), ptr: *const u8, len: usize) -> Vec<u8> {
     let shared: *mut Shared = shared.cast();
 
@@ -2104,6 +2356,7 @@ unsafe fn shared_v_to_vec(shared: *mut (), ptr: *const u8, len: usize) -> Vec<u8
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn shared_v_to_mut(shared: *mut (), ptr: *const u8, len: usize) -> BytesMut {
     let shared: *mut Shared = shared.cast();
 
@@ -2133,12 +2386,14 @@ unsafe fn shared_v_to_mut(shared: *mut (), ptr: *const u8, len: usize) -> BytesM
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn shared_v_is_unique(data: &AtomicPtr<()>) -> bool {
     let shared = data.load(Ordering::Acquire);
     let ref_count = (*shared.cast::<Shared>()).ref_count.load(Ordering::Relaxed);
     ref_count == 1
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn shared_v_drop(shared: *mut (), _ptr: *const u8, _len: usize) {
     release_shared(shared.cast());
 }
@@ -2208,4 +2463,40 @@ mod fuzz {
             t2.join().unwrap();
         });
     }
+}
+
+
+// rust2rattle: kanıtlı hedefte ortak bellek yerine `Vec` (`ptr`, içindeki başlangıç); ayrılan parça kendi `Vec`'ini taşır.
+#[cfg(feature = "r2r_kanit")]
+pub struct BytesMut {
+    ptr: usize,
+    cap: usize,
+    data: Vec<u8>,
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl BytesMut {
+    pub(crate) fn r2r_part(mut data: Vec<u8>, ptr: usize, len: usize) -> BytesMut {
+        data.truncate(ptr + len);
+        let cap = data.capacity() - ptr;
+        BytesMut { ptr, cap, data }
+    }
+
+    fn r2r_into_vec(self) -> Vec<u8> {
+        let BytesMut { ptr, data, .. } = self;
+        without_start(data, ptr)
+    }
+
+    fn advance_unchecked(&mut self, count: usize) {
+        self.ptr += count;
+        self.cap -= count;
+    }
+}
+
+#[cfg(feature = "r2r_kanit")]
+pub(crate) fn without_start(mut data: Vec<u8>, ptr: usize) -> Vec<u8> {
+    if ptr != 0 {
+        data.drain(..ptr);
+    }
+    data
 }
