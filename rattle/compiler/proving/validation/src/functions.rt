@@ -15,7 +15,7 @@ pub fn is_its_contract(item: ItemRef<'_>, summaries: &Summaries) -> Result<Term,
             .with("is_as_confined", logic("refl"))
             .with(
                 "generics",
-                ignoring(1, generics_from_choice(item, summaries)?),
+                generics_of_choice(item, summaries)?,
             )
             .with("has_instance", ignoring(2, logic("refl")))
             .into_record(),
@@ -88,7 +88,7 @@ pub fn is_its_spec(item: ItemRef<'_>, summaries: &Summaries) -> Result<Term, Err
             .with("is_as_confined", logic("refl"))
             .with(
                 "generics",
-                ignoring(1, generics_from_choice(item, summaries)?),
+                generics_of_choice(item, summaries)?,
             )
             .with("has_instance", ignoring(2, has_spec.into_record()))
             .into_record(),
@@ -118,7 +118,28 @@ pub(crate) fn generics_from_choice(function: ItemRef<'_>, summaries: &Summaries)
     let variables = descriptions::variables_of(function, &statements::late_lifetimes(function))
         .ok()
         .ok_or(unknown)?;
-    generics_from(function, &variables, summaries)
+    generics_from(function, &variables, summaries, Rest::WrittenOut)
+}
+
+/// The same as a function of the choice. Each variable is in what is left of the choice after the earlier
+/// ones, so written out they would take the square of their number.
+pub(crate) fn generics_of_choice(function: ItemRef<'_>, summaries: &Summaries) -> Result<Term, Error> {
+    let variables = descriptions::variables_of(function, &statements::late_lifetimes(function))
+        .ok()
+        .ok_or(Error::Unsupported(Feature::OtherType))?;
+    let mut generics = generics_from(function, &variables, summaries, Rest::Bound)?;
+    for earlier in (0..variables.len().saturating_sub(1)).rev() {
+        generics = Term::let_in("rest", Term::project(Term::Local(earlier), "1"), generics);
+    }
+    Ok(ignoring(1, generics))
+}
+
+/// How a term says what is left of a choice after some variables.
+#[derive(Clone, Copy)]
+pub(crate) enum Rest {
+    WrittenOut,
+    /// A variable for each, after the one for the choice.
+    Bound,
 }
 
 /// The same, from a choice with these variables.
@@ -126,6 +147,7 @@ pub(crate) fn generics_from(
     function: ItemRef<'_>,
     variables: &[String],
     summaries: &Summaries,
+    rest: Rest,
 ) -> Result<Term, Error> {
     let unknown = Error::Unsupported(Feature::OtherType);
     let (mut terms, other) = (Terms::new(function)?, Terms::new(function)?);
@@ -156,22 +178,22 @@ pub(crate) fn generics_from(
             _ => None,
         };
         let value = match slot.sort {
-            _ if let Some(of) = declared => members_from_choice(summaries, of, position, false)?,
+            _ if let Some(of) = declared => members_from_choice(summaries, of, position, false, rest)?,
             Sort::FamilyMembers => {
                 let of = terms.trait_of_family_members(&slot.path)?;
-                let members = members_from_choice(summaries, of, position, true)?;
+                let members = members_from_choice(summaries, of, position, true, rest)?;
                 Named::new().with("at", ignoring(2, members)).into_record()
             }
             Sort::Rule => {
                 let index = *slot.path.last().ok_or(unknown)?;
-                chosen(position).apply(Term::Number(index as u64))
+                chosen(position, rest).apply(Term::Number(index as u64))
             }
-            Sort::IsGiven => Term::project(chosen(position), "is_given"),
+            Sort::IsGiven => Term::project(chosen(position, rest), "is_given"),
             Sort::Witness if is_family(&mut terms, &slot.path)? => Term::project(
-                chosen(position),
+                chosen(position, rest),
                 "witness",
             ),
-            _ => chosen(position),
+            _ => chosen(position, rest),
         };
         fields.push(&slot.name, value);
     }
@@ -206,27 +228,34 @@ fn members_from_choice(
     of: TraitRef<'_>,
     position: usize,
     is_of_family: bool,
+    rest: Rest,
 ) -> Result<Term, Error> {
     let mut fields = Named::new();
     for name in &member_names(summaries, of)? {
         let members = if is_of_family {
-            Term::project(chosen(position), "at")
+            Term::project(chosen(position, rest), "at")
                 .apply(Term::Innermost(1))
                 .apply(Term::Innermost(0))
         } else {
-            chosen(position)
+            chosen(position, rest)
         };
         fields.push(name, Term::project(members, name));
     }
     Ok(fields.with("is-large", logic("large")).into_record())
 }
 
-fn chosen(position: usize) -> Term {
-    let mut rest = Term::Local(0);
-    for _ in 0..position {
-        rest = Term::project(rest, "1");
-    }
-    Term::project(rest, "0")
+fn chosen(position: usize, rest: Rest) -> Term {
+    let left = match rest {
+        Rest::Bound => Term::Local(position),
+        Rest::WrittenOut => {
+            let mut left = Term::Local(0);
+            for _ in 0..position {
+                left = Term::project(left, "1");
+            }
+            left
+        }
+    };
+    Term::project(left, "0")
 }
 
 fn drop_trait<'a>(items: ClosedItems<'a>) -> Option<TraitRef<'a>> {

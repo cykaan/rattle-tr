@@ -7,4 +7,7 @@ from Prim.Native.Nat use ◌-◌
 use Rattle.statements.crate.given {𝓁} as goal
 
 abbrev pub stating-parts-state_all : goal.stating-parts-state_all-given {0}
-stating-parts-state_all = record { loop-part = λ now. Unit }
+stating-parts-state_all = record { loop-rest = λ now. Unit }
+
+abbrev pub stating-parts-state_round : goal.stating-parts-state_round-given {0}
+stating-parts-state_round = record { loop-part = λ now. Unit }

@@ -104,6 +104,12 @@ impl Shared {
         }
     }
 
+    /// Once no contract is to come, only the cited ones matter.
+    pub(crate) fn forget_uncited(&mut self) {
+        self.seen = Vec::new();
+        self.found.retain(|_, it| matches!(it, Some(part) if part.is_cited));
+    }
+
     fn cited(&self, name: &String) -> Option<&Definition> {
         match self.found.get(name) {
             Some(Some(it)) if it.is_cited => Some(&it.definition),
