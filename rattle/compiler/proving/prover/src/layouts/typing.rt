@@ -174,7 +174,7 @@ pub fn with_keys(headers: Term, mir: &Unit, own: &[Defined]) -> Term {
     let mut keys = Vec::new();
     for (tag, sort) in SORTS.iter().copied().enumerate() {
         for (id, _) in items_of_sort(mir, own, sort) {
-            keys.push(Term::WideNumber((tag as u128) << 64 | id.to_bits() as u128));
+            keys.push(Term::WideNumber(Box::new((tag as u128) << 64 | id.to_bits() as u128)));
         }
     }
 

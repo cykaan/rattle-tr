@@ -82,7 +82,7 @@ pub fn quote_bits(bits: u64) -> Term
 pub fn quote_wide(bits: u128) -> Term
     ensures { result ≡ Term_variants_.WideNumber bits }
 {
-    Term::WideNumber(bits)
+    Term::WideNumber(Box::new(bits))
 }
 
 pub fn none() -> Term

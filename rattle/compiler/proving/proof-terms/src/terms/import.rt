@@ -250,7 +250,7 @@ impl<'t, 'a> Importer<'t, 'a> {
             Term::Variable(name) if let Some(it) = self.shared_part(name.as_str()) => it,
             Term::Variable(name) => x.the(name.as_str()),
             Term::Number(value) => x.add(Node::Number(*value)),
-            Term::WideNumber(value) => x.add(Node::WideNumber(types::WideBits::new(*value))),
+            Term::WideNumber(value) => x.add(Node::WideNumber(types::WideBits::new(**value))),
             _ => {
                 self.is_lost = true;
                 x.at(x.hole())

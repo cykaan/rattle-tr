@@ -22,7 +22,7 @@ pub enum Term {
     /// An item that a module exports.
     Global(ItemPath, Name),
     /// The same, at these further levels. One that takes only the logic's level gets this one instead.
-    GlobalAt(ItemPath, Name, Vec<Level>),
+    GlobalAt(ItemPath, Name, Box<Vec<Level>>),
     /// A bound variable. The outermost binder is number 0, in a definition's type and again in its body.
     /// A binder named `_` counts too, though no snippet can name it.
     Local(usize),
@@ -31,7 +31,8 @@ pub enum Term {
     /// The innermost variable of this name.
     Variable(Name),
     Number(u64),
-    WideNumber(u128),
+    /// In a box, like the levels above: a proof has many millions of terms, and each is as large as the largest.
+    WideNumber(Box<u128>),
     Apply(Box<Term>, Box<Term>),
     Lambda(Name, Box<Term>),
     Pi(Name, Box<Term>, Box<Term>),
@@ -158,7 +159,7 @@ impl Term {
         if levels.is_empty() {
             Term::global(path, item)
         } else {
-            Term::GlobalAt(path.clone(), Name::new(item), levels)
+            Term::GlobalAt(path.clone(), Name::new(item), Box::new(levels))
         }
     }
 
