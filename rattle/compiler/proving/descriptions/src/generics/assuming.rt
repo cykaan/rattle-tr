@@ -274,7 +274,7 @@ impl<'a> Generics<'a> {
             },
             (PartRef::Witness(inner), Some((route, value))) if route.is_empty() => {
                 jobs = self.pass_over(inner, &opened.inside, opened.deeper.without_impls())?;
-                value.clone()
+                self.values.fitted_to(value, inner, &opened.inside)?
             }
             (PartRef::Witness(inner), _) => {
                 let mut nesting = opened.deeper;

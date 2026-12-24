@@ -1,0 +1,43 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! An impl fixes the associated type of a bound's own bound, and that type has the impl's lifetime.
+
+pub trait Source<'a> {
+    type Rest: Drop;
+}
+
+pub trait Accept<'a, S: Source<'a>> {
+    fn take(self) -> usize;
+    fn take_rest(self, rest: S::Rest) -> usize;
+}
+
+pub trait Read<'a> {
+    type From: Source<'a>;
+
+    fn read<V: Accept<'a, Self::From> + Drop>(self, to: V) -> usize;
+}
+
+#[derive(Drop)]
+pub struct Text<'a> {
+    pub text: &'a str,
+}
+
+#[derive(Drop)]
+pub struct Rest<'a>(&'a str);
+
+impl<'a> Source<'a> for Text<'a> {
+    type Rest = Rest<'a>;
+}
+
+impl<'a> Read<'a> for Text<'a> {
+    type From = Text<'a>;
+
+    fn read<V: Accept<'a, Self::From> + Drop>(self, to: V) -> usize {
+        if self.text.len() == 0 {
+            to.take()
+        } else {
+            to.take_rest(Rest(self.text))
+        }
+    }
+}

@@ -35,6 +35,47 @@ impl<'a> Values<'a> {
         Ok(part)
     }
 
+    /// Fits the impl that a bound fixes for its trait's own bound. A signature has `'static` there for
+    /// each lifetime that the trait solver leaves out.
+    pub fn fitted_to(
+        &mut self,
+        witness: &Value<'a>,
+        bound: BoundRef<'a>,
+        at: &Arguments<'a>,
+    ) -> Result<Value<'a>, Error> {
+        let depth = self.items.get().limits().search_depth();
+        let open = self.with_region(witness, (&Region::Static, &Region::Unknown), depth);
+        let Some(outermost) = self.start_fitting(&open, bound, at)? else {
+            return Ok(witness.clone());
+        };
+        let fitted = self.fit_witnesses(outermost)?;
+        Ok(self.with_region(&fitted, (&Region::Unknown, &Region::Static), depth))
+    }
+
+    /// Puts one lifetime in place of another in what an item is applied to.
+    fn with_region(
+        &mut self,
+        value: &Value<'a>,
+        (from, to): (&Region, &Region),
+        depth: u32,
+    ) -> Value<'a> {
+        let Node::Built(head, mut at) = self.node(value) else {
+            return value.clone();
+        };
+        if depth == 0 || !self.regions_in(value).contains(from) {
+            return value.clone();
+        }
+        for region in &mut at.regions {
+            if *region == *from {
+                *region = to.clone();
+            }
+        }
+        for argument in &mut at.values {
+            *argument = self.with_region(argument, (from, to), depth - 1);
+        }
+        self.add(Node::Built(head, at))
+    }
+
     fn is_known(&self, value: &Value<'a>) -> bool {
         !self.regions_in(value).contains(&Region::Unknown)
     }
