@@ -1,0 +1,8 @@
+load("@rattle//tests:defs.bzl", "theorem_test")
+
+# Yalnız bu crate'lerin kendi teoremi (--norun_validations ile altındakilerinki yeniden istenmez).
+[theorem_test(
+    name = ad + "_test",
+    size = "small",
+    crate = "@rattle_kutuphaneler//%s:%s.kanitli" % (ad, ad),
+) for ad in ["serde_core", "serde", "serde_json", "serde_spanned", "toml", "toml_datetime"]]

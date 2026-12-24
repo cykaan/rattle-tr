@@ -1,0 +1,14 @@
+//! Generic methods that lead back (leads_back).
+pub trait Serialize {
+    fn serialize<S: Sink>(&self, sink: &S);
+}
+
+pub trait Sink {
+    fn put<T: Serialize>(&self, it: &T);
+}
+
+impl Sink for u8 {
+    fn put<T: Serialize>(&self, it: &T) {
+        it.serialize(self)
+    }
+}

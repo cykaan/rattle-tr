@@ -1,0 +1,20 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Kanıtsız: derlenir ve testleri çalışır.
+rattle_library(
+    name = "kos_toml",
+    const_eval = True,
+    proved = False,
+    root = "src/lib.rs",
+    deps = [
+        "@rattle//library/std",
+        "@rattle_kutuphaneler//toml",
+    ],
+)
+
+rattle_test(
+    name = "kos_toml_test",
+    size = "large",
+    crate = ":kos_toml",
+    proved = False,
+)

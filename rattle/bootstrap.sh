@@ -20,6 +20,21 @@ given=${1:+$(realpath "$1")}
 cd "$(dirname "$0")"
 source bootstrap/steps.sh
 
+# Yalnız deneme dalında: aynı derleyici kodu bu sunucuda bir kez kurulur.
+# Kanıt ve test dosyaları derleyiciyi değiştirmez, anahtara girmez.
+anahtar=$(git ls-tree -r HEAD compiler library | grep -vE '/(proofs|tests)/' | sha256sum | cut -c1-16)
+sakli=/root/derleyici-onbellek/$anahtar
+if [ -x "$sakli/rattle" ]; then
+  mkdir -p build && install "$sakli/rattle" build/rattle && sha256sum build/rattle && exit
+fi
+# Kurulum sürerken derleyicinin kendi teoremleri, son hazır derleyiciyle ayrı bir kopyada.
+eski=$(ls -td /root/derleyici-onbellek/*/ | head -1); yayin=$(ls -d /root/www/*/ | head -1)
+if [ -x "$eski/rattle" ] && [ ! -e /root/yan/$anahtar ]; then
+  (set +e; rm -rf /root/yan; cp -a "$(git rev-parse --show-toplevel)" /root/yan; touch /root/yan/$anahtar; cd /root/yan/rattle; mkdir -p build; install "$eski/rattle" build/rattle
+   timeout 4200 bazel --output_base=/root/yan-bazel test --disk_cache=/root/bazel-onbellek --keep_going --jobs=2 //compiler/base:base_test //compiler/antt:antt_test //compiler/proving/{quote:quote_test,validation:validation_test,statements:statements_test,descriptions:descriptions_test,proof-terms:proof_terms_test,prover:prover_test} > "$yayin/yan2.txt" 2>&1
+   echo "cikis $?" >> "$yayin/yan2.txt"; bazel --output_base=/root/yan-bazel shutdown) > /dev/null 2>&1 &
+fi
+
 rm -rf build/stage{1..5}
 [ "$given" ] || rm -f build/rattle
 mkdir -p build/stage{1..5}
@@ -60,3 +75,5 @@ diff --recursive --brief build/stage4 build/stage5
 install build/stage5/rattle build/rattle
 echo "Stages 4 and 5 are equal. The compiler is build/rattle, and no theorem covers it."
 sha256sum build/rattle
+mkdir -p "$sakli" && install build/rattle "$sakli/rattle"
+wait

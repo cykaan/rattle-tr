@@ -1,0 +1,11 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# Ölçü: serde_core'un bir parçası (bellek nerede büyüyor?).
+rattle_library(
+    name = "k_demet2",
+    const_eval = True,
+    large = True,
+    crate_features = ["rattle", "result", "std"],
+    root = "src/lib.rs",
+    deps = ["@rattle//library/std"],
+)

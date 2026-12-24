@@ -1,0 +1,7 @@
+load("@rattle//tests:defs.bzl", "theorem_test")
+
+# serde_core'un yalnız kendi teoremi (testlerininki ayrı turda)
+theorem_test(
+    name = "t_serde",
+    crate = "@rattle_kutuphaneler//serde_core:serde_core.kanitli",
+)

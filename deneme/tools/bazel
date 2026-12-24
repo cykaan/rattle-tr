@@ -1,0 +1,4 @@
+#!/bin/bash
+# Bazelisk bunu gerçek Bazel'in yerine çağırır. ayar.sh varsa önce o koşar (ör. kanıtın iş parçacığı sayısı).
+cd "$(dirname "$0")/.." && [ -f ayar.sh ] && . ./ayar.sh
+exec "$BAZEL_REAL" "$@"

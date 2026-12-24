@@ -1,0 +1,21 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Kanıtsız: derlenir ve testleri çalışır.
+rattle_library(
+    name = "kos_json",
+    const_eval = True,
+    proved = False,
+    root = "src/lib.rs",
+    deps = [
+        "@rattle//library/std",
+        "@rattle_kutuphaneler//serde",
+        "@rattle_kutuphaneler//serde_json",
+    ],
+)
+
+rattle_test(
+    name = "kos_json_test",
+    size = "large",
+    crate = ":kos_json",
+    proved = False,
+)
