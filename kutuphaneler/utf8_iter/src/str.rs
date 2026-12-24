@@ -144,7 +144,7 @@ where
         // safety invariant of this method) and we know the concatenation
         // of `first` and `self.inner` is well-formed UTF-8, a second
         // byte must exist.
-        let second = *unsafe { self.inner.next().unwrap_unchecked() };
+        let second = *unsafe { crate::__r2r_denetim::some(self.inner.next()) };
         if first < LeadForThreeByte::MIN as u8 {
             // INVARIANT UPHELD for `self.inner`:
             // We consumed a complete UTF-8 sequence; see "SAFETY"
@@ -167,7 +167,7 @@ where
         // a third byte must exist given that the concanation of `first`
         // and `self.inner` was well-formed UTF-8 at the start of this
         // method.
-        let third = *unsafe { self.inner.next().unwrap_unchecked() };
+        let third = *unsafe { crate::__r2r_denetim::some(self.inner.next()) };
         if first < LeadForFourByte::MIN as u8 {
             // INVARIANT UPHELD for `self.inner`:
             // We consumed a complete UTF-8 sequence; see "SAFETY"
@@ -190,7 +190,7 @@ where
         // from the safety invariant of this method that the concatenation
         // of `first` and `self.inner` was well-formed UTF-8 upon entry
         // into this method. Therefore, a fourth byte must exist.
-        let fourth = *unsafe { self.inner.next().unwrap_unchecked() };
+        let fourth = *unsafe { crate::__r2r_denetim::some(self.inner.next()) };
         // INVARIANT UPHELD for `self.inner`:
         // We consumed a complete UTF-8 sequence; see "SAFETY"
         // below.
@@ -246,6 +246,7 @@ where
     }
 
     #[inline(always)]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         self.as_str().chars().count()
     }
@@ -257,6 +258,7 @@ where
     }
 
     #[inline(always)]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn last(mut self) -> Option<Self::Item> {
         // No need to go through the entire string.
         self.next_back()
@@ -277,7 +279,7 @@ where
         // SAFETY: Since the last byte was not a single-byte sequence
         // given that `self.inner` represented well-formed UTF-8 upon
         // entry into this method, an earlier byte must exist.
-        let second_last = *unsafe { self.inner.next_back().unwrap_unchecked() };
+        let second_last = *unsafe { crate::__r2r_denetim::some(self.inner.next_back()) };
         if !UnconstrainedContinuation::is(second_last) {
             // INVARIANT UPHELD for `self.inner`:
             // We consumed a complete UTF-8 sequence; see "SAFETY" below.
@@ -294,7 +296,7 @@ where
         // UTF-8 upon entry into this method and we've ruled out a
         // single-byte sequence and a two-byte sequence, an earlier
         // byte must exist.
-        let third_last = *unsafe { self.inner.next_back().unwrap_unchecked() };
+        let third_last = *unsafe { crate::__r2r_denetim::some(self.inner.next_back()) };
         if !UnconstrainedContinuation::is(third_last) {
             // INVARIANT UPHELD for `self.inner`:
             // We consumed a complete UTF-8 sequence; see "SAFETY" below.
@@ -310,7 +312,7 @@ where
         // UTF-8 upon entry into this method and we've ruled out a
         // single-byte sequence, a two-byte sequence, and a three-byte
         // sequences, an earlier byte must exist.
-        let fourth_last = *unsafe { self.inner.next_back().unwrap_unchecked() };
+        let fourth_last = *unsafe { crate::__r2r_denetim::some(self.inner.next_back()) };
         // INVARIANT UPHELD for `self.inner`:
         // We consumed a complete UTF-8 sequence; see "SAFETY" below.
         Some(self.handler.four_byte(

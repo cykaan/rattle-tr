@@ -55,7 +55,8 @@ macro_rules! named_iterators_from_no_argument_handler {
             }
 
             #[inline(always)]
-            fn count(self) -> usize {
+            #[cfg(not(feature = "r2r_kanit"))]
+    fn count(self) -> usize {
                 self.inner.count()
             }
 
@@ -65,7 +66,8 @@ macro_rules! named_iterators_from_no_argument_handler {
             }
 
             #[inline(always)]
-            fn last(mut self) -> Option<Self::Item> {
+            #[cfg(not(feature = "r2r_kanit"))]
+    fn last(mut self) -> Option<Self::Item> {
                 // No need to go through the entire string.
                 self.next_back()
             }
@@ -128,7 +130,8 @@ macro_rules! named_iterators_from_no_argument_handler {
             }
 
             #[inline(always)]
-            fn count(self) -> usize {
+            #[cfg(not(feature = "r2r_kanit"))]
+    fn count(self) -> usize {
                 self.inner.count()
             }
 
@@ -138,7 +141,8 @@ macro_rules! named_iterators_from_no_argument_handler {
             }
 
             #[inline(always)]
-            fn last(mut self) -> Option<Self::Item> {
+            #[cfg(not(feature = "r2r_kanit"))]
+    fn last(mut self) -> Option<Self::Item> {
                 // No need to go through the entire string.
                 self.next_back()
             }

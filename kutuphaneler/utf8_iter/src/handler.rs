@@ -283,6 +283,7 @@ where
     }
 
     #[inline(always)]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn last(mut self) -> Option<Self::Item> {
         // No need to go through the entire string.
         self.next_back()

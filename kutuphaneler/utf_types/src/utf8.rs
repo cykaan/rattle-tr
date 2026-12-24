@@ -159,7 +159,7 @@ macro_rules! byte_methods {
             debug_assert!(Self::is($type_specific_ident));
             // SAFETY: Our `repr(u8)` matches argument `u8` size and the
             // value range is this function's safety invariant.
-            unsafe { core::mem::transmute($type_specific_ident) }
+            unsafe { { #[cfg(not(feature = "rattle"))] { core::mem::transmute($type_specific_ident) } #[cfg(feature = "rattle")] { Self::__r2r_from_bits($type_specific_ident) } } }
         }
 
         $(#[$checked_meta])*
@@ -532,6 +532,144 @@ impl Ascii {
     );
 }
 
+// rust2rattle: Rattle'da `transmute` yerine sayıları tek tek eşleyen `match`.
+#[cfg(feature = "rattle")]
+impl Ascii {
+    const fn __r2r_from_bits(bits: u8) -> Self {
+        match bits {
+            0 => Self::B00,
+            1 => Self::B01,
+            2 => Self::B02,
+            3 => Self::B03,
+            4 => Self::B04,
+            5 => Self::B05,
+            6 => Self::B06,
+            7 => Self::B07,
+            8 => Self::B08,
+            9 => Self::B09,
+            10 => Self::B0a,
+            11 => Self::B0b,
+            12 => Self::B0c,
+            13 => Self::B0d,
+            14 => Self::B0e,
+            15 => Self::B0f,
+            16 => Self::B10,
+            17 => Self::B11,
+            18 => Self::B12,
+            19 => Self::B13,
+            20 => Self::B14,
+            21 => Self::B15,
+            22 => Self::B16,
+            23 => Self::B17,
+            24 => Self::B18,
+            25 => Self::B19,
+            26 => Self::B1a,
+            27 => Self::B1b,
+            28 => Self::B1c,
+            29 => Self::B1d,
+            30 => Self::B1e,
+            31 => Self::B1f,
+            32 => Self::B20,
+            33 => Self::B21,
+            34 => Self::B22,
+            35 => Self::B23,
+            36 => Self::B24,
+            37 => Self::B25,
+            38 => Self::B26,
+            39 => Self::B27,
+            40 => Self::B28,
+            41 => Self::B29,
+            42 => Self::B2a,
+            43 => Self::B2b,
+            44 => Self::B2c,
+            45 => Self::B2d,
+            46 => Self::B2e,
+            47 => Self::B2f,
+            48 => Self::B30,
+            49 => Self::B31,
+            50 => Self::B32,
+            51 => Self::B33,
+            52 => Self::B34,
+            53 => Self::B35,
+            54 => Self::B36,
+            55 => Self::B37,
+            56 => Self::B38,
+            57 => Self::B39,
+            58 => Self::B3a,
+            59 => Self::B3b,
+            60 => Self::B3c,
+            61 => Self::B3d,
+            62 => Self::B3e,
+            63 => Self::B3f,
+            64 => Self::B40,
+            65 => Self::B41,
+            66 => Self::B42,
+            67 => Self::B43,
+            68 => Self::B44,
+            69 => Self::B45,
+            70 => Self::B46,
+            71 => Self::B47,
+            72 => Self::B48,
+            73 => Self::B49,
+            74 => Self::B4a,
+            75 => Self::B4b,
+            76 => Self::B4c,
+            77 => Self::B4d,
+            78 => Self::B4e,
+            79 => Self::B4f,
+            80 => Self::B50,
+            81 => Self::B51,
+            82 => Self::B52,
+            83 => Self::B53,
+            84 => Self::B54,
+            85 => Self::B55,
+            86 => Self::B56,
+            87 => Self::B57,
+            88 => Self::B58,
+            89 => Self::B59,
+            90 => Self::B5a,
+            91 => Self::B5b,
+            92 => Self::B5c,
+            93 => Self::B5d,
+            94 => Self::B5e,
+            95 => Self::B5f,
+            96 => Self::B60,
+            97 => Self::B61,
+            98 => Self::B62,
+            99 => Self::B63,
+            100 => Self::B64,
+            101 => Self::B65,
+            102 => Self::B66,
+            103 => Self::B67,
+            104 => Self::B68,
+            105 => Self::B69,
+            106 => Self::B6a,
+            107 => Self::B6b,
+            108 => Self::B6c,
+            109 => Self::B6d,
+            110 => Self::B6e,
+            111 => Self::B6f,
+            112 => Self::B70,
+            113 => Self::B71,
+            114 => Self::B72,
+            115 => Self::B73,
+            116 => Self::B74,
+            117 => Self::B75,
+            118 => Self::B76,
+            119 => Self::B77,
+            120 => Self::B78,
+            121 => Self::B79,
+            122 => Self::B7a,
+            123 => Self::B7b,
+            124 => Self::B7c,
+            125 => Self::B7d,
+            126 => Self::B7e,
+            127 => Self::B7f,
+            _ => unreachable!(),
+        }
+    }
+}
+
 byte_impls!(Ascii, ascii,);
 
 sequence_impls!(Ascii, ascii,);
@@ -698,6 +836,144 @@ impl NonAscii {
     );
 }
 
+// rust2rattle: Rattle'da `transmute` yerine sayıları tek tek eşleyen `match`.
+#[cfg(feature = "rattle")]
+impl NonAscii {
+    const fn __r2r_from_bits(bits: u8) -> Self {
+        match bits {
+            128 => Self::B80,
+            129 => Self::B81,
+            130 => Self::B82,
+            131 => Self::B83,
+            132 => Self::B84,
+            133 => Self::B85,
+            134 => Self::B86,
+            135 => Self::B87,
+            136 => Self::B88,
+            137 => Self::B89,
+            138 => Self::B8a,
+            139 => Self::B8b,
+            140 => Self::B8c,
+            141 => Self::B8d,
+            142 => Self::B8e,
+            143 => Self::B8f,
+            144 => Self::B90,
+            145 => Self::B91,
+            146 => Self::B92,
+            147 => Self::B93,
+            148 => Self::B94,
+            149 => Self::B95,
+            150 => Self::B96,
+            151 => Self::B97,
+            152 => Self::B98,
+            153 => Self::B99,
+            154 => Self::B9a,
+            155 => Self::B9b,
+            156 => Self::B9c,
+            157 => Self::B9d,
+            158 => Self::B9e,
+            159 => Self::B9f,
+            160 => Self::Ba0,
+            161 => Self::Ba1,
+            162 => Self::Ba2,
+            163 => Self::Ba3,
+            164 => Self::Ba4,
+            165 => Self::Ba5,
+            166 => Self::Ba6,
+            167 => Self::Ba7,
+            168 => Self::Ba8,
+            169 => Self::Ba9,
+            170 => Self::Baa,
+            171 => Self::Bab,
+            172 => Self::Bac,
+            173 => Self::Bad,
+            174 => Self::Bae,
+            175 => Self::Baf,
+            176 => Self::Bb0,
+            177 => Self::Bb1,
+            178 => Self::Bb2,
+            179 => Self::Bb3,
+            180 => Self::Bb4,
+            181 => Self::Bb5,
+            182 => Self::Bb6,
+            183 => Self::Bb7,
+            184 => Self::Bb8,
+            185 => Self::Bb9,
+            186 => Self::Bba,
+            187 => Self::Bbb,
+            188 => Self::Bbc,
+            189 => Self::Bbd,
+            190 => Self::Bbe,
+            191 => Self::Bbf,
+            192 => Self::Bc0,
+            193 => Self::Bc1,
+            194 => Self::Bc2,
+            195 => Self::Bc3,
+            196 => Self::Bc4,
+            197 => Self::Bc5,
+            198 => Self::Bc6,
+            199 => Self::Bc7,
+            200 => Self::Bc8,
+            201 => Self::Bc9,
+            202 => Self::Bca,
+            203 => Self::Bcb,
+            204 => Self::Bcc,
+            205 => Self::Bcd,
+            206 => Self::Bce,
+            207 => Self::Bcf,
+            208 => Self::Bd0,
+            209 => Self::Bd1,
+            210 => Self::Bd2,
+            211 => Self::Bd3,
+            212 => Self::Bd4,
+            213 => Self::Bd5,
+            214 => Self::Bd6,
+            215 => Self::Bd7,
+            216 => Self::Bd8,
+            217 => Self::Bd9,
+            218 => Self::Bda,
+            219 => Self::Bdb,
+            220 => Self::Bdc,
+            221 => Self::Bdd,
+            222 => Self::Bde,
+            223 => Self::Bdf,
+            224 => Self::Be0,
+            225 => Self::Be1,
+            226 => Self::Be2,
+            227 => Self::Be3,
+            228 => Self::Be4,
+            229 => Self::Be5,
+            230 => Self::Be6,
+            231 => Self::Be7,
+            232 => Self::Be8,
+            233 => Self::Be9,
+            234 => Self::Bea,
+            235 => Self::Beb,
+            236 => Self::Bec,
+            237 => Self::Bed,
+            238 => Self::Bee,
+            239 => Self::Bef,
+            240 => Self::Bf0,
+            241 => Self::Bf1,
+            242 => Self::Bf2,
+            243 => Self::Bf3,
+            244 => Self::Bf4,
+            245 => Self::Bf5,
+            246 => Self::Bf6,
+            247 => Self::Bf7,
+            248 => Self::Bf8,
+            249 => Self::Bf9,
+            250 => Self::Bfa,
+            251 => Self::Bfb,
+            252 => Self::Bfc,
+            253 => Self::Bfd,
+            254 => Self::Bfe,
+            255 => Self::Bff,
+            _ => unreachable!(),
+        }
+    }
+}
+
 byte_impls!(NonAscii, non_ascii,);
 
 /// An unconstrained UTF-8 continuation byte (0x80 to 0xBF, inclusive)
@@ -825,6 +1101,80 @@ impl UnconstrainedContinuation {
     }
 }
 
+// rust2rattle: Rattle'da `transmute` yerine sayıları tek tek eşleyen `match`.
+#[cfg(feature = "rattle")]
+impl UnconstrainedContinuation {
+    const fn __r2r_from_bits(bits: u8) -> Self {
+        match bits {
+            128 => Self::B80,
+            129 => Self::B81,
+            130 => Self::B82,
+            131 => Self::B83,
+            132 => Self::B84,
+            133 => Self::B85,
+            134 => Self::B86,
+            135 => Self::B87,
+            136 => Self::B88,
+            137 => Self::B89,
+            138 => Self::B8a,
+            139 => Self::B8b,
+            140 => Self::B8c,
+            141 => Self::B8d,
+            142 => Self::B8e,
+            143 => Self::B8f,
+            144 => Self::B90,
+            145 => Self::B91,
+            146 => Self::B92,
+            147 => Self::B93,
+            148 => Self::B94,
+            149 => Self::B95,
+            150 => Self::B96,
+            151 => Self::B97,
+            152 => Self::B98,
+            153 => Self::B99,
+            154 => Self::B9a,
+            155 => Self::B9b,
+            156 => Self::B9c,
+            157 => Self::B9d,
+            158 => Self::B9e,
+            159 => Self::B9f,
+            160 => Self::Ba0,
+            161 => Self::Ba1,
+            162 => Self::Ba2,
+            163 => Self::Ba3,
+            164 => Self::Ba4,
+            165 => Self::Ba5,
+            166 => Self::Ba6,
+            167 => Self::Ba7,
+            168 => Self::Ba8,
+            169 => Self::Ba9,
+            170 => Self::Baa,
+            171 => Self::Bab,
+            172 => Self::Bac,
+            173 => Self::Bad,
+            174 => Self::Bae,
+            175 => Self::Baf,
+            176 => Self::Bb0,
+            177 => Self::Bb1,
+            178 => Self::Bb2,
+            179 => Self::Bb3,
+            180 => Self::Bb4,
+            181 => Self::Bb5,
+            182 => Self::Bb6,
+            183 => Self::Bb7,
+            184 => Self::Bb8,
+            185 => Self::Bb9,
+            186 => Self::Bba,
+            187 => Self::Bbb,
+            188 => Self::Bbc,
+            189 => Self::Bbd,
+            190 => Self::Bbe,
+            191 => Self::Bbf,
+            _ => unreachable!(),
+        }
+    }
+}
+
 byte_impls!(UnconstrainedContinuation, continuation,);
 
 non_ascii_impls!(UnconstrainedContinuation, continuation,);
@@ -917,6 +1267,67 @@ impl LeadForMultiByte {
     to_non_ascii!();
 }
 
+// rust2rattle: Rattle'da `transmute` yerine sayıları tek tek eşleyen `match`.
+#[cfg(feature = "rattle")]
+impl LeadForMultiByte {
+    const fn __r2r_from_bits(bits: u8) -> Self {
+        match bits {
+            194 => Self::Bc2,
+            195 => Self::Bc3,
+            196 => Self::Bc4,
+            197 => Self::Bc5,
+            198 => Self::Bc6,
+            199 => Self::Bc7,
+            200 => Self::Bc8,
+            201 => Self::Bc9,
+            202 => Self::Bca,
+            203 => Self::Bcb,
+            204 => Self::Bcc,
+            205 => Self::Bcd,
+            206 => Self::Bce,
+            207 => Self::Bcf,
+            208 => Self::Bd0,
+            209 => Self::Bd1,
+            210 => Self::Bd2,
+            211 => Self::Bd3,
+            212 => Self::Bd4,
+            213 => Self::Bd5,
+            214 => Self::Bd6,
+            215 => Self::Bd7,
+            216 => Self::Bd8,
+            217 => Self::Bd9,
+            218 => Self::Bda,
+            219 => Self::Bdb,
+            220 => Self::Bdc,
+            221 => Self::Bdd,
+            222 => Self::Bde,
+            223 => Self::Bdf,
+            224 => Self::Be0,
+            225 => Self::Be1,
+            226 => Self::Be2,
+            227 => Self::Be3,
+            228 => Self::Be4,
+            229 => Self::Be5,
+            230 => Self::Be6,
+            231 => Self::Be7,
+            232 => Self::Be8,
+            233 => Self::Be9,
+            234 => Self::Bea,
+            235 => Self::Beb,
+            236 => Self::Bec,
+            237 => Self::Bed,
+            238 => Self::Bee,
+            239 => Self::Bef,
+            240 => Self::Bf0,
+            241 => Self::Bf1,
+            242 => Self::Bf2,
+            243 => Self::Bf3,
+            244 => Self::Bf4,
+            _ => unreachable!(),
+        }
+    }
+}
+
 byte_impls!(LeadForMultiByte, lead,);
 
 non_ascii_impls!(LeadForMultiByte, lead,);
@@ -1007,6 +1418,46 @@ impl LeadForTwoByte {
     }
 }
 
+// rust2rattle: Rattle'da `transmute` yerine sayıları tek tek eşleyen `match`.
+#[cfg(feature = "rattle")]
+impl LeadForTwoByte {
+    const fn __r2r_from_bits(bits: u8) -> Self {
+        match bits {
+            194 => Self::Bc2,
+            195 => Self::Bc3,
+            196 => Self::Bc4,
+            197 => Self::Bc5,
+            198 => Self::Bc6,
+            199 => Self::Bc7,
+            200 => Self::Bc8,
+            201 => Self::Bc9,
+            202 => Self::Bca,
+            203 => Self::Bcb,
+            204 => Self::Bcc,
+            205 => Self::Bcd,
+            206 => Self::Bce,
+            207 => Self::Bcf,
+            208 => Self::Bd0,
+            209 => Self::Bd1,
+            210 => Self::Bd2,
+            211 => Self::Bd3,
+            212 => Self::Bd4,
+            213 => Self::Bd5,
+            214 => Self::Bd6,
+            215 => Self::Bd7,
+            216 => Self::Bd8,
+            217 => Self::Bd9,
+            218 => Self::Bda,
+            219 => Self::Bdb,
+            220 => Self::Bdc,
+            221 => Self::Bdd,
+            222 => Self::Bde,
+            223 => Self::Bdf,
+            _ => unreachable!(),
+        }
+    }
+}
+
 byte_impls!(LeadForTwoByte, lead,);
 
 lead_impls!(LeadForTwoByte,);
@@ -1083,6 +1534,32 @@ impl LeadForThreeByte {
     }
 }
 
+// rust2rattle: Rattle'da `transmute` yerine sayıları tek tek eşleyen `match`.
+#[cfg(feature = "rattle")]
+impl LeadForThreeByte {
+    const fn __r2r_from_bits(bits: u8) -> Self {
+        match bits {
+            224 => Self::Be0,
+            225 => Self::Be1,
+            226 => Self::Be2,
+            227 => Self::Be3,
+            228 => Self::Be4,
+            229 => Self::Be5,
+            230 => Self::Be6,
+            231 => Self::Be7,
+            232 => Self::Be8,
+            233 => Self::Be9,
+            234 => Self::Bea,
+            235 => Self::Beb,
+            236 => Self::Bec,
+            237 => Self::Bed,
+            238 => Self::Bee,
+            239 => Self::Bef,
+            _ => unreachable!(),
+        }
+    }
+}
+
 byte_impls!(LeadForThreeByte, lead,);
 
 lead_impls!(LeadForThreeByte,);
@@ -1145,6 +1622,21 @@ impl LeadForFourByte {
     #[inline(always)]
     pub const fn low_three_u32(self) -> u32 {
         self.low_three() as u32
+    }
+}
+
+// rust2rattle: Rattle'da `transmute` yerine sayıları tek tek eşleyen `match`.
+#[cfg(feature = "rattle")]
+impl LeadForFourByte {
+    const fn __r2r_from_bits(bits: u8) -> Self {
+        match bits {
+            240 => Self::Bf0,
+            241 => Self::Bf1,
+            242 => Self::Bf2,
+            243 => Self::Bf3,
+            244 => Self::Bf4,
+            _ => unreachable!(),
+        }
     }
 }
 
@@ -1417,7 +1909,7 @@ impl ThreeByteSequence {
         // SAFETY: We distribute the bits in a way that forms
         // a valid scalar on the assumption that the bytes represent
         // a well-formed three-byte UTF-8 byte sequence.
-        unsafe { char::from_u32_unchecked(scalar) }
+        unsafe { crate::__r2r_denetim::char_of(scalar) }
     }
 
     sequence_methods!(
@@ -1584,7 +2076,7 @@ impl FourByteSequence {
         // SAFETY: We distribute the bits in a way that forms
         // a valid scalar on the assumption that the bytes represent
         // a well-formed four-byte UTF-8 byte sequence.
-        unsafe { char::from_u32_unchecked(scalar) }
+        unsafe { crate::__r2r_denetim::char_of(scalar) }
     }
 
     sequence_methods!(

@@ -43,3 +43,10 @@ name = "utf_types"
 path = "src/lib.rs"
 
 [dependencies]
+
+[features]
+rattle = []
+
+# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(r2r_rustc)'] }

@@ -77,7 +77,7 @@ macro_rules! surrogate_impl {
             // INVARIANT UPHELD: The range is this function's safety invariant.
             // SAFETY: The range is enforced via `MIN` (and `MAX`), and `MIN` is checked
             // not to be zero in its `const` initialization.
-            Self { code_unit: unsafe { NonZeroU16::new_unchecked(code_unit) } }
+            Self { code_unit: unsafe { $crate::__r2r_denetim::nonzero_u16(code_unit) } }
         }
 
         $(#[$checked_meta])*
@@ -234,7 +234,7 @@ impl Bmp {
         // SAFETY: The invariant of `Bmp` guarantees that
         // we don't have a surrogate, so `scalar` is indeed
         // a Unicode scalar value.
-        unsafe { char::from_u32_unchecked(scalar) }
+        unsafe { crate::__r2r_denetim::char_of(scalar) }
     }
 
     /// View as `&[u16]`
@@ -438,7 +438,7 @@ impl SurrogatePair {
         debug_assert!(char::from_u32(scalar).is_some());
         // SAFETY: The above formulation results in a value in the `char` range given
         // the value range invariants of `HighSurrogate` and `LowSurrogate`.
-        unsafe { char::from_u32_unchecked(scalar) }
+        unsafe { crate::__r2r_denetim::char_of(scalar) }
     }
 
     /// View as `&[u16; 2]`

@@ -54,6 +54,7 @@ where
     }
 
     #[inline(always)]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         self.iter.count()
     }
@@ -64,6 +65,7 @@ where
     }
 
     #[inline(always)]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn last(mut self) -> Option<(usize, H::Output)> {
         // No need to go through the entire string.
         self.next_back()
@@ -169,6 +171,7 @@ where
     }
 
     #[inline(always)]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         self.iter.count()
     }
@@ -179,6 +182,7 @@ where
     }
 
     #[inline(always)]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn last(mut self) -> Option<(usize, H::Output)> {
         // No need to go through the entire string.
         self.next_back()
