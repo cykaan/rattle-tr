@@ -134,6 +134,7 @@ allowances = [
   ("stating::Written::impl-Drop::drop", no_more),
   ("stating::parts::state_all", unrestricted),
   ("stating::parts::state_each", unrestricted),
+  ("stating::parts::state_round", unrestricted),
   ("stating::state_closures", unrestricted),
   ("stating::state_constant", unrestricted),
   ("stating::state_crate", unrestricted),
