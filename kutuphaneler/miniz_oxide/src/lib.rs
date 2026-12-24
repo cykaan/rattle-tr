@@ -235,7 +235,67 @@ pub(crate) mod __r2r_hucre {
         Cell::from_mut(items).as_slice_of_cells()
     }
 
-    #[cfg(feature = "rattle")]
+    /// Kanıtlı hedefin hücreleri: ödünç alınan dilim ve içinde bir yer.
+    #[cfg(feature = "r2r_kanit")]
+    pub(crate) struct Cells<'a, T> {
+        items: ::core::cell::RefCell<&'a mut [T]>,
+    }
+
+    #[cfg(feature = "r2r_kanit")]
+    pub(crate) struct Part<'b, 'a, T> {
+        all: &'b Cells<'a, T>,
+        start: usize,
+        len: usize,
+    }
+
+    #[cfg(feature = "r2r_kanit")]
+    pub(crate) struct One<'b, 'a, T> {
+        all: &'b Cells<'a, T>,
+        at: usize,
+    }
+
+    #[cfg(feature = "r2r_kanit")]
+    impl<'a, T: Copy> Cells<'a, T> {
+        #[inline(always)]
+        pub(crate) fn new(items: &'a mut [T]) -> Self {
+            Cells { items: ::core::cell::RefCell::new(items) }
+        }
+
+        #[inline(always)]
+        pub(crate) fn one(&self, at: usize) -> Option<One<'_, 'a, T>> {
+            if at < self.items.borrow().len() { Some(One { all: self, at }) } else { None }
+        }
+
+        #[inline(always)]
+        pub(crate) fn part(&self, range: ::core::ops::Range<usize>) -> Option<Part<'_, 'a, T>> {
+            let (start, end) = (range.start, range.end);
+            if start <= end && end <= self.items.borrow().len() { Some(Part { all: self, start, len: end - start }) } else { None }
+        }
+    }
+
+    #[cfg(feature = "r2r_kanit")]
+    impl<'b, 'a, T: Copy> Part<'b, 'a, T> {
+        #[inline(always)]
+        pub(crate) fn at(&self, k: usize) -> One<'b, 'a, T> {
+            assert!(k < self.len);
+            One { all: self.all, at: self.start + k }
+        }
+    }
+
+    #[cfg(feature = "r2r_kanit")]
+    impl<'b, 'a, T: Copy> One<'b, 'a, T> {
+        #[inline(always)]
+        pub(crate) fn get(&self) -> T {
+            self.all.items.borrow()[self.at]
+        }
+
+        #[inline(always)]
+        pub(crate) fn set(&self, value: T) {
+            self.all.items.borrow_mut()[self.at] = value;
+        }
+    }
+
+    #[cfg(all(feature = "rattle", not(feature = "r2r_kanit")))]
     #[inline(always)]
     pub(crate) fn cells<T>(items: &mut [T]) -> &[Cell<T>] {
         let len = items.len();

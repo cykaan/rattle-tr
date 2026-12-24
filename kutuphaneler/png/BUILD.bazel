@@ -27,3 +27,22 @@ rattle_test(
     crate = ":png",
     proved = False,
 )
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez). yerel-rattle.py --kanit ile geçti.
+rattle_library(
+    name = "png.kanitli",
+    const_eval = True,
+    crate_features = [
+        "rattle",
+    ],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//bitflags:bitflags.kanitli",
+        "//crc32fast:crc32fast.kanitli",
+        "//fdeflate:fdeflate.kanitli",
+        "//flate2:flate2.kanitli",
+        "//miniz_oxide:miniz_oxide.kanitli",
+    ],
+)

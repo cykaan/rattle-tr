@@ -384,11 +384,23 @@ impl Compress {
         output: &mut Vec<u8>,
         flush: FlushCompress,
     ) -> Result<Status, CompressError> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         // SAFETY: bytes_written is the number of bytes written into `out`
         unsafe {
             write_to_spare_capacity_of_vec(output, |out| {
                 let before = self.total_out();
                 let ret = self.compress_uninit(input, out, flush);
+                let bytes_written = self.total_out() - before;
+                (bytes_written as usize, ret)
+            })
+        }
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+            write_to_spare_capacity_of_vec(output, |out| {
+                let before = self.total_out();
+                let ret = self.compress(input, out, flush);
                 let bytes_written = self.total_out() - before;
                 (bytes_written as usize, ret)
             })
@@ -525,11 +537,23 @@ impl Decompress {
         output: &mut Vec<u8>,
         flush: FlushDecompress,
     ) -> Result<Status, DecompressError> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         // SAFETY: bytes_written is the number of bytes written into `out`
         unsafe {
             write_to_spare_capacity_of_vec(output, |out| {
                 let before = self.total_out();
                 let ret = self.decompress_uninit(input, out, flush);
+                let bytes_written = self.total_out() - before;
+                (bytes_written as usize, ret)
+            })
+        }
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+            write_to_spare_capacity_of_vec(output, |out| {
+                let before = self.total_out();
+                let ret = self.decompress(input, out, flush);
                 let bytes_written = self.total_out() - before;
                 (bytes_written as usize, ret)
             })
@@ -632,6 +656,7 @@ impl fmt::Display for CompressError {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Allows `writer` to write data into the spare capacity of the `output` vector.
 /// This will not reallocate the vector provided or attempt to grow it, so space
 /// for the `output` must be reserved by the caller before calling this
@@ -654,6 +679,20 @@ unsafe fn write_to_spare_capacity_of_vec<T>(
     let (bytes_written, ret) = writer(output.spare_capacity_mut());
     output.set_len(cap.min(len + bytes_written)); // Sanitizes `bytes_written`.
 
+    ret
+}
+
+/// Boş yer önce sıfırlanır, yazılmayan kısmı sonunda bırakılır.
+#[cfg(feature = "r2r_kanit")]
+fn write_to_spare_capacity_of_vec<T>(
+    output: &mut Vec<u8>,
+    writer: impl FnOnce(&mut [u8]) -> (usize, T),
+) -> T {
+    let cap = output.capacity();
+    let len = output.len();
+    output.resize(cap, 0);
+    let (bytes_written, ret) = writer(&mut output[len..]);
+    output.truncate(cap.min(len + bytes_written));
     ret
 }
 

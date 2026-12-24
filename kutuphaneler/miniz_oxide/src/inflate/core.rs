@@ -2979,6 +2979,8 @@ fn apply_match(
     let source_pos = out_pos.wrapping_sub(dist) & out_buf_size_mask;
 
     if match_len == 3 {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let out_slice = crate::__r2r_hucre::cells(out_slice);
         if let Some(dst) = out_slice.get(out_pos..out_pos + 3) {
             // Moving bounds checks before any memory mutation allows the optimizer
@@ -2997,6 +2999,27 @@ fn apply_match(
         }
         return;
     }
+#[cfg(feature = "r2r_kanit")]
+{
+        let out_slice = crate::__r2r_hucre::Cells::new(out_slice);
+        if let Some(dst) = out_slice.part(out_pos..out_pos + 3) {
+            // Moving bounds checks before any memory mutation allows the optimizer
+            // combine them together.
+            let src = out_slice
+                .one(source_pos)
+                .zip(out_slice.one((source_pos + 1) & out_buf_size_mask))
+                .zip(out_slice.one((source_pos + 2) & out_buf_size_mask));
+            if let Some(((a, b), c)) = src {
+                // For correctness, the memory reads and writes have to be interleaved.
+                // Cells make it possible for read and write references to overlap.
+                dst.at(0).set(a.get());
+                dst.at(1).set(b.get());
+                dst.at(2).set(c.get());
+            }
+        }
+        return;
+    }
+}
 
     if cfg!(not(any(target_arch = "x86", target_arch = "x86_64"))) {
         // The copy from slice code seems to not give any added performance at least on

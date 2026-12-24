@@ -55,6 +55,7 @@ rustdoc-args = [
 ]
 
 [features]
+r2r_kanit = []
 rattle = []
 any_c_zlib = ["any_zlib"]
 any_impl = []
@@ -279,3 +280,5 @@ version = "0.9"
 level = "warn"
 priority = 0
 check-cfg = ["cfg(flate2_unstable_nightly_alloc_io)"]
+
+# rust2rattle: `r2r_rustc`, Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.

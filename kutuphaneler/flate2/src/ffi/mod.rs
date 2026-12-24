@@ -4,6 +4,7 @@ use crate::mem::{CompressError, DecompressError, FlushCompress, FlushDecompress,
 use crate::Compression;
 use core::mem::MaybeUninit;
 
+#[cfg(not(feature = "r2r_kanit"))]
 fn initialize_buffer(output: &mut [MaybeUninit<u8>]) -> &mut [u8] {
     // SAFETY: Here we zero-initialize the output and cast it to [u8]
     unsafe {
@@ -35,7 +36,20 @@ pub trait InflateBackend: Backend {
         output: &mut [MaybeUninit<u8>],
         flush: FlushDecompress,
     ) -> Result<Status, DecompressError> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         self.decompress(input, initialize_buffer(output), flush)
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+            let mut zeroed = alloc::vec::Vec::new();
+            zeroed.resize(output.len(), 0u8);
+            let result = self.decompress(input, &mut zeroed, flush);
+            for (slot, byte) in output.iter_mut().zip(zeroed.iter()) {
+                slot.write(*byte);
+            }
+            result
+        }
     }
     fn reset(&mut self, zlib_header: bool);
 }
@@ -54,7 +68,20 @@ pub trait DeflateBackend: Backend {
         output: &mut [MaybeUninit<u8>],
         flush: FlushCompress,
     ) -> Result<Status, CompressError> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         self.compress(input, initialize_buffer(output), flush)
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+            let mut zeroed = alloc::vec::Vec::new();
+            zeroed.resize(output.len(), 0u8);
+            let result = self.compress(input, &mut zeroed, flush);
+            for (slot, byte) in output.iter_mut().zip(zeroed.iter()) {
+                slot.write(*byte);
+            }
+            result
+        }
     }
     fn reset(&mut self);
 }

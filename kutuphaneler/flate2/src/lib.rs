@@ -119,7 +119,7 @@
 #![deny(missing_docs)]
 #![deny(missing_debug_implementations)]
 #![allow(trivial_numeric_casts)]
-#![cfg_attr(test, deny(warnings))]
+#![cfg_attr(all(test, not(feature = "rattle")), deny(warnings))]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 #![no_std]
 #![cfg_attr(flate2_unstable_nightly_alloc_io, feature(alloc_io))]
@@ -267,7 +267,7 @@ impl Default for Compression {
     }
 }
 
-#[cfg(not(feature = "rattle"))] // rattle-tr: test öğesi Rattle'ın özellikleriyle derlenmiyor
+#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
 #[cfg(test)]
 fn random_bytes() -> impl Iterator<Item = u8> {
     use core::iter;

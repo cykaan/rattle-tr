@@ -44,6 +44,7 @@ repository = "https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide"
 resolver = "1"
 
 [features]
+r2r_kanit = []
 rattle = []
 block-boundary = []
 default = ["with-alloc"]
@@ -96,4 +97,4 @@ priority = 0
 check-cfg = ["cfg(fuzzing)"]
 
 
-# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
+# rust2rattle: `r2r_rustc`, Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
