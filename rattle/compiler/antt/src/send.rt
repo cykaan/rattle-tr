@@ -388,7 +388,7 @@ fn send_node(terms: &mut Packer, locations: &mut Locations, term: &Term)
         Term::Innermost(index) => facade::innermost(terms, *index),
         Term::Local(level) => facade::local(terms, *level),
         Term::Number(value) => facade::number(terms, 0, *value),
-        Term::WideNumber(value) => facade::number(terms, low_half(*value >> 64), low_half(*value)),
+        Term::WideNumber(value) => facade::number(terms, low_half(**value >> 64), low_half(**value)),
         Term::Apply(..) => facade::apply(terms),
         Term::Lambda(name, _) => facade::lambda(terms, name.as_str()),
         Term::Pi(name, ..) => facade::pi(terms, name.as_str()),

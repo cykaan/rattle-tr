@@ -23,6 +23,7 @@ pub use claims::{Claim, NoClaims, claims, start_claims};
 use crate::Name;
 use std::fmt;
 use std::marker::Model;
+use std::sync::Arc;
 
 /// The hash of an item's path. Any thread can compute it, with no table.
 ///
@@ -126,6 +127,12 @@ impl ItemId {
 /// The path to an item, such as `geometry::area`.
 #[derive(Debug, Drop)]
 pub struct ItemPath {
+    /// Shared, since terms have far more paths than there are modules.
+    whole: Arc<Whole>,
+}
+
+#[derive(Debug, Drop)]
+struct Whole {
     names: Vec<Name>,
     id: ItemId,
     ghost invariant: {
@@ -137,7 +144,7 @@ impl Model for ItemPath {
     ghost Value = { ThePath };
 
     ghost ItemPath = {
-        λ names id. names
+        λ whole. whole.names
     };
 }
 
@@ -147,7 +154,7 @@ impl ItemPath {
     {
         let empty = ItemId::from_bits(FNV_OFFSET_BASIS);
         let id = names.iter().fold(empty, |id, name| id.child(name.as_str()));
-        ItemPath { names, id }
+        ItemPath { whole: Arc::new(Whole { names, id }) }
     }
 
     /// The path to a crate's root module.
@@ -161,24 +168,24 @@ impl ItemPath {
     pub fn child(&self, name: &str) -> Self
         ensures { result ≡ self.now ++ name.now ∷ [] }
     {
-        let mut path = self.clone();
-        path.names.push(Name::new(name));
-        path.id = path.id.child(name);
-        path
+        let mut names = self.whole.names.clone();
+        names.push(Name::new(name));
+        let id = self.whole.id.child(name);
+        ItemPath { whole: Arc::new(Whole { names, id }) }
     }
 
     #[inline]
     pub fn id(&self) -> ItemId
         ensures { result ≡ item_id self.now }
     {
-        self.id
+        self.whole.id
     }
 
     #[inline]
     pub fn names(&self) -> &[Name]
         ensures { result.now ≡ self.now }
     {
-        self.names.as_slice()
+        self.whole.names.as_slice()
     }
 }
 
@@ -186,7 +193,7 @@ impl fmt::Display for ItemPath {
     ghost shows = { λ _. Some λ _. ⊤ };
 
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for (i, name) in self.names.iter().enumerate() {
+        for (i, name) in self.whole.names.iter().enumerate() {
             if i > 0 {
                 f.write_str("::")?;
             }
@@ -203,10 +210,7 @@ impl Clone for ItemPath {
     ghost exact = { always };
 
     fn clone(&self) -> Self {
-        ItemPath {
-            names: self.names.clone(),
-            id: self.id,
-        }
+        ItemPath { whole: self.whole.clone() }
     }
 }
 
@@ -220,7 +224,7 @@ impl PartialEq for ItemPath {
     };
 
     fn eq(&self, other: &Self) -> bool {
-        self.names == other.names
+        self.whole.names == other.whole.names
     }
 }
 

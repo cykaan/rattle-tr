@@ -560,7 +560,7 @@ impl<'p, 'a> Exporter<'p, 'a> {
             Node::UniverseAt(level) => Term::UniverseAt(quote(level)),
             Node::LevelNumber(level) => Term::LevelNumber(quote(level)),
             Node::Number(value) => Term::Number(value),
-            Node::WideNumber(value) => Term::WideNumber(value.get()),
+            Node::WideNumber(value) => Term::WideNumber(Box::new(value.get())),
             Node::Universe(level) => Term::Universe(level),
             Node::UniverseAboveLevel(steps) => Term::UniverseAboveLevel(steps),
             Node::UniverseOfBody => Term::UniverseOfBody,

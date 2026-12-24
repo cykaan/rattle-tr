@@ -664,7 +664,7 @@ impl Revealed {
 #[never_panics]
 fn levels_of(global: &Term) -> Vec<Level> {
     match global {
-        Term::GlobalAt(_, _, levels) => levels.clone(),
+        Term::GlobalAt(_, _, levels) => (**levels).clone(),
         _ => Vec::new(),
     }
 }
