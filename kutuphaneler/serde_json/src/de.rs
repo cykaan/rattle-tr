@@ -333,7 +333,7 @@ impl<'de, R: Read<'de>> Deserializer<R> {
                 tri!(self.parse_integer(false)).visit(visitor)
             }
             b'0'..=b'9' => tri!(self.parse_integer(true)).visit(visitor),
-            _ => Err(self.peek_invalid_type(&visitor)),
+            _ => Err(self.peek_invalid_type(&::serde::de::Wanted::new(&visitor))),
         };
 
         match value {
@@ -1524,17 +1524,17 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
             b'n' => {
                 self.eat_char();
                 tri!(self.parse_ident(b"ull"));
-                visitor.take_unit()
+                visitor.take(::serde::de::Take::Unit)
             }
             b't' => {
                 self.eat_char();
                 tri!(self.parse_ident(b"rue"));
-                visitor.take_bool(true)
+                visitor.take(::serde::de::Take::Bool(true))
             }
             b'f' => {
                 self.eat_char();
                 tri!(self.parse_ident(b"alse"));
-                visitor.take_bool(false)
+                visitor.take(::serde::de::Take::Bool(false))
             }
             b'-' => {
                 self.eat_char();
@@ -1545,14 +1545,14 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
                 self.eat_char();
                 self.scratch.clear();
                 match tri!(self.read.parse_str(&mut self.scratch)) {
-                    Reference::Borrowed(s) => visitor.take_borrowed_str(s),
-                    Reference::Copied(s) => visitor.take_str(s),
+                    Reference::Borrowed(s) => visitor.take(::serde::de::Take::BorrowedStr(s)),
+                    Reference::Copied(s) => visitor.take(::serde::de::Take::Str(s)),
                 }
             }
             b'[' => {
                 check_recursion! {
                     self.eat_char();
-                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(SeqAccess::new(self)); visitor.take_seq(__d, __s) };
+                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(SeqAccess::new(self)); visitor.take_whole(__d, __s, ::serde::de::Whole::Seq) };
                 }
 
                 match (ret, self.end_seq()) {
@@ -1563,7 +1563,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
             b'{' => {
                 check_recursion! {
                     self.eat_char();
-                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(MapAccess::new(self)); visitor.take_map(__d, __s) };
+                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(MapAccess::new(self)); visitor.take_whole(__d, __s, ::serde::de::Whole::Map) };
                 }
 
                 match (ret, self.end_map()) {
@@ -1600,12 +1600,12 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
             b't' => {
                 self.eat_char();
                 tri!(self.parse_ident(b"rue"));
-                visitor.take_bool(true)
+                visitor.take(::serde::de::Take::Bool(true))
             }
             b'f' => {
                 self.eat_char();
                 tri!(self.parse_ident(b"alse"));
-                visitor.take_bool(false)
+                visitor.take(::serde::de::Take::Bool(false))
             }
             _ => Err(self.peek_invalid_type(&::serde::de::Wanted::new(&visitor))),
         };
@@ -1656,8 +1656,8 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
                 self.eat_char();
                 self.scratch.clear();
                 match tri!(self.read.parse_str(&mut self.scratch)) {
-                    Reference::Borrowed(s) => visitor.take_borrowed_str(s),
-                    Reference::Copied(s) => visitor.take_str(s),
+                    Reference::Borrowed(s) => visitor.take(::serde::de::Take::BorrowedStr(s)),
+                    Reference::Copied(s) => visitor.take(::serde::de::Take::Str(s)),
                 }
             }
             _ => Err(self.peek_invalid_type(&::serde::de::Wanted::new(&visitor))),
@@ -1765,8 +1765,8 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
                 self.eat_char();
                 self.scratch.clear();
                 match tri!(self.read.parse_str_raw(&mut self.scratch)) {
-                    Reference::Borrowed(b) => visitor.take_borrowed_bytes(b),
-                    Reference::Copied(b) => visitor.take_bytes(b),
+                    Reference::Borrowed(b) => visitor.take(::serde::de::Take::BorrowedBytes(b)),
+                    Reference::Copied(b) => visitor.take(::serde::de::Take::Bytes(b)),
                 }
             }
             b'[' => self.deserialize_seq(visitor),
@@ -1797,9 +1797,9 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
             Some(b'n') => {
                 self.eat_char();
                 tri!(self.parse_ident(b"ull"));
-                visitor.take_none()
+                visitor.take(::serde::de::Take::None)
             }
-            _ => visitor.take_some(self),
+            _ => visitor.take_over(self, ::serde::de::Over::Some),
         }
     }
 
@@ -1818,7 +1818,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
             b'n' => {
                 self.eat_char();
                 tri!(self.parse_ident(b"ull"));
-                visitor.take_unit()
+                visitor.take(::serde::de::Take::Unit)
             }
             _ => Err(self.peek_invalid_type(&::serde::de::Wanted::new(&visitor))),
         };
@@ -1838,7 +1838,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
 
     /// Parses a newtype struct as the underlying value.
     #[inline]
-    fn deserialize_newtype_struct<V>(self, name: &str, visitor: V) -> Result<V::Value>
+    fn deserialize_newtype_struct<V>(self, name: &'static str, visitor: V) -> Result<V::Value>
     where
         V: ::serde::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde::de::Visitor as _;
@@ -1850,7 +1850,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
         }
 
         let _ = name;
-        visitor.take_newtype(self)
+        visitor.take_over(self, ::serde::de::Over::Newtype)
     }
 
     fn deserialize_seq<V>(self, visitor: V) -> Result<V::Value>
@@ -1868,7 +1868,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
             b'[' => {
                 check_recursion! {
                     self.eat_char();
-                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(SeqAccess::new(self)); visitor.take_seq(__d, __s) };
+                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(SeqAccess::new(self)); visitor.take_whole(__d, __s, ::serde::de::Whole::Seq) };
                 }
 
                 match (ret, self.end_seq()) {
@@ -1919,7 +1919,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
             b'{' => {
                 check_recursion! {
                     self.eat_char();
-                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(MapAccess::new(self)); visitor.take_map(__d, __s) };
+                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(MapAccess::new(self)); visitor.take_whole(__d, __s, ::serde::de::Whole::Map) };
                 }
 
                 match (ret, self.end_map()) {
@@ -1956,7 +1956,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
             b'[' => {
                 check_recursion! {
                     self.eat_char();
-                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(SeqAccess::new(self)); visitor.take_seq(__d, __s) };
+                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(SeqAccess::new(self)); visitor.take_whole(__d, __s, ::serde::de::Whole::Seq) };
                 }
 
                 match (ret, self.end_seq()) {
@@ -1967,7 +1967,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
             b'{' => {
                 check_recursion! {
                     self.eat_char();
-                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(MapAccess::new(self)); visitor.take_map(__d, __s) };
+                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(MapAccess::new(self)); visitor.take_whole(__d, __s, ::serde::de::Whole::Map) };
                 }
 
                 match (ret, self.end_map()) {
@@ -1989,7 +1989,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
     #[inline]
     fn deserialize_enum<V>(
         self,
-        _name: &str,
+        _name: &'static str,
         _variants: &'static [&'static str],
         visitor: V,
     ) -> Result<V::Value>
@@ -2000,7 +2000,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
             Some(b'{') => {
                 check_recursion! {
                     self.eat_char();
-                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(VariantAccess::new(self)); visitor.take_enum(__d, __s) };
+                    let ret = { let (__d, __s) = crate::de::__Bol0::__bol(VariantAccess::new(self)); visitor.take_whole(__d, __s, ::serde::de::Whole::Enum) };
                 }
                 let value = tri!(ret);
 
@@ -2013,7 +2013,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
                     None => Err(self.error(ErrorCode::EofWhileParsingObject)),
                 }
             }
-            Some(b'"') => { let (__d, __s) = crate::de::__Bol0::__bol(UnitVariantAccess::new(self)); visitor.take_enum(__d, __s) },
+            Some(b'"') => { let (__d, __s) = crate::de::__Bol0::__bol(UnitVariantAccess::new(self)); visitor.take_whole(__d, __s, ::serde::de::Whole::Enum) },
             Some(_) => Err(self.peek_error(ErrorCode::ExpectedSomeValue)),
             None => Err(self.peek_error(ErrorCode::EofWhileParsingValue)),
         }
@@ -2031,7 +2031,7 @@ impl<'de, R: Read<'de>> de::Deserializer<'de> for &mut Deserializer<R> {
         V: ::serde::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         tri!(self.ignore_value());
-        visitor.take_unit()
+        visitor.take(::serde::de::Take::Unit)
     }
 }
 #[doc(hidden)]
@@ -2307,14 +2307,14 @@ impl<'a, R: 'a> SeqAccess<'a, R> {
     }
 }
 
-impl<'de, 'a, R: Read<'de> + 'a> de::SeqAccess<'de> for SeqAccess<'a, R> {
+impl<'de, 'a, R: Read<'de>> de::SeqAccess<'de> for SeqAccess<'a, R> {
     type Error = Error;
 
     fn next_element_seed<T>(&mut self, seed: T) -> Result<Option<T::Value>>
     where
         T: de::DeserializeSeed<'de>,
     {
-        fn has_next_element<'de, 'a, R: Read<'de> + 'a>(
+        fn has_next_element<'de, 'a, R: Read<'de>>(
             seq: &mut SeqAccess<'a, R>,
         ) -> Result<bool> {
             let peek = match tri!(seq.de.parse_whitespace()) {
@@ -2441,14 +2441,14 @@ impl<'a, R: 'a> MapAccess<'a, R> {
     }
 }
 
-impl<'de, 'a, R: Read<'de> + 'a> de::MapAccess<'de> for MapAccess<'a, R> {
+impl<'de, 'a, R: Read<'de>> de::MapAccess<'de> for MapAccess<'a, R> {
     type Error = Error;
 
     fn next_key_seed<K>(&mut self, seed: K) -> Result<Option<K::Value>>
     where
         K: de::DeserializeSeed<'de>,
     {
-        fn has_next_key<'de, 'a, R: Read<'de> + 'a>(map: &mut MapAccess<'a, R>) -> Result<bool> {
+        fn has_next_key<'de, 'a, R: Read<'de>>(map: &mut MapAccess<'a, R>) -> Result<bool> {
             let peek = match tri!(map.de.parse_whitespace()) {
                 Some(b) => b,
                 None => {
@@ -2603,7 +2603,7 @@ impl<'a, R: 'a> VariantAccess<'a, R> {
     }
 }
 
-impl<'de, 'a, R: Read<'de> + 'a> de::EnumAccess<'de> for VariantAccess<'a, R> {
+impl<'de, 'a, R: Read<'de>> de::EnumAccess<'de> for VariantAccess<'a, R> {
     type Error = Error;
     type Variant = Self;
 
@@ -2655,7 +2655,7 @@ impl<'de , 'a , R : Read < 'de > + 'a> VariantAccess<'a, R>  {
 }
 
 
-impl<'de, 'a, R: Read<'de> + 'a> de::VariantAccess<'de> for VariantAccess<'a, R> {
+impl<'de, 'a, R: Read<'de>> de::VariantAccess<'de> for VariantAccess<'a, R> {
     type Error = Error;
     type Raw = Deserializer < R >;
 
@@ -2741,7 +2741,7 @@ impl<'a, R: 'a> UnitVariantAccess<'a, R> {
     }
 }
 
-impl<'de, 'a, R: Read<'de> + 'a> de::EnumAccess<'de> for UnitVariantAccess<'a, R> {
+impl<'de, 'a, R: Read<'de>> de::EnumAccess<'de> for UnitVariantAccess<'a, R> {
     type Error = Error;
     type Variant = Self;
 
@@ -2771,7 +2771,7 @@ impl<'de , 'a , R : Read < 'de > + 'a> UnitVariantAccess<'a, R>  {
 }
 
 
-impl<'de, 'a, R: Read<'de> + 'a> de::VariantAccess<'de> for UnitVariantAccess<'a, R> {
+impl<'de, 'a, R: Read<'de>> de::VariantAccess<'de> for UnitVariantAccess<'a, R> {
     type Error = Error;
     type Raw = Deserializer < R >;
 
@@ -2929,8 +2929,8 @@ where
         self.de.eat_char();
         self.de.scratch.clear();
         match tri!(self.de.read.parse_str(&mut self.de.scratch)) {
-            Reference::Borrowed(s) => visitor.take_borrowed_str(s),
-            Reference::Copied(s) => visitor.take_str(s),
+            Reference::Borrowed(s) => visitor.take(::serde::de::Take::BorrowedStr(s)),
+            Reference::Copied(s) => visitor.take(::serde::de::Take::Str(s)),
         }
     }
 
@@ -2967,12 +2967,12 @@ where
             b't' => {
                 self.de.eat_char();
                 tri!(self.de.parse_ident(b"rue\""));
-                visitor.take_bool(true)
+                visitor.take(::serde::de::Take::Bool(true))
             }
             b'f' => {
                 self.de.eat_char();
                 tri!(self.de.parse_ident(b"alse\""));
-                visitor.take_bool(false)
+                visitor.take(::serde::de::Take::Bool(false))
             }
             _ => {
                 self.de.scratch.clear();

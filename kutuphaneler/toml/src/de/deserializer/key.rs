@@ -134,14 +134,14 @@ impl<'de> serde_core::de::Deserializer<'de> for KeyDeserializer<'de> {
         V: ::serde_core::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde_core::de::Visitor as _;
         match self.key {
-            DeString::Borrowed(s) => visitor.take_borrowed_str(s),
-            DeString::Owned(s) => visitor.take_string(s),
+            DeString::Borrowed(s) => visitor.take(::serde_core::de::Take::BorrowedStr(s)),
+            DeString::Owned(s) => visitor.take(::serde_core::de::Take::String(s)),
         }
     }
 
     fn deserialize_enum<V>(
         self,
-        name: &str,
+        name: &'static str,
         variants: &'static [&'static str],
         visitor: V,
     ) -> Result<V::Value, Self::Error>
@@ -150,7 +150,7 @@ impl<'de> serde_core::de::Deserializer<'de> for KeyDeserializer<'de> {
     { #[allow(unused_imports)] use ::serde_core::de::Visitor as _;
         let _ = name;
         let _ = variants;
-        { let (__d, __s) = (&mut crate::de::deserializer::array::__Yer3::__bos(), <crate::de::deserializer::array::__Durum3<'_> as ::core::convert::From<_>>::from(self)); visitor.take_enum(__d, __s) }
+        { let (__d, __s) = (&mut crate::de::deserializer::array::__Yer3::__bos(), <crate::de::deserializer::array::__Durum3<'_> as ::core::convert::From<_>>::from(self)); visitor.take_whole(__d, __s, ::serde_core::de::Whole::Enum) }
     }
 
     fn deserialize_struct<V>(
@@ -180,7 +180,7 @@ impl<'de> serde_core::de::Deserializer<'de> for KeyDeserializer<'de> {
     where
         V: ::serde_core::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde_core::de::Visitor as _;
-        visitor.take_newtype(&mut <crate::de::deserializer::array::__Yer3<'_> as ::core::convert::From<_>>::from(self))
+        visitor.take_over(&mut <crate::de::deserializer::array::__Yer3<'_> as ::core::convert::From<_>>::from(self), ::serde_core::de::Over::Newtype)
     }
 
     serde_core::forward_to_deserialize_any! {

@@ -126,7 +126,7 @@ mod impls;
 pub use self::accept::{
     AnyAccept, AnyDeserializer, AnyEnum, AnyMap, AnySeed, AnySeq, AnyVisitor, Ask, Call, Halt, Host, Item, Kind, Plain,
 };
-pub use self::raw::{Accept, AnyGrab, Grab, KeySource, Lent, Never, NoRaw, Parts, Raw, Ready, Seed, Source, Wanted};
+pub use self::raw::{Accept, AnyGrab, Grab, KeySource, Lent, Never, NoRaw, Parts, Raw, Ready, Seed, Over, Source, Take, Walk, Wanted, Whole};
 pub use self::ignored_any::IgnoredAny;
 #[cfg(all(not(feature = "std"), no_core_error))]
 #[doc(no_inline)]

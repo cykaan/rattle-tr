@@ -91,29 +91,29 @@ impl<'de> serde_core::Deserializer<'de> for ValueDeserializer<'de> {
     { #[allow(unused_imports)] use ::serde_core::de::Visitor as _;
         let span = self.span;
         match self.input {
-            DeValue::String(DeString::Owned(v)) => visitor.take_string(v),
-            DeValue::String(DeString::Borrowed(v)) => visitor.take_borrowed_str(v),
+            DeValue::String(DeString::Owned(v)) => visitor.take(::serde_core::de::Take::String(v)),
+            DeValue::String(DeString::Borrowed(v)) => visitor.take(::serde_core::de::Take::BorrowedStr(v)),
             DeValue::Integer(v) => {
                 if let Some(v) = v.to_i64() {
-                    visitor.take_i64(v)
+                    visitor.take(::serde_core::de::Take::I64(v))
                 } else if let Some(v) = v.to_u64() {
-                    visitor.take_u64(v)
+                    visitor.take(::serde_core::de::Take::U64(v))
                 } else if let Some(v) = v.to_i128() {
-                    visitor.take_i128(v)
+                    visitor.take(::serde_core::de::Take::I128(&(v)))
                 } else if let Some(v) = v.to_u128() {
-                    visitor.take_u128(v)
+                    visitor.take(::serde_core::de::Take::U128(&(v)))
                 } else {
                     Err(Error::custom("integer number overflowed", None))
                 }
             }
             DeValue::Float(v) => {
                 if let Some(v) = v.to_f64() {
-                    visitor.take_f64(v)
+                    visitor.take(::serde_core::de::Take::F64(v))
                 } else {
                     Err(Error::custom("floating-point number overflowed", None))
                 }
             }
-            DeValue::Boolean(v) => visitor.take_bool(v),
+            DeValue::Boolean(v) => visitor.take(::serde_core::de::Take::Bool(v)),
             DeValue::Datetime(v) => ::serde_core::de::Host(visitor).visit_map(DatetimeDeserializer::new(v)),
             DeValue::Array(v) => ArrayDeserializer::new(v, span.clone()).deserialize_any(visitor),
             DeValue::Table(v) => TableDeserializer::new(v, span.clone()).deserialize_any(visitor),
@@ -147,7 +147,7 @@ impl<'de> serde_core::Deserializer<'de> for ValueDeserializer<'de> {
         V: ::serde_core::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde_core::de::Visitor as _;
         let span = self.span.clone();
-        visitor.take_some(&mut <crate::de::deserializer::array::__Yer3<'_> as ::core::convert::From<_>>::from(self)).map_err(|mut e: Self::Error| {
+        visitor.take_over(&mut <crate::de::deserializer::array::__Yer3<'_> as ::core::convert::From<_>>::from(self), ::serde_core::de::Over::Some).map_err(|mut e: Self::Error| {
             if e.span().is_none() {
                 e.set_span(Some(span));
             }
@@ -165,7 +165,7 @@ impl<'de> serde_core::Deserializer<'de> for ValueDeserializer<'de> {
     { #[allow(unused_imports)] use ::serde_core::de::Visitor as _;
         let span = self.span.clone();
         visitor
-            .take_newtype(&mut <crate::de::deserializer::array::__Yer3<'_> as ::core::convert::From<_>>::from(self))
+            .take_over(&mut <crate::de::deserializer::array::__Yer3<'_> as ::core::convert::From<_>>::from(self), ::serde_core::de::Over::Newtype)
             .map_err(|mut e: Self::Error| {
                 if e.span().is_none() {
                     e.set_span(Some(span));

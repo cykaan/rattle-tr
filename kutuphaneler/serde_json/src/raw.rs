@@ -535,7 +535,7 @@ impl<'de> Deserializer<'de> for RawKeyDeserializer {
     where
         V: ::serde::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde::de::Visitor as _;
-        visitor.take_borrowed_str(TOKEN)
+        visitor.take(::serde::de::Take::BorrowedStr(TOKEN))
     }
 
     forward_to_deserialize_any! {

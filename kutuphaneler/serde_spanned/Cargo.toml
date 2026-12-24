@@ -84,6 +84,7 @@ replace = """
 exactly = 1
 
 [features]
+rattle = []
 alloc = ["serde_core?/alloc"]
 default = [
     "std",
@@ -199,3 +200,5 @@ priority = -1
 
 [patch.crates-io]
 erased-serde = { path = "r2r-serde/erased-serde-0.4.12" }
+
+# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.

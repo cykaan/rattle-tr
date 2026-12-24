@@ -175,7 +175,7 @@ macro_rules! deserialize_number {
         { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
             match self {
                 Value::Number(n) => n.deserialize_any(visitor.0),
-                _ => Err(self.invalid_type(&visitor)),
+                _ => Err(self.invalid_type(&::serde::de::Wanted::new(&visitor.0))),
             }
         }
 
@@ -290,11 +290,11 @@ impl<'de> serde::Deserializer<'de> for Value {
         V: ::serde::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         match self {
-            Value::Null => visitor.take_unit(),
-            Value::Bool(v) => visitor.take_bool(v),
+            Value::Null => visitor.take(::serde::de::Take::Unit),
+            Value::Bool(v) => visitor.take(::serde::de::Take::Bool(v)),
             Value::Number(n) => n.deserialize_any(visitor),
             #[cfg(any(feature = "std", feature = "alloc"))]
-            Value::String(v) => visitor.take_string(v),
+            Value::String(v) => visitor.take(::serde::de::Take::String(v)),
             #[cfg(not(any(feature = "std", feature = "alloc")))]
             Value::String(_) => unreachable!(),
             Value::Array(v) => visit_array(v, ::serde::de::Host(visitor)),
@@ -321,8 +321,8 @@ impl<'de> serde::Deserializer<'de> for Value {
         V: ::serde::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         match self {
-            Value::Null => visitor.take_none(),
-            _ => visitor.take_some(&mut <crate::number::__Yer5<'_> as ::core::convert::From<_>>::from(self)),
+            Value::Null => visitor.take(::serde::de::Take::None),
+            _ => visitor.take_over(&mut <crate::number::__Yer5<'_> as ::core::convert::From<_>>::from(self), ::serde::de::Over::Some),
         }
     }
 
@@ -341,7 +341,7 @@ impl<'de> serde::Deserializer<'de> for Value {
             Value::String(variant) => { let (__d, __s) = (&mut crate::number::__Yer5::__bos(), <crate::number::__Durum5<'_> as ::core::convert::From<_>>::from(EnumDeserializer {
                 variant,
                 value: None,
-            })); visitor.take_enum(__d, __s) },
+            })); visitor.take_whole(__d, __s, ::serde::de::Whole::Enum) },
             other => Err(serde::de::Error::invalid_type(
                 other.unexpected(),
                 &"string or map",
@@ -368,7 +368,7 @@ impl<'de> serde::Deserializer<'de> for Value {
         }
 
         let _ = name;
-        visitor.take_newtype(&mut <crate::number::__Yer5<'_> as ::core::convert::From<_>>::from(self))
+        visitor.take_over(&mut <crate::number::__Yer5<'_> as ::core::convert::From<_>>::from(self), ::serde::de::Over::Newtype)
     }
 
     fn deserialize_bool<V>(self, visitor: V) -> Result<V::Value, Error>
@@ -376,7 +376,7 @@ impl<'de> serde::Deserializer<'de> for Value {
         V: ::serde::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         match self {
-            Value::Bool(v) => visitor.take_bool(v),
+            Value::Bool(v) => visitor.take(::serde::de::Take::Bool(v)),
             _ => Err(self.invalid_type(&::serde::de::Wanted::new(&visitor))),
         }
     }
@@ -401,7 +401,7 @@ impl<'de> serde::Deserializer<'de> for Value {
     { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         match self {
             #[cfg(any(feature = "std", feature = "alloc"))]
-            Value::String(v) => visitor.take_string(v),
+            Value::String(v) => visitor.take(::serde::de::Take::String(v)),
             _ => Err(self.invalid_type(&::serde::de::Wanted::new(&visitor))),
         }
     }
@@ -419,7 +419,7 @@ impl<'de> serde::Deserializer<'de> for Value {
     { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         match self {
             #[cfg(any(feature = "std", feature = "alloc"))]
-            Value::String(v) => visitor.take_string(v),
+            Value::String(v) => visitor.take(::serde::de::Take::String(v)),
             Value::Array(v) => visit_array(v, ::serde::de::Host(visitor)),
             _ => Err(self.invalid_type(&::serde::de::Wanted::new(&visitor))),
         }
@@ -430,7 +430,7 @@ impl<'de> serde::Deserializer<'de> for Value {
         V: ::serde::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         match self {
-            Value::Null => visitor.take_unit(),
+            Value::Null => visitor.take(::serde::de::Take::Unit),
             _ => Err(self.invalid_type(&::serde::de::Wanted::new(&visitor))),
         }
     }
@@ -509,7 +509,7 @@ impl<'de> serde::Deserializer<'de> for Value {
         V: ::serde::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         drop(self);
-        visitor.take_unit()
+        visitor.take(::serde::de::Take::Unit)
     }
 }
 
@@ -597,7 +597,7 @@ impl<'de> VariantAccess<'de> for VariantDeserializer {
         match self.value {
             Some(Value::Array(v)) => {
                 if v.is_empty() {
-                    visitor.take_unit()
+                    visitor.take(::serde::de::Take::Unit)
                 } else {
                     visit_array(v, ::serde::de::Host(visitor))
                 }
@@ -797,7 +797,7 @@ macro_rules! deserialize_value_ref_number {
         { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
             match self {
                 Value::Number(n) => n.deserialize_any(visitor.0),
-                _ => Err(self.invalid_type(&visitor)),
+                _ => Err(self.invalid_type(&::serde::de::Wanted::new(&visitor.0))),
             }
         }
 
@@ -992,7 +992,7 @@ impl<'de> serde::Deserializer<'de> for &'de Value {
     { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         match *self {
             Value::Bool(v) => visitor.visit_bool(v),
-            _ => Err(self.invalid_type(&visitor)),
+            _ => Err(self.invalid_type(&::serde::de::Wanted::new(&visitor.0))),
         }
     }
 
@@ -1009,7 +1009,7 @@ impl<'de> serde::Deserializer<'de> for &'de Value {
     { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         match self {
             Value::String(v) => visitor.visit_borrowed_str(v),
-            _ => Err(self.invalid_type(&visitor)),
+            _ => Err(self.invalid_type(&::serde::de::Wanted::new(&visitor.0))),
         }
     }
 
@@ -1027,7 +1027,7 @@ impl<'de> serde::Deserializer<'de> for &'de Value {
         match self {
             Value::String(v) => visitor.visit_borrowed_str(v),
             Value::Array(v) => visit_array_ref(v, visitor),
-            _ => Err(self.invalid_type(&visitor)),
+            _ => Err(self.invalid_type(&::serde::de::Wanted::new(&visitor.0))),
         }
     }
 
@@ -1044,7 +1044,7 @@ impl<'de> serde::Deserializer<'de> for &'de Value {
     { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         match *self {
             Value::Null => visitor.visit_unit(),
-            _ => Err(self.invalid_type(&visitor)),
+            _ => Err(self.invalid_type(&::serde::de::Wanted::new(&visitor.0))),
         }
     }
 
@@ -1061,7 +1061,7 @@ impl<'de> serde::Deserializer<'de> for &'de Value {
     { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         match self {
             Value::Array(v) => visit_array_ref(v, visitor),
-            _ => Err(self.invalid_type(&visitor)),
+            _ => Err(self.invalid_type(&::serde::de::Wanted::new(&visitor.0))),
         }
     }
 
@@ -1090,7 +1090,7 @@ impl<'de> serde::Deserializer<'de> for &'de Value {
     { #[allow(unused_imports)] use ::serde::de::Visitor as _; let visitor = ::serde::de::Host(visitor);
         match self {
             Value::Object(v) => v.deserialize_any(visitor.0),
-            _ => Err(self.invalid_type(&visitor)),
+            _ => Err(self.invalid_type(&::serde::de::Wanted::new(&visitor.0))),
         }
     }
 
@@ -1106,7 +1106,7 @@ impl<'de> serde::Deserializer<'de> for &'de Value {
         match self {
             Value::Array(v) => visit_array_ref(v, visitor),
             Value::Object(v) => v.deserialize_any(visitor.0),
-            _ => Err(self.invalid_type(&visitor)),
+            _ => Err(self.invalid_type(&::serde::de::Wanted::new(&visitor.0))),
         }
     }
 
@@ -1193,7 +1193,7 @@ impl<'de> VariantAccess<'de> for VariantRefDeserializer<'de> {
         match self.value {
             Some(Value::Array(v)) => {
                 if v.is_empty() {
-                    visitor.take_unit()
+                    visitor.take(::serde::de::Take::Unit)
                 } else {
                     visit_array_ref(v, ::serde::de::Host(visitor))
                 }
@@ -1474,9 +1474,9 @@ impl<'de> serde::Deserializer<'de> for MapKeyDeserializer<'de> {
         V: ::serde::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         if self.key == "true" {
-            visitor.take_bool(true)
+            visitor.take(::serde::de::Take::Bool(true))
         } else if self.key == "false" {
-            visitor.take_bool(false)
+            visitor.take(::serde::de::Take::Bool(false))
         } else {
             Err(serde::de::Error::invalid_type(
                 Unexpected::Str(&self.key),
@@ -1491,7 +1491,7 @@ impl<'de> serde::Deserializer<'de> for MapKeyDeserializer<'de> {
         V: ::serde::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         // Map keys cannot be null.
-        visitor.take_some(&mut <crate::number::__Yer5<'_> as ::core::convert::From<_>>::from(self))
+        visitor.take_over(&mut <crate::number::__Yer5<'_> as ::core::convert::From<_>>::from(self), ::serde::de::Over::Some)
     }
 
     #[inline]
@@ -1503,7 +1503,7 @@ impl<'de> serde::Deserializer<'de> for MapKeyDeserializer<'de> {
     where
         V: ::serde::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde::de::Visitor as _;
-        visitor.take_newtype(&mut <crate::number::__Yer5<'_> as ::core::convert::From<_>>::from(self))
+        visitor.take_over(&mut <crate::number::__Yer5<'_> as ::core::convert::From<_>>::from(self), ::serde::de::Over::Newtype)
     }
 
     fn deserialize_enum<V>(
@@ -1623,9 +1623,9 @@ impl<'de> de::Deserializer<'de> for BorrowedCowStrDeserializer<'de> {
         V: ::serde::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde::de::Visitor as _;
         match self.value {
-            Cow::Borrowed(string) => visitor.take_borrowed_str(string),
+            Cow::Borrowed(string) => visitor.take(::serde::de::Take::BorrowedStr(string)),
             #[cfg(any(feature = "std", feature = "alloc"))]
-            Cow::Owned(string) => visitor.take_string(string),
+            Cow::Owned(string) => visitor.take(::serde::de::Take::String(string)),
             #[cfg(not(any(feature = "std", feature = "alloc")))]
             Cow::Owned(_) => unreachable!(),
         }
@@ -1633,14 +1633,14 @@ impl<'de> de::Deserializer<'de> for BorrowedCowStrDeserializer<'de> {
 
     fn deserialize_enum<V>(
         self,
-        _name: &str,
+        _name: &'static str,
         _variants: &'static [&'static str],
         visitor: V,
     ) -> Result<V::Value, Error>
     where
         V: ::serde::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde::de::Visitor as _;
-        { let (__d, __s) = (&mut crate::number::__Yer5::__bos(), <crate::number::__Durum5<'_> as ::core::convert::From<_>>::from(self)); visitor.take_enum(__d, __s) }
+        { let (__d, __s) = (&mut crate::number::__Yer5::__bos(), <crate::number::__Durum5<'_> as ::core::convert::From<_>>::from(self)); visitor.take_whole(__d, __s, ::serde::de::Whole::Enum) }
     }
 
     forward_to_deserialize_any! {

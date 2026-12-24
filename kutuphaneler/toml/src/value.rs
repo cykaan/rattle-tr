@@ -538,15 +538,15 @@ impl<'de> de::Deserializer<'de> for Value {
         V: ::serde_core::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde_core::de::Visitor as _;
         match self {
-            Self::Boolean(v) => visitor.take_bool(v),
-            Self::Integer(n) => visitor.take_i64(n),
-            Self::Float(n) => visitor.take_f64(n),
-            Self::String(v) => visitor.take_string(v),
-            Self::Datetime(v) => visitor.take_string(v.to_string()),
+            Self::Boolean(v) => visitor.take(::serde_core::de::Take::Bool(v)),
+            Self::Integer(n) => visitor.take(::serde_core::de::Take::I64(n)),
+            Self::Float(n) => visitor.take(::serde_core::de::Take::F64(n)),
+            Self::String(v) => visitor.take(::serde_core::de::Take::String(v)),
+            Self::Datetime(v) => visitor.take(::serde_core::de::Take::String(v.to_string())),
             Self::Array(v) => {
                 let len = v.len();
                 let mut deserializer = SeqDeserializer::new(v);
-                let seq = { let mut __s = <crate::value::__Durum4<'_> as ::core::convert::From<_>>::from(deserializer); let __o = visitor.take_seq_lent(&mut crate::value::__Yer4::__bos(), &mut __s); deserializer = crate::value::__Geri4::__geri(__s); __o }?;
+                let seq = { let mut __s = <crate::value::__Durum4<'_> as ::core::convert::From<_>>::from(deserializer); let __o = visitor.take_lent(&mut crate::value::__Yer4::__bos(), &mut __s, ::serde_core::de::Walk::Seq); deserializer = crate::value::__Geri4::__geri(__s); __o }?;
                 let remaining = deserializer.iter.len();
                 if remaining == 0 {
                     Ok(seq)
@@ -557,7 +557,7 @@ impl<'de> de::Deserializer<'de> for Value {
             Self::Table(v) => {
                 let len = v.len();
                 let mut deserializer = MapDeserializer::new(v);
-                let map = { let mut __s = <crate::value::__Durum4<'_> as ::core::convert::From<_>>::from(deserializer); let __o = visitor.take_map_lent(&mut crate::value::__Yer4::__bos(), &mut __s); deserializer = crate::value::__Geri4::__geri(__s); __o }?;
+                let map = { let mut __s = <crate::value::__Durum4<'_> as ::core::convert::From<_>>::from(deserializer); let __o = visitor.take_lent(&mut crate::value::__Yer4::__bos(), &mut __s, ::serde_core::de::Walk::Map); deserializer = crate::value::__Geri4::__geri(__s); __o }?;
                 let remaining = deserializer.iter.len();
                 if remaining == 0 {
                     Ok(map)
@@ -593,7 +593,7 @@ impl<'de> de::Deserializer<'de> for Value {
                     ))
                 } else {
                     let deserializer = MapDeserializer::new(variant);
-                    { let (__d, __s) = (&mut crate::value::__Yer4::__bos(), <crate::value::__Durum4<'_> as ::core::convert::From<_>>::from(deserializer)); visitor.take_enum(__d, __s) }
+                    { let (__d, __s) = (&mut crate::value::__Yer4::__bos(), <crate::value::__Durum4<'_> as ::core::convert::From<_>>::from(deserializer)); visitor.take_whole(__d, __s, ::serde_core::de::Whole::Enum) }
                 }
             }
             _ => Err(de::Error::invalid_type(
@@ -609,7 +609,7 @@ impl<'de> de::Deserializer<'de> for Value {
     where
         V: ::serde_core::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde_core::de::Visitor as _;
-        visitor.take_some(&mut <crate::value::__Yer4<'_> as ::core::convert::From<_>>::from(self))
+        visitor.take_over(&mut <crate::value::__Yer4<'_> as ::core::convert::From<_>>::from(self), ::serde_core::de::Over::Some)
     }
 
     fn deserialize_newtype_struct<V>(
@@ -620,7 +620,7 @@ impl<'de> de::Deserializer<'de> for Value {
     where
         V: ::serde_core::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde_core::de::Visitor as _;
-        visitor.take_newtype(&mut <crate::value::__Yer4<'_> as ::core::convert::From<_>>::from(self))
+        visitor.take_over(&mut <crate::value::__Yer4<'_> as ::core::convert::From<_>>::from(self), ::serde_core::de::Over::Newtype)
     }
 
     fn deserialize_struct<V>(

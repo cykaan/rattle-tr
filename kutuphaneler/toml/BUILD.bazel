@@ -33,6 +33,7 @@ rattle_test(
 # Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
 rattle_library(
     name = "toml.kanitli",
+    large = True,
     const_eval = True,
     crate_features = ["rattle", "display", "parse", "serde", "std"],
     root = "src/lib.rs",

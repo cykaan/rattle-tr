@@ -7,7 +7,7 @@ load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 rattle_library(
     name = "serde_spanned",
     const_eval = True,
-    crate_features = ["alloc", "serde", "std"],
+    crate_features = ["rattle", "alloc", "serde", "std"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
@@ -22,7 +22,7 @@ rattle_library(
 rattle_library(
     name = "serde_spanned.kanitli",
     const_eval = True,
-    crate_features = ["alloc", "serde", "std"],
+    crate_features = ["rattle", "alloc", "serde", "std"],
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
     deps = [

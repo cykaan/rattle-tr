@@ -225,7 +225,7 @@ where
                         field => {
                             return Err(serde_core::de::Error::unknown_field(
                                 field,
-                                &[START_FIELD, END_FIELD, VALUE_FIELD],
+                                (const { &[START_FIELD, END_FIELD, VALUE_FIELD] }),
                             ));
                         }
                     }

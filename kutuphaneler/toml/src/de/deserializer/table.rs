@@ -26,7 +26,7 @@ impl<'de> serde_core::Deserializer<'de> for TableDeserializer<'de> {
     where
         V: ::serde_core::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde_core::de::Visitor as _;
-        { let (__d, __s) = (&mut crate::de::deserializer::array::__Yer3::__bos(), <crate::de::deserializer::array::__Durum3<'_> as ::core::convert::From<_>>::from(TableMapAccess::new(self))); visitor.take_map(__d, __s) }
+        { let (__d, __s) = (&mut crate::de::deserializer::array::__Yer3::__bos(), <crate::de::deserializer::array::__Durum3<'_> as ::core::convert::From<_>>::from(TableMapAccess::new(self))); visitor.take_whole(__d, __s, ::serde_core::de::Whole::Map) }
     }
 
     // `None` is interpreted as a missing field so be sure to implement `Some`
@@ -35,7 +35,7 @@ impl<'de> serde_core::Deserializer<'de> for TableDeserializer<'de> {
     where
         V: ::serde_core::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde_core::de::Visitor as _;
-        visitor.take_some(&mut <crate::de::deserializer::array::__Yer3<'_> as ::core::convert::From<_>>::from(self))
+        visitor.take_over(&mut <crate::de::deserializer::array::__Yer3<'_> as ::core::convert::From<_>>::from(self), ::serde_core::de::Over::Some)
     }
 
     fn deserialize_newtype_struct<V>(
@@ -46,7 +46,7 @@ impl<'de> serde_core::Deserializer<'de> for TableDeserializer<'de> {
     where
         V: ::serde_core::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde_core::de::Visitor as _;
-        visitor.take_newtype(&mut <crate::de::deserializer::array::__Yer3<'_> as ::core::convert::From<_>>::from(self))
+        visitor.take_over(&mut <crate::de::deserializer::array::__Yer3<'_> as ::core::convert::From<_>>::from(self), ::serde_core::de::Over::Newtype)
     }
 
     fn deserialize_struct<V>(
@@ -87,7 +87,7 @@ impl<'de> serde_core::Deserializer<'de> for TableDeserializer<'de> {
                 Some(self.span),
             ))
         } else {
-            { let (__d, __s) = (&mut crate::de::deserializer::array::__Yer3::__bos(), <crate::de::deserializer::array::__Durum3<'_> as ::core::convert::From<_>>::from(TableMapAccess::new(self))); visitor.take_enum(__d, __s) }
+            { let (__d, __s) = (&mut crate::de::deserializer::array::__Yer3::__bos(), <crate::de::deserializer::array::__Durum3<'_> as ::core::convert::From<_>>::from(TableMapAccess::new(self))); visitor.take_whole(__d, __s, ::serde_core::de::Whole::Enum) }
         }
     }
 

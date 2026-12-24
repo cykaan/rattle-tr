@@ -1044,7 +1044,7 @@ mod content {
             let content = $content;
             let len = content.len();
             let mut rest: Held<'_, '_, E> = Held::Seq(content.into_iter());
-            match $visitor.take_seq(&mut rest, ()) {
+            match $visitor.take_whole(&mut rest, (), crate::de::Whole::Seq) {
                 Ok(value) => match rest.len() {
                     0 => Ok(value),
                     // First argument is the number of elements in the data, second
@@ -1061,7 +1061,7 @@ mod content {
             let content = $content;
             let len = content.len();
             let mut rest: Held<'_, '_, E> = Held::Map(content.into_iter(), None);
-            match $visitor.take_map(&mut rest, ()) {
+            match $visitor.take_whole(&mut rest, (), crate::de::Whole::Map) {
                 Ok(value) => match rest.len() {
                     0 => Ok(value),
                     // First argument is the number of elements in the data, second
@@ -1078,7 +1078,7 @@ mod content {
             let content = $content;
             let len = content.len();
             let mut rest: Held<'_, '_, E> = Held::SeqRef(content.iter());
-            match $visitor.take_seq(&mut rest, ()) {
+            match $visitor.take_whole(&mut rest, (), crate::de::Whole::Seq) {
                 Ok(value) => match rest.len() {
                     0 => Ok(value),
                     // First argument is the number of elements in the data, second
@@ -1095,7 +1095,7 @@ mod content {
             let content = $content;
             let len = content.len();
             let mut rest: Held<'_, '_, E> = Held::MapRef(content.iter(), None);
-            match $visitor.take_map(&mut rest, ()) {
+            match $visitor.take_whole(&mut rest, (), crate::de::Whole::Map) {
                 Ok(value) => match rest.len() {
                     0 => Ok(value),
                     // First argument is the number of elements in the data, second
@@ -1813,8 +1813,14 @@ mod content {
         #[inline]
         fn raw_next_value<T: crate::de::Grab<'de, Self>>(&mut self, _: &mut (), seed: T) -> Result<T::Value, E> {
             let next = match self {
-                Held::Map(_, value) | Held::FlatStruct(_, value, _) => value.take().map(|it| Held::Value(Some(it))),
-                Held::MapRef(_, value) | Held::FlatMap(_, value) => value.take().map(Held::Ref),
+                Held::Map(_, value) | Held::FlatStruct(_, value, _) => match value.take() {
+                    Some(it) => Some(Held::Value(Some(it))),
+                    None => None,
+                },
+                Held::MapRef(_, value) | Held::FlatMap(_, value) => match value.take() {
+                    Some(it) => Some(Held::Ref(it)),
+                    None => None,
+                },
                 _ => None,
             };
             match next {
@@ -1923,14 +1929,14 @@ mod content {
             V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::U8(v) => visitor.take_u8(v),
-                Content::U16(v) => visitor.take_u16(v),
-                Content::U32(v) => visitor.take_u32(v),
-                Content::U64(v) => visitor.take_u64(v),
-                Content::I8(v) => visitor.take_i8(v),
-                Content::I16(v) => visitor.take_i16(v),
-                Content::I32(v) => visitor.take_i32(v),
-                Content::I64(v) => visitor.take_i64(v),
+                Content::U8(v) => visitor.take(crate::de::Take::U8(v)),
+                Content::U16(v) => visitor.take(crate::de::Take::U16(v)),
+                Content::U32(v) => visitor.take(crate::de::Take::U32(v)),
+                Content::U64(v) => visitor.take(crate::de::Take::U64(v)),
+                Content::I8(v) => visitor.take(crate::de::Take::I8(v)),
+                Content::I16(v) => visitor.take(crate::de::Take::I16(v)),
+                Content::I32(v) => visitor.take(crate::de::Take::I32(v)),
+                Content::I64(v) => visitor.take(crate::de::Take::I64(v)),
                 _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
@@ -1941,16 +1947,16 @@ mod content {
             V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::F32(v) => visitor.take_f32(v),
-                Content::F64(v) => visitor.take_f64(v),
-                Content::U8(v) => visitor.take_u8(v),
-                Content::U16(v) => visitor.take_u16(v),
-                Content::U32(v) => visitor.take_u32(v),
-                Content::U64(v) => visitor.take_u64(v),
-                Content::I8(v) => visitor.take_i8(v),
-                Content::I16(v) => visitor.take_i16(v),
-                Content::I32(v) => visitor.take_i32(v),
-                Content::I64(v) => visitor.take_i64(v),
+                Content::F32(v) => visitor.take(crate::de::Take::F32(v)),
+                Content::F64(v) => visitor.take(crate::de::Take::F64(v)),
+                Content::U8(v) => visitor.take(crate::de::Take::U8(v)),
+                Content::U16(v) => visitor.take(crate::de::Take::U16(v)),
+                Content::U32(v) => visitor.take(crate::de::Take::U32(v)),
+                Content::U64(v) => visitor.take(crate::de::Take::U64(v)),
+                Content::I8(v) => visitor.take(crate::de::Take::I8(v)),
+                Content::I16(v) => visitor.take(crate::de::Take::I16(v)),
+                Content::I32(v) => visitor.take(crate::de::Take::I32(v)),
+                Content::I64(v) => visitor.take(crate::de::Take::I64(v)),
                 _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
@@ -2130,26 +2136,26 @@ mod content {
             V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::Bool(v) => visitor.take_bool(v),
-                Content::U8(v) => visitor.take_u8(v),
-                Content::U16(v) => visitor.take_u16(v),
-                Content::U32(v) => visitor.take_u32(v),
-                Content::U64(v) => visitor.take_u64(v),
-                Content::I8(v) => visitor.take_i8(v),
-                Content::I16(v) => visitor.take_i16(v),
-                Content::I32(v) => visitor.take_i32(v),
-                Content::I64(v) => visitor.take_i64(v),
-                Content::F32(v) => visitor.take_f32(v),
-                Content::F64(v) => visitor.take_f64(v),
-                Content::Char(v) => visitor.take_char(v),
-                Content::String(v) => visitor.take_string(v),
-                Content::Str(v) => visitor.take_borrowed_str(v),
-                Content::ByteBuf(v) => visitor.take_byte_buf(v),
-                Content::Bytes(v) => visitor.take_borrowed_bytes(v),
-                Content::Unit => visitor.take_unit(),
-                Content::None => visitor.take_none(),
-                Content::Some(v) => visitor.take_some(&mut Held::Value(Some(*v))),
-                Content::Newtype(v) => visitor.take_newtype(&mut Held::Value(Some(*v))),
+                Content::Bool(v) => visitor.take(crate::de::Take::Bool(v)),
+                Content::U8(v) => visitor.take(crate::de::Take::U8(v)),
+                Content::U16(v) => visitor.take(crate::de::Take::U16(v)),
+                Content::U32(v) => visitor.take(crate::de::Take::U32(v)),
+                Content::U64(v) => visitor.take(crate::de::Take::U64(v)),
+                Content::I8(v) => visitor.take(crate::de::Take::I8(v)),
+                Content::I16(v) => visitor.take(crate::de::Take::I16(v)),
+                Content::I32(v) => visitor.take(crate::de::Take::I32(v)),
+                Content::I64(v) => visitor.take(crate::de::Take::I64(v)),
+                Content::F32(v) => visitor.take(crate::de::Take::F32(v)),
+                Content::F64(v) => visitor.take(crate::de::Take::F64(v)),
+                Content::Char(v) => visitor.take(crate::de::Take::Char(v)),
+                Content::String(v) => visitor.take(crate::de::Take::String(v)),
+                Content::Str(v) => visitor.take(crate::de::Take::BorrowedStr(v)),
+                Content::ByteBuf(v) => visitor.take(crate::de::Take::ByteBuf(v)),
+                Content::Bytes(v) => visitor.take(crate::de::Take::BorrowedBytes(v)),
+                Content::Unit => visitor.take(crate::de::Take::Unit),
+                Content::None => visitor.take(crate::de::Take::None),
+                Content::Some(v) => visitor.take_over(&mut Held::Value(Some(*v)), crate::de::Over::Some),
+                Content::Newtype(v) => visitor.take_over(&mut Held::Value(Some(*v)), crate::de::Over::Newtype),
                 Content::Seq(v) => visit_content_seq!(v, visitor),
                 Content::Map(v) => visit_content_map!(v, visitor),
             }
@@ -2161,7 +2167,7 @@ mod content {
             V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::Bool(v) => visitor.take_bool(v),
+                Content::Bool(v) => visitor.take(crate::de::Take::Bool(v)),
                 _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
@@ -2252,9 +2258,9 @@ mod content {
             V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::Char(v) => visitor.take_char(v),
-                Content::String(v) => visitor.take_string(v),
-                Content::Str(v) => visitor.take_borrowed_str(v),
+                Content::Char(v) => visitor.take(crate::de::Take::Char(v)),
+                Content::String(v) => visitor.take(crate::de::Take::String(v)),
+                Content::Str(v) => visitor.take(crate::de::Take::BorrowedStr(v)),
                 _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
@@ -2273,10 +2279,10 @@ mod content {
             V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::String(v) => visitor.take_string(v),
-                Content::Str(v) => visitor.take_borrowed_str(v),
-                Content::ByteBuf(v) => visitor.take_byte_buf(v),
-                Content::Bytes(v) => visitor.take_borrowed_bytes(v),
+                Content::String(v) => visitor.take(crate::de::Take::String(v)),
+                Content::Str(v) => visitor.take(crate::de::Take::BorrowedStr(v)),
+                Content::ByteBuf(v) => visitor.take(crate::de::Take::ByteBuf(v)),
+                Content::Bytes(v) => visitor.take(crate::de::Take::BorrowedBytes(v)),
                 _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
@@ -2295,10 +2301,10 @@ mod content {
             V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::String(v) => visitor.take_string(v),
-                Content::Str(v) => visitor.take_borrowed_str(v),
-                Content::ByteBuf(v) => visitor.take_byte_buf(v),
-                Content::Bytes(v) => visitor.take_borrowed_bytes(v),
+                Content::String(v) => visitor.take(crate::de::Take::String(v)),
+                Content::Str(v) => visitor.take(crate::de::Take::BorrowedStr(v)),
+                Content::ByteBuf(v) => visitor.take(crate::de::Take::ByteBuf(v)),
+                Content::Bytes(v) => visitor.take(crate::de::Take::BorrowedBytes(v)),
                 Content::Seq(v) => visit_content_seq!(v, visitor),
                 _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
@@ -2310,10 +2316,10 @@ mod content {
             V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::None => visitor.take_none(),
-                Content::Some(v) => visitor.take_some(&mut Held::Value(Some(*v))),
-                Content::Unit => visitor.take_unit(),
-                _ => visitor.take_some(&mut Held::Value(Some(self.content))),
+                Content::None => visitor.take(crate::de::Take::None),
+                Content::Some(v) => visitor.take_over(&mut Held::Value(Some(*v)), crate::de::Over::Some),
+                Content::Unit => visitor.take(crate::de::Take::Unit),
+                _ => visitor.take_over(&mut Held::Value(Some(self.content)), crate::de::Over::Some),
             }
         }
 
@@ -2323,7 +2329,7 @@ mod content {
             V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::Unit => visitor.take_unit(),
+                Content::Unit => visitor.take(crate::de::Take::Unit),
 
                 // Allow deserializing newtype variant containing unit.
                 //
@@ -2334,7 +2340,7 @@ mod content {
                 //     }
                 //
                 // We want {"result":"Success"} to deserialize into Response<()>.
-                Content::Map(ref v) if v.is_empty() => visitor.take_unit(),
+                Content::Map(ref v) if v.is_empty() => visitor.take(crate::de::Take::Unit),
                 _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
@@ -2363,8 +2369,8 @@ mod content {
                 //
                 // We want {"topic":"Info"} to deserialize even though
                 // ordinarily unit structs do not deserialize from empty map/seq.
-                Content::Map(ref v) if v.is_empty() => visitor.take_unit(),
-                Content::Seq(ref v) if v.is_empty() => visitor.take_unit(),
+                Content::Map(ref v) if v.is_empty() => visitor.take(crate::de::Take::Unit),
+                Content::Seq(ref v) if v.is_empty() => visitor.take(crate::de::Take::Unit),
                 _ => self.as_any(visitor),
             }
         }
@@ -2379,8 +2385,8 @@ mod content {
             V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::Newtype(v) => visitor.take_newtype(&mut Held::Value(Some(*v))),
-                _ => visitor.take_newtype(&mut Held::Value(Some(self.content))),
+                Content::Newtype(v) => visitor.take_over(&mut Held::Value(Some(*v)), crate::de::Over::Newtype),
+                _ => visitor.take_over(&mut Held::Value(Some(self.content)), crate::de::Over::Newtype),
             }
         }
 
@@ -2484,7 +2490,7 @@ mod content {
                 }
             };
 
-            visitor.take_enum(&mut Held::Enum(variant, value), ())
+            visitor.take_whole(&mut Held::Enum(variant, value), (), crate::de::Whole::Enum)
         }
 
         fn as_identifier<'a, V>(self, visitor: V) -> Result<V::Value, E>
@@ -2493,12 +2499,12 @@ mod content {
             V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match self.content {
-                Content::String(v) => visitor.take_string(v),
-                Content::Str(v) => visitor.take_borrowed_str(v),
-                Content::ByteBuf(v) => visitor.take_byte_buf(v),
-                Content::Bytes(v) => visitor.take_borrowed_bytes(v),
-                Content::U8(v) => visitor.take_u8(v),
-                Content::U64(v) => visitor.take_u64(v),
+                Content::String(v) => visitor.take(crate::de::Take::String(v)),
+                Content::Str(v) => visitor.take(crate::de::Take::BorrowedStr(v)),
+                Content::ByteBuf(v) => visitor.take(crate::de::Take::ByteBuf(v)),
+                Content::Bytes(v) => visitor.take(crate::de::Take::BorrowedBytes(v)),
+                Content::U8(v) => visitor.take(crate::de::Take::U8(v)),
+                Content::U64(v) => visitor.take(crate::de::Take::U64(v)),
                 _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
@@ -2509,7 +2515,7 @@ mod content {
             V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             drop(self);
-            visitor.take_unit()
+            visitor.take(crate::de::Take::Unit)
         }
     }
 
@@ -2570,14 +2576,14 @@ mod content {
             V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match *self.content {
-                Content::U8(v) => visitor.take_u8(v),
-                Content::U16(v) => visitor.take_u16(v),
-                Content::U32(v) => visitor.take_u32(v),
-                Content::U64(v) => visitor.take_u64(v),
-                Content::I8(v) => visitor.take_i8(v),
-                Content::I16(v) => visitor.take_i16(v),
-                Content::I32(v) => visitor.take_i32(v),
-                Content::I64(v) => visitor.take_i64(v),
+                Content::U8(v) => visitor.take(crate::de::Take::U8(v)),
+                Content::U16(v) => visitor.take(crate::de::Take::U16(v)),
+                Content::U32(v) => visitor.take(crate::de::Take::U32(v)),
+                Content::U64(v) => visitor.take(crate::de::Take::U64(v)),
+                Content::I8(v) => visitor.take(crate::de::Take::I8(v)),
+                Content::I16(v) => visitor.take(crate::de::Take::I16(v)),
+                Content::I32(v) => visitor.take(crate::de::Take::I32(v)),
+                Content::I64(v) => visitor.take(crate::de::Take::I64(v)),
                 _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
@@ -2588,16 +2594,16 @@ mod content {
             V: crate::de::Accept<'de, Held<'a, 'de, E>>,
         {
             match *self.content {
-                Content::F32(v) => visitor.take_f32(v),
-                Content::F64(v) => visitor.take_f64(v),
-                Content::U8(v) => visitor.take_u8(v),
-                Content::U16(v) => visitor.take_u16(v),
-                Content::U32(v) => visitor.take_u32(v),
-                Content::U64(v) => visitor.take_u64(v),
-                Content::I8(v) => visitor.take_i8(v),
-                Content::I16(v) => visitor.take_i16(v),
-                Content::I32(v) => visitor.take_i32(v),
-                Content::I64(v) => visitor.take_i64(v),
+                Content::F32(v) => visitor.take(crate::de::Take::F32(v)),
+                Content::F64(v) => visitor.take(crate::de::Take::F64(v)),
+                Content::U8(v) => visitor.take(crate::de::Take::U8(v)),
+                Content::U16(v) => visitor.take(crate::de::Take::U16(v)),
+                Content::U32(v) => visitor.take(crate::de::Take::U32(v)),
+                Content::U64(v) => visitor.take(crate::de::Take::U64(v)),
+                Content::I8(v) => visitor.take(crate::de::Take::I8(v)),
+                Content::I16(v) => visitor.take(crate::de::Take::I16(v)),
+                Content::I32(v) => visitor.take(crate::de::Take::I32(v)),
+                Content::I64(v) => visitor.take(crate::de::Take::I64(v)),
                 _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
@@ -2620,27 +2626,27 @@ mod content {
             V: crate::de::Accept<'de, Self::Raw>,
         {
             match *self.content {
-                Content::Bool(v) => visitor.take_bool(v),
-                Content::U8(v) => visitor.take_u8(v),
-                Content::U16(v) => visitor.take_u16(v),
-                Content::U32(v) => visitor.take_u32(v),
-                Content::U64(v) => visitor.take_u64(v),
-                Content::I8(v) => visitor.take_i8(v),
-                Content::I16(v) => visitor.take_i16(v),
-                Content::I32(v) => visitor.take_i32(v),
-                Content::I64(v) => visitor.take_i64(v),
-                Content::F32(v) => visitor.take_f32(v),
-                Content::F64(v) => visitor.take_f64(v),
-                Content::Char(v) => visitor.take_char(v),
-                Content::String(ref v) => visitor.take_str(v),
-                Content::Str(v) => visitor.take_borrowed_str(v),
-                Content::ByteBuf(ref v) => visitor.take_bytes(v),
-                Content::Bytes(v) => visitor.take_borrowed_bytes(v),
-                Content::Unit => visitor.take_unit(),
-                Content::None => visitor.take_none(),
-                Content::Some(ref v) => visitor.take_some(&mut Held::Ref(v)),
+                Content::Bool(v) => visitor.take(crate::de::Take::Bool(v)),
+                Content::U8(v) => visitor.take(crate::de::Take::U8(v)),
+                Content::U16(v) => visitor.take(crate::de::Take::U16(v)),
+                Content::U32(v) => visitor.take(crate::de::Take::U32(v)),
+                Content::U64(v) => visitor.take(crate::de::Take::U64(v)),
+                Content::I8(v) => visitor.take(crate::de::Take::I8(v)),
+                Content::I16(v) => visitor.take(crate::de::Take::I16(v)),
+                Content::I32(v) => visitor.take(crate::de::Take::I32(v)),
+                Content::I64(v) => visitor.take(crate::de::Take::I64(v)),
+                Content::F32(v) => visitor.take(crate::de::Take::F32(v)),
+                Content::F64(v) => visitor.take(crate::de::Take::F64(v)),
+                Content::Char(v) => visitor.take(crate::de::Take::Char(v)),
+                Content::String(ref v) => visitor.take(crate::de::Take::Str(v)),
+                Content::Str(v) => visitor.take(crate::de::Take::BorrowedStr(v)),
+                Content::ByteBuf(ref v) => visitor.take(crate::de::Take::Bytes(v)),
+                Content::Bytes(v) => visitor.take(crate::de::Take::BorrowedBytes(v)),
+                Content::Unit => visitor.take(crate::de::Take::Unit),
+                Content::None => visitor.take(crate::de::Take::None),
+                Content::Some(ref v) => visitor.take_over(&mut Held::Ref(v), crate::de::Over::Some),
                 Content::Newtype(ref v) => {
-                    visitor.take_newtype(&mut Held::Ref(v))
+                    visitor.take_over(&mut Held::Ref(v), crate::de::Over::Newtype)
                 }
                 Content::Seq(ref v) => visit_content_seq_ref!(v, visitor),
                 Content::Map(ref v) => visit_content_map_ref!(v, visitor),
@@ -2652,7 +2658,7 @@ mod content {
             V: crate::de::Accept<'de, Self::Raw>,
         {
             match *self.content {
-                Content::Bool(v) => visitor.take_bool(v),
+                Content::Bool(v) => visitor.take(crate::de::Take::Bool(v)),
                 _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
@@ -2732,9 +2738,9 @@ mod content {
             V: crate::de::Accept<'de, Self::Raw>,
         {
             match *self.content {
-                Content::Char(v) => visitor.take_char(v),
-                Content::String(ref v) => visitor.take_str(v),
-                Content::Str(v) => visitor.take_borrowed_str(v),
+                Content::Char(v) => visitor.take(crate::de::Take::Char(v)),
+                Content::String(ref v) => visitor.take(crate::de::Take::Str(v)),
+                Content::Str(v) => visitor.take(crate::de::Take::BorrowedStr(v)),
                 _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
@@ -2744,10 +2750,10 @@ mod content {
             V: crate::de::Accept<'de, Self::Raw>,
         {
             match *self.content {
-                Content::String(ref v) => visitor.take_str(v),
-                Content::Str(v) => visitor.take_borrowed_str(v),
-                Content::ByteBuf(ref v) => visitor.take_bytes(v),
-                Content::Bytes(v) => visitor.take_borrowed_bytes(v),
+                Content::String(ref v) => visitor.take(crate::de::Take::Str(v)),
+                Content::Str(v) => visitor.take(crate::de::Take::BorrowedStr(v)),
+                Content::ByteBuf(ref v) => visitor.take(crate::de::Take::Bytes(v)),
+                Content::Bytes(v) => visitor.take(crate::de::Take::BorrowedBytes(v)),
                 _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
@@ -2764,10 +2770,10 @@ mod content {
             V: crate::de::Accept<'de, Self::Raw>,
         {
             match *self.content {
-                Content::String(ref v) => visitor.take_str(v),
-                Content::Str(v) => visitor.take_borrowed_str(v),
-                Content::ByteBuf(ref v) => visitor.take_bytes(v),
-                Content::Bytes(v) => visitor.take_borrowed_bytes(v),
+                Content::String(ref v) => visitor.take(crate::de::Take::Str(v)),
+                Content::Str(v) => visitor.take(crate::de::Take::BorrowedStr(v)),
+                Content::ByteBuf(ref v) => visitor.take(crate::de::Take::Bytes(v)),
+                Content::Bytes(v) => visitor.take(crate::de::Take::BorrowedBytes(v)),
                 Content::Seq(ref v) => visit_content_seq_ref!(v, visitor),
                 _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
@@ -2787,9 +2793,9 @@ mod content {
             // Covered by tests/test_enum_untagged.rs
             //      with_optional_field::*
             match *self.content {
-                Content::None => visitor.take_none(),
-                Content::Some(ref v) => visitor.take_some(&mut Held::Ref(v)),
-                Content::Unit => visitor.take_unit(),
+                Content::None => visitor.take(crate::de::Take::None),
+                Content::Some(ref v) => visitor.take_over(&mut Held::Ref(v), crate::de::Over::Some),
+                Content::Unit => visitor.take(crate::de::Take::Unit),
                 // This case is to support data formats which do not encode an
                 // indication whether a value is optional. An example of such a
                 // format is JSON, and a counterexample is RON. When requesting
@@ -2797,7 +2803,7 @@ mod content {
                 // `Visitor::visit_some` but we still must be able to
                 // deserialize the resulting Content into data structures with
                 // optional fields.
-                _ => visitor.take_some(&mut Held::Ref(self.content)),
+                _ => visitor.take_over(&mut Held::Ref(self.content), crate::de::Over::Some),
             }
         }
 
@@ -2806,7 +2812,7 @@ mod content {
             V: crate::de::Accept<'de, Self::Raw>,
         {
             match *self.content {
-                Content::Unit => visitor.take_unit(),
+                Content::Unit => visitor.take(crate::de::Take::Unit),
                 _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
@@ -2830,7 +2836,7 @@ mod content {
             //      newtype_struct
             match *self.content {
                 Content::Newtype(ref v) => {
-                    visitor.take_newtype(&mut Held::Ref(v))
+                    visitor.take_over(&mut Held::Ref(v), crate::de::Over::Newtype)
                 }
                 // This case is to support data formats that encode newtype
                 // structs and their underlying data the same, with no
@@ -2841,7 +2847,7 @@ mod content {
                 // JSON's `deserialize_any` never calls `visit_newtype_struct`
                 // but in this code we still must be able to deserialize the
                 // resulting Content into newtypes.
-                _ => visitor.take_newtype(&mut Held::Ref(self.content)),
+                _ => visitor.take_over(&mut Held::Ref(self.content), crate::de::Over::Newtype),
             }
         }
 
@@ -2939,7 +2945,7 @@ mod content {
                 }
             };
 
-            visitor.take_enum(&mut Held::EnumRef(variant, value), ())
+            visitor.take_whole(&mut Held::EnumRef(variant, value), (), crate::de::Whole::Enum)
         }
 
         fn deserialize_identifier<V>(self, visitor: V) -> Result<V::Value, Self::Error>
@@ -2947,12 +2953,12 @@ mod content {
             V: crate::de::Accept<'de, Self::Raw>,
         {
             match *self.content {
-                Content::String(ref v) => visitor.take_str(v),
-                Content::Str(v) => visitor.take_borrowed_str(v),
-                Content::ByteBuf(ref v) => visitor.take_bytes(v),
-                Content::Bytes(v) => visitor.take_borrowed_bytes(v),
-                Content::U8(v) => visitor.take_u8(v),
-                Content::U64(v) => visitor.take_u64(v),
+                Content::String(ref v) => visitor.take(crate::de::Take::Str(v)),
+                Content::Str(v) => visitor.take(crate::de::Take::BorrowedStr(v)),
+                Content::ByteBuf(ref v) => visitor.take(crate::de::Take::Bytes(v)),
+                Content::Bytes(v) => visitor.take(crate::de::Take::BorrowedBytes(v)),
+                Content::U8(v) => visitor.take(crate::de::Take::U8(v)),
+                Content::U64(v) => visitor.take(crate::de::Take::U64(v)),
                 _ => Err(self.invalid_type(&crate::de::Wanted::new(&visitor))),
             }
         }
@@ -2961,7 +2967,7 @@ mod content {
         where
             V: crate::de::Accept<'de, Self::Raw>,
         {
-            visitor.take_unit()
+            visitor.take(crate::de::Take::Unit)
         }
 
         fn __deserialize_content_v1<V>(self, visitor: V) -> Result<V::Value, Self::Error>
@@ -3304,7 +3310,7 @@ where
     {
         for entry in self.0 {
             if let Some((key, value)) = flat_map_take_entry(entry, variants) {
-                return visitor.take_enum(&mut Held::Enum(key, Some(value)), ());
+                return visitor.take_whole(&mut Held::Enum(key, Some(value)), (), crate::de::Whole::Enum);
             }
         }
 
@@ -3315,7 +3321,7 @@ where
     where
         V: crate::de::Accept<'de, Self::Raw>,
     {
-        visitor.take_map(&mut Held::FlatMap(self.0.iter(), None), ())
+        visitor.take_whole(&mut Held::FlatMap(self.0.iter(), None), (), crate::de::Whole::Map)
     }
 
     fn deserialize_struct<V>(
@@ -3327,14 +3333,14 @@ where
     where
         V: crate::de::Accept<'de, Self::Raw>,
     {
-        visitor.take_map(&mut Held::FlatStruct(self.0.iter_mut(), None, fields), ())
+        visitor.take_whole(&mut Held::FlatStruct(self.0.iter_mut(), None, fields), (), crate::de::Whole::Map)
     }
 
     fn deserialize_newtype_struct<V>(self, _name: &'static str, visitor: V) -> Result<V::Value, Self::Error>
     where
         V: crate::de::Accept<'de, Self::Raw>,
     {
-        visitor.take_newtype(&mut Held::Flat(Some(self.0)))
+        visitor.take_over(&mut Held::Flat(Some(self.0)), crate::de::Over::Newtype)
     }
 
     fn deserialize_option<V>(self, visitor: V) -> Result<V::Value, Self::Error>
@@ -3351,7 +3357,7 @@ where
     where
         V: crate::de::Accept<'de, Self::Raw>,
     {
-        visitor.take_unit()
+        visitor.take(crate::de::Take::Unit)
     }
 
     fn deserialize_unit_struct<V>(
@@ -3362,14 +3368,14 @@ where
     where
         V: crate::de::Accept<'de, Self::Raw>,
     {
-        visitor.take_unit()
+        visitor.take(crate::de::Take::Unit)
     }
 
     fn deserialize_ignored_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
         V: crate::de::Accept<'de, Self::Raw>,
     {
-        visitor.take_unit()
+        visitor.take(crate::de::Take::Unit)
     }
 
     forward_to_deserialize_other! {

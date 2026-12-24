@@ -28,9 +28,17 @@ fn eq_str(value: &Value, other: &str) -> bool {
     value.as_str() == Some(other)
 }
 
-#[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: Rattle boyutsuz tipi bu trait'in argümanı olarak almıyor
+#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle boyutsuz tipi bu trait'in argümanı olarak almıyor
 impl PartialEq<str> for Value {
     fn eq(&self, other: &str) -> bool {
+        eq_str(self, other)
+    }
+}
+
+// rattle-tr: karşı tarafı boyutsuz karşılaştırmanın gövdesi; Rattle'da trait'le yazılamıyor (rust2rattle).
+#[allow(dead_code)]
+impl Value  {
+    pub(crate) fn r2r_eq_str(&self, other: &str) -> bool {
         eq_str(self, other)
     }
 }

@@ -113,97 +113,119 @@ impl<'a, 'de, V: AnyAccept<'de>> Visitor<'de> for Wanted<'a, 'de, V> {
 }
 
 macro_rules! takes {
-    ($($(#[$attribute:meta])* $take:ident $visit:ident $call:ident $ty:ty;)*) => {
-        /// A visitor that takes an `R`'s values. Implement `Visitor` instead, which gives this. The methods are its own.
+    ($($(#[$attribute:meta])* $take:ident $visit:ident $ty:ty;)*) => {
+        /// A `Visitor`'s method that takes a value which is all there, with that value. See `Call`.
         #[allow(missing_docs)]
+        pub enum Take<'a, 'de> {
+            $($(#[$attribute])* $take($ty),)*
+            I128(&'a i128),
+            U128(&'a u128),
+            None,
+            Unit,
+        }
+        /// What an `R` goes on with: the value in an option or a newtype struct, or in a map's key that is one.
+        #[allow(missing_docs)]
+        #[derive(Clone, Copy)]
+        pub enum Over { Some, Newtype, KeySome, KeyNewtype }
+        /// What the visitor takes the parts of.
+        #[allow(missing_docs)]
+        #[derive(Clone, Copy)]
+        pub enum Whole { Seq, Map, Enum }
+        /// The same, where the format looks at what is left of them afterwards.
+        #[allow(missing_docs)]
+        #[derive(Clone, Copy)]
+        pub enum Walk { Seq, Map }
+        /// A visitor that takes an `R`'s values. Implement `Visitor` instead, which gives this.
+        ///
+        /// It has few methods, since a proof states all of them for each `V: Accept` of a generic method. `Take` has
+        /// no `R` in it, since a borrowed `R` there would need a bound that Rattle can't pass on.
         pub trait Accept<'de, R: Raw<'de>>: AnyAccept<'de> {
-            $($(#[$attribute])* fn $take(self, v: $ty) -> Result<Self::Value, R::Error>;)*
-            fn take_i128(self, v: i128) -> Result<Self::Value, R::Error>;
-            fn take_u128(self, v: u128) -> Result<Self::Value, R::Error>;
-            fn take_none(self) -> Result<Self::Value, R::Error>;
-            fn take_unit(self) -> Result<Self::Value, R::Error>;
-            fn take_some(self, from: &mut R) -> Result<Self::Value, R::Error>;
-            fn take_newtype(self, from: &mut R) -> Result<Self::Value, R::Error>;
-            fn take_key_some(self, from: &mut R) -> Result<Self::Value, R::Error>;
-            fn take_key_newtype(self, from: &mut R) -> Result<Self::Value, R::Error>;
-            fn take_seq(self, from: &mut R, state: R::State) -> Result<Self::Value, R::Error>;
-            fn take_map(self, from: &mut R, state: R::State) -> Result<Self::Value, R::Error>;
-            fn take_enum(self, from: &mut R, state: R::State) -> Result<Self::Value, R::Error>;
-            fn take_seq_lent(self, from: &mut R, state: &mut R::State) -> Result<Self::Value, R::Error>;
-            fn take_map_lent(self, from: &mut R, state: &mut R::State) -> Result<Self::Value, R::Error>;
+            /// Takes a value that is all there.
+            fn take(self, value: Take<'_, 'de>) -> Result<Self::Value, R::Error>;
+            /// Takes a value that has another one in it, which comes next.
+            fn take_over(self, from: &mut R, of: Over) -> Result<Self::Value, R::Error>;
+            /// Takes the parts of a value.
+            fn take_whole(self, from: &mut R, state: R::State, of: Whole) -> Result<Self::Value, R::Error>;
+            /// Takes the parts of a value, and leaves the rest.
+            fn take_lent(self, from: &mut R, state: &mut R::State, of: Walk) -> Result<Self::Value, R::Error>;
         }
         impl<'de, V: Visitor<'de>, R: Raw<'de>> Accept<'de, R> for V {
-            $($(#[$attribute])* #[inline]
-            fn $take(self, v: $ty) -> Result<V::Value, R::Error> { self.$visit(v) })*
-            #[inline]
-            fn take_i128(self, v: i128) -> Result<V::Value, R::Error> { self.visit_i128(v) }
-            #[inline]
-            fn take_u128(self, v: u128) -> Result<V::Value, R::Error> { self.visit_u128(v) }
-            #[inline]
-            fn take_none(self) -> Result<V::Value, R::Error> { self.visit_none() }
-            #[inline]
-            fn take_unit(self) -> Result<V::Value, R::Error> { self.visit_unit() }
-            #[inline]
-            fn take_some(self, from: &mut R) -> Result<V::Value, R::Error> { self.visit_some(Source(from)) }
-            #[inline]
-            fn take_newtype(self, from: &mut R) -> Result<V::Value, R::Error> { self.visit_newtype_struct(Source(from)) }
-            #[inline]
-            fn take_key_some(self, from: &mut R) -> Result<V::Value, R::Error> { self.visit_some(KeySource(from)) }
-            #[inline]
-            fn take_key_newtype(self, from: &mut R) -> Result<V::Value, R::Error> { self.visit_newtype_struct(KeySource(from)) }
-            #[inline]
-            fn take_seq(self, from: &mut R, state: R::State) -> Result<V::Value, R::Error> { self.visit_seq(Parts { from, state }) }
-            #[inline]
-            fn take_map(self, from: &mut R, state: R::State) -> Result<V::Value, R::Error> { self.visit_map(Parts { from, state }) }
-            #[inline]
-            fn take_enum(self, from: &mut R, state: R::State) -> Result<V::Value, R::Error> { self.visit_enum(Parts { from, state }) }
-            #[inline]
-            fn take_seq_lent(self, from: &mut R, state: &mut R::State) -> Result<V::Value, R::Error> { self.visit_seq(Lent { from, state }) }
-            #[inline]
-            fn take_map_lent(self, from: &mut R, state: &mut R::State) -> Result<V::Value, R::Error> { self.visit_map(Lent { from, state }) }
+            // Each caller knows which value it is, so nothing is left of the `match` there.
+            #[inline(always)]
+            fn take(self, value: Take<'_, 'de>) -> Result<V::Value, R::Error> {
+                match value {
+                    $($(#[$attribute])* Take::$take(v) => self.$visit(v),)*
+                    Take::I128(v) => self.visit_i128(*v),
+                    Take::U128(v) => self.visit_u128(*v),
+                    Take::None => self.visit_none(),
+                    Take::Unit => self.visit_unit(),
+                }
+            }
+            #[inline(always)]
+            fn take_over(self, from: &mut R, of: Over) -> Result<V::Value, R::Error> {
+                match of {
+                    Over::Some => self.visit_some(Source(from)),
+                    Over::Newtype => self.visit_newtype_struct(Source(from)),
+                    Over::KeySome => self.visit_some(KeySource(from)),
+                    Over::KeyNewtype => self.visit_newtype_struct(KeySource(from)),
+                }
+            }
+            #[inline(always)]
+            fn take_whole(self, from: &mut R, state: R::State, of: Whole) -> Result<V::Value, R::Error> {
+                match of {
+                    Whole::Seq => self.visit_seq(Parts { from, state }),
+                    Whole::Map => self.visit_map(Parts { from, state }),
+                    Whole::Enum => self.visit_enum(Parts { from, state }),
+                }
+            }
+            #[inline(always)]
+            fn take_lent(self, from: &mut R, state: &mut R::State, of: Walk) -> Result<V::Value, R::Error> {
+                match of {
+                    Walk::Seq => self.visit_seq(Lent { from, state }),
+                    Walk::Map => self.visit_map(Lent { from, state }),
+                }
+            }
         }
         /// A visitor whose types are hidden. It comes from a format without a `Raw`.
         impl<'de, V: IntoAny<'de>, R: Raw<'de>> Accept<'de, R> for crate::de::accept::Into<V> {
-            $($(#[$attribute])* fn $take(self, v: $ty) -> Result<Self::Value, R::Error> { settled(self.accept(Call::$call(v))) })*
-            fn take_i128(self, v: i128) -> Result<Self::Value, R::Error> { settled(self.accept(Call::I128(&v))) }
-            fn take_u128(self, v: u128) -> Result<Self::Value, R::Error> { settled(self.accept(Call::U128(&v))) }
-            fn take_none(self) -> Result<Self::Value, R::Error> { settled(self.accept(Call::None)) }
-            fn take_unit(self) -> Result<Self::Value, R::Error> { settled(self.accept(Call::Unit)) }
-            fn take_some(self, from: &mut R) -> Result<Self::Value, R::Error> { crate::de::Host(self).visit_some(Source(from)) }
-            fn take_newtype(self, from: &mut R) -> Result<Self::Value, R::Error> { crate::de::Host(self).visit_newtype_struct(Source(from)) }
-            fn take_key_some(self, from: &mut R) -> Result<Self::Value, R::Error> { crate::de::Host(self).visit_some(KeySource(from)) }
-            fn take_key_newtype(self, from: &mut R) -> Result<Self::Value, R::Error> { crate::de::Host(self).visit_newtype_struct(KeySource(from)) }
-            fn take_seq(self, from: &mut R, state: R::State) -> Result<Self::Value, R::Error> { crate::de::Host(self).visit_seq(Parts { from, state }) }
-            fn take_map(self, from: &mut R, state: R::State) -> Result<Self::Value, R::Error> { crate::de::Host(self).visit_map(Parts { from, state }) }
-            fn take_enum(self, from: &mut R, state: R::State) -> Result<Self::Value, R::Error> { crate::de::Host(self).visit_enum(Parts { from, state }) }
-            fn take_seq_lent(self, from: &mut R, state: &mut R::State) -> Result<Self::Value, R::Error> { crate::de::Host(self).visit_seq(Lent { from, state }) }
-            fn take_map_lent(self, from: &mut R, state: &mut R::State) -> Result<Self::Value, R::Error> { crate::de::Host(self).visit_map(Lent { from, state }) }
+            fn take(self, value: Take<'_, 'de>) -> Result<Self::Value, R::Error> {
+                settled(self.accept(match value {
+                    $($(#[$attribute])* Take::$take(v) => Call::$take(v),)*
+                    Take::I128(v) => Call::I128(v),
+                    Take::U128(v) => Call::U128(v),
+                    Take::None => Call::None,
+                    Take::Unit => Call::Unit,
+                }))
+            }
+            fn take_over(self, from: &mut R, of: Over) -> Result<Self::Value, R::Error> { crate::de::Host(self).take_over(from, of) }
+            fn take_whole(self, from: &mut R, state: R::State, of: Whole) -> Result<Self::Value, R::Error> { crate::de::Host(self).take_whole(from, state, of) }
+            fn take_lent(self, from: &mut R, state: &mut R::State, of: Walk) -> Result<Self::Value, R::Error> { crate::de::Host(self).take_lent(from, state, of) }
         }
     };
 }
 fn settled<T, E: Error>(result: Result<T, Halt>) -> Result<T, E> { keep_of(result) }
 
 takes! {
-    take_bool visit_bool Bool bool;
-    take_i8 visit_i8 I8 i8;
-    take_i16 visit_i16 I16 i16;
-    take_i32 visit_i32 I32 i32;
-    take_i64 visit_i64 I64 i64;
-    take_u8 visit_u8 U8 u8;
-    take_u16 visit_u16 U16 u16;
-    take_u32 visit_u32 U32 u32;
-    take_u64 visit_u64 U64 u64;
-    take_f32 visit_f32 F32 f32;
-    take_f64 visit_f64 F64 f64;
-    take_char visit_char Char char;
-    take_str visit_str Str &str;
-    take_borrowed_str visit_borrowed_str BorrowedStr &'de str;
+    Bool visit_bool bool;
+    I8 visit_i8 i8;
+    I16 visit_i16 i16;
+    I32 visit_i32 i32;
+    I64 visit_i64 i64;
+    U8 visit_u8 u8;
+    U16 visit_u16 u16;
+    U32 visit_u32 u32;
+    U64 visit_u64 u64;
+    F32 visit_f32 f32;
+    F64 visit_f64 f64;
+    Char visit_char char;
+    Str visit_str &'a str;
+    BorrowedStr visit_borrowed_str &'de str;
     #[cfg(any(feature = "std", feature = "alloc"))]
-    take_string visit_string String String;
-    take_bytes visit_bytes Bytes &[u8];
-    take_borrowed_bytes visit_borrowed_bytes BorrowedBytes &'de [u8];
+    String visit_string String;
+    Bytes visit_bytes &'a [u8];
+    BorrowedBytes visit_borrowed_bytes &'de [u8];
     #[cfg(any(feature = "std", feature = "alloc"))]
-    take_byte_buf visit_byte_buf ByteBuf Vec<u8>;
+    ByteBuf visit_byte_buf Vec<u8>;
 }
 
 macro_rules! raw {

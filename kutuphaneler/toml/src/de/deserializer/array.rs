@@ -23,7 +23,7 @@ impl<'de> serde_core::Deserializer<'de> for ArrayDeserializer<'de> {
     where
         V: ::serde_core::de::Accept<'de, Self::Raw>,
     { #[allow(unused_imports)] use ::serde_core::de::Visitor as _;
-        { let (__d, __s) = (&mut crate::de::deserializer::array::__Yer3::__bos(), <crate::de::deserializer::array::__Durum3<'_> as ::core::convert::From<_>>::from(ArraySeqAccess::new(self.input))); visitor.take_seq(__d, __s) }
+        { let (__d, __s) = (&mut crate::de::deserializer::array::__Yer3::__bos(), <crate::de::deserializer::array::__Durum3<'_> as ::core::convert::From<_>>::from(ArraySeqAccess::new(self.input))); visitor.take_whole(__d, __s, ::serde_core::de::Whole::Seq) }
     }
 
     fn deserialize_struct<V>(

@@ -60,6 +60,12 @@ where
     }
 }
 
+/// rattle-tr: somut yazıcıya yazmanın kanıtı yazıcının genel hâlinden gelir.
+#[inline]
+fn __r2r_yaz<W, F, R2rT: ?Sized + ::serde::Serialize>(value: &R2rT, ser: &mut Serializer < W , F >) -> ::core::result::Result<(), Error> where W : io :: Write, F : Formatter, {
+    ::serde::Serialize::serialize(value, ser)
+}
+
 impl<'a, W, F> ser::Serializer for &'a mut Serializer<W, F>
 where
     W: io::Write,
@@ -2320,7 +2326,7 @@ where
             self::BS => CharEscape::ReverseSolidus,
             self::UU => CharEscape::AsciiControl(byte),
             // Safety: the escape table does not contain any other type of character.
-            _ => { #[cfg(not(feature = "rattle"))] { unsafe { hint::unreachable_unchecked () } } #[cfg(feature = "rattle")] { unreachable!() } },
+            _ => { #[cfg(not(feature = "rattle"))] { unsafe { crate::__r2r_denetim::never () } } #[cfg(feature = "rattle")] { unreachable!() } },
         };
         tri!(formatter.write_char_escape(writer, char_escape));
     }
@@ -2385,7 +2391,7 @@ where
     T: ?Sized + Serialize,
 {
     let mut ser = Serializer::new(writer);
-    value.serialize(&mut ser)
+    __r2r_yaz(value, &mut ser)
 }
 
 /// Serialize the given data structure as pretty-printed JSON into the I/O
@@ -2405,7 +2411,7 @@ where
     T: ?Sized + Serialize,
 {
     let mut ser = Serializer::pretty(writer);
-    value.serialize(&mut ser)
+    __r2r_yaz(value, &mut ser)
 }
 
 /// Serialize the given data structure as a JSON byte vector.

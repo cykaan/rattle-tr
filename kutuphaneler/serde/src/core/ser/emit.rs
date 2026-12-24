@@ -123,20 +123,27 @@ impl<'a> Serialize for Other<'a> {
     }
 }
 
-/// Runs the code with the item as a `&T` for some `T: AnyEmit`.
-macro_rules! with {
-    ($item:ident => $run:expr) => {
-        match $item {
-            Item::Plain($item) => {
-                let $item = &$item;
-                $run
-            }
-            Item::Other($item) => {
-                let $item = &Other($item);
-                $run
-            }
+impl<'a> Serialize for Item<'a> {
+    #[inline]
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match *self {
+            Item::Plain(it) => it.write(serializer),
+            Item::Other(it) => emit_by_calls(&Other(it), serializer),
         }
-    };
+    }
+    #[inline]
+    fn __plain(&self) -> Option<Plain<'_>> {
+        match *self {
+            Item::Plain(it) => Some(it),
+            Item::Other(_) => None,
+        }
+    }
+    fn __emit(&self, out: &mut dyn Sink) -> Result<(), Stop> {
+        match *self {
+            Item::Plain(it) => it.__emit(out),
+            Item::Other(it) => it.emit(out),
+        }
+    }
 }
 
 /// Says that serializing failed. The serializer keeps its own error.
@@ -228,100 +235,79 @@ macro_rules! sink {
             }
             fn some(&mut self, value: Item<'_>) -> Result<(), Stop> {
                 let start = self.start()?;
-                let result = with!(value => start.serialize_some(value));
+                let result = start.serialize_some(&value);
                 self.finish(result)
             }
             fn newtype_struct(&mut self, name: &'static str, value: Item<'_>) -> Result<(), Stop> {
                 let start = self.start()?;
-                let result = with!(value => start.serialize_newtype_struct(name, value));
+                let result = start.serialize_newtype_struct(name, &value);
                 self.finish(result)
             }
             fn newtype_variant(&mut self, name: &'static str, index: u32, variant: &'static str, value: Item<'_>) -> Result<(), Stop> {
                 let start = self.start()?;
-                let result = with!(value => start.serialize_newtype_variant(name, index, variant, value));
+                let result = start.serialize_newtype_variant(name, index, variant, &value);
                 self.finish(result)
             }
             fn seq(&mut self, len: Option<usize>) -> Result<(), Stop> {
                 let result = self.start()?.serialize_seq(len);
-                self.open(result.map(State::Seq))
+                self.open(result.map(|it| Open::Seq(Seq(it))))
             }
             fn tuple(&mut self, len: usize) -> Result<(), Stop> {
                 let result = self.start()?.serialize_tuple(len);
-                self.open(result.map(State::Tuple))
+                self.open(result.map(|it| Open::Tuple(Tuple(it))))
             }
             fn tuple_struct(&mut self, name: &'static str, len: usize) -> Result<(), Stop> {
                 let result = self.start()?.serialize_tuple_struct(name, len);
-                self.open(result.map(State::TupleStruct))
+                self.open(result.map(|it| Open::TupleStruct(TupleStruct(it))))
             }
             fn tuple_variant(&mut self, name: &'static str, index: u32, variant: &'static str, len: usize) -> Result<(), Stop> {
                 let result = self.start()?.serialize_tuple_variant(name, index, variant, len);
-                self.open(result.map(State::TupleVariant))
+                self.open(result.map(|it| Open::TupleVariant(TupleVariant(it))))
             }
             fn map(&mut self, len: Option<usize>) -> Result<(), Stop> {
                 let result = self.start()?.serialize_map(len);
-                self.open(result.map(State::Map))
+                self.open(result.map(|it| Open::Map(Map(it))))
             }
             fn structure(&mut self, name: &'static str, len: usize) -> Result<(), Stop> {
                 let result = self.start()?.serialize_struct(name, len);
-                self.open(result.map(State::Struct))
+                self.open(result.map(|it| Open::Struct(Struct(it))))
             }
             fn struct_variant(&mut self, name: &'static str, index: u32, variant: &'static str, len: usize) -> Result<(), Stop> {
                 let result = self.start()?.serialize_struct_variant(name, index, variant, len);
-                self.open(result.map(State::StructVariant))
+                self.open(result.map(|it| Open::StructVariant(StructVariant(it))))
             }
             fn element(&mut self, value: Item<'_>) -> Result<(), Stop> {
-                let result = match &mut self.state {
-                    State::Seq(it) => with!(value => it.serialize_element(value)),
-                    State::Tuple(it) => with!(value => it.serialize_element(value)),
-                    State::TupleStruct(it) => with!(value => it.serialize_field(value)),
-                    State::TupleVariant(it) => with!(value => it.serialize_field(value)),
-                    _ => return Err(out_of_order()),
-                };
-                self.keep(result)
+                let result = self.opened()?.element(value);
+                self.kept(result)
             }
             fn key(&mut self, key: Item<'_>) -> Result<(), Stop> {
-                let State::Map(it) = &mut self.state else { return Err(out_of_order()) };
-                let result = with!(key => it.serialize_key(key));
-                self.keep(result)
+                let result = self.opened()?.key(key);
+                self.kept(result)
             }
             fn value(&mut self, value: Item<'_>) -> Result<(), Stop> {
-                let State::Map(it) = &mut self.state else { return Err(out_of_order()) };
-                let result = with!(value => it.serialize_value(value));
-                self.keep(result)
+                let result = self.opened()?.value(value);
+                self.kept(result)
             }
             fn entry(&mut self, key: Item<'_>, value: Item<'_>) -> Result<(), Stop> {
-                let State::Map(it) = &mut self.state else { return Err(out_of_order()) };
-                let result = with!(key => with!(value => it.serialize_entry(key, value)));
-                self.keep(result)
+                let result = self.opened()?.entry(key, value);
+                self.kept(result)
             }
             fn field(&mut self, key: &'static str, value: Item<'_>) -> Result<(), Stop> {
-                let result = match &mut self.state {
-                    State::Struct(it) => with!(value => it.serialize_field(key, value)),
-                    State::StructVariant(it) => with!(value => it.serialize_field(key, value)),
-                    _ => return Err(out_of_order()),
-                };
-                self.keep(result)
+                let result = self.opened()?.field(key, value);
+                self.kept(result)
             }
             fn skip(&mut self, key: &'static str) -> Result<(), Stop> {
-                let result = match &mut self.state {
-                    State::Struct(it) => it.skip_field(key),
-                    State::StructVariant(it) => it.skip_field(key),
-                    _ => return Err(out_of_order()),
-                };
-                self.keep(result)
+                let result = self.opened()?.skip(key);
+                self.kept(result)
             }
             fn end(&mut self) -> Result<(), Stop> {
-                let result = match mem::replace(&mut self.state, State::Moved) {
-                    State::Seq(it) => it.end(),
-                    State::Tuple(it) => it.end(),
-                    State::TupleStruct(it) => it.end(),
-                    State::TupleVariant(it) => it.end(),
-                    State::Map(it) => it.end(),
-                    State::Struct(it) => it.end(),
-                    State::StructVariant(it) => it.end(),
-                    _ => return Err(out_of_order()),
-                };
-                self.finish(result)
+                match mem::replace(&mut self.state, State::Moved) {
+                    State::Open(it) => {
+                        let result = it.end();
+                        self.finish(result)
+                    }
+                    _ => Err(out_of_order()),
+                }
             }
             fn is_human_readable(&self) -> bool {
                 // Only a serializer that wasn't used yet can be asked.
@@ -428,15 +414,186 @@ impl<'a> SerializeMap for ToSink<'a> {
     fn end(self) -> Result<(), Stop> { self.out.end() }
 }
 
+// What is open: a sequence, a map and so on. Each kind is a type of its own with only the calls that it takes, and
+// none of them knows the `Serializer`, so that a proof about one has nothing of the others in it.
+
+/// A sequence or a tuple that is being written.
+trait Listed {
+    type Ok;
+    type Error;
+    fn element(&mut self, value: Item<'_>) -> Result<(), Self::Error>;
+    fn end(self) -> Result<Self::Ok, Self::Error>;
+}
+/// A map that is being written.
+trait Paired {
+    type Ok;
+    type Error;
+    fn key(&mut self, key: Item<'_>) -> Result<(), Self::Error>;
+    fn value(&mut self, value: Item<'_>) -> Result<(), Self::Error>;
+    fn entry(&mut self, key: Item<'_>, value: Item<'_>) -> Result<(), Self::Error>;
+    fn end(self) -> Result<Self::Ok, Self::Error>;
+}
+/// A struct that is being written.
+trait Fielded {
+    type Ok;
+    type Error;
+    fn field(&mut self, key: &'static str, value: Item<'_>) -> Result<(), Self::Error>;
+    fn skip(&mut self, key: &'static str) -> Result<(), Self::Error>;
+    fn end(self) -> Result<Self::Ok, Self::Error>;
+}
+
+struct Seq<T>(T);
+struct Tuple<T>(T);
+struct TupleStruct<T>(T);
+struct TupleVariant<T>(T);
+struct Map<T>(T);
+struct Struct<T>(T);
+struct StructVariant<T>(T);
+
+macro_rules! listed_part {
+    ($($name:ident $of:ident $serialize:ident)*) => {$(
+        impl<T: $of> Listed for $name<T> {
+            type Ok = T::Ok;
+            type Error = T::Error;
+            #[inline]
+            fn element(&mut self, value: Item<'_>) -> Result<(), T::Error> { self.0.$serialize(&value) }
+            #[inline]
+            fn end(self) -> Result<T::Ok, T::Error> { self.0.end() }
+        }
+    )*};
+}
+listed_part! {
+    Seq SerializeSeq serialize_element
+    Tuple SerializeTuple serialize_element
+    TupleStruct SerializeTupleStruct serialize_field
+    TupleVariant SerializeTupleVariant serialize_field
+}
+macro_rules! fielded_part {
+    ($($name:ident $of:ident)*) => {$(
+        impl<T: $of> Fielded for $name<T> {
+            type Ok = T::Ok;
+            type Error = T::Error;
+            #[inline]
+            fn field(&mut self, key: &'static str, value: Item<'_>) -> Result<(), T::Error> { self.0.serialize_field(key, &value) }
+            #[inline]
+            fn skip(&mut self, key: &'static str) -> Result<(), T::Error> { self.0.skip_field(key) }
+            #[inline]
+            fn end(self) -> Result<T::Ok, T::Error> { self.0.end() }
+        }
+    )*};
+}
+fielded_part! {
+    Struct SerializeStruct
+    StructVariant SerializeStructVariant
+}
+impl<T: SerializeMap> Paired for Map<T> {
+    type Ok = T::Ok;
+    type Error = T::Error;
+    #[inline]
+    fn key(&mut self, key: Item<'_>) -> Result<(), T::Error> { self.0.serialize_key(&key) }
+    #[inline]
+    fn value(&mut self, value: Item<'_>) -> Result<(), T::Error> { self.0.serialize_value(&value) }
+    #[inline]
+    fn entry(&mut self, key: Item<'_>, value: Item<'_>) -> Result<(), T::Error> { self.0.serialize_entry(&key, &value) }
+    #[inline]
+    fn end(self) -> Result<T::Ok, T::Error> { self.0.end() }
+}
+
+/// One of them. The calls that it does not take give `None`.
+enum Open<A, B, C, D, M, F, G> {
+    Seq(A),
+    Tuple(B),
+    TupleStruct(C),
+    TupleVariant(D),
+    Map(M),
+    Struct(F),
+    StructVariant(G),
+}
+
+impl<A, B, C, D, M, F, G> Open<A, B, C, D, M, F, G>
+where
+    A: Listed,
+    B: Listed<Ok = A::Ok, Error = A::Error>,
+    C: Listed<Ok = A::Ok, Error = A::Error>,
+    D: Listed<Ok = A::Ok, Error = A::Error>,
+    M: Paired<Ok = A::Ok, Error = A::Error>,
+    F: Fielded<Ok = A::Ok, Error = A::Error>,
+    G: Fielded<Ok = A::Ok, Error = A::Error>,
+{
+    #[inline]
+    fn element(&mut self, value: Item<'_>) -> Option<Result<(), A::Error>> {
+        match self {
+            Open::Seq(it) => Some(it.element(value)),
+            Open::Tuple(it) => Some(it.element(value)),
+            Open::TupleStruct(it) => Some(it.element(value)),
+            Open::TupleVariant(it) => Some(it.element(value)),
+            _ => None,
+        }
+    }
+    #[inline]
+    fn key(&mut self, key: Item<'_>) -> Option<Result<(), A::Error>> {
+        match self {
+            Open::Map(it) => Some(it.key(key)),
+            _ => None,
+        }
+    }
+    #[inline]
+    fn value(&mut self, value: Item<'_>) -> Option<Result<(), A::Error>> {
+        match self {
+            Open::Map(it) => Some(it.value(value)),
+            _ => None,
+        }
+    }
+    #[inline]
+    fn entry(&mut self, key: Item<'_>, value: Item<'_>) -> Option<Result<(), A::Error>> {
+        match self {
+            Open::Map(it) => Some(it.entry(key, value)),
+            _ => None,
+        }
+    }
+    #[inline]
+    fn field(&mut self, key: &'static str, value: Item<'_>) -> Option<Result<(), A::Error>> {
+        match self {
+            Open::Struct(it) => Some(it.field(key, value)),
+            Open::StructVariant(it) => Some(it.field(key, value)),
+            _ => None,
+        }
+    }
+    #[inline]
+    fn skip(&mut self, key: &'static str) -> Option<Result<(), A::Error>> {
+        match self {
+            Open::Struct(it) => Some(it.skip(key)),
+            Open::StructVariant(it) => Some(it.skip(key)),
+            _ => None,
+        }
+    }
+    #[inline]
+    fn end(self) -> Result<A::Ok, A::Error> {
+        match self {
+            Open::Seq(it) => it.end(),
+            Open::Tuple(it) => it.end(),
+            Open::TupleStruct(it) => it.end(),
+            Open::TupleVariant(it) => it.end(),
+            Open::Map(it) => it.end(),
+            Open::Struct(it) => it.end(),
+            Open::StructVariant(it) => it.end(),
+        }
+    }
+}
+
+type OpenOf<S> = Open<
+    Seq<<S as Serializer>::SerializeSeq>,
+    Tuple<<S as Serializer>::SerializeTuple>,
+    TupleStruct<<S as Serializer>::SerializeTupleStruct>,
+    TupleVariant<<S as Serializer>::SerializeTupleVariant>,
+    Map<<S as Serializer>::SerializeMap>,
+    Struct<<S as Serializer>::SerializeStruct>,
+    StructVariant<<S as Serializer>::SerializeStructVariant>,
+>;
+
 enum State<S: Serializer> {
     Start(S),
-    Seq(S::SerializeSeq),
-    Tuple(S::SerializeTuple),
-    TupleStruct(S::SerializeTupleStruct),
-    TupleVariant(S::SerializeTupleVariant),
-    Map(S::SerializeMap),
-    Struct(S::SerializeStruct),
-    StructVariant(S::SerializeStructVariant),
+    Open(OpenOf<S>),
     Done(S::Ok),
     Moved,
 }
@@ -483,9 +640,46 @@ impl<S: Serializer> Machine<S> {
     }
 
     #[inline]
-    fn open(&mut self, result: Result<State<S>, S::Error>) -> Result<(), Stop> {
-        self.state = self.keep(result)?;
+    fn open(&mut self, result: Result<OpenOf<S>, S::Error>) -> Result<(), Stop> {
+        self.state = State::Open(self.keep(result)?);
         Ok(())
+    }
+
+    #[inline]
+    fn opened(&mut self) -> Result<&mut OpenOf<S>, Stop> {
+        match &mut self.state {
+            State::Open(it) => Ok(it),
+            _ => Err(out_of_order()),
+        }
+    }
+
+    #[inline]
+    fn kept(&mut self, result: Option<Result<(), S::Error>>) -> Result<(), Stop> {
+        match result {
+            Some(result) => self.keep(result),
+            None => Err(out_of_order()),
+        }
+    }
+
+    /// What came of it all.
+    #[inline]
+    fn result(self, emitted: Result<(), Stop>) -> Result<S::Ok, S::Error> {
+        let Machine { state, failed } = self;
+        let stop = match emitted {
+            Ok(()) => match state {
+                State::Done(it) => return Ok(it),
+                _ => out_of_order(),
+            },
+            Err(stop) => {
+                if stop.0.is_kept {
+                    if let Some(error) = failed {
+                        return Err(error);
+                    }
+                }
+                stop
+            }
+        };
+        Err(ser::Error::custom(stop))
     }
 }
 
@@ -500,12 +694,8 @@ pub fn emit_to<T: ?Sized + AnyEmit, S: Serializer>(value: &T, serializer: S) -> 
 
 fn emit_by_calls<T: ?Sized + AnyEmit, S: Serializer>(value: &T, serializer: S) -> Result<S::Ok, S::Error> {
     let mut machine = Machine { state: State::Start(serializer), failed: None };
-    match (value.emit(&mut machine), machine.state, machine.failed) {
-        (Ok(()), State::Done(it), _) => Ok(it),
-        (Err(stop), _, Some(error)) if stop.0.is_kept => Err(error),
-        (Err(stop), ..) => Err(ser::Error::custom(stop)),
-        (Ok(()), ..) => Err(ser::Error::custom(out_of_order())),
-    }
+    let emitted = value.emit(&mut machine);
+    machine.result(emitted)
 }
 
 /// A borrowed `AnyEmit` value as a `Serialize` one, for a serializer that wraps its values.

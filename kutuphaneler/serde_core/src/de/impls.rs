@@ -206,7 +206,7 @@ macro_rules! num_self {
             if let Some(nonzero) = Self::Value::new(v) {
                 Ok(nonzero)
             } else {
-                Err(Error::invalid_value(Unexpected::Unsigned(0), &self))
+                Err(Error::invalid_value(Unexpected::Unsigned(0), &crate::de::Named::new(&self)))
             }
         }
     };
@@ -240,7 +240,7 @@ macro_rules! num_as_self {
             if let Some(nonzero) = Self::Value::new(v as $primitive) {
                 Ok(nonzero)
             } else {
-                Err(Error::invalid_value(Unexpected::Unsigned(0), &self))
+                Err(Error::invalid_value(Unexpected::Unsigned(0), &crate::de::Named::new(&self)))
             }
         }
     };
@@ -285,7 +285,7 @@ macro_rules! int_to_int {
             E: Error,
         {
             Self::Value::try_from(v as i64)
-                .map_err(|_| Error::invalid_value(Unexpected::Signed(v as i64), &self))
+                .map_err(|_| Error::invalid_value(Unexpected::Signed(v as i64), &crate::de::Named::new(&self)))
         }
     };
 
@@ -299,7 +299,7 @@ macro_rules! int_to_int {
                     return Ok(nonzero);
                 }
             }
-            Err(Error::invalid_value(Unexpected::Signed(v as i64), &self))
+            Err(Error::invalid_value(Unexpected::Signed(v as i64), &crate::de::Named::new(&self)))
         }
     };
 
@@ -332,7 +332,7 @@ macro_rules! int_to_uint {
                     return Ok(v as Self::Value);
                 }
             }
-            Err(Error::invalid_value(Unexpected::Signed(v as i64), &self))
+            Err(Error::invalid_value(Unexpected::Signed(v as i64), &crate::de::Named::new(&self)))
         }
     };
 
@@ -349,7 +349,7 @@ macro_rules! int_to_uint {
                     }
                 }
             }
-            Err(Error::invalid_value(Unexpected::Signed(v as i64), &self))
+            Err(Error::invalid_value(Unexpected::Signed(v as i64), &crate::de::Named::new(&self)))
         }
     };
 
@@ -377,7 +377,7 @@ macro_rules! uint_to_self {
             E: Error,
         {
             Self::Value::try_from(v as u64)
-                .map_err(|_| Error::invalid_value(Unexpected::Unsigned(v as u64), &self))
+                .map_err(|_| Error::invalid_value(Unexpected::Unsigned(v as u64), &crate::de::Named::new(&self)))
         }
     };
 
@@ -391,7 +391,7 @@ macro_rules! uint_to_self {
                     return Ok(nonzero);
                 }
             }
-            Err(Error::invalid_value(Unexpected::Unsigned(v as u64), &self))
+            Err(Error::invalid_value(Unexpected::Unsigned(v as u64), &crate::de::Named::new(&self)))
         }
     };
 
@@ -525,7 +525,7 @@ macro_rules! num_128 {
                 if let Some(nonzero) = Self::Value::new(v as $primitive) {
                     Ok(nonzero)
                 } else {
-                    Err(Error::invalid_value(Unexpected::Unsigned(0), &self))
+                    Err(Error::invalid_value(Unexpected::Unsigned(0), &crate::de::Named::new(&self)))
                 }
             } else {
                 Err(Error::invalid_value(
@@ -595,7 +595,7 @@ impl<'de> Visitor<'de> for CharVisitor {
         let mut iter = v.chars();
         match (iter.next(), iter.next()) {
             (Some(c), None) => Ok(c),
-            _ => Err(Error::invalid_value(Unexpected::Str(v), &self)),
+            _ => Err(Error::invalid_value(Unexpected::Str(v), &crate::de::Named::new(&self))),
         }
     }
 }
@@ -658,7 +658,7 @@ impl<'de> Visitor<'de> for StringVisitor {
     {
         match str::from_utf8(v) {
             Ok(s) => Ok(s.to_owned()),
-            Err(_) => Err(Error::invalid_value(Unexpected::Bytes(v), &self)),
+            Err(_) => Err(Error::invalid_value(Unexpected::Bytes(v), &crate::de::Named::new(&self))),
         }
     }
 
@@ -711,7 +711,7 @@ impl<'a, 'de> Visitor<'de> for StringInPlaceVisitor<'a> {
                 self.0.push_str(s);
                 Ok(())
             }
-            Err(_) => Err(Error::invalid_value(Unexpected::Bytes(v), &self)),
+            Err(_) => Err(Error::invalid_value(Unexpected::Bytes(v), &crate::de::Named::new(&self))),
         }
     }
 
@@ -785,7 +785,7 @@ impl<'a> Visitor<'a> for StrVisitor {
     where
         E: Error,
     {
-        str::from_utf8(v).map_err(|_| Error::invalid_value(Unexpected::Bytes(v), &self))
+        str::from_utf8(v).map_err(|_| Error::invalid_value(Unexpected::Bytes(v), &crate::de::Named::new(&self)))
     }
 }
 
@@ -1360,7 +1360,7 @@ macro_rules! array_impls {
                     Ok([$(
                         match tri!(seq.next_element()) {
                             Some(val) => val,
-                            None => return Err(Error::invalid_length($n, &self)),
+                            None => return Err(Error::invalid_length($n, &crate::de::Named::new(&self))),
                         }
                     ),+])
                 }
@@ -1389,7 +1389,7 @@ macro_rules! array_impls {
                         }
                     }
                     if let Some(idx) = fail_idx {
-                        return Err(Error::invalid_length(idx, &self));
+                        return Err(Error::invalid_length(idx, &crate::de::Named::new(&self)));
                     }
                     Ok(())
                 }
@@ -1495,7 +1495,7 @@ macro_rules! tuple_impl_body {
                     $(
                         let $name = match tri!(seq.next_element()) {
                             Some(value) => value,
-                            None => return Err(Error::invalid_length($n, &self)),
+                            None => return Err(Error::invalid_length($n, &crate::de::Named::new(&self))),
                         };
                     )+
 
@@ -1528,7 +1528,7 @@ macro_rules! tuple_impl_body {
                 {
                     $(
                         if tri!(seq.next_element_seed(InPlaceSeed(&mut (self.0).$n))).is_none() {
-                            return Err(Error::invalid_length($n, &self));
+                            return Err(Error::invalid_length($n, &crate::de::Named::new(&self)));
                         }
                     )+
 
@@ -1700,7 +1700,7 @@ macro_rules! variant_identifier {
                             $(
                                 $index => Ok($name_kind :: $variant),
                             )*
-                            _ => Err(Error::invalid_value(Unexpected::Unsigned(value), &self),),
+                            _ => Err(Error::invalid_value(Unexpected::Unsigned(value), &crate::de::Named::new(&self)),),
                         }
                     }
 
@@ -1727,7 +1727,7 @@ macro_rules! variant_identifier {
                             _ => {
                                 match str::from_utf8(value) {
                                     Ok(value) => Err(Error::unknown_variant(value, $variants_name)),
-                                    Err(_) => Err(Error::invalid_value(Unexpected::Bytes(value), &self)),
+                                    Err(_) => Err(Error::invalid_value(Unexpected::Bytes(value), &crate::de::Named::new(&self))),
                                 }
                             }
                         }
@@ -1880,7 +1880,7 @@ impl<'a> Visitor<'a> for PathVisitor {
     {
         match str::from_utf8(v) {
             Ok(v) => Ok(Path::new(v)),
-            Err(_) => Err(Error::invalid_value(Unexpected::Bytes(v), &self)),
+            Err(_) => Err(Error::invalid_value(Unexpected::Bytes(v), &crate::de::Named::new(&self))),
         }
     }
 }
@@ -1927,7 +1927,7 @@ impl<'de> Visitor<'de> for PathBufVisitor {
     {
         str::from_utf8(v)
             .map(From::from)
-            .map_err(|_| Error::invalid_value(Unexpected::Bytes(v), &self))
+            .map_err(|_| Error::invalid_value(Unexpected::Bytes(v), &crate::de::Named::new(&self)))
     }
 
     fn visit_byte_buf<E>(self, v: Vec<u8>) -> Result<Self::Value, E>
@@ -1936,7 +1936,7 @@ impl<'de> Visitor<'de> for PathBufVisitor {
     {
         String::from_utf8(v)
             .map(From::from)
-            .map_err(|e| Error::invalid_value(Unexpected::Bytes(&e.into_bytes()), &self))
+            .map_err(|e| Error::invalid_value(Unexpected::Bytes(&e.into_bytes()), &crate::de::Named::new(&self)))
     }
 }
 
@@ -2300,13 +2300,13 @@ impl<'de> Deserialize<'de> for Duration {
                 let secs: u64 = match tri!(seq.next_element()) {
                     Some(value) => value,
                     None => {
-                        return Err(Error::invalid_length(0, &self));
+                        return Err(Error::invalid_length(0, &crate::de::Named::new(&self)));
                     }
                 };
                 let nanos: u32 = match tri!(seq.next_element()) {
                     Some(value) => value,
                     None => {
-                        return Err(Error::invalid_length(1, &self));
+                        return Err(Error::invalid_length(1, &crate::de::Named::new(&self)));
                     }
                 };
                 tri!(check_overflow(secs, nanos));
@@ -2439,13 +2439,13 @@ impl<'de> Deserialize<'de> for SystemTime {
                 let secs: u64 = match tri!(seq.next_element()) {
                     Some(value) => value,
                     None => {
-                        return Err(Error::invalid_length(0, &self));
+                        return Err(Error::invalid_length(0, &crate::de::Named::new(&self)));
                     }
                 };
                 let nanos: u32 = match tri!(seq.next_element()) {
                     Some(value) => value,
                     None => {
-                        return Err(Error::invalid_length(1, &self));
+                        return Err(Error::invalid_length(1, &crate::de::Named::new(&self)));
                     }
                 };
                 tri!(check_overflow(secs, nanos));
@@ -2632,13 +2632,13 @@ mod range {
             let start: Idx = match tri!(seq.next_element()) {
                 Some(value) => value,
                 None => {
-                    return Err(Error::invalid_length(0, &self));
+                    return Err(Error::invalid_length(0, &crate::de::Named::new(&self)));
                 }
             };
             let end: Idx = match tri!(seq.next_element()) {
                 Some(value) => value,
                 None => {
-                    return Err(Error::invalid_length(1, &self));
+                    return Err(Error::invalid_length(1, &crate::de::Named::new(&self)));
                 }
             };
             Ok((start, end))
@@ -2788,7 +2788,7 @@ mod range_from {
             let start: Idx = match tri!(seq.next_element()) {
                 Some(value) => value,
                 None => {
-                    return Err(Error::invalid_length(0, &self));
+                    return Err(Error::invalid_length(0, &crate::de::Named::new(&self)));
                 }
             };
             Ok(start)
@@ -2927,7 +2927,7 @@ mod range_to {
             let end: Idx = match tri!(seq.next_element()) {
                 Some(value) => value,
                 None => {
-                    return Err(Error::invalid_length(0, &self));
+                    return Err(Error::invalid_length(0, &crate::de::Named::new(&self)));
                 }
             };
             Ok(end)
@@ -2996,7 +2996,7 @@ where
                             0 => Ok(Field::Unbounded),
                             1 => Ok(Field::Included),
                             2 => Ok(Field::Excluded),
-                            _ => Err(Error::invalid_value(Unexpected::Unsigned(value), &self)),
+                            _ => Err(Error::invalid_value(Unexpected::Unsigned(value), &crate::de::Named::new(&self))),
                         }
                     }
 
@@ -3023,7 +3023,7 @@ where
                             _ => match str::from_utf8(value) {
                                 Ok(value) => Err(Error::unknown_variant(value, VARIANTS)),
                                 Err(_) => {
-                                    Err(Error::invalid_value(Unexpected::Bytes(value), &self))
+                                    Err(Error::invalid_value(Unexpected::Bytes(value), &crate::de::Named::new(&self)))
                                 }
                             },
                         }
@@ -3108,7 +3108,7 @@ where
                         match value {
                             0 => Ok(Field::Ok),
                             1 => Ok(Field::Err),
-                            _ => Err(Error::invalid_value(Unexpected::Unsigned(value), &self)),
+                            _ => Err(Error::invalid_value(Unexpected::Unsigned(value), &crate::de::Named::new(&self))),
                         }
                     }
 
@@ -3133,7 +3133,7 @@ where
                             _ => match str::from_utf8(value) {
                                 Ok(value) => Err(Error::unknown_variant(value, VARIANTS)),
                                 Err(_) => {
-                                    Err(Error::invalid_value(Unexpected::Bytes(value), &self))
+                                    Err(Error::invalid_value(Unexpected::Bytes(value), &crate::de::Named::new(&self)))
                                 }
                             },
                         }
@@ -3199,7 +3199,7 @@ macro_rules! atomic_impl {
                 where
                     D: Deserializer<'de>,
                 {
-                    Deserialize::deserialize(deserializer).map(Self::new)
+                    Deserialize::deserialize(deserializer).map(|value| Self::new(value))
                 }
             }
         )*
