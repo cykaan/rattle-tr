@@ -616,10 +616,53 @@ trait AnyValueParser: Send + Sync + 'static {
     fn clone_any(&self) -> Box<dyn AnyValueParser>;
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T, P> AnyValueParser for P
 where
     T: std::any::Any + Clone + Send + Sync + 'static,
     P: TypedValueParser<Value = T>,
+{
+    fn parse_ref(
+        &self,
+        cmd: &crate::Command,
+        arg: Option<&crate::Arg>,
+        value: &std::ffi::OsStr,
+    ) -> Result<AnyValue, crate::Error> {
+        let value = ok!(TypedValueParser::parse_ref(self, cmd, arg, value));
+        Ok(AnyValue::new(value))
+    }
+
+    fn parse_ref_(
+        &self,
+        cmd: &crate::Command,
+        arg: Option<&crate::Arg>,
+        value: &std::ffi::OsStr,
+        source: ValueSource,
+    ) -> Result<AnyValue, crate::Error> {
+        let value = ok!(TypedValueParser::parse_ref_(self, cmd, arg, value, source));
+        Ok(AnyValue::new(value))
+    }
+
+    fn type_id(&self) -> AnyValueId {
+        AnyValueId::of::<T>()
+    }
+
+    fn possible_values(
+        &self,
+    ) -> Option<Box<dyn Iterator<Item = crate::builder::PossibleValue> + '_>> {
+        <P as TypedValueParser>::possible_values(self)
+    }
+
+    fn clone_any(&self) -> Box<dyn AnyValueParser> {
+        Box::new(self.clone())
+    }
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl<T, P> AnyValueParser for P
+where
+    T: std::any::Any + Clone + Send + Sync + 'static,
+    P: TypedValueParser<Value = T> + 'static,
 {
     fn parse_ref(
         &self,
@@ -867,10 +910,42 @@ pub trait TypedValueParser: Clone + Send + Sync + 'static {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<F, T, E> TypedValueParser for F
 where
     F: Fn(&str) -> Result<T, E> + Clone + Send + Sync + 'static,
     E: Into<Box<dyn std::error::Error + Send + Sync + 'static>>,
+    T: Send + Sync + Clone + ::core::any::Any,
+{
+    type Value = T;
+
+    fn parse_ref(
+        &self,
+        cmd: &crate::Command,
+        arg: Option<&crate::Arg>,
+        value: &std::ffi::OsStr,
+    ) -> Result<Self::Value, crate::Error> {
+        let value = ok!(value.to_str().ok_or_else(|| {
+            crate::Error::invalid_utf8(
+                cmd,
+                crate::output::Usage::new(cmd).create_usage_with_title(&[]),
+            )
+        }));
+        let value = ok!((self)(value).map_err(|e| {
+            let arg = arg
+                .map(|a| a.to_string())
+                .unwrap_or_else(|| "...".to_owned());
+            crate::Error::value_validation(arg, value.to_owned(), e.into()).with_cmd(cmd)
+        }));
+        Ok(value)
+    }
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl<F, T, E> TypedValueParser for F
+where
+    F: Fn(&str) -> Result<T, E> + Clone + Send + Sync + 'static,
+    E: Into<Box<dyn std::error::Error + Send + Sync + 'static>> + 'static,
     T: Send + Sync + Clone + ::core::any::Any,
 {
     type Value = T;
@@ -2088,6 +2163,7 @@ where
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<P, F, T, E> TypedValueParser for TryMapValueParser<P, F>
 where
     P: TypedValueParser,
@@ -2095,6 +2171,41 @@ where
     F: Fn(P::Value) -> Result<T, E> + Clone + Send + Sync + 'static,
     T: Send + Sync + Clone + ::core::any::Any,
     E: Into<Box<dyn std::error::Error + Send + Sync + 'static>>,
+{
+    type Value = T;
+
+    fn parse_ref(
+        &self,
+        cmd: &crate::Command,
+        arg: Option<&crate::Arg>,
+        value: &std::ffi::OsStr,
+    ) -> Result<Self::Value, crate::Error> {
+        let mid_value = ok!(self.parser.parse_ref(cmd, arg, value));
+        let value = ok!((self.func)(mid_value).map_err(|e| {
+            let arg = arg
+                .map(|a| a.to_string())
+                .unwrap_or_else(|| "...".to_owned());
+            crate::Error::value_validation(arg, value.to_string_lossy().into_owned(), e.into())
+                .with_cmd(cmd)
+        }));
+        Ok(value)
+    }
+
+    fn possible_values(
+        &self,
+    ) -> Option<Box<dyn Iterator<Item = crate::builder::PossibleValue> + '_>> {
+        self.parser.possible_values()
+    }
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl<P, F, T, E> TypedValueParser for TryMapValueParser<P, F>
+where
+    P: TypedValueParser,
+    P::Value: Send + Sync + Clone,
+    F: Fn(P::Value) -> Result<T, E> + Clone + Send + Sync + 'static,
+    T: Send + Sync + Clone + ::core::any::Any,
+    E: Into<Box<dyn std::error::Error + Send + Sync + 'static>> + 'static,
 {
     type Value = T;
 

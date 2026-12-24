@@ -195,7 +195,7 @@ where
 }
 
 #[cfg(feature = "auto")]
-fn choice(raw: &dyn RawStream) -> ColorChoice {
+fn choice(#[cfg(not(feature = "r2r_kanit"))] raw: &dyn RawStream, #[cfg(feature = "r2r_kanit")] raw: &impl RawStream) -> ColorChoice {
     let choice = ColorChoice::global();
     match choice {
         ColorChoice::Auto => {

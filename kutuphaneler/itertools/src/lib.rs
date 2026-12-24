@@ -838,6 +838,17 @@ pub trait Itertools: Iterator {
         tuple_impl::tuple_windows(self)
     }
 
+    /// Kanıtlı hedefte: aynı koşul öbür yönden.
+    #[cfg(feature = "r2r_kanit")]
+        fn tuple_windows<T>(self) -> TupleWindows<Self, T>
+    where
+        Self: Sized,
+        T: traits::HomogeneousTuple<Item = Self::Item>,
+        T::Item: Clone,
+    {
+        tuple_impl::tuple_windows(self)
+    }
+
     #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Return an iterator over all windows, wrapping back to the first
     /// elements when the window would otherwise exceed the length of the
@@ -910,6 +921,16 @@ pub trait Itertools: Iterator {
     where
         Self: Sized + Iterator<Item = T::Item>,
         T: traits::HomogeneousTuple,
+    {
+        tuple_impl::tuples(self)
+    }
+
+    /// Kanıtlı hedefte: aynı koşul öbür yönden.
+    #[cfg(feature = "r2r_kanit")]
+        fn tuples<T>(self) -> Tuples<Self, T>
+    where
+        Self: Sized,
+        T: traits::HomogeneousTuple<Item = Self::Item>,
     {
         tuple_impl::tuples(self)
     }
@@ -2393,6 +2414,16 @@ pub trait Itertools: Iterator {
         T::collect_from_iter_no_buf(self)
     }
 
+    /// Kanıtlı hedefte: aynı koşul öbür yönden.
+    #[cfg(feature = "r2r_kanit")]
+        fn next_tuple<T>(&mut self) -> Option<T>
+    where
+        Self: Sized,
+        T: traits::HomogeneousTuple<Item = Self::Item>,
+    {
+        T::collect_from_iter_no_buf(self)
+    }
+
     #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Collects all items from the iterator into a tuple of a specific size
     /// (up to 12).
@@ -2416,6 +2447,22 @@ pub trait Itertools: Iterator {
     where
         Self: Sized + Iterator<Item = T::Item>,
         T: traits::HomogeneousTuple,
+    {
+        match self.next_tuple() {
+            elt @ Some(_) => match self.next() {
+                Some(_) => None,
+                None => elt,
+            },
+            _ => None,
+        }
+    }
+
+    /// Kanıtlı hedefte: aynı koşul öbür yönden.
+    #[cfg(feature = "r2r_kanit")]
+        fn collect_tuple<T>(mut self) -> Option<T>
+    where
+        Self: Sized,
+        T: traits::HomogeneousTuple<Item = Self::Item>,
     {
         match self.next_tuple() {
             elt @ Some(_) => match self.next() {
@@ -5042,8 +5089,19 @@ pub trait Itertools: Iterator {
         Self: Sized,
         Self::Item: Eq + Hash,
     {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         self.counts_with_hasher(Default::default())
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let mut counts = HashMap::new();
+for item in self {
+*counts.entry(item).or_default() += 1;
+}
+counts
+}
+}
 
     /// Collect the items in this iterator and return a `HashMap` the same way
     /// [.counts()](crate::Itertools::counts) does, but use the specified hash builder for hashing.
@@ -5099,8 +5157,20 @@ pub trait Itertools: Iterator {
         K: Eq + Hash,
         F: FnMut(Self::Item) -> K,
     {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         self.counts_by_with_hasher(f, Default::default())
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let mut f = f;
+let mut counts = HashMap::new();
+for item in self {
+*counts.entry(f(item)).or_default() += 1;
+}
+counts
+}
+}
 
     /// Collect the items in this iterator and return a `HashMap` the same way
     /// [.counts_by()](crate::Itertools::counts_by) does, but use the specified hash builder for hashing.
@@ -5386,9 +5456,70 @@ impl<T> FoldWhile<T> {
     }
 }
 
+// rust2rattle: denetimsiz çağrılar. Rust'ta aynısı; Rattle derlemesinde denetimli karşılığı (elle kanıt gerekmez).
+#[doc(hidden)]
+#[allow(dead_code, unused_unsafe, unsafe_code)]
+pub(crate) mod __r2r_denetim {
+    #[cfg(not(feature = "rattle"))]
+    mod with {
+        #[inline(always)]
+        pub(crate) const unsafe fn char_of(code: u32) -> char {
+            unsafe { ::core::char::from_u32_unchecked(code) }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn get<T>(items: &[T], at: usize) -> &T {
+            unsafe { items.get_unchecked(at) }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn get_mut<T>(items: &mut [T], at: usize) -> &mut T {
+            unsafe { items.get_unchecked_mut(at) }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn some<T>(it: Option<T>) -> T {
+            unsafe { it.unwrap_unchecked() }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn never() -> ! {
+            unsafe { ::core::hint::unreachable_unchecked() }
+        }
+    }
+    #[cfg(feature = "rattle")]
+    mod with {
+        #[inline(always)]
+        pub(crate) const fn char_of(code: u32) -> char {
+            match char::from_u32(code) {
+                Some(it) => it,
+                None => unreachable!(),
+            }
+        }
+        #[inline(always)]
+        pub(crate) fn get<T>(items: &[T], at: usize) -> &T {
+            &items[at]
+        }
+        #[inline(always)]
+        pub(crate) fn get_mut<T>(items: &mut [T], at: usize) -> &mut T {
+            &mut items[at]
+        }
+        #[inline(always)]
+        pub(crate) fn some<T>(it: Option<T>) -> T {
+            match it {
+                Some(it) => it,
+                None => unreachable!(),
+            }
+        }
+        #[inline(always)]
+        pub(crate) fn never() -> ! {
+            unreachable!()
+        }
+    }
+    #[allow(unused_imports)]
+    pub(crate) use with::{char_of, get, get_mut, never, some};
+}
+
 // rust2rattle: `ptr::drop_in_place(dilim)`; Rattle'da `*mut [T]` yok, öğeler tek tek bırakılır.
 #[doc(hidden)]
 #[allow(dead_code)]
+#[cfg(not(feature = "r2r_kanit"))]
 pub(crate) mod __r2r_birak {
     #[cfg(not(feature = "rattle"))]
     #[inline(always)]

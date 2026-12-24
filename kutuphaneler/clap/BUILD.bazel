@@ -16,3 +16,26 @@ rattle_library(
         "//clap_builder:clap_builder",
     ],
 )
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez). yerel-rattle.py --kanit ile geçti.
+rattle_library(
+    name = "clap.kanitli",
+    const_eval = True,
+    crate_features = [
+        "cargo",
+        "color",
+        "env",
+        "error-context",
+        "help",
+        "std",
+        "string",
+        "suggestions",
+        "usage",
+    ],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//clap_builder:clap_builder.kanitli",
+    ],
+)

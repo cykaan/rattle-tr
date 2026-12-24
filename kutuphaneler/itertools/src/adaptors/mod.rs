@@ -303,14 +303,17 @@ where
         size_hint::add_scalar(self.iter.size_hint(), usize::from(self.top.is_some()))
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         self.iter.count() + usize::from(self.top.is_some())
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn last(self) -> Option<Self::Item> {
         self.iter.last().or(self.top)
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn nth(&mut self, n: usize) -> Option<Self::Item> {
         match self.top {
             None => self.iter.nth(n),
@@ -654,6 +657,7 @@ where
         self.iter.size_hint()
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         self.iter.count()
     }
@@ -696,6 +700,7 @@ impl<I: Iterator> Iterator for Tuple1Combination<I> {
         self.iter.size_hint()
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         self.iter.count()
     }
@@ -765,7 +770,8 @@ macro_rules! impl_tuple_combination {
                 size_hint::add(self.c.size_hint(), (n_min, n_max))
             }
 
-            fn count(self) -> usize {
+            #[cfg(not(feature = "r2r_kanit"))]
+    fn count(self) -> usize {
                 const K: usize = 1 + count_ident!($($X)*);
                 let n = self.iter.count();
                 checked_binomial(n, K).unwrap() + self.c.count()

@@ -313,6 +313,7 @@ where
         F::size_hint(self.left.size_hint(), self.right.size_hint())
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn nth(&mut self, mut n: usize) -> Option<Self::Item> {
         loop {
             if n == 0 {

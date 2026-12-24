@@ -88,7 +88,7 @@ where
     fn format(
         &self,
         f: &mut fmt::Formatter,
-        cb: fn(&I::Item, &mut fmt::Formatter) -> fmt::Result,
+        #[cfg(not(feature = "r2r_kanit"))] cb: fn(&I::Item, &mut fmt::Formatter) -> fmt::Result, #[cfg(feature = "r2r_kanit")] cb: impl Fn(&I::Item, &mut fmt::Formatter) -> fmt::Result,
     ) -> fmt::Result {
         let mut iter = match self.inner.take() {
             Some(t) => t,

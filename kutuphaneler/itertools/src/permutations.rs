@@ -116,6 +116,7 @@ where
         }
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         let Self { vals, state } = self;
         let n = vals.count();

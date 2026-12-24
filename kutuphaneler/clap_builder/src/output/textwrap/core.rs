@@ -83,14 +83,15 @@ fn ch_width(_: char) -> usize {
     1
 }
 
-#[cfg(all(test, not(feature = "rattle")))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[cfg(all(test, not(feature = "rattle")))] // rattle-tr: test bağımlılığı Rattle'da yok
 mod tests {
     use super::*;
 
     #[cfg(feature = "unicode")]
     use unicode_width::UnicodeWidthChar;
 
-    #[test]
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[test]
     fn emojis_have_correct_width() {
         use unic_emoji_char::is_emoji;
 

@@ -940,6 +940,7 @@ impl Display for Backtrace {
     }
 }
 
+#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
 #[test]
 fn check_auto_traits() {
     #[cfg(not(feature = "rattle"))]

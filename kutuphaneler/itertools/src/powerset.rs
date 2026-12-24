@@ -71,6 +71,7 @@ where
         }
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn nth(&mut self, mut n: usize) -> Option<Self::Item> {
         loop {
             match self.combs.try_nth(n) {
@@ -94,6 +95,7 @@ where
         size_hint::add(self.combs.size_hint(), (low, upp))
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         let k = self.combs.k();
         let (n, combs_count) = self.combs.n_and_count();
