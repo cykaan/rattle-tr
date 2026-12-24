@@ -74,7 +74,7 @@ pub from Rattle.descriptions.crate.invariants.Generics.Families {𝓁} use
     generics-families-impl-Generics-a-at_picked, generics-families-impl-Generics-a-pick_parameters
 pub from Rattle.descriptions.crate.invariants.Generics {𝓁} use
     generics-impl-Generics-a-bind_laws, generics-impl-Generics-a-narrow,
-    generics-impl-Generics-a-of_header, generics-impl-Generics-a-of_trait,
+    generics-impl-Generics-a-of_header, generics-impl-Generics-a-of_own_bound, generics-impl-Generics-a-of_trait,
     generics-impl-Generics-a-of_trait_header, generics-impl-Generics-a-unbind_members_below,
     generics-impl-Generics-a-variables, generics-impl-Generics-a-with_lifetimes,
     generics-impl-Generics-a-with_parameters, generics-unconditional_laws

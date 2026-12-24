@@ -78,17 +78,17 @@ pub terms-impl-Terms-a-find_slot-loop-other-preserved :
     goal.terms-impl-Terms-a-find_slot-loop-other-preserved-goal
 terms-impl-Terms-a-find_slot-loop-other-preserved known =
     let other-loop = known.loop-other.invariant in
-    let other-steps : known.loop-other.other-iterator ≡ known.in-Some.field-0.now
+    let other-steps : known.loop-other.other-iterator ≡ known.in-Some-next.field-0.now
           ∷ known.borrow-next.new =
-      rw known.in-Some.is at known.next.ensures.value.lower in
+      rw known.in-Some-next.is at known.next.ensures.value.lower in
     loops.counted_step other-loop other-steps grind_qf
 
 pub terms-impl-Terms-a-find_slot-follow-requires :
     goal.terms-impl-Terms-a-find_slot-follow-requires-goal
 terms-impl-Terms-a-find_slot-follow-requires known =
-    let slot-steps : known.loop-slot.slot-iterator ≡ known.in-Some-next.field-0
+    let slot-steps : known.loop-slot.slot-iterator ≡ known.in-Some-next-2.field-0
           ∷ known.borrow-next-2.new =
-      rw known.in-Some-next.is at known.next-2.ensures.value.lower in
+      rw known.in-Some-next-2.is at known.next-2.ensures.value.lower in
     let same =
       All-head (λ it. it.sort ≡ known.args.sort) _ _ (rw slot-steps at known.loop-slot.invariant) in
     grind_qf
@@ -96,9 +96,9 @@ terms-impl-Terms-a-find_slot-follow-requires known =
 pub terms-impl-Terms-a-find_slot-loop-slot-preserved :
     goal.terms-impl-Terms-a-find_slot-loop-slot-preserved-goal
 terms-impl-Terms-a-find_slot-loop-slot-preserved known =
-    let slot-steps : known.loop-slot.slot-iterator ≡ known.in-Some-next.field-0
+    let slot-steps : known.loop-slot.slot-iterator ≡ known.in-Some-next-2.field-0
           ∷ known.borrow-next-2.new =
-      rw known.in-Some-next.is at known.next-2.ensures.value.lower in
+      rw known.in-Some-next-2.is at known.next-2.ensures.value.lower in
     All-tail (λ it. it.sort ≡ known.args.sort) _ _ (rw slot-steps at known.loop-slot.invariant)
 
 all_before : {A : Type 0} (P : A → Type 0) (front : List A) (last : A)

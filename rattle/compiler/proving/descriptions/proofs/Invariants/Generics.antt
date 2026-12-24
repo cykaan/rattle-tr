@@ -32,6 +32,12 @@ generics-impl-Generics-a-of_header = record {
   loop-parameter = λ now. now.generics-2.inherited ≤ length now.generics-2.binders;
 }
 
+abbrev pub generics-impl-Generics-a-of_own_bound :
+    goal.generics-impl-Generics-a-of_own_bound-given {0}
+generics-impl-Generics-a-of_own_bound = record {
+  loop-parameter = λ now. now.generics-2.inherited ≤ length now.generics-2.binders;
+}
+
 abbrev pub generics-impl-Generics-a-of_trait : goal.generics-impl-Generics-a-of_trait-given {0}
 generics-impl-Generics-a-of_trait = record { loop-generics = λ now. Unit }
 

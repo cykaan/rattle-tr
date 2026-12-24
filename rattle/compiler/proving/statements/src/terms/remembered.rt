@@ -27,7 +27,11 @@ impl<'a> Terms<'a> {
         let mut of_witnesses = BTreeMap::<usize, Vec<Slot>>::new();
         for sort in [Sort::Witness, Sort::Members, Sort::HiddenLifetime] {
             for slot in self.scope.slots_of(sort) {
-                let Ok(witness) = self.scope.follow(&slot.path, &own) else {
+                let path: &[u32] = &slot.path;
+                if path.is_empty() {
+                    continue;
+                }
+                let Ok(witness) = self.scope.follow(path, &own) else {
                     continue;
                 };
                 match of_witnesses.get_mut(&witness.number()) {
