@@ -116,9 +116,9 @@ pub(crate) const fn unpack(delta: u8) -> (State, Action) {
     unsafe {
         (
             // State is stored in bottom 4 bits
-            mem::transmute::<u8, State>(delta & 0x0f),
+            { #[cfg(not(feature = "rattle"))] { mem::transmute::<u8, State>(delta & 0x0f) } #[cfg(feature = "rattle")] { match delta & 0x0f { 0 => State::Anywhere, 1 => State::CsiEntry, 2 => State::CsiIgnore, 3 => State::CsiIntermediate, 4 => State::CsiParam, 5 => State::DcsEntry, 6 => State::DcsIgnore, 7 => State::DcsIntermediate, 8 => State::DcsParam, 9 => State::DcsPassthrough, 10 => State::Escape, 11 => State::EscapeIntermediate, 12 => State::Ground, 13 => State::OscString, 14 => State::SosPmApcString, 15 => State::Utf8, _ => unreachable!() } } },
             // Action is stored in top 4 bits
-            mem::transmute::<u8, Action>(delta >> 4),
+            { #[cfg(not(feature = "rattle"))] { mem::transmute::<u8, Action>(delta >> 4) } #[cfg(feature = "rattle")] { match delta >> 4 { 0 => Action::Nop, 1 => Action::Clear, 2 => Action::Collect, 3 => Action::CsiDispatch, 4 => Action::EscDispatch, 5 => Action::Execute, 6 => Action::Hook, 7 => Action::Ignore, 8 => Action::OscEnd, 9 => Action::OscPut, 10 => Action::OscStart, 11 => Action::Param, 12 => Action::Print, 13 => Action::Put, 14 => Action::Unhook, 15 => Action::BeginUtf8, _ => unreachable!() } } },
         )
     }
 }

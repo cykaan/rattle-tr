@@ -167,6 +167,7 @@ where
         }
     }
 
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
     /// Separate method for `osc_dispatch` that borrows self as read-only
     ///
     /// The aliasing is needed here for multiple slices into `self.osc_raw`
@@ -184,6 +185,26 @@ where
             let num_params = self.osc_num_params;
             
             performer.osc_dispatch(core::slice::from_raw_parts((& slices [.. num_params]).as_ptr().cast::<& [u8]>(), (& slices [.. num_params]).len()), byte == 0x07);
+        }
+    }
+
+    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
+    /// Separate method for `osc_dispatch` that borrows self as read-only
+    ///
+    /// The aliasing is needed here for multiple slices into `self.osc_raw`
+    #[inline]
+    fn osc_dispatch<P: Perform>(&self, performer: &mut P, byte: u8) {
+        let mut slices: [&[u8]; MAX_OSC_PARAMS] = [&[]; MAX_OSC_PARAMS];
+
+        for (i, slice) in slices.iter_mut().enumerate().take(self.osc_num_params) {
+            let indices = self.osc_params[i];
+            *slice = &(*self.osc_raw)[indices.0..indices.1];
+        }
+
+        unsafe {
+            let num_params = self.osc_num_params;
+            
+            performer.osc_dispatch((&slices[..num_params]), byte == 0x07);
         }
     }
 

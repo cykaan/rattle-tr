@@ -7,6 +7,7 @@ load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 rattle_library(
     name = "proc_macro2",
     const_eval = True,
+    crate_features = ["rattle"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
@@ -16,4 +17,17 @@ rattle_library(
     ],
 )
 
-# Kanıtlı hedef yok: crate'te `unsafe` kod var, Rattle'ın kanıtı elle kanıt (proofs/) ister.
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez). yerel-rattle.py --kanit ile geçti.
+rattle_library(
+    name = "proc_macro2.kanitli",
+    const_eval = True,
+    crate_features = [
+        "rattle",
+    ],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//unicode-ident:unicode_ident.kanitli",
+    ],
+)

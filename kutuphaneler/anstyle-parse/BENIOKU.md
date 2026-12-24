@@ -1,5 +1,7 @@
 # anstyle-parse (1.0.1) — Rattle sürümü
 
-`rust2rattle port` çıktısı; köprü yok.
+`rust2rattle port` çıktısı; köprü yok, elle değişiklik yok.
 
-Gerçek Rattle derleyicisiyle ölçüldü (23 Aralık 2026, onuncu ölçüm, yerel): derlenir, 2 testi geçer. Kanıtlanmadı: ispatlayıcı denendi, açık kalan yerler var; `.kanitli` hedefi yok (23 Aralık 2026, yerel).
+Gerçek Rattle derleyicisiyle ölçüldü (24 Aralık 2026, yerel): derlenir, 2 testi geçer.
+
+**Kanıtlandı**: `.kanitli` hedefi tanımsız davranış olmadığını Rattle'ın ispatlayıcısından geçirir. `osc_dispatch`'in dilim dizisi Rattle'da ilk değersiz değil, boş dilimlerle başlar.

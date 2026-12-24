@@ -102,9 +102,16 @@ impl TokenStream {
         self.inner.len() == 0
     }
 
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
     fn take_inner(self) -> RcVecBuilder<TokenTree> {
         let nodrop = ManuallyDrop::new(self);
         unsafe { ptr::read(&nodrop.inner) }.make_owned()
+    }
+
+    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
+    fn take_inner(self) -> RcVecBuilder<TokenTree> {
+        let mut nodrop = self;
+        ::core::mem::replace(&mut nodrop.inner, RcVecBuilder :: new () . build ()).make_owned()
     }
 }
 
