@@ -64,6 +64,7 @@ allowances = [
   ("send::by_file", allocations),
   ("send::impl-Locations", allocations),
   ("send::low_half", allocations),
+  ("snippet::Parts::impl-Drop::drop", fallible_allocations),
   ("snippet::Snippet::impl-Drop::drop", fallible_allocations),
   ("term::walks::Later::impl-Drop::drop", no_more),
   ("term::walks::Subterms::impl-Drop::drop", fallible_allocations),
