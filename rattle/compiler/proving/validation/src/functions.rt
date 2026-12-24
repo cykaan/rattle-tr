@@ -118,7 +118,16 @@ pub(crate) fn generics_from_choice(function: ItemRef<'_>, summaries: &Summaries)
     let variables = descriptions::variables_of(function, &statements::late_lifetimes(function))
         .ok()
         .ok_or(unknown)?;
+    generics_from(function, &variables, summaries)
+}
 
+/// The same, from a choice with these variables.
+pub(crate) fn generics_from(
+    function: ItemRef<'_>,
+    variables: &[String],
+    summaries: &Summaries,
+) -> Result<Term, Error> {
+    let unknown = Error::Unsupported(Feature::OtherType);
     let (mut terms, other) = (Terms::new(function)?, Terms::new(function)?);
     let mut fields = Named::new();
 

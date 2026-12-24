@@ -257,6 +257,7 @@ impl Prover {
         let Validation {
             mut checks,
             checked,
+            shared,
             errors: undescribed,
             claimed,
             mut assembly,
@@ -279,6 +280,7 @@ impl Prover {
             keep_checks_of(
                 &selected.written_functions(&plan),
                 &checked,
+                &shared,
                 &mut checks,
                 pool,
             );

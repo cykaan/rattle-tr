@@ -65,6 +65,9 @@ pub use callable::{
     Constraint, all_constraints, constraints_of, declared_method, guarantees_see_ghosts,
     has_traits_spec, is_drop, is_of_owner, is_raised, is_supplied, trait_of_method,
 };
+pub use callable::sharing::{
+    OfBound, constraints_of_bounds, copy_of, own_constraint, replace_variables,
+};
 pub use clauses::FIRST_ENSURES;
 pub use closures::Closure;
 pub use closures::inferred::{Inferred, define_inferred, inferred_of, note_inferred};

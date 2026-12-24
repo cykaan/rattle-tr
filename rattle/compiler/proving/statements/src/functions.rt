@@ -591,7 +591,7 @@ impl<'w, 'a> Function<'w, 'a> {
                 self.terms.citing = None;
                 let (term, methods) = (term?, std::mem::take(&mut self.terms.cites));
                 let next = match (&mut stated.shared, &within) {
-                    (Some(shared), Some(it)) => shared.without_missing(written, it, &methods),
+                    (Some(shared), Some(it)) => shared.without_missing(written.summaries, it, &methods),
                     _ => None,
                 };
                 if next.is_none() {

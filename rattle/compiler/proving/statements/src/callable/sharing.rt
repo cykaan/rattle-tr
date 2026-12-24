@@ -6,18 +6,18 @@
 //! It is written in the trait's own scope, as a function of the trait's slots. A contract cites it only if
 //! that unfolds to the very term that it would have had.
 
-use super::Constraint;
+use super::{Constraint, all_constraints};
 use crate::names::{Library, Named, apply_all, logic};
 use crate::opaque::opaque_types_under;
-use crate::scope::Value;
+use crate::scope::{Sort, Value};
 use crate::scope::implicit::{has_levels, signature_with};
 use crate::stating::Written;
-use crate::terms::{Selection, Taken, Terms};
+use crate::terms::{Binding, Selection, Taken, Terms};
 use crate::{Error, Summaries};
 use antt::{Definition, Fields, Level, Subterms, Term};
 use base::{ItemPath, Name};
 use std::collections::BTreeMap;
-use types::FunctionRef;
+use types::{FunctionRef, TraitRef};
 
 /// A contract has two variables, the declarations and its generics.
 pub(crate) const IN_CONTRACT: usize = 2;
@@ -200,7 +200,7 @@ impl Shared {
     /// Whether there is a definition of what a bound says of this method, with all those that it cites.
     pub(crate) fn defines<'a>(
         &mut self,
-        written: &Written<'a>,
+        summaries: &Summaries,
         citing: &Citing,
         method: FunctionRef<'a>,
     ) -> bool {
@@ -214,9 +214,9 @@ impl Shared {
         let (mut part, mut within) = (None, citing.clone());
         within.without.clear();
         while let Ok(Some((definition, methods))) =
-            define(written.summaries, &name, method, within.clone())
+            define(summaries, &name, method, within.clone())
         {
-            let Some(next) = self.without_missing(written, &within, &methods) else {
+            let Some(next) = self.without_missing(summaries, &within, &methods) else {
                 let mut cites = Vec::new();
                 for other in methods {
                     cites.push(name_of(other, citing.is_private));
@@ -246,7 +246,7 @@ impl Shared {
     ) {
         if matches!(citing.library, Library::Contracts)
             && Citing::from_trait(method).is_some()
-            && self.defines(written, citing, method)
+            && self.defines(written.summaries, citing, method)
         {
             self.note_cited(written, citing, &[method]);
         }
@@ -255,14 +255,14 @@ impl Shared {
     /// How to write a term that cites these, if some of them can't be written.
     pub(crate) fn without_missing<'a>(
         &mut self,
-        written: &Written<'a>,
+        summaries: &Summaries,
         citing: &Citing,
         methods: &[FunctionRef<'a>],
     ) -> Option<Citing> {
         let mut missing = Vec::new();
         for method in methods {
             let name = name_of(*method, citing.is_private);
-            if !missing.contains(&name) && !self.defines(written, citing, *method) {
+            if !missing.contains(&name) && !self.defines(summaries, citing, *method) {
                 missing.push(name);
             }
         }
@@ -295,6 +295,22 @@ impl Shared {
         }
     }
 
+    /// Whether the definition for this method is just that at these arguments.
+    fn gives<'a>(
+        &mut self,
+        summaries: &Summaries,
+        citing: &Citing,
+        method: FunctionRef<'a>,
+        arguments: &[Term],
+        said: &Term,
+    ) -> bool {
+        self.defines(summaries, citing, method);
+        match self.found.get(&name_of(method, citing.is_private)) {
+            Some(Some(part)) => unfolds_to(&part.definition.body, arguments, said),
+            _ => false,
+        }
+    }
+
     /// Gives whether it now cites a definition in place of what the bound says.
     /// `term` is the constraint, in a contract in `library`.
     pub(crate) fn cite_in<'a>(
@@ -316,11 +332,7 @@ impl Shared {
         };
 
         let name = name_of(*method, citing.is_private);
-        self.defines(written, citing, *method);
-        let is_it = match self.found.get(&name) {
-            Some(Some(part)) => unfolds_to(&part.definition.body, &arguments, said),
-            _ => false,
-        };
+        let is_it = self.gives(written.summaries, citing, *method, &arguments, said);
         if is_it {
             self.note_cited(written, citing, &[*method]);
             if let Some(index) = seen
@@ -392,6 +404,194 @@ impl<'a> Terms<'a> {
         let said = apply_all(citing.definition(&name), arguments);
         self.constraint_saying(constraint, said).ok()?
     }
+}
+
+/// A constraint that cites the definition of what a trait's bound says of a generic method.
+#[derive(Drop)]
+pub struct OfBound<'a> {
+    pub of: TraitRef<'a>,
+    pub method: FunctionRef<'a>,
+    /// The method's index in the trait.
+    pub index: u32,
+    /// What stands for each of the trait's slots, in a contract.
+    pub arguments: Vec<(String, Term)>,
+    /// What a contract has around it, such as `relaxed at_any_time`, from the outside.
+    pub around: Vec<Term>,
+    /// The function, and the constraint's place in its contract.
+    from: (FunctionRef<'a>, usize),
+}
+
+/// Of each constraint of a function's contract, that if it has one.
+pub fn constraints_of_bounds<'a>(
+    function: FunctionRef<'a>,
+    summaries: &Summaries,
+) -> Result<Vec<Option<OfBound<'a>>>, Error> {
+    let mut terms = terms_of_contract(function, summaries)?;
+    let (all, mut found) = (all_constraints(&mut terms, summaries)?, Vec::new());
+    for (place, constraint) in all.iter().enumerate() {
+        found.push(as_of_bound(&mut terms, constraint, (function, place)));
+    }
+    Ok(found)
+}
+
+fn terms_of_contract<'a>(
+    function: FunctionRef<'a>,
+    summaries: &Summaries,
+) -> Result<Terms<'a>, Error> {
+    let mut terms = Terms::new(function.item())?;
+    terms.unassumed = crate::unassumed_in(summaries, function);
+    terms.leave_out_unused(summaries);
+    terms.outliving = summaries.outliving(function.id());
+    terms.binding = Binding::Record(1);
+    Ok(terms)
+}
+
+/// Where the contract cites the definition of it, unless the contract has it written out.
+fn citing_in_contract(bound: &OfBound<'_>, summaries: &Summaries) -> Option<Citing> {
+    let (function, place) = bound.from;
+    let library = summaries.required(function.id()).ok()?.library().of_item(function.item());
+    let citing = Citing {
+        library,
+        krate: String::from(function.item().krate()),
+        is_private: is_private_in(library)?,
+        without: Vec::new(),
+    };
+
+    let mut terms = terms_of_contract(function, summaries).ok()?;
+    let all = all_constraints(&mut terms, summaries).ok()?;
+    let constraint = all.get(place)?;
+    let Constraint::GenericMethod(witness, ..) = constraint else {
+        return None;
+    };
+    let arguments = arguments_of(&mut terms, witness)?;
+
+    let (mut shared, mut within) = (Shared::new(), citing.clone());
+    let mut term = loop {
+        terms.citing = Some(within.clone());
+        let term = terms.constraint(summaries, constraint, IN_CONTRACT).ok()?;
+        let methods = std::mem::take(&mut terms.cites);
+        match shared.without_missing(summaries, &within, &methods) {
+            Some(next) => within = next,
+            None => break term,
+        }
+    };
+    let said = said_in(&mut term)?;
+    shared.gives(summaries, &citing, bound.method, &arguments, said).then_some(citing)
+}
+
+fn as_of_bound<'a>(
+    terms: &mut Terms<'a>,
+    constraint: &Constraint<'a>,
+    from: (FunctionRef<'a>, usize),
+) -> Option<OfBound<'a>> {
+    let Constraint::GenericMethod(witness, index, method) = constraint else {
+        return None;
+    };
+    let stated = terms.constraint_saying(constraint, Term::Number(0)).ok()??;
+    let (mut inner, mut around) = (&stated, Vec::new());
+    while head_of(inner) == "relaxed"
+        && let Term::Apply(relaxed, other) = inner
+    {
+        if !is_simple(&**relaxed) {
+            return None;
+        }
+        around.push(copy_of(&**relaxed)?);
+        inner = &**other;
+    }
+    if head_of(inner) != "for_any_picked" {
+        return None;
+    }
+    let (of, at) = terms.scope.bound_of(witness).ok()?;
+    let arguments = terms.instantiate(of.item(), &at, Selection::All).ok()?;
+    if !arguments.iter().all(|it| is_simple(&it.1)) {
+        return None;
+    }
+    Some(OfBound { of, method: *method, index: *index, arguments, around, from })
+}
+
+/// What a bound says of its trait's generic method, where the bound is the trait's own: its place among the
+/// constraints of a function with no other generics, and the constraint. Its variables are the declarations and
+/// then the slots with these names.
+pub fn own_constraint<'a>(
+    bound: &OfBound<'a>,
+    summaries: &Summaries,
+) -> Option<(usize, Term, Vec<(String, Sort)>)> {
+    let (of, index, method) = (bound.of, bound.index, bound.method);
+    let citing = citing_in_contract(bound, summaries)?;
+    let mut terms = Terms::new(of.item()).ok()?;
+    let _ = terms.bind(Selection::All, 1).ok()?;
+    let witness = terms.scope.own().values.last()?.clone();
+    let (all, mut place) = (super::constraints_of(&mut terms).ok()?, None);
+    for (position, constraint) in all.iter().enumerate() {
+        if let Constraint::GenericMethod(it, _, other) = constraint
+            && other.id() == method.id()
+            && it.is_same_type(&witness)
+        {
+            if place.is_some() {
+                return None;
+            }
+            place = Some(position);
+        }
+    }
+
+    let (mut slots, mut arguments) = (Vec::new(), vec![Term::Local(0)]);
+    for slot in terms.scope.slots() {
+        if Selection::All.has(slot.sort) {
+            slots.push((slot.name.clone(), slot.sort));
+            arguments.push(Term::Local(slots.len()));
+        }
+    }
+    let name = name_of(method, citing.is_private);
+    let said = apply_all(citing.definition(&name), arguments);
+    let constraint = Constraint::GenericMethod(witness, index, method);
+    let term = terms.constraint_saying(&constraint, said).ok()??;
+    is_simple(&term).then_some((place?, term, slots))
+}
+
+/// Whether `replace_variables` can go through it.
+fn is_simple(term: &Term) -> bool {
+    Subterms::of(term).all(|it| {
+        matches!(
+            it,
+            Term::Local(_) | Term::Global(..) | Term::Number(_) | Term::Apply(..) | Term::Project(..)
+        )
+    })
+}
+
+/// Puts these terms in place of the variables of a term that binds nothing.
+pub fn replace_variables(term: &Term, by: &[Term]) -> Option<Term> {
+    match term {
+        Term::Local(level) => copy_of(by.get(*level)?),
+        Term::Apply(function, argument) => Some(
+            replace_variables(&**function, by)?.apply(replace_variables(&**argument, by)?),
+        ),
+        Term::Project(operand, name) => Some(Term::project(
+            replace_variables(&**operand, by)?,
+            name.as_str(),
+        )),
+        _ => copy_of(term),
+    }
+}
+
+/// The same term, if it binds nothing.
+pub fn copy_of(term: &Term) -> Option<Term> {
+    Some(match term {
+        Term::Local(level) => Term::Local(*level),
+        Term::Number(value) => Term::Number(*value),
+        Term::Global(path, name) => Term::Global(path.clone(), name.clone()),
+        Term::Apply(function, argument) => copy_of(&**function)?.apply(copy_of(&**argument)?),
+        Term::Project(operand, name) => Term::project(copy_of(&**operand)?, name.as_str()),
+        Term::Pair(first, second) => Term::pair(copy_of(&**first)?, copy_of(&**second)?),
+        Term::Record(fields) => {
+            let (mut copy, mut rest) = (Named::new(), &**fields);
+            while let Fields::Field(name, value, others) = rest {
+                copy.push(name.as_str(), copy_of(&**value)?);
+                rest = &**others;
+            }
+            copy.into_record()
+        }
+        _ => return None,
+    })
 }
 
 fn is_private_in(library: Library) -> Option<bool> {

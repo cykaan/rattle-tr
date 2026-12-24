@@ -50,7 +50,7 @@ use base::{ItemId, ItemPath, Name, Span};
 pub use claims::{Claim, Definition, Described, Kind, Pick, describe_crate, has_contract};
 pub use clauses::misread::type_after;
 pub use data::rings::InRing;
-pub use functions::variables_of;
+pub use functions::{header_of_trait, variables_of};
 pub use futures::{bound_name, family_paths, has_definitions, life_paths, over_generics};
 pub use generics::rules::rules_of;
 use limits::Limit;

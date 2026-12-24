@@ -15,7 +15,7 @@ mod futures;
 
 use antt::Term;
 use base::ItemId;
-pub use by_parts::{Step, prove_by_parts, split};
+pub use by_parts::{Lemmas, Step, prove_by_parts, split};
 use descriptions::{Choices, Kind};
 pub use futures::{members_of, pick};
 use statements::{Error, Summaries, if_stated};

@@ -497,7 +497,7 @@ impl<'a> Generics<'a> {
         // A future's type and impls aren't functions, but their statements mention this lifetime too.
         let function = match self.item.kind() {
             KindRef::Function(it) => Some(it),
-            _ if is_of_future(self.item) => None,
+            _ if is_of_future(self.item) || self.has_own_bound => None,
             _ => return,
         };
         let is_own = self.own.values.len() >= self.item.generics().inherited() as usize;
@@ -509,6 +509,7 @@ impl<'a> Generics<'a> {
 
         let is_for_the_call = function.is_some_and(|it| it.is_method()) && is_own
             || may_dangle
+            || self.has_own_bound
             || opened.deeper.arguments > 0
             || self.components(&[], &opened.arguments.values).has_others;
 

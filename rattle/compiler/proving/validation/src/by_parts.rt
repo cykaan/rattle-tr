@@ -3,15 +3,18 @@
 //! antt checks each definition within a limit, and a contract with many generic methods in its bounds may
 //! need more. Each such constraint then gets a proof of its own, which the contract's cites.
 
-use crate::functions::generics_from_choice;
+use crate::functions::{generics_from, generics_from_choice};
 use crate::ignoring;
-use antt::Term;
-use base::ItemPath;
-use statements::{Error, Named, Summaries, logic};
-use types::{FunctionRef, ItemRef};
+use antt::{Fields, Term};
+use base::{ItemId, ItemPath};
+use statements::{Error, Named, OfBound, Sort, Summaries, logic};
+use std::collections::{BTreeMap, BTreeSet};
+use types::{FunctionRef, ItemRef, TraitRef};
 
 /// A contract with fewer constraints on generic methods has a single proof.
 const FEWEST: usize = 4;
+
+const MOST_TRIES: u32 = 4;
 
 /// What a proof cites, in the module of the claims.
 #[derive(Drop)]
@@ -37,11 +40,13 @@ pub fn split(function: FunctionRef<'_>, summaries: &Summaries) -> Result<Vec<boo
 }
 
 /// The steps, and the proof of an `IsContractOf` that has this header and contract.
+/// `lemmas` are those of `of_bounds`.
 pub fn prove_by_parts(
     item: ItemRef<'_>,
     summaries: &Summaries,
     (header, contract): (Term, Term),
     are_split: &[bool],
+    lemmas: &Lemmas,
 ) -> Result<(Vec<Step>, Term), Error> {
     let own = Names {
         module: descriptions::library(item.krate()).child("checks"),
@@ -77,6 +82,10 @@ pub fn prove_by_parts(
 
     // Under `λ D choice i.`, a path between the two instances.
     let stated = || own.cite("stated").apply(Term::Local(1)).apply(Term::Local(0));
+    let by_lemmas = match item.kind() {
+        types::KindRef::Function(function) => lemmas.proofs_for(function, summaries, &own)?,
+        _ => Vec::new(),
+    };
     let mut constraints = Vec::new();
     for (index, &is_split) in are_split.iter().enumerate() {
         if !is_split {
@@ -94,7 +103,10 @@ pub fn prove_by_parts(
         steps.push(Step {
             name: own.name(&part),
             ty: Term::pi("choice", choice(), Term::pi("D", declarations(), same)),
-            body: ignoring(2, logic("refl")),
+            body: match by_lemmas.get(index) {
+                Some(Some(proof)) if let Some(proof) = statements::copy_of(proof) => ignoring(2, proof),
+                _ => ignoring(2, logic("refl")),
+            },
             is_proof: true,
         });
         let proof = own.cite(&part).apply(Term::Local(1)).apply(Term::Local(0));
@@ -119,6 +131,268 @@ pub fn prove_by_parts(
         .with("has_instance", ignoring(3, same))
         .into_record();
     Ok((steps, proof))
+}
+
+/// For each generic method of a trait, that what a contract cites is what a bound means. Contracts with such a
+/// bound share its proof, which can be most of theirs.
+#[derive(Drop)]
+pub struct Lemmas {
+    module: ItemPath,
+    /// Each method's trait's variables, in the order of a choice, with whether each is of ghost members.
+    of_methods: BTreeMap<ItemId, Vec<Chosen>>,
+    /// How many contracts have been asked for each method's lemma. One that has the bound written out gives none.
+    tries: BTreeMap<ItemId, u32>,
+    /// The functions whose contracts may cite each method's lemma.
+    users: BTreeMap<ItemId, BTreeSet<ItemId>>,
+}
+
+#[derive(Clone, Drop)]
+struct Chosen {
+    name: String,
+    /// Their names, for ghost members.
+    members: Option<Vec<String>>,
+}
+
+impl Lemmas {
+    pub fn new(krate: &str) -> Lemmas {
+        Lemmas {
+            module: descriptions::library(krate).child("checks"),
+            of_methods: BTreeMap::new(),
+            tries: BTreeMap::new(),
+            users: BTreeMap::new(),
+        }
+    }
+
+    pub fn into_users(self) -> BTreeMap<ItemId, BTreeSet<ItemId>> {
+        self.users
+    }
+
+    /// The lemmas that a function's contract needs and that aren't there yet, each with its method.
+    pub fn add_for(
+        &mut self,
+        function: FunctionRef<'_>,
+        summaries: &Summaries,
+    ) -> Vec<(ItemId, Step)> {
+        let mut steps = Vec::new();
+        let Ok(bounds) = statements::constraints_of_bounds(function, summaries) else {
+            return steps;
+        };
+        for bound in bounds {
+            let Some(bound) = bound else {
+                continue;
+            };
+            let id = bound.method.id();
+            self.users.entry(id).or_default().insert(function.id());
+            let tries = self.tries.entry(id).or_insert(0);
+            if self.of_methods.contains_key(&id) || *tries == MOST_TRIES {
+                continue;
+            }
+            *tries += 1;
+            if let Some((variables, all)) = self.lemma(&bound, summaries) {
+                for step in all {
+                    steps.push((id, step));
+                }
+                self.of_methods.insert(id, variables);
+            }
+        }
+        steps
+    }
+
+    fn lemma(
+        &self,
+        bound: &OfBound<'_>,
+        summaries: &Summaries,
+    ) -> Option<(Vec<Chosen>, Vec<Step>)> {
+        let (index, stated, slots) = statements::own_constraint(bound, summaries)?;
+        let of = bound.of;
+        let (header, names) = descriptions::header_of_trait(of, no_clauses()).ok()?;
+
+        let mut variables = Vec::new();
+        for name in &names {
+            let (name, sort) = match slots.iter().find(|slot| slot.0 == *name) {
+                Some(slot) => (name.clone(), slot.1),
+                None => (first_with_members(of, name)?, Sort::Members),
+            };
+            variables.push(Chosen {
+                name: name.clone(),
+                members: match sort {
+                    Sort::Lifetime
+                    | Sort::HiddenLifetime
+                    | Sort::Type
+                    | Sort::Const
+                    | Sort::Witness => None,
+                    Sort::Members => Some(members_of_slot(of, &name, summaries)?),
+                    _ => return None,
+                },
+            });
+        }
+        for (name, _) in &slots {
+            if !names.contains(name) {
+                return None;
+            }
+        }
+
+        // Under `λ choice D.`
+        let generics = generics_from(of.item(), &names, summaries).ok()?;
+        let mut by = vec![Term::Local(1)];
+        for (name, _) in &slots {
+            by.push(field(&generics, name)?);
+        }
+        let stated = statements::replace_variables(&stated, &by)?;
+
+        let own = Names {
+            module: self.module.clone(),
+            prefix: name_of_bound(bound.method.id()),
+        };
+        let context = || source("Types", "outside_calls").apply(Term::Local(1));
+        let chosen = source("Generics", "choose")
+            .apply(context())
+            .apply(own.cite("header"))
+            .apply(Term::Local(0));
+        let meant = source("Claims", "instance_of").apply(context()).apply(chosen);
+        let same = Term::global(&ItemPath::root("std").child("Path"), "◌≡◌")
+            .apply(stated)
+            .apply(constraint_at(meant, index));
+        let choice = source("Generics", "Choice").apply(own.cite("header"));
+        Some((
+            variables,
+            vec![
+                own.step("header", source("Generics", "Header"), header),
+                Step {
+                    name: own.name("same"),
+                    ty: Term::pi("choice", choice, Term::pi("D", declarations(), same)),
+                    body: ignoring(2, logic("refl")),
+                    is_proof: true,
+                },
+            ],
+        ))
+    }
+
+    /// Of each constraint of a function's contract, its proof by a lemma, under `λ choice D.`
+    fn proofs_for(
+        &self,
+        function: FunctionRef<'_>,
+        summaries: &Summaries,
+        own: &Names,
+    ) -> Result<Vec<Option<Term>>, Error> {
+        let late = statements::late_lifetimes(function.item());
+        let Ok(names) = descriptions::variables_of(function.item(), &late) else {
+            return Ok(Vec::new());
+        };
+        // What is left of a choice after its variables.
+        let last = || {
+            let mut last = Term::Local(0);
+            for _ in &names {
+                last = Term::project(last, "1");
+            }
+            last
+        };
+
+        let by = [Term::Local(1), own.cite("generics").apply(Term::Local(0))];
+        let mut proofs = Vec::new();
+        for bound in statements::constraints_of_bounds(function, summaries)? {
+            proofs.push(match bound {
+                Some(bound) => self.proof(&bound, &by, last()),
+                None => None,
+            });
+        }
+        Ok(proofs)
+    }
+
+    fn proof(&self, bound: &OfBound<'_>, by: &[Term], last: Term) -> Option<Term> {
+        let variables = self.of_methods.get(&bound.method.id())?;
+        let mut choice = last;
+        for variable in variables.iter().rev() {
+            let argument = &bound.arguments.iter().find(|it| it.0 == variable.name)?.1;
+            let argument = statements::replace_variables(argument, by)?;
+            let value = match &variable.members {
+                None => argument,
+                Some(names) => {
+                    let mut fields = Named::new();
+                    for name in names {
+                        fields.push(name, Term::project(statements::copy_of(&argument)?, name));
+                    }
+                    fields.with("is-large", descriptions::word("large")).into_record()
+                }
+            };
+            choice = Term::pair(value, choice);
+        }
+        let lemma = Term::global(&self.module, &format!("{}-same", name_of_bound(bound.method.id())));
+        let mut proof = lemma.apply(choice).apply(Term::Local(1));
+        for around in bound.around.iter().rev() {
+            let around = statements::replace_variables(around, by)?;
+            proof = Term::global(&ItemPath::root("std").child("Path"), "ap").apply(around).apply(proof);
+        }
+        Some(proof)
+    }
+}
+
+fn name_of_bound(method: ItemId) -> String {
+    format!("Bound-{}", method.to_bits())
+}
+
+fn field(record: &Term, name: &str) -> Option<Term> {
+    let Term::Record(fields) = record else {
+        return None;
+    };
+    let mut rest = &**fields;
+    while let Fields::Field(found, value, others) = rest {
+        if found.as_str() == name {
+            return statements::copy_of(&**value);
+        }
+        rest = &**others;
+    }
+    None
+}
+
+/// A later route to a bound has no members of its own in a contract. A header has a variable for them, and
+/// says nothing of it, so the first route's will do.
+fn first_with_members(of: TraitRef<'_>, name: &str) -> Option<String> {
+    let mut scope = statements::Scope::new(of.item()).ok()?;
+    let (own, slots) = (scope.own(), scope.slots().to_vec());
+    let of_witness = format!("{name}-witness");
+    let slot = slots.iter().find(|slot| slot.name == of_witness)?;
+    let witness = scope.follow(&slot.path, &own).ok()?;
+    let first = scope.first_route(&witness);
+    for slot in &slots {
+        if slot.sort == Sort::Members && scope.follow(&slot.path, &own).ok()?.is(&first) {
+            return Some(slot.name.clone());
+        }
+    }
+    None
+}
+
+fn members_of_slot(of: TraitRef<'_>, name: &str, summaries: &Summaries) -> Option<Vec<String>> {
+    let mut scope = statements::Scope::new(of.item()).ok()?;
+    let (own, slots) = (scope.own(), scope.slots().to_vec());
+    let slot = slots.iter().find(|slot| slot.name == name)?;
+    let witness = scope.follow(&slot.path, &own).ok()?;
+    let declared = scope.bound_of(&witness).ok()?.0;
+    let mut names = Vec::new();
+    for member in &statements::member_names(summaries, declared).ok()? {
+        names.push(String::from(member.as_str()));
+    }
+    Some(names)
+}
+
+/// A `Clauses` for a header of which only the constraints matter.
+fn no_clauses() -> Term {
+    let method = |part: &str| Term::project(source("Traits", "no_method"), part);
+    let written = |part: &str| {
+        source("Traits", "written").apply(Term::lambda("_", Term::project(source("Traits", "no_method"), part)))
+    };
+    let none = || descriptions::word("none");
+    Named::new()
+        .with("signature", method("signature"))
+        .with("triple", method("triple"))
+        .with("total_if", written("total_if"))
+        .with("allows", written("allows"))
+        .with("starred", none())
+        .with("rows", none())
+        .with("io", none())
+        .with("spec", none())
+        .with("promises", none())
+        .into_record()
 }
 
 #[derive(Drop)]

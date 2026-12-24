@@ -258,6 +258,13 @@ pub fn variables_of(function: ItemRef<'_>, late: &[usize]) -> Result<Vec<String>
     Ok(Generics::new(function, late)?.variables())
 }
 
+/// The header of a function with a trait's generics and its bound, and with these clauses. Then its variables.
+pub fn header_of_trait(of: TraitRef<'_>, clauses: Term) -> Result<(Term, Vec<String>), Error> {
+    let generics = Generics::with_own_bound(of.item())?;
+    let variables = generics.variables();
+    Ok((generics.into_header(&[], word("function").apply(clauses))?, variables))
+}
+
 /// `step-fn` is the contract of the function pointer `step`, unless another parameter shares it.
 fn pointer_contracts<'a>(
     generics: &mut Generics<'a>,

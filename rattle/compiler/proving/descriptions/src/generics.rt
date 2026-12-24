@@ -131,6 +131,8 @@ pub struct Generics<'a> {
     lives: lives::Lives<'a>,
     /// Whether it binds those. A trait's description of a generic method doesn't.
     pub is_header: bool,
+    /// Whether it is a trait's with its own bound, which also binds the lifetimes of its supertraits' bounds.
+    has_own_bound: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -167,6 +169,32 @@ impl<'a> Generics<'a> {
             _ => {}
         }
         generics.bind_laws(matches!(item.kind(), KindRef::Function(_)) || is_of_future(item))?;
+        Ok(generics)
+    }
+
+    /// A trait's, with the bound that `Self` has it.
+    pub fn with_own_bound(of: ItemRef<'a>) -> Result<Self, Error> {
+        let mut generics = Generics::of_own_bound(of, Naming::new())?;
+        let mut left = generics.naming.most_readings();
+        while let Some(naming) = generics.naming.end_header() {
+            if left == 0 {
+                return Err(Error::AmbiguousName);
+            }
+            left -= 1;
+            generics = Generics::of_own_bound(of, naming)?;
+        }
+        generics.bind_laws(true)?;
+        Ok(generics)
+    }
+
+    fn of_own_bound(of: ItemRef<'a>, naming: Naming) -> Result<Self, Error> {
+        let mut generics = Generics::with_lifetimes(of, &[], naming);
+        let mut subjects = subjects_of(of);
+        generics.has_own_bound = true;
+        for parameter in of.parameters() {
+            generics.bind_parameter(parameter, &mut subjects)?;
+        }
+        generics.bind_last_choices(subjects)?;
         Ok(generics)
     }
 
@@ -260,6 +288,7 @@ impl<'a> Generics<'a> {
             naming,
             lives: lives::Lives::new(),
             is_header: false,
+            has_own_bound: false,
         };
 
         for (index, declared) in item.generics().lifetimes().iter().enumerate() {

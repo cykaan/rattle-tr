@@ -25,6 +25,8 @@ pub struct Validation {
     pub checks: Module,
     /// The item that each of those is about.
     pub checked: Vec<ItemId>,
+    /// The functions that a check of a trait's method is for, if it is a lemma that they share.
+    pub shared: BTreeMap<ItemId, BTreeSet<ItemId>>,
     /// A crate has no theorem while any item has no description.
     pub errors: Vec<Error>,
     pub kinds: OwnKinds,
@@ -210,10 +212,17 @@ pub fn validate<'a>(
         { validation::prove(claim.item, claim.kind, summaries).unwrap_or(logic("no_ghosts")) },
     );
     let (mut checked, mut proved) = (Vec::new(), Vec::new());
+    let mut lemmas = validation::Lemmas::new(krate);
     for (claim, proof) in claims.into_iter().zip(proofs) {
         let (id, mut cited) = (claim.item.id(), Vec::new());
-        let mut proof = proof;
-        if let Some((steps, by_parts)) = prove_by_parts(&claim, &all, summaries) {
+        let (mut proof, mut added) = (proof, Vec::new());
+        let by_parts = prove_by_parts(&claim, &all, summaries, &mut lemmas, &mut added);
+        // A later contract may cite these, so they are here even if this one's parts aren't.
+        for (method, step) in added {
+            checked.push(method);
+            cited.push((step.name, step.ty, step.body, step.is_proof));
+        }
+        if let Some((steps, by_parts)) = by_parts {
             for step in steps {
                 checked.push(id);
                 cited.push((step.name, step.ty, step.body, step.is_proof));
@@ -227,6 +236,7 @@ pub fn validate<'a>(
         descriptions: descriptions::module_of_definitions(krate, definitions),
         checks: descriptions::module_of_claims(krate, proved),
         checked,
+        shared: lemmas.into_users(),
         errors,
         claimed,
         assembly,
@@ -244,6 +254,8 @@ fn prove_by_parts(
     claim: &descriptions::Claim<'_>,
     all: &BTreeMap<ItemId, Written<'_>>,
     summaries: &Summaries,
+    lemmas: &mut validation::Lemmas,
+    added: &mut Vec<(ItemId, validation::Step)>,
 ) -> Option<(Vec<validation::Step>, Term)>
     panics_only_if { AnttMayPanic }
 {
@@ -268,7 +280,9 @@ fn prove_by_parts(
     };
     let header = std::mem::replace(&mut **header, Term::Number(0));
     let contract = std::mem::replace(&mut **contract, Term::Number(0));
-    validation::prove_by_parts(claim.item, summaries, (header, contract), &are_split).ok()
+    added.extend(lemmas.add_for(function, summaries));
+    let own = (header, contract);
+    validation::prove_by_parts(claim.item, summaries, own, &are_split, lemmas).ok()
 }
 
 /// Whether it is `IsContractOf` itself.
@@ -280,17 +294,22 @@ fn is_of_contract(statement: &Term) -> bool {
     matches!(head, Term::Global(_, name) if name.as_str() == "IsContractOf")
 }
 
-/// Leaves only the checks of these items.
+/// Leaves only the checks of these items, and the lemmas that those share.
 #[never_panics]
 pub fn keep_checks_of(
     items: &BTreeSet<ItemId>,
     checked: &[ItemId],
+    shared: &BTreeMap<ItemId, BTreeSet<ItemId>>,
     checks: &mut Module,
     pool: &Pool,
 ) {
     let mut others = Vec::new();
     for (check, item) in checks.take_definitions().into_iter().zip(checked) {
-        if items.contains(item) {
+        let is_used = match shared.get(item) {
+            Some(functions) => functions.iter().any(|it| items.contains(it)),
+            None => false,
+        };
+        if is_used || items.contains(item) {
             checks.add(check);
         } else {
             others.push(check);
