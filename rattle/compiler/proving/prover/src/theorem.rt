@@ -38,7 +38,8 @@ use crate::contracts::{check_coverage, gather_parts, hiding_of};
 use crate::generated::inferred::read_all;
 use crate::generated::{Generated, SolvedItem, generate, not_by_hand, solve_all};
 use crate::headers::accounting::check_nothing_is_skipped;
-use crate::headers::validating::{Validation, keep_checks_of};
+use crate::headers::validating::{Checks, Validation, keep_checks_of};
+use crate::headers::metavariables;
 use crate::headers::{self, Headers};
 use crate::hiding::{Hiding, Private, split};
 use crate::instances::Leveled;
@@ -276,14 +277,20 @@ impl Prover {
             &mut inferred,
         )?;
         let opaque = opaque_among(&plan, &selected, &headers)?;
-        if selection.is_trial && !selection.only.is_empty() {
-            keep_checks_of(
-                &selected.written_functions(&plan),
-                &checked,
-                &shared,
-                &mut checks,
-                pool,
-            );
+        // A trial may drop some of them, so it has them all at once.
+        let mut own_checks = None;
+        if selection.is_trial {
+            let mut all = std::mem::replace(&mut checks, Checks::none()).into_module(source, pool);
+            if !selection.only.is_empty() {
+                keep_checks_of(
+                    &selected.written_functions(&plan),
+                    &checked,
+                    &shared,
+                    &mut all,
+                    pool,
+                );
+            }
+            own_checks = Some(all);
         }
 
         define_functions(&mut src, whole);
@@ -333,8 +340,9 @@ impl Prover {
             krate,
             private_contracts,
             checks,
+            own_checks,
             closures,
-            selection.is_trial,
+            source,
             &mut hiding,
             &mut project,
             pool,
@@ -764,32 +772,57 @@ fn opaque_among(
     Err(vec![Error::OpaqueCycle(location, name)])
 }
 
-/// As terms, these would take gigabytes until antt gets them. A trial may still drop some.
+/// As terms, these would take gigabytes until antt gets them. A trial may still drop some, and so has
+/// `own_checks` instead.
 fn add_stated(
     krate: &str,
     private_contracts: Module,
-    checks: Module,
+    checks: Checks,
+    own_checks: Option<Module>,
     closures: Module,
-    is_trial: bool,
+    source: &Crate<'_>,
     hiding: &mut Hiding,
     project: &mut Project,
     pool: &Pool,
 )
     panics_only_if { AnttMayPanic }
 {
-    let libraries = vec![
-        (statements::Library::PrivateContracts.path(krate), private_contracts),
-        (descriptions::library(krate).child("checks"), checks),
-        (statements::Library::Closures.path(krate), closures),
-    ];
-    for (library, mut generated) in libraries {
-        if is_trial {
-            hiding.add_on(project, library, generated, pool);
-        } else {
-            hiding.rewrite_on(&library, &mut generated, pool);
-            project.add_packed(library, generated, FOR_TESTS, pool);
-        }
+    let private = statements::Library::PrivateContracts.path(krate);
+    let described = descriptions::library(krate).child("checks");
+    let in_bodies = statements::Library::Closures.path(krate);
+    if let Some(checks) = own_checks {
+        hiding.add_on(project, private, private_contracts, pool);
+        hiding.add_on(project, described, checks, pool);
+        hiding.add_on(project, in_bodies, closures, pool);
+        return;
     }
+
+    add_packed(private, private_contracts, hiding, project, pool);
+    let (mut some, rounds) = checks.into_rounds(pool);
+    let mut large = project.begin_large(&some);
+    for round in rounds {
+        some.add_packed(round, pool);
+        metavariables::bind_on(source, &mut some, pool);
+        hiding.rewrite_on(&described, &mut some, pool);
+        project.follow_split(&mut some, FOR_TESTS);
+        project.extend_large(&mut large, some.take_definitions(), pool);
+    }
+    project.add_large(described, large);
+    add_packed(in_bodies, closures, hiding, project, pool);
+}
+
+fn add_packed(
+    library: ItemPath,
+    mut generated: Module,
+    hiding: &mut Hiding,
+    project: &mut Project,
+    pool: &Pool,
+)
+    panics_only_if { AnttMayPanic }
+{
+    hiding.rewrite_on(&library, &mut generated, pool);
+    project.follow_split(&mut generated, FOR_TESTS);
+    project.add_packed(library, generated, pool);
 }
 
 fn export_statements(krate: &str, project: &mut Project)

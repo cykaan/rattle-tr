@@ -9,10 +9,12 @@ use crate::contracts::kinds::OwnKinds;
 use crate::headers::accounting::Claimed;
 use crate::theorem::assembly::Assembly;
 use crate::theorem::foreign;
-use crate::{Contracts, Error};
-use antt::{Location, Module, Term};
+use crate::headers::metavariables;
+use crate::{Contracts, Crate, Error};
+use antt::{Location, Module, Packed, Term};
 use base::{ItemId, Name, Span};
 use descriptions::{Described, Kind, Written};
+use limits::{CLAIMS_PER_ROUND, PACKS_PER_THREAD};
 use pool::Pool;
 use statements::{Located, Marks, Summaries, logic};
 use std::collections::{BTreeMap, BTreeSet};
@@ -22,7 +24,7 @@ use types::{Implementation, ItemRef, KindRef, OpaqueRef};
 pub struct Validation {
     /// Of its traits and impls, which the crates above it cite.
     pub descriptions: Module,
-    pub checks: Module,
+    pub checks: Checks,
     /// The item that each of those is about.
     pub checked: Vec<ItemId>,
     /// The functions that a check of a trait's method is for, if it is a lemma that they share.
@@ -33,6 +35,59 @@ pub struct Validation {
     pub claimed: Claimed,
     pub assembly: Assembly,
     pub foreign: foreign::Declarations,
+}
+
+/// The checks, which are far larger than what they check. They are packed, and the metavariables of their
+/// snippets aren't bound.
+#[derive(Drop)]
+pub struct Checks {
+    /// It has no definitions.
+    start: Module,
+    packed: Vec<Packed>,
+}
+
+impl Checks {
+    #[never_panics]
+    fn new(krate: &str) -> Checks {
+        Checks {
+            start: descriptions::module_of_claims(krate, Vec::new()),
+            packed: Vec::new(),
+        }
+    }
+
+    #[never_panics]
+    pub fn none() -> Checks {
+        Checks {
+            start: Module::new(),
+            packed: Vec::new(),
+        }
+    }
+
+    #[never_panics]
+    fn add(&mut self, mut module: Module, pool: &Pool) {
+        self.packed.append(&mut module.pack(pool));
+    }
+
+    #[never_panics]
+    pub fn drop_on(&mut self, pool: &Pool) {
+        parallel::drop_all(pool, std::mem::replace(&mut self.packed, Vec::new()));
+    }
+
+    /// The module without its definitions, and those in rounds.
+    #[never_panics]
+    pub fn into_rounds(self, pool: &Pool) -> (Module, Vec<Vec<Packed>>) {
+        let Checks { start, packed } = self;
+        let size = pool.threads().saturating_mul(PACKS_PER_THREAD);
+        (start, parallel::into_pieces(packed, size))
+    }
+
+    #[never_panics]
+    pub fn into_module(self, source: &Crate<'_>, pool: &Pool) -> Module {
+        let Checks { mut start, packed } = self;
+        start.add_packed(packed, pool);
+        metavariables::bind_on(source, &mut start, pool);
+        start
+    }
 }
 
 pub fn validate<'a>(
@@ -214,6 +269,7 @@ pub fn validate<'a>(
     );
     let (mut checked, mut proved) = (Vec::new(), Vec::new());
     let mut lemmas = validation::Lemmas::new(krate);
+    let mut checks = Checks::new(krate);
     for (claim, proof) in claims.into_iter().zip(proofs) {
         let (id, mut cited) = (claim.item.id(), Vec::new());
         let (mut proof, mut added) = (proof, Vec::new());
@@ -236,10 +292,15 @@ pub fn validate<'a>(
         }
         checked.push(id);
         proved.push((claim, cited, proof));
+        if proved.len() >= CLAIMS_PER_ROUND {
+            let round = std::mem::replace(&mut proved, Vec::new());
+            checks.add(descriptions::module_of_claims(krate, round), pool);
+        }
     }
+    checks.add(descriptions::module_of_claims(krate, proved), pool);
     Validation {
         descriptions: descriptions::module_of_definitions(krate, definitions),
-        checks: descriptions::module_of_claims(krate, proved),
+        checks,
         checked,
         shared: lemmas.into_users(),
         errors,

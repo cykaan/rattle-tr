@@ -46,6 +46,15 @@ pub const PROVED_ITEMS_PER_THREAD: usize = 32;
 /// How many generated definitions are worth handing to another thread, to copy them for antt.
 pub const DEFINITIONS_PER_TASK: usize = 16;
 
+/// How many definitions are packed together. Fewer repeat more names.
+pub const DEFINITIONS_PER_PACK: usize = 256;
+
+/// How many packs of checks are unpacked at once, for each thread, to hand them to antt.
+pub const PACKS_PER_THREAD: usize = 8;
+
+/// How many claims about contracts are proved before their proofs are packed.
+pub const CLAIMS_PER_ROUND: usize = 512;
+
 /// How many batches are worth handing to another thread, to list what they name.
 pub const BATCHES_PER_TASK: usize = 8;
 

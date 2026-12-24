@@ -414,17 +414,24 @@ impl Project {
         parallel::drop_all(pool, more);
     }
 
-    /// The same as `add_module`, but the module is packed at once. So it can't lose definitions later, and it
-    /// follows the moves of [`Project::split_off`] by `split` here. No other large module may be begun before.
+    /// Has a module cite what [`Project::split_off`] will move, as that itself does for one that isn't large.
     #[partial]
-    pub fn add_packed(&mut self, library: ItemPath, mut module: Module, split: &str, pool: &Pool)
+    pub fn follow_split(&self, module: &mut Module, split: &str)
         panics_only_if { AnttMayPanic }
     {
         for (from, moved) in &self.moves_by_split(split) {
             if !moved.is_empty() {
-                follow_split(&mut module, from, &from.child(split), moved);
+                follow_split(module, from, &from.child(split), moved);
             }
         }
+    }
+
+    /// The same as `add_module`, but the module is packed at once. So it can't lose definitions later, and has
+    /// to follow the split already. No large module may be unfinished.
+    #[partial]
+    pub fn add_packed(&mut self, library: ItemPath, mut module: Module, pool: &Pool)
+        panics_only_if { AnttMayPanic }
+    {
         let definitions = module.take_definitions();
         let mut large = self.begin_large(&module);
         self.extend_large(&mut large, definitions, pool);
