@@ -427,6 +427,8 @@ pub fn constraints_of_bounds<'a>(
     summaries: &Summaries,
 ) -> Result<Vec<Option<OfBound<'a>>>, Error> {
     let mut terms = terms_of_contract(function, summaries)?;
+    // A bound for all lifetimes mentions these, which no variable of the contract stands for.
+    terms.regions = (IN_CONTRACT, 0);
     let (all, mut found) = (all_constraints(&mut terms, summaries)?, Vec::new());
     for (place, constraint) in all.iter().enumerate() {
         found.push(as_of_bound(&mut terms, constraint, (function, place)));
@@ -502,8 +504,11 @@ fn as_of_bound<'a>(
         return None;
     }
     let (of, at) = terms.scope.bound_of(witness).ok()?;
+    if !witness.given().is_empty() || has_levels(of.item()) || has_levels(method.item()) {
+        return None;
+    }
     let arguments = terms.instantiate(of.item(), &at, Selection::All).ok()?;
-    if !arguments.iter().all(|it| is_simple(&it.1)) {
+    if !arguments.iter().all(|it| is_simple(&it.1) && binds_nothing(&it.1, IN_CONTRACT)) {
         return None;
     }
     Some(OfBound { of, method: *method, index: *index, arguments, around, from })
@@ -545,7 +550,9 @@ pub fn own_constraint<'a>(
     let said = apply_all(citing.definition(&name), arguments);
     let constraint = Constraint::GenericMethod(witness, index, method);
     let term = terms.constraint_saying(&constraint, said).ok()??;
-    is_simple(&term).then_some((place?, term, slots))
+    // With more around it, a contract would have that twice.
+    let is_plain = head_of(&term) == "for_any_picked" && is_simple(&term);
+    is_plain.then_some((place?, term, slots))
 }
 
 /// Whether `replace_variables` can go through it.

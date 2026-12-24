@@ -1,0 +1,52 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! The same, for bounds of unusual kinds. Some have no shared proof, and none may break.
+
+#![dialect(Rust)]
+use std::fmt::{Debug, Display};
+
+pub trait Four<A, const N: usize> {
+    type Item;
+    fn a<T: Clone>(&self, it: T, with: A) -> T;
+    fn b<T: Clone>(&mut self, it: T) -> [T; N];
+    fn c<T: Into<A>>(&self, it: T) -> A;
+    fn d<T: PartialEq<A>>(&self, it: T, with: A) -> bool;
+}
+pub trait Lending {
+    type Out<'a> where Self: 'a;
+    fn a<T: Clone>(&mut self, it: T) -> Self::Out<'_>;
+    fn b<T: Clone>(&mut self, it: T) -> Self::Out<'_>;
+    fn c<T: Debug>(&mut self, it: T) -> Self::Out<'_>;
+    fn d<T: Display>(&mut self, it: T) -> Self::Out<'_>;
+}
+pub trait Upper: Four<u8, 2> + Clone {
+    fn e<T: Four<u8, 3>>(&self, it: T) -> T::Item;
+}
+pub trait Forever: 'static {
+    fn a<T: Clone>(it: T) -> T where Self: Sized;
+    fn b<T: Clone>(&self, it: T) -> T where Self: Sized;
+    fn c<T: Debug + 'static>(&self, it: T) -> T where Self: Sized;
+    fn d<T: Copy>(&self, it: T) -> T where Self: Sized;
+}
+pub fn params<A: Clone, X: Four<A, 3>>(x: &X, a: A) -> A { x.a(a.clone(), a) }
+pub fn with_lists<X: Four<Vec<u8>, 3>>(x: &X) -> Vec<u8> { x.a(Vec::new(), Vec::new()) }
+pub fn with_refs<'a, X: Four<&'a u8, 1>>(x: &X, a: &'a u8) -> &'a u8 { x.a(a, a) }
+pub fn with_fns<X: Four<fn(u8) -> u8, 1>>(x: &X, a: fn(u8) -> u8) -> fn(u8) -> u8 { x.a(a, a) }
+pub fn lends<L: Lending>(l: &mut L) { l.a(3u8); }
+pub fn lends_known<L: for<'a> Lending<Out<'a> = u32>>(l: &mut L) -> u32 { l.a(3u8) }
+pub fn upper<U: Upper>(u: &U) -> u8 { u.a(1, 2) }
+pub fn upper_item<U: Upper, V: Four<u8, 3, Item = U>>(u: &U, v: V) -> U { u.e(v) }
+pub fn forever<F: Forever>(f: &F) -> u8 { f.b(1) }
+pub fn nested<A, X>(x: &X, a: A) -> A where X: Four<A, 0>, X::Item: Four<A, 0>, A: Clone { x.a(a.clone(), a) }
+pub fn two<X: Four<u8, 1> + Four<u16, 1>>(x: &X) -> u8 { <X as Four<u8, 1>>::a(x, 1, 2) }
+pub fn every<X>(x: &X, a: u8) -> u8 where for<'b> &'b X: Four<u8, 1> { (&x).a(a, a) }
+pub fn every_two<X: for<'a> Four<&'a u8, 1>>(x: &X) -> u8 { x.a(1, &2) }
+pub fn closure<F: Fn(u8) -> u8 + Forever>(f: F) -> u8 { f(1) }
+pub struct Holds<X, A>(X, A);
+impl<A: Clone, X: Four<A, 2>> Holds<X, A> {
+    pub fn go(&self) -> A { self.0.a(self.1.clone(), self.1.clone()) }
+    pub fn other<Y: Four<X, 1>>(&self, y: &Y, x: X) -> X { y.c(x) }
+}
+pub fn unsized_one<X: Four<u8, 1> + ?Sized>(x: &X) -> u8 { x.c(1) }
+pub fn hides<X: Four<u8, 1> + Clone>(x: X) -> impl Fn(u8) -> u8 { move |a| x.c(a) }

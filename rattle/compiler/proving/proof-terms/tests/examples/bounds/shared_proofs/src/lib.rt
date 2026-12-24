@@ -1,0 +1,96 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Contracts share the proof of what a bound says of each generic method, whatever else they have: other
+//! generics, a bound that lasts only for some lifetime, one that is at every lifetime, or no more than its trait.
+
+#![dialect(Rust)]
+
+use std::fmt::{Debug, Display};
+
+pub trait Fault: Debug + Display {
+    fn custom<T: Display>(text: T) -> Self
+    where
+        Self: Sized;
+}
+
+/// `Self::Error` has `Debug` by two ways.
+pub trait Reader<'de>: Sized {
+    type Error: Fault + Debug;
+
+    fn read_unit<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Self::Error>;
+    fn read_bool<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Self::Error>;
+    fn read_text<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Self::Error>;
+    fn read_list<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Self::Error>;
+    fn read_any<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Self::Error> {
+        self.read_unit(visitor)
+    }
+}
+
+pub trait Visitor<'de>: Sized {
+    type Value;
+
+    fn visit_unit<E: Fault>(self) -> Result<Self::Value, E>;
+    fn visit_bool<E: Fault>(self, value: bool) -> Result<Self::Value, E>;
+    fn visit_text<E: Fault>(self, value: &'de str) -> Result<Self::Value, E>;
+    fn visit_none<E: Fault>(self) -> Result<Self::Value, E> {
+        self.visit_unit()
+    }
+}
+
+pub fn first<'de, R: Reader<'de>, V: Visitor<'de>>(from: R, to: V) -> Result<V::Value, R::Error> {
+    from.read_unit(to)
+}
+
+pub fn second<'de, V, T, R>(from: R, to: V, _other: T) -> Result<V::Value, R::Error>
+where
+    V: Visitor<'de>,
+    T: Clone,
+    R: Reader<'de>,
+{
+    from.read_any(to)
+}
+
+pub fn lasting<'a, 'de: 'a, R: Reader<'de> + 'a, V: Visitor<'de> + 'a>(
+    from: R,
+    to: V,
+) -> Result<V::Value, R::Error> {
+    from.read_bool(to)
+}
+
+pub fn at_every_lifetime<V: for<'x> Visitor<'x, Value = u32>, E: Fault>(to: V) -> Result<u32, E> {
+    to.visit_text("here")
+}
+
+fn hidden<'de, R: Reader<'de>, V: Visitor<'de>>(from: R, to: V) -> Result<V::Value, R::Error> {
+    from.read_text(to)
+}
+
+pub fn of_hidden<'de, R: Reader<'de>, V: Visitor<'de>>(
+    from: R,
+    to: V,
+) -> Result<V::Value, R::Error> {
+    hidden(from, to)
+}
+
+pub struct Wrapped<R>(R);
+
+impl<'de, R: Reader<'de>> Reader<'de> for Wrapped<R> {
+    type Error = R::Error;
+
+    fn read_unit<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, R::Error> {
+        self.0.read_unit(visitor)
+    }
+
+    fn read_bool<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, R::Error> {
+        self.0.read_bool(visitor)
+    }
+
+    fn read_text<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, R::Error> {
+        first(self.0, visitor)
+    }
+
+    fn read_list<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, R::Error> {
+        self.0.read_list(visitor)
+    }
+}
