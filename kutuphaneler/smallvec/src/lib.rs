@@ -388,6 +388,7 @@ fn layout_array<T>(n: usize) -> Result<Layout, CollectionAllocErr> {
     Layout::from_size_align(size, align).map_err(|_| CollectionAllocErr::CapacityOverflow)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn deallocate<T>(ptr: NonNull<T>, capacity: usize) {
     // This unwrap should succeed since the same did when allocating.
     let layout = layout_array::<T>(capacity).unwrap();
@@ -401,9 +402,15 @@ unsafe fn deallocate<T>(ptr: NonNull<T>, capacity: usize) {
 ///
 /// [1]: struct.SmallVec.html#method.drain
 pub struct Drain<'a, T: 'a + Array> {
+    #[cfg(feature = "r2r_kanit")]
+    __r2r_items: alloc::vec::Drain<'a, T::Item>,
+    #[cfg(not(feature = "r2r_kanit"))]
     tail_start: usize,
+    #[cfg(not(feature = "r2r_kanit"))]
     tail_len: usize,
+    #[cfg(not(feature = "r2r_kanit"))]
     iter: slice::Iter<'a, T::Item>,
+    #[cfg(not(feature = "r2r_kanit"))]
     vec: NonNull<SmallVec<T>>
 }
 
@@ -411,11 +418,20 @@ impl<'a, T: 'a + Array> fmt::Debug for Drain<'a, T>
 where T::Item: fmt::Debug
 {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         f.debug_tuple("Drain").field(&self.iter.as_slice()).finish()
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        f.debug_tuple("Drain").field(&self.__r2r_items.as_slice()).finish()
+        }
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<'a, T: Sync + Array> Sync for Drain<'a, T> {}
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<'a, T: Send + Array> Send for Drain<'a, T> {}
 
 impl<'a, T: 'a + Array> Iterator for Drain<'a, T> {
@@ -423,31 +439,60 @@ impl<'a, T: 'a + Array> Iterator for Drain<'a, T> {
 
     #[inline]
     fn next(&mut self) -> Option<T::Item> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         self.iter
             .next()
             .map(|reference| unsafe { ptr::read(reference) })
     }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.next()
+        }
+    }
 
     #[inline]
-    fn size_hint(&self) -> (usize, Option<usize>) { self.iter.size_hint() }
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        #[cfg(not(feature = "r2r_kanit"))]
+        { self.iter.size_hint() }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.size_hint()
+        }
+    }
 }
 
 impl<'a, T: 'a + Array> DoubleEndedIterator for Drain<'a, T> {
     #[inline]
     fn next_back(&mut self) -> Option<T::Item> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         self.iter
             .next_back()
             .map(|reference| unsafe { ptr::read(reference) })
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.next_back()
+        }
     }
 }
 
 impl<'a, T: Array> ExactSizeIterator for Drain<'a, T> {
     #[inline]
-    fn len(&self) -> usize { self.iter.len() }
+    fn len(&self) -> usize {
+        #[cfg(not(feature = "r2r_kanit"))]
+        { self.iter.len() }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.len()
+        }
+    }
 }
 
 impl<'a, T: Array> FusedIterator for Drain<'a, T> {}
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<'a, T: 'a + Array> Drop for Drain<'a, T> {
     fn drop(&mut self) {
         struct Guard<A: Array> {
@@ -509,6 +554,7 @@ impl<'a, T: 'a + Array> Drop for Drain<'a, T> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(feature = "drain_filter")]
 /// An iterator which uses a closure to determine if an element should be
 /// removed.
@@ -538,6 +584,7 @@ where
     panic_flag: bool
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(feature = "drain_filter")]
 impl<T, F> fmt::Debug for DrainFilter<'_, T, F>
 where
@@ -552,6 +599,7 @@ where
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(feature = "drain_filter")]
 impl<T, F> Iterator for DrainFilter<'_, T, F>
 where
@@ -588,6 +636,7 @@ where
     fn size_hint(&self) -> (usize, Option<usize>) { (0, Some(self.old_len - self.idx)) }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(feature = "drain_filter")]
 impl<T, F> Drop for DrainFilter<'_, T, F>
 where
@@ -644,6 +693,7 @@ where
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(feature = "drain_keep_rest")]
 impl<T, F> DrainFilter<'_, T, F>
 where
@@ -715,6 +765,7 @@ union SmallVecData<A: Array> {
 }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(all(feature = "union", feature = "const_new"))]
 impl<T, const N: usize> SmallVecData<[T; N]> {
     #[cfg_attr(docsrs, doc(cfg(feature = "const_new")))]
@@ -726,6 +777,7 @@ impl<T, const N: usize> SmallVecData<[T; N]> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(feature = "union")]
 impl<A: Array> SmallVecData<A> {
     #[inline]
@@ -788,6 +840,7 @@ impl<A: Array> SmallVecData<A> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(not(feature = "union"))]
 enum SmallVecData<A: Array> {
     Inline(MaybeUninit<A>),
@@ -802,6 +855,7 @@ enum SmallVecData<A: Array> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(all(not(feature = "union"), feature = "const_new"))]
 impl<T, const N: usize> SmallVecData<[T; N]> {
     #[cfg_attr(docsrs, doc(cfg(feature = "const_new")))]
@@ -809,6 +863,7 @@ impl<T, const N: usize> SmallVecData<[T; N]> {
     const fn from_const(inline: MaybeUninit<[T; N]>) -> Self { SmallVecData::Inline(inline) }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(not(feature = "union"))]
 impl<A: Array> SmallVecData<A> {
     #[inline]
@@ -878,7 +933,9 @@ impl<A: Array> SmallVecData<A> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<A: Array + Send> Send for SmallVecData<A> {}
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<A: Array + Sync> Sync for SmallVecData<A> {}
 
 /// A `Vec`-like container that can store a small number of elements inline.
@@ -929,13 +986,17 @@ unsafe impl<A: Array + Sync> Sync for SmallVecData<A> {}
 /// // `text` is dropped before `v`, whose elements still need it.
 /// ```
 pub struct SmallVec<A: Array> {
+    #[cfg(feature = "r2r_kanit")]
+    __r2r_items: alloc::vec::Vec<A::Item>,
     // The capacity field is used to determine which of the storage variants is
     // active: If capacity <= Self::inline_capacity() then the inline variant is
     // used and capacity holds the current length of the vector (number of
     // elements actually in use). If capacity > Self::inline_capacity() then the
     // heap variant is used and capacity holds the size of the
     // memory allocation.
+    #[cfg(not(feature = "r2r_kanit"))]
     capacity: usize,
+    #[cfg(not(feature = "r2r_kanit"))]
     data: SmallVecData<A>,
     // Own A::Item, including when A has length zero and all items are on the
     // heap. This is required for sound drop checking with #[may_dangle].
@@ -943,9 +1004,25 @@ pub struct SmallVec<A: Array> {
 }
 
 impl<A: Array> SmallVec<A> {
+    /// Bir öğelik yer açar; ilk yer, dizinin boyu kadardır.
+    #[cfg(feature = "r2r_kanit")]
+    fn __r2r_room(&mut self) {
+        if mem::size_of::<A::Item>() == 0 {
+            return;
+        }
+        if self.__r2r_items.capacity() < Self::inline_capacity() {
+            self.__r2r_items.reserve_exact(Self::inline_capacity() - self.__r2r_items.len());
+        }
+        if self.__r2r_items.len() == self.__r2r_items.capacity() {
+            self.reserve_one_unchecked();
+        }
+    }
+
     /// Construct an empty vector
     #[inline]
     pub fn new() -> SmallVec<A> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         // Try to detect invalid custom implementations of `Array`. Hopefully,
         // this check should be optimized away entirely for valid ones.
         assert!(
@@ -956,6 +1033,11 @@ impl<A: Array> SmallVec<A> {
             capacity: 0,
             data: SmallVecData::empty(),
             _marker: PhantomData
+        }
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        SmallVec { __r2r_items: Vec::new(), _marker: PhantomData }
         }
     }
 
@@ -995,6 +1077,8 @@ impl<A: Array> SmallVec<A> {
     /// ```
     #[inline]
     pub fn from_vec(mut vec: Vec<A::Item>) -> SmallVec<A> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         if vec.capacity() <= Self::inline_capacity() {
             // Cannot use Vec with smaller capacity
             // because we use value of `Self::capacity` field as indicator.
@@ -1024,6 +1108,11 @@ impl<A: Array> SmallVec<A> {
             }
         }
     }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        SmallVec { __r2r_items: vec, _marker: PhantomData }
+        }
+    }
 
     /// Constructs a new `SmallVec` on the stack from an `A` without
     /// copying elements.
@@ -1038,10 +1127,17 @@ impl<A: Array> SmallVec<A> {
     /// ```
     #[inline]
     pub fn from_buf(buf: A) -> SmallVec<A> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         SmallVec {
             capacity: A::size(),
             data: SmallVecData::from_inline(MaybeUninit::new(buf)),
             _marker: PhantomData
+        }
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        SmallVec { __r2r_items: buf.__r2r_vec(), _marker: PhantomData }
         }
     }
 
@@ -1060,11 +1156,24 @@ impl<A: Array> SmallVec<A> {
     /// Any elements in `buf` after `len` are forgotten and will not be dropped.
     #[inline]
     pub fn from_buf_and_len(buf: A, len: usize) -> SmallVec<A> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         assert!(len <= A::size());
         unsafe { SmallVec::from_buf_and_len_unchecked(MaybeUninit::new(buf), len) }
     }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        assert!(len <= A::size());
+        let mut items = buf.__r2r_vec();
+        while items.len() > len {
+            mem::forget(items.pop());
+        }
+        SmallVec { __r2r_items: items, _marker: PhantomData }
+        }
+    }
 
-    /// Constructs a new `SmallVec` on the stack from an `A` without
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Constructs a new `SmallVec` on the stack from an `A` without
     /// copying elements. Also sets the length. The user is responsible
     /// for ensuring that `len <= A::size()`.
     ///
@@ -1091,7 +1200,8 @@ impl<A: Array> SmallVec<A> {
         }
     }
 
-    /// Sets the length of a vector.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Sets the length of a vector.
     ///
     /// This will explicitly set the size of the vector, without actually
     /// modifying its buffers, so it is up to the caller to ensure that the
@@ -1130,7 +1240,14 @@ impl<A: Array> SmallVec<A> {
 
     /// The number of elements stored in the vector
     #[inline]
-    pub fn len(&self) -> usize { self.triple().1 }
+    pub fn len(&self) -> usize {
+        #[cfg(not(feature = "r2r_kanit"))]
+        { self.triple().1 }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.len()
+        }
+    }
 
     /// Returns `true` if the vector is empty
     #[inline]
@@ -1138,9 +1255,17 @@ impl<A: Array> SmallVec<A> {
 
     /// The number of items the vector can hold without reallocating
     #[inline]
-    pub fn capacity(&self) -> usize { self.triple().2 }
+    pub fn capacity(&self) -> usize {
+        #[cfg(not(feature = "r2r_kanit"))]
+        { self.triple().2 }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        if self.spilled() { self.__r2r_items.capacity() } else { Self::inline_capacity() }
+        }
+    }
 
-    /// Returns a tuple with (data ptr, len, capacity)
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Returns a tuple with (data ptr, len, capacity)
     /// Useful to get all `SmallVec` properties with a single check of the
     /// current storage variant.
     #[inline]
@@ -1155,7 +1280,8 @@ impl<A: Array> SmallVec<A> {
         }
     }
 
-    /// Returns a tuple with (data ptr, len ptr, capacity)
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Returns a tuple with (data ptr, len ptr, capacity)
     #[inline]
     fn triple_mut(&mut self) -> (NonNull<A::Item>, &mut usize, usize) {
         unsafe {
@@ -1175,7 +1301,14 @@ impl<A: Array> SmallVec<A> {
     /// Returns `true` if the data has spilled into a separate heap-allocated
     /// buffer.
     #[inline]
-    pub fn spilled(&self) -> bool { self.capacity > Self::inline_capacity() }
+    pub fn spilled(&self) -> bool {
+        #[cfg(not(feature = "r2r_kanit"))]
+        { self.capacity > Self::inline_capacity() }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.capacity() > Self::inline_capacity()
+        }
+    }
 
     /// Creates a draining iterator that removes the specified range in the
     /// vector and yields the removed items.
@@ -1192,6 +1325,8 @@ impl<A: Array> SmallVec<A> {
     /// the end point is greater than the length of the vector.
     pub fn drain<R>(&mut self, range: R) -> Drain<'_, A>
     where R: RangeBounds<usize> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         use core::ops::Bound::*;
 
         let len = self.len();
@@ -1224,8 +1359,14 @@ impl<A: Array> SmallVec<A> {
             }
         }
     }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        Drain { __r2r_items: self.__r2r_items.drain(range) }
+        }
+    }
 
-    #[cfg(feature = "drain_filter")]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[cfg(feature = "drain_filter")]
     /// Creates an iterator which uses a closure to determine if an element
     /// should be removed.
     ///
@@ -1304,6 +1445,8 @@ impl<A: Array> SmallVec<A> {
     /// Append an item to the vector.
     #[inline]
     pub fn push(&mut self, value: A::Item) {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         unsafe {
             if self.spilled() {
                 let (mut ptr, mut len_ptr) = self.data.heap_mut();
@@ -1329,11 +1472,19 @@ impl<A: Array> SmallVec<A> {
             };
         }
     }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_room();
+        self.__r2r_items.push(value);
+        }
+    }
 
     /// Remove an item from the end of the vector and return it, or None if
     /// empty.
     #[inline]
     pub fn pop(&mut self) -> Option<A::Item> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         unsafe {
             let (ptr, len_ptr, _) = self.triple_mut();
             let ptr: *const _ = ptr.as_ptr();
@@ -1343,6 +1494,11 @@ impl<A: Array> SmallVec<A> {
             let last_index = *len_ptr - 1;
             *len_ptr = last_index;
             Some(ptr::read(ptr.add(last_index)))
+        }
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.pop()
         }
     }
 
@@ -1373,6 +1529,8 @@ impl<A: Array> SmallVec<A> {
     ///
     /// If `new_cap` is less than the vector's length, this is a no-op.
     pub fn try_grow(&mut self, new_cap: usize) -> Result<(), CollectionAllocErr> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         unsafe {
             let unspilled = !self.spilled();
             let (ptr, &mut len, cap) = self.triple_mut();
@@ -1417,6 +1575,27 @@ impl<A: Array> SmallVec<A> {
             Ok(())
         }
     }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        let len = self.__r2r_items.len();
+        if new_cap < len {
+            return Ok(());
+        }
+        if new_cap <= Self::inline_capacity() {
+            if self.spilled() {
+                self.__r2r_items.shrink_to(Self::inline_capacity());
+            }
+            return Ok(());
+        }
+        layout_array::<A::Item>(new_cap)?;
+        if new_cap > self.__r2r_items.capacity() {
+            self.__r2r_items.reserve_exact(new_cap - len);
+        } else {
+            self.__r2r_items.shrink_to(new_cap);
+        }
+        Ok(())
+        }
+    }
 
     /// Reserve capacity for `additional` more elements to be inserted.
     ///
@@ -1443,6 +1622,8 @@ impl<A: Array> SmallVec<A> {
     ///
     /// May reserve more space to avoid frequent reallocations.
     pub fn try_reserve(&mut self, additional: usize) -> Result<(), CollectionAllocErr> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         // prefer triple_mut() even if triple() would work so that the optimizer
         // removes duplicated calls to it from callers.
         let (_, &mut len, cap) = self.triple_mut();
@@ -1454,6 +1635,21 @@ impl<A: Array> SmallVec<A> {
             .and_then(usize::checked_next_power_of_two)
             .ok_or(CollectionAllocErr::CapacityOverflow)?;
         self.try_grow(new_cap)
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        // prefer triple_mut() even if triple() would work so that the optimizer
+        // removes duplicated calls to it from callers.
+        let (len, cap) = (self.len(), self.capacity());
+        if cap - len >= additional {
+            return Ok(());
+        }
+        let new_cap = len
+            .checked_add(additional)
+            .and_then(usize::checked_next_power_of_two)
+            .ok_or(CollectionAllocErr::CapacityOverflow)?;
+        self.try_grow(new_cap)
+        }
     }
 
     /// Reserve the minimum capacity for `additional` more elements to be
@@ -1467,6 +1663,8 @@ impl<A: Array> SmallVec<A> {
     /// Reserve the minimum capacity for `additional` more elements to be
     /// inserted.
     pub fn try_reserve_exact(&mut self, additional: usize) -> Result<(), CollectionAllocErr> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         let (_, &mut len, cap) = self.triple_mut();
         if cap - len >= additional {
             return Ok(());
@@ -1476,12 +1674,26 @@ impl<A: Array> SmallVec<A> {
             .ok_or(CollectionAllocErr::CapacityOverflow)?;
         self.try_grow(new_cap)
     }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        let (len, cap) = (self.len(), self.capacity());
+        if cap - len >= additional {
+            return Ok(());
+        }
+        let new_cap = len
+            .checked_add(additional)
+            .ok_or(CollectionAllocErr::CapacityOverflow)?;
+        self.try_grow(new_cap)
+        }
+    }
 
     /// Shrink the capacity of the vector as much as possible.
     ///
     /// When possible, this will move data from an external heap buffer to the
     /// vector's inline storage.
     pub fn shrink_to_fit(&mut self) {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         if !self.spilled() {
             return;
         }
@@ -1498,6 +1710,13 @@ impl<A: Array> SmallVec<A> {
             self.grow(len);
         }
     }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        if self.spilled() {
+            self.__r2r_items.shrink_to(Self::inline_capacity());
+        }
+        }
+    }
 
     /// Shorten the vector, keeping the first `len` elements and dropping the
     /// rest.
@@ -1508,6 +1727,8 @@ impl<A: Array> SmallVec<A> {
     /// This does not re-allocate.  If you want the vector's capacity to shrink,
     /// call `shrink_to_fit` after truncating.
     pub fn truncate(&mut self, len: usize) {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         unsafe {
             let (ptr, len_ptr, _) = self.triple_mut();
             let ptr = ptr.as_ptr();
@@ -1516,6 +1737,11 @@ impl<A: Array> SmallVec<A> {
                 *len_ptr = last_index;
                 ptr::drop_in_place(ptr.add(last_index));
             }
+        }
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.truncate(len);
         }
     }
 
@@ -1540,7 +1766,7 @@ impl<A: Array> SmallVec<A> {
         let len = self.len();
         self.swap(len - 1, index);
         self.pop()
-            .unwrap_or_else(|| { #[cfg(not(feature = "rattle"))] { unsafe { unreachable_unchecked () } } #[cfg(feature = "rattle")] { unreachable!() } })
+            .unwrap_or_else(|| { #[cfg(not(feature = "rattle"))] { unsafe { crate::__r2r_denetim::never () } } #[cfg(feature = "rattle")] { unreachable!() } })
     }
 
     /// Remove all elements from the vector.
@@ -1552,6 +1778,8 @@ impl<A: Array> SmallVec<A> {
     ///
     /// Panics if `index` is out of bounds.
     pub fn remove(&mut self, index: usize) -> A::Item {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         unsafe {
             let (ptr, len_ptr, _) = self.triple_mut();
             let len = *len_ptr;
@@ -1563,12 +1791,19 @@ impl<A: Array> SmallVec<A> {
             item
         }
     }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.remove(index)
+        }
+    }
 
     /// Insert an element at position `index`, shifting all elements after it to
     /// the right.
     ///
     /// Panics if `index > len`.
     pub fn insert(&mut self, index: usize, element: A::Item) {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         unsafe {
             let (mut ptr, mut len_ptr, cap) = self.triple_mut();
             if *len_ptr == cap {
@@ -1592,10 +1827,18 @@ impl<A: Array> SmallVec<A> {
             ptr::write(ptr, element);
         }
     }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_room();
+        self.__r2r_items.insert(index, element);
+        }
+    }
 
     /// Insert multiple elements at position `index`, shifting all following
     /// elements toward the back.
     pub fn insert_many<I: IntoIterator<Item = A::Item>>(&mut self, index: usize, iterable: I) {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         let mut iter = iterable.into_iter();
         if index == self.len() {
             return self.extend(iter);
@@ -1685,10 +1928,20 @@ impl<A: Array> SmallVec<A> {
             }
         }
     }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        let mut tail = self.__r2r_items.split_off(index);
+        self.extend(iterable);
+        self.reserve(tail.len());
+        self.__r2r_items.append(&mut tail);
+        }
+    }
 
     /// Convert a `SmallVec` to a `Vec`, without reallocating if the `SmallVec`
     /// has already spilled onto the heap.
     pub fn into_vec(mut self) -> Vec<A::Item> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         if self.spilled() {
             unsafe {
                 let (ptr, &mut len) = self.data.heap_mut();
@@ -1698,6 +1951,11 @@ impl<A: Array> SmallVec<A> {
             }
         } else {
             self.into_iter().collect()
+        }
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items
         }
     }
 
@@ -1714,6 +1972,8 @@ impl<A: Array> SmallVec<A> {
     /// `A` contains uninitialized elements), or if the `SmallVec` is too
     /// long (and all the elements were spilled to the heap).
     pub fn into_inner(self) -> Result<A, Self> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         if self.spilled() || self.len() != A::size() {
             // Note: A::size, not Self::inline_capacity
             Err(self)
@@ -1725,6 +1985,17 @@ impl<A: Array> SmallVec<A> {
             }
         }
     }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        if self.spilled() || self.len() != A::size() {
+            return Err(self);
+        }
+        match A::__r2r_array(self.__r2r_items) {
+            Ok(array) => Ok(array),
+            Err(items) => Err(SmallVec { __r2r_items: items, _marker: PhantomData }),
+        }
+        }
+    }
 
     /// Retains only the elements specified by the predicate.
     ///
@@ -1732,6 +2003,8 @@ impl<A: Array> SmallVec<A> {
     /// `false`. This method operates in place and preserves the order of
     /// the retained elements.
     pub fn retain<F: FnMut(&mut A::Item) -> bool>(&mut self, mut f: F) {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         let original_len = self.len();
 
         if original_len == 0 {
@@ -1831,6 +2104,11 @@ impl<A: Array> SmallVec<A> {
         unsafe { g.v.set_len(g.write) };
         core::mem::forget(g);
     }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.retain_mut(f);
+        }
+    }
 
     /// Retains only the elements specified by the predicate.
     ///
@@ -1849,6 +2127,8 @@ impl<A: Array> SmallVec<A> {
     /// relation.
     pub fn dedup_by<F>(&mut self, mut same_bucket: F)
     where F: FnMut(&mut A::Item, &mut A::Item) -> bool {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         // See the implementation of Vec::dedup_by in the
         // standard library for an explanation of this algorithm.
         let len = self.len();
@@ -1874,6 +2154,11 @@ impl<A: Array> SmallVec<A> {
         }
 
         self.truncate(w);
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.dedup_by(same_bucket);
+        }
     }
 
     /// Removes consecutive elements that map to the same key.
@@ -1930,7 +2215,8 @@ impl<A: Array> SmallVec<A> {
         }
     }
 
-    /// Creates a `SmallVec` directly from the raw components of another
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Creates a `SmallVec` directly from the raw components of another
     /// `SmallVec`.
     ///
     /// # Safety
@@ -2015,18 +2301,32 @@ impl<A: Array> SmallVec<A> {
 
     /// Returns a raw pointer to the vector's buffer.
     pub fn as_ptr(&self) -> *const A::Item {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         // We shadow the slice method of the same name to avoid going through
         // `deref`, which creates an intermediate reference that may place
         // additional safety constraints on the contents of the slice.
         self.triple().0.as_ptr()
     }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.as_ptr()
+        }
+    }
 
     /// Returns a raw mutable pointer to the vector's buffer.
     pub fn as_mut_ptr(&mut self) -> *mut A::Item {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         // We shadow the slice method of the same name to avoid going through
         // `deref_mut`, which creates an intermediate reference that may place
         // additional safety constraints on the contents of the slice.
         self.triple_mut().0.as_ptr()
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.as_mut_ptr()
+        }
     }
 }
 
@@ -2038,6 +2338,8 @@ where A::Item: Copy
     /// For slices of `Copy` types, this is more efficient than
     /// `SmallVec::from(slice)`.
     pub fn from_slice(slice: &[A::Item]) -> Self {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         let len = slice.len();
         if len <= Self::inline_capacity() {
             SmallVec {
@@ -2065,6 +2367,13 @@ where A::Item: Copy
             }
         }
     }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        let mut all = SmallVec::new();
+        all.extend_from_slice(slice);
+        all
+        }
+    }
 
     /// Copy elements from a slice into the vector at position `index`, shifting
     /// any following elements toward the back.
@@ -2072,6 +2381,8 @@ where A::Item: Copy
     /// For slices of `Copy` types, this is more efficient than `insert`.
     #[inline]
     pub fn insert_from_slice(&mut self, index: usize, slice: &[A::Item]) {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         self.reserve(slice.len());
 
         let len = self.len();
@@ -2083,6 +2394,15 @@ where A::Item: Copy
             ptr::copy(ptr, ptr.add(slice.len()), len - index);
             ptr::copy_nonoverlapping(slice_ptr, ptr, slice.len());
             self.set_len(len + slice.len());
+        }
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        assert!(index <= self.len());
+        self.reserve(slice.len());
+        let mut tail = self.__r2r_items.split_off(index);
+        self.__r2r_items.extend_from_slice(slice);
+        self.__r2r_items.append(&mut tail);
         }
     }
 
@@ -2123,6 +2443,8 @@ where A::Item: Clone
     /// assert_eq!(v, SmallVec::from_buf(['d', 'd']));
     /// ```
     pub fn from_elem(elem: A::Item, n: usize) -> Self {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         if n > Self::inline_capacity() {
             vec![elem; n].into()
         } else {
@@ -2140,6 +2462,14 @@ where A::Item: Clone
             v
         }
     }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        let mut all = SmallVec::<A>::new();
+        all.reserve(n);
+        all.__r2r_items.resize(n, elem);
+        all
+        }
+    }
 }
 
 impl<A: Array> ops::Deref for SmallVec<A> {
@@ -2147,9 +2477,16 @@ impl<A: Array> ops::Deref for SmallVec<A> {
 
     #[inline]
     fn deref(&self) -> &[A::Item] {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         unsafe {
             let (ptr, len, _) = self.triple();
             slice::from_raw_parts(ptr.as_ptr(), len)
+        }
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.as_slice()
         }
     }
 }
@@ -2157,9 +2494,16 @@ impl<A: Array> ops::Deref for SmallVec<A> {
 impl<A: Array> ops::DerefMut for SmallVec<A> {
     #[inline]
     fn deref_mut(&mut self) -> &mut [A::Item] {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         unsafe {
             let (ptr, &mut len, _) = self.triple_mut();
             slice::from_raw_parts_mut(ptr.as_ptr(), len)
+        }
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.as_mut_slice()
         }
     }
 }
@@ -2259,6 +2603,7 @@ where A::Item: Deserialize<'de>
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(feature = "malloc_size_of")]
 impl<A: Array> MallocShallowSizeOf for SmallVec<A> {
     fn shallow_size_of(&self, ops: &mut MallocSizeOfOps) -> usize {
@@ -2363,6 +2708,8 @@ impl<A: Array> FromIterator<A::Item> for SmallVec<A> {
 
 impl<A: Array> Extend<A::Item> for SmallVec<A> {
     fn extend<I: IntoIterator<Item = A::Item>>(&mut self, iterable: I) {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         let mut iter = iterable.into_iter();
         let (lower_size_bound, _) = iter.size_hint();
         self.reserve(lower_size_bound);
@@ -2385,6 +2732,16 @@ impl<A: Array> Extend<A::Item> for SmallVec<A> {
             self.push(elem);
         }
     }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        let iter = iterable.into_iter();
+        let (lower_size_bound, _) = iter.size_hint();
+        self.reserve(lower_size_bound);
+        for item in iter {
+            self.push(item);
+        }
+        }
+    }
 }
 
 impl<A: Array> fmt::Debug for SmallVec<A>
@@ -2400,6 +2757,7 @@ impl<A: Array> Default for SmallVec<A> {
     fn default() -> SmallVec<A> { SmallVec::new() }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(feature = "may_dangle")]
 unsafe impl<#[may_dangle] A: Array> Drop for SmallVec<A> {
     fn drop(&mut self) {
@@ -2408,12 +2766,13 @@ unsafe impl<#[may_dangle] A: Array> Drop for SmallVec<A> {
                 let (ptr, &mut len) = self.data.heap_mut();
                 Vec::from_raw_parts(ptr.as_ptr(), len, self.capacity);
             } else {
-                crate::__r2r_birak::slice(&mut (*self)[..]);
+                crate::__r2r_birak::slice(&mut (**self)[..]);
             }
         }
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(not(feature = "may_dangle"))]
 impl<A: Array> Drop for SmallVec<A> {
     fn drop(&mut self) {
@@ -2482,6 +2841,7 @@ where A::Item: Hash
     fn hash<H: Hasher>(&self, state: &mut H) { (**self).hash(state) }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<A: Array> Send for SmallVec<A> where A::Item: Send {}
 
 /// An iterator that consumes a `SmallVec` and yields its items by value.
@@ -2490,8 +2850,13 @@ unsafe impl<A: Array> Send for SmallVec<A> where A::Item: Send {}
 ///
 /// [1]: struct.SmallVec.html#method.into_iter
 pub struct IntoIter<A: Array> {
+    #[cfg(feature = "r2r_kanit")]
+    __r2r_items: alloc::vec::IntoIter<A::Item>,
+    #[cfg(not(feature = "r2r_kanit"))]
     data: SmallVec<A>,
+    #[cfg(not(feature = "r2r_kanit"))]
     current: usize,
+    #[cfg(not(feature = "r2r_kanit"))]
     end: usize
 }
 
@@ -2509,6 +2874,7 @@ where A::Item: Clone
     fn clone(&self) -> IntoIter<A> { SmallVec::from(self.as_slice()).into_iter() }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<A: Array> Drop for IntoIter<A> {
     // SAFETY: we drop the underlying slice items
     fn drop(&mut self) { unsafe { crate::__r2r_birak::slice(self.as_mut_slice()) } }
@@ -2519,6 +2885,8 @@ impl<A: Array> Iterator for IntoIter<A> {
 
     #[inline]
     fn next(&mut self) -> Option<A::Item> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         if self.current == self.end {
             None
         } else {
@@ -2529,17 +2897,31 @@ impl<A: Array> Iterator for IntoIter<A> {
             }
         }
     }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.next()
+        }
+    }
 
     #[inline]
     fn size_hint(&self) -> (usize, Option<usize>) {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         let size = self.end - self.current;
         (size, Some(size))
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.size_hint()
+        }
     }
 }
 
 impl<A: Array> DoubleEndedIterator for IntoIter<A> {
     #[inline]
     fn next_back(&mut self) -> Option<A::Item> {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         if self.current == self.end {
             None
         } else {
@@ -2547,6 +2929,11 @@ impl<A: Array> DoubleEndedIterator for IntoIter<A> {
                 self.end -= 1;
                 Some(ptr::read(self.data.as_ptr().add(self.end)))
             }
+        }
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.next_back()
         }
     }
 }
@@ -2557,14 +2944,28 @@ impl<A: Array> FusedIterator for IntoIter<A> {}
 impl<A: Array> IntoIter<A> {
     /// Returns the remaining items of this iterator as a slice.
     pub fn as_slice(&self) -> &[A::Item] {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         let len = self.end - self.current;
         unsafe { core::slice::from_raw_parts(self.data.as_ptr().add(self.current), len) }
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.as_slice()
+        }
     }
 
     /// Returns the remaining items of this iterator as a mutable slice.
     pub fn as_mut_slice(&mut self) -> &mut [A::Item] {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         let len = self.end - self.current;
         unsafe { core::slice::from_raw_parts_mut(self.data.as_mut_ptr().add(self.current), len) }
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        self.__r2r_items.as_mut_slice()
+        }
     }
 }
 
@@ -2573,6 +2974,8 @@ impl<A: Array> IntoIterator for SmallVec<A> {
     type Item = A::Item;
 
     fn into_iter(mut self) -> Self::IntoIter {
+        #[cfg(not(feature = "r2r_kanit"))]
+        {
         unsafe {
             // Set SmallVec len to zero as `IntoIter` drop handles dropping of
             // the elements
@@ -2583,6 +2986,11 @@ impl<A: Array> IntoIterator for SmallVec<A> {
                 current: 0,
                 end: len
             }
+        }
+    }
+        #[cfg(feature = "r2r_kanit")]
+        {
+        IntoIter { __r2r_items: self.__r2r_items.into_iter() }
         }
     }
 }
@@ -2607,6 +3015,17 @@ pub unsafe trait Array {
     type Item;
     /// Returns the number of items the array can hold.
     fn size() -> usize;
+
+    #[cfg(feature = "r2r_kanit")]
+    #[doc(hidden)]
+    fn __r2r_vec(self) -> Vec<Self::Item>
+    where
+        Self: Sized;
+    #[cfg(feature = "r2r_kanit")]
+    #[doc(hidden)]
+    fn __r2r_array(items: Vec<Self::Item>) -> Result<Self, Vec<Self::Item>>
+    where
+        Self: Sized;
 }
 
 /// Set the length of the vec when the `SetLenOnDrop` value goes out of scope.
@@ -2640,7 +3059,8 @@ impl<'a> Drop for SetLenOnDrop<'a> {
 
 #[cfg(feature = "const_new")]
 impl<T, const N: usize> SmallVec<[T; N]> {
-    /// Construct an empty vector.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Construct an empty vector.
     ///
     /// This is a `const` version of [`SmallVec::new`] that is enabled by the
     /// feature `const_new`, with the limitation that it only works for arrays.
@@ -2654,7 +3074,8 @@ impl<T, const N: usize> SmallVec<[T; N]> {
         }
     }
 
-    /// The array passed as an argument is moved to be an inline version of
+    #[cfg(not(feature = "r2r_kanit"))]
+/// The array passed as an argument is moved to be an inline version of
     /// `SmallVec`.
     ///
     /// This is a `const` version of [`SmallVec::from_buf`] that is enabled by
@@ -2670,7 +3091,8 @@ impl<T, const N: usize> SmallVec<[T; N]> {
         }
     }
 
-    /// Constructs a new `SmallVec` on the stack from an array without
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Constructs a new `SmallVec` on the stack from an array without
     /// copying elements. Also sets the length. The user is responsible
     /// for ensuring that `len <= N`.
     ///
@@ -2698,6 +3120,17 @@ unsafe impl<T, const N: usize> Array for [T; N] {
 
     #[inline]
     fn size() -> usize { N }
+
+    #[cfg(feature = "r2r_kanit")]
+    #[doc(hidden)]
+    fn __r2r_vec(self) -> Vec<Self::Item> {
+        Vec::from(self)
+    }
+    #[cfg(feature = "r2r_kanit")]
+    #[doc(hidden)]
+    fn __r2r_array(items: Vec<Self::Item>) -> Result<Self, Vec<Self::Item>> {
+        ::core::convert::TryFrom::try_from(items)
+    }
 }
 
 #[cfg(not(feature = "const_generics"))]
@@ -2708,6 +3141,17 @@ macro_rules! impl_array(
                 type Item = T;
                 #[inline]
                 fn size() -> usize { $size }
+    #[cfg(feature = "r2r_kanit")]
+    #[doc(hidden)]
+    fn __r2r_vec(self) -> Vec<Self::Item> {
+        Vec::from(self)
+    }
+    #[cfg(feature = "r2r_kanit")]
+    #[doc(hidden)]
+    fn __r2r_array(items: Vec<Self::Item>) -> Result<Self, Vec<Self::Item>> {
+        ::core::convert::TryFrom::try_from(items)
+    }
+
             }
         )+
     }
@@ -2823,7 +3267,8 @@ mod bincode_support {
         (MAX_PREALLOC_BYTES / core::mem::size_of::<T>().max(1)).min(len)
     }
 
-    /// Appends `len` zeroed bytes to `vec` and fills them from `reader`.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Appends `len` zeroed bytes to `vec` and fills them from `reader`.
     ///
     /// # Safety
     /// `A::Item` must be `u8` and `vec` must have spare capacity for `len`
@@ -2841,7 +3286,8 @@ mod bincode_support {
         reader.read(tail)
     }
 
-    /// Reads exactly `len` bytes from `reader` into the empty `vec`.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Reads exactly `len` bytes from `reader` into the empty `vec`.
     ///
     /// If the reader can already see all `len` bytes (`peek_read`, e.g. a slice
     /// reader), they are copied straight into one exact allocation. Otherwise
@@ -2879,6 +3325,7 @@ mod bincode_support {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(feature = "impl_bincode")]
 impl<A, Context> Decode<Context> for SmallVec<A>
 where
@@ -2912,6 +3359,7 @@ where
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(feature = "impl_bincode")]
 impl<'de, A, Context> BorrowDecode<'de, Context> for SmallVec<A>
 where
@@ -2947,6 +3395,7 @@ where
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(feature = "impl_bincode")]
 impl<A> Encode for SmallVec<A>
 where
@@ -2968,7 +3417,69 @@ where
     }
 }
 
+// rust2rattle: denetimsiz çağrılar. Rust'ta aynısı; Rattle derlemesinde denetimli karşılığı (elle kanıt gerekmez).
+#[cfg(not(feature = "r2r_kanit"))]
+#[doc(hidden)]
+#[allow(dead_code, unused_unsafe, unsafe_code)]
+pub(crate) mod __r2r_denetim {
+    #[cfg(not(feature = "rattle"))]
+    mod with {
+        #[inline(always)]
+        pub(crate) const unsafe fn char_of(code: u32) -> char {
+            unsafe { ::core::char::from_u32_unchecked(code) }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn get<T>(items: &[T], at: usize) -> &T {
+            unsafe { items.get_unchecked(at) }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn get_mut<T>(items: &mut [T], at: usize) -> &mut T {
+            unsafe { items.get_unchecked_mut(at) }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn some<T>(it: Option<T>) -> T {
+            unsafe { it.unwrap_unchecked() }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn never() -> ! {
+            unsafe { ::core::hint::unreachable_unchecked() }
+        }
+    }
+    #[cfg(feature = "rattle")]
+    mod with {
+        #[inline(always)]
+        pub(crate) const fn char_of(code: u32) -> char {
+            match char::from_u32(code) {
+                Some(it) => it,
+                None => unreachable!(),
+            }
+        }
+        #[inline(always)]
+        pub(crate) fn get<T>(items: &[T], at: usize) -> &T {
+            &items[at]
+        }
+        #[inline(always)]
+        pub(crate) fn get_mut<T>(items: &mut [T], at: usize) -> &mut T {
+            &mut items[at]
+        }
+        #[inline(always)]
+        pub(crate) fn some<T>(it: Option<T>) -> T {
+            match it {
+                Some(it) => it,
+                None => unreachable!(),
+            }
+        }
+        #[inline(always)]
+        pub(crate) fn never() -> ! {
+            unreachable!()
+        }
+    }
+    #[allow(unused_imports)]
+    pub(crate) use with::{char_of, get, get_mut, never, some};
+}
+
 // rust2rattle: `ptr::drop_in_place(dilim)`; Rattle'da `*mut [T]` yok, öğeler tek tek bırakılır.
+#[cfg(not(feature = "r2r_kanit"))]
 #[doc(hidden)]
 #[allow(dead_code)]
 pub(crate) mod __r2r_birak {

@@ -415,13 +415,23 @@ code_unit_impls!(LowSurrogate, low_surrogate,);
 pub struct SurrogatePair {
     high: HighSurrogate,
     low: LowSurrogate,
+    #[cfg(feature = "r2r_kanit")]
+    __r2r_bytes: [u16; 2],
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl SurrogatePair {
+    #[inline(always)]
+    const fn __r2r_view(&self) -> &[u16; 2] {
+        &self.__r2r_bytes
+    }
 }
 
 impl SurrogatePair {
     /// Constructor from a high surrogate and a low surrogate
     #[inline(always)]
     pub const fn new(high: HighSurrogate, low: LowSurrogate) -> Self {
-        Self { high, low }
+        Self { high, low , #[cfg(feature = "r2r_kanit")] __r2r_bytes: [(high).to_u16(), (low).to_u16()] }
     }
 
     /// Convert to typed code unit tuple.
@@ -448,6 +458,8 @@ impl SurrogatePair {
     /// The array contains a single well-formed surrogate pair.
     #[inline(always)]
     pub const fn as_code_units(&self) -> &[u16; 2] {
+            #[cfg(not(feature = "r2r_kanit"))]
+            {
         if core::mem::size_of::<Self>() != core::mem::size_of::<[u16; 2]>() {
             panic!();
         }
@@ -456,6 +468,11 @@ impl SurrogatePair {
         // is safe to view `Self` as `[u16; 2]`.
         unsafe { &*ptr.cast() }
     }
+            #[cfg(feature = "r2r_kanit")]
+            {
+                self.__r2r_view()
+            }
+        }
 
     /// View as `&[u16]`
     ///

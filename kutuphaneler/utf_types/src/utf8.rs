@@ -291,6 +291,8 @@ macro_rules! sequence_methods {
         $(#[$as_bytes_meta])*
         #[inline(always)]
         pub const fn as_bytes(&self) -> &[u8; Self::LEN] {
+            #[cfg(not(feature = "r2r_kanit"))]
+            {
             if core::mem::size_of::<Self>() != Self::LEN {
                 panic!();
             }
@@ -303,13 +305,29 @@ macro_rules! sequence_methods {
                 &*ptr.cast()
             }
         }
+            #[cfg(feature = "r2r_kanit")]
+            {
+                self.__r2r_view()
+            }
+        }
 
         $(#[$as_str_meta])*
         #[inline(always)]
+        #[cfg(not(feature = "r2r_kanit"))]
         pub const fn as_str(&self) -> &str {
             // SAFETY: The safety-usable invariant of `as_bytes()` satisfies
             // the safety invariant of `from_utf8_unchecked()`.
             unsafe { core::str::from_utf8_unchecked(self.as_bytes()) }
+        }
+
+        /// Kanıtlı hedefte baytlar denetlenir.
+        #[inline(always)]
+        #[cfg(feature = "r2r_kanit")]
+        pub fn as_str(&self) -> &str {
+            match core::str::from_utf8(self.as_bytes()) {
+                Ok(text) => text,
+                Err(_) => unreachable!(),
+            }
         }
     };
 }
@@ -479,6 +497,17 @@ pub enum Ascii {
     B7d = 0x7d,
     B7e = 0x7e,
     B7f = 0x7f,
+}
+
+#[cfg(feature = "r2r_kanit")]
+static __R2R_ASCII: [[u8; 1]; 128] = [[0], [1], [2], [3], [4], [5], [6], [7], [8], [9], [10], [11], [12], [13], [14], [15], [16], [17], [18], [19], [20], [21], [22], [23], [24], [25], [26], [27], [28], [29], [30], [31], [32], [33], [34], [35], [36], [37], [38], [39], [40], [41], [42], [43], [44], [45], [46], [47], [48], [49], [50], [51], [52], [53], [54], [55], [56], [57], [58], [59], [60], [61], [62], [63], [64], [65], [66], [67], [68], [69], [70], [71], [72], [73], [74], [75], [76], [77], [78], [79], [80], [81], [82], [83], [84], [85], [86], [87], [88], [89], [90], [91], [92], [93], [94], [95], [96], [97], [98], [99], [100], [101], [102], [103], [104], [105], [106], [107], [108], [109], [110], [111], [112], [113], [114], [115], [116], [117], [118], [119], [120], [121], [122], [123], [124], [125], [126], [127]];
+
+#[cfg(feature = "r2r_kanit")]
+impl Ascii {
+    #[inline(always)]
+    const fn __r2r_view(&self) -> &[u8; Ascii::LEN] {
+        &__R2R_ASCII[*self as usize]
+    }
 }
 
 impl Ascii {
@@ -1650,6 +1679,16 @@ lead_impls!(LeadForFourByte,);
 pub struct TwoByteSequence {
     first: LeadForTwoByte,
     second: UnconstrainedContinuation,
+    #[cfg(feature = "r2r_kanit")]
+    __r2r_bytes: [u8; 2],
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl TwoByteSequence {
+    #[inline(always)]
+    const fn __r2r_view(&self) -> &[u8; TwoByteSequence::LEN] {
+        &self.__r2r_bytes
+    }
 }
 
 impl TwoByteSequence {
@@ -1688,7 +1727,7 @@ impl TwoByteSequence {
     /// Typed constructor
     #[inline(always)]
     pub const fn new(first: LeadForTwoByte, second: UnconstrainedContinuation) -> Self {
-        Self { first, second }
+        Self { first, second , #[cfg(feature = "r2r_kanit")] __r2r_bytes: [(first) as u8, (second) as u8] }
     }
 
     /// Unchecked constructor
@@ -1710,7 +1749,7 @@ impl TwoByteSequence {
             Self {
                 first: LeadForTwoByte::new_unchecked(first),
                 second: UnconstrainedContinuation::new_unchecked(second),
-            }
+            #[cfg(feature = "r2r_kanit")] __r2r_bytes: [(LeadForTwoByte::new_unchecked(first)) as u8, (UnconstrainedContinuation::new_unchecked(second)) as u8] }
         }
     }
 
@@ -1789,6 +1828,16 @@ pub struct ThreeByteSequence {
     /// well-formed UTF-8 sequence.
     second: UnconstrainedContinuation,
     third: UnconstrainedContinuation,
+    #[cfg(feature = "r2r_kanit")]
+    __r2r_bytes: [u8; 3],
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl ThreeByteSequence {
+    #[inline(always)]
+    const fn __r2r_view(&self) -> &[u8; ThreeByteSequence::LEN] {
+        &self.__r2r_bytes
+    }
 }
 
 impl ThreeByteSequence {
@@ -1849,7 +1898,7 @@ impl ThreeByteSequence {
                 // INVARIANT UPHELD: From the safety invariant of this method.
                 second: UnconstrainedContinuation::new_unchecked(second),
                 third: UnconstrainedContinuation::new_unchecked(third),
-            }
+            #[cfg(feature = "r2r_kanit")] __r2r_bytes: [(LeadForThreeByte::new_unchecked(first)) as u8, (UnconstrainedContinuation::new_unchecked(second)) as u8, (UnconstrainedContinuation::new_unchecked(third)) as u8] }
         }
     }
 
@@ -1943,6 +1992,16 @@ pub struct FourByteSequence {
     second: UnconstrainedContinuation,
     third: UnconstrainedContinuation,
     fourth: UnconstrainedContinuation,
+    #[cfg(feature = "r2r_kanit")]
+    __r2r_bytes: [u8; 4],
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl FourByteSequence {
+    #[inline(always)]
+    const fn __r2r_view(&self) -> &[u8; FourByteSequence::LEN] {
+        &self.__r2r_bytes
+    }
 }
 
 impl FourByteSequence {
@@ -2006,7 +2065,7 @@ impl FourByteSequence {
                 second: UnconstrainedContinuation::new_unchecked(second),
                 third: UnconstrainedContinuation::new_unchecked(third),
                 fourth: UnconstrainedContinuation::new_unchecked(fourth),
-            }
+            #[cfg(feature = "r2r_kanit")] __r2r_bytes: [(LeadForFourByte::new_unchecked(first)) as u8, (UnconstrainedContinuation::new_unchecked(second)) as u8, (UnconstrainedContinuation::new_unchecked(third)) as u8, (UnconstrainedContinuation::new_unchecked(fourth)) as u8] }
         }
     }
 

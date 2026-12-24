@@ -1092,6 +1092,7 @@ fn test_write() {
     assert_eq!(small_vec.as_ref(), data.as_ref());
 }
 
+#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
 #[cfg(feature = "serde")]
 #[test]
 fn test_serde() {

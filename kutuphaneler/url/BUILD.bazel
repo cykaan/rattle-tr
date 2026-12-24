@@ -25,3 +25,21 @@ rattle_test(
     crate = ":url",
     proved = False,
 )
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez). yerel-rattle.py --kanit ile geçti.
+rattle_library(
+    name = "url.kanitli",
+    const_eval = True,
+    crate_features = [
+        "rattle",
+        "std",
+    ],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//form_urlencoded:form_urlencoded.kanitli",
+        "//idna:idna.kanitli",
+        "//percent-encoding:percent_encoding.kanitli",
+    ],
+)

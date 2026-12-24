@@ -51,6 +51,7 @@ rustdoc-args = [
 ]
 
 [features]
+r2r_kanit = []
 rattle = []
 const_generics = []
 const_new = ["const_generics"]
@@ -98,6 +99,6 @@ version = "1.0.1"
 package = "bincode"
 
 
-# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
+# rust2rattle: `r2r_rustc`, Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(r2r_rustc)'] }
