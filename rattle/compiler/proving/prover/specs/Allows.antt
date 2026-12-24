@@ -78,6 +78,7 @@ allowances = [
   ("headers::metavariables::bind_on", unrestricted),
   ("headers::state", unrestricted),
   ("headers::validating::keep_checks_of", unrestricted),
+  ("headers::validating::prove_by_parts", unrestricted),
   ("headers::validating::validate", unrestricted),
   ("hiding::Part::impl-Drop::drop", fallible_allocations),
   ("hiding::impl-Hiding::add_on", unrestricted),

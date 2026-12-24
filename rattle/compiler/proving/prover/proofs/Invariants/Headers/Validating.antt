@@ -16,6 +16,9 @@ headers-validating-validate = record {
   loop-fault = λ now. Unit;
   loop-claim =
       λ now. loops.Counted now.claim-iterator-initial now.claim-iterator λ claim-index. Unit;
+  loop-claim-2 = λ now. Unit;
+  loop-method = λ now. Unit;
+  loop-step = λ now. Unit;
   loop-opaque = λ now. Unit;
   loop-part = λ now. Unit;
   loop-it-4 = λ now. Unit;
