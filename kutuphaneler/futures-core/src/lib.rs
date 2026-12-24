@@ -74,7 +74,21 @@ pub(crate) mod __r2r_pin {
     }
 
     // `&pin mut T` ile `&mut T` aynı baytlar.
-    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
+    // Kanıtlı hedef: dilin kendi yolu.
+    #[cfg(all(feature = "rattle", feature = "r2r_kanit", not(r2r_rustc)))]
+    mod with {
+        use super::Pin;
+        #[inline(always)]
+        pub(crate) fn get_unpin<'a, T: Unpin>(mut pinned: Pin<&'a mut T>) -> &'a mut T {
+            &mut *pinned
+        }
+        #[inline(always)]
+        pub(crate) fn get_ref<'a, T>(pinned: Pin<&'a T>) -> &'a T {
+            &*pinned
+        }
+    }
+
+    #[cfg(all(feature = "rattle", not(feature = "r2r_kanit"), not(r2r_rustc)))]
     mod with {
         use super::{Make, Pin};
         #[inline(always)]
@@ -113,5 +127,8 @@ pub(crate) mod __r2r_pin {
         }
     }
     #[allow(unused_imports)]
-    pub(crate) use with::{get_mut, get_ref, get_unpin, map, map_mut};
+    #[cfg(not(feature = "r2r_kanit"))]
+    pub(crate) use with::{get_mut, map, map_mut};
+    #[allow(unused_imports)]
+    pub(crate) use with::{get_ref, get_unpin};
 }

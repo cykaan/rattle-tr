@@ -1,3 +1,4 @@
+#[cfg(not(feature = "r2r_kanit"))]
 macro_rules! if_downcast_into {
     ($in_ty:ty, $out_ty:ty, $val:ident, $body:expr) => {{
         if std::any::TypeId::of::<$in_ty>() == std::any::TypeId::of::<$out_ty>() {
@@ -11,6 +12,19 @@ macro_rules! if_downcast_into {
                 .take()
                 .unwrap();
             // Run the $body in scope of the replaced val.
+            $body
+        }
+    }};
+}
+
+#[cfg(feature = "r2r_kanit")]
+macro_rules! if_downcast_into {
+    ($in_ty:ty, $out_ty:ty, $val:ident, $body:expr) => {{
+        if (&$val as &dyn std::any::Any).is::<$out_ty>() {
+            let $val: $out_ty = match (Box::new($val) as Box<dyn std::any::Any>).downcast::<$out_ty>() {
+                Ok(val) => *val,
+                Err(_) => unreachable!(),
+            };
             $body
         }
     }};

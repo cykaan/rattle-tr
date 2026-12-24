@@ -9,6 +9,7 @@ use core::ops::{Deref, DerefMut};
 use core::sync::atomic::AtomicBool;
 use core::sync::atomic::Ordering::SeqCst;
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// A "mutex" around a value, similar to `std::sync::Mutex<T>`.
 ///
 /// This lock only supports the `try_lock` operation, however, and does not
@@ -19,6 +20,7 @@ pub(crate) struct Lock<T> {
     data: UnsafeCell<T>,
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Sentinel representing an acquired lock through which the data can be
 /// accessed.
 pub(crate) struct TryLock<'a, T> {
@@ -31,9 +33,12 @@ pub(crate) struct TryLock<'a, T> {
 // If a `T` is sendable across threads, so is the lock, and `T` must be sendable
 // across threads to be `Sync` because it allows mutable access from multiple
 // threads.
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<T: Send> Send for Lock<T> {}
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<T: Send> Sync for Lock<T> {}
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> Lock<T> {
     /// Creates a new lock around the given value.
     pub(crate) fn new(t: T) -> Self {
@@ -58,6 +63,7 @@ impl<T> Lock<T> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> Deref for TryLock<'_, T> {
     type Target = T;
     fn deref(&self) -> &T {
@@ -67,6 +73,7 @@ impl<T> Deref for TryLock<'_, T> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> DerefMut for TryLock<'_, T> {
     fn deref_mut(&mut self) -> &mut T {
         // The existence of `TryLock` represents that we own the lock, so we
@@ -78,6 +85,7 @@ impl<T> DerefMut for TryLock<'_, T> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> Drop for TryLock<'_, T> {
     fn drop(&mut self) {
         self.__ptr.locked.store(false, SeqCst);
@@ -98,5 +106,66 @@ mod tests {
         drop(a1);
         assert_eq!(*a.try_lock().unwrap(), 2);
         assert_eq!(*a.try_lock().unwrap(), 2);
+    }
+}
+
+
+// rust2rattle: kanıtlı hedefte kilit, değeri içinden alınan bir `Mutex<Option<T>>`; boşsa başkasındadır.
+#[cfg(feature = "r2r_kanit")]
+#[derive(Debug)]
+pub(crate) struct Lock<T> {
+    data: crate::__r2r_kilit_std::sync::Mutex<Option<T>>,
+}
+
+#[cfg(feature = "r2r_kanit")]
+pub(crate) struct TryLock<'a, T> {
+    lock: &'a Lock<T>,
+    value: Option<T>,
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl<T> Lock<T> {
+    pub(crate) fn new(t: T) -> Self {
+        Self { data: crate::__r2r_kilit_std::sync::Mutex::new(Some(t)) }
+    }
+
+    pub(crate) fn try_lock(&self) -> Option<TryLock<'_, T>> {
+        let value = match self.data.lock() {
+            Ok(mut data) => data.take(),
+            Err(e) => e.into_inner().take(),
+        };
+        value.map(|value| TryLock { lock: self, value: Some(value) })
+    }
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl<T> Deref for TryLock<'_, T> {
+    type Target = T;
+    fn deref(&self) -> &T {
+        match &self.value {
+            Some(value) => value,
+            None => unreachable!(),
+        }
+    }
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl<T> DerefMut for TryLock<'_, T> {
+    fn deref_mut(&mut self) -> &mut T {
+        match &mut self.value {
+            Some(value) => value,
+            None => unreachable!(),
+        }
+    }
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl<T> Drop for TryLock<'_, T> {
+    fn drop(&mut self) {
+        let value = self.value.take();
+        match self.lock.data.lock() {
+            Ok(mut data) => *data = value,
+            Err(e) => *e.into_inner() = value,
+        }
     }
 }

@@ -243,6 +243,7 @@ pub trait TryStream: Stream + private_try_stream::Sealed {
 impl<S, T, E> TryStream for S
 where
     S: ?Sized + Stream<Item = Result<T, E>>,
+    S: private_try_stream :: Sealed,
 {
     type Ok = T;
     type Error = E;
@@ -272,12 +273,27 @@ mod if_alloc {
         }
     }
 
-    #[cfg(feature = "std")]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[cfg(feature = "std")]
     impl<S: Stream> Stream for std::panic::AssertUnwindSafe<S> {
         type Item = S::Item;
 
         fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<S::Item>> {
             unsafe { crate::__r2r_pin::map_mut(self, |x| &mut x.0) }.poll_next(cx)
+        }
+
+        fn size_hint(&self) -> (usize, Option<usize>) {
+            self.0.size_hint()
+        }
+    }
+
+#[cfg(feature = "r2r_kanit")]
+#[cfg(feature = "std")]
+    impl<S: Stream + Unpin> Stream for std::panic::AssertUnwindSafe<S> {
+        type Item = S::Item;
+
+        fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<S::Item>> {
+            unsafe { ::core::pin::Pin::new(&mut crate::__r2r_pin::get_unpin(self).0) }.poll_next(cx)
         }
 
         fn size_hint(&self) -> (usize, Option<usize>) {

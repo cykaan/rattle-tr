@@ -36,3 +36,6 @@ pub mod mpsc;
 #[cfg(target_has_atomic = "ptr")]
 #[cfg(feature = "alloc")]
 pub mod oneshot;
+
+#[cfg(feature = "r2r_kanit")]
+extern crate std as __r2r_kilit_std;

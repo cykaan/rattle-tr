@@ -101,6 +101,7 @@ pub trait TryFuture: Future + private_try_future::Sealed {
 impl<F, T, E> TryFuture for F
 where
     F: ?Sized + Future<Output = Result<T, E>>,
+    F: private_try_future :: Sealed,
 {
     type Ok = T;
     type Error = E;

@@ -153,7 +153,7 @@ impl StatusCode {
 
         #[cfg(not(debug_assertions))]
         unsafe {
-            CODE_DIGITS.get_unchecked(offset..offset + 3)
+            crate::__r2r_denetim::get(&CODE_DIGITS, offset..offset + 3)
         }
     }
 
@@ -323,7 +323,7 @@ macro_rules! status_codes {
         impl StatusCode {
         $(
             $(#[$docs])*
-            pub const $konst: StatusCode = StatusCode(unsafe { NonZeroU16::new_unchecked($num) });
+            pub const $konst: StatusCode = StatusCode(unsafe { $crate::__r2r_denetim::nonzero_u16($num) });
         )+
 
         }

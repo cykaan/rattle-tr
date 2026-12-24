@@ -5,7 +5,7 @@
     clippy::missing_safety_doc,
     clippy::undocumented_unsafe_blocks
 )]
-#![cfg_attr(test, deny(warnings))]
+#![cfg_attr(all(test, not(feature = "rattle")), deny(warnings))]
 
 //! Asynchronous HTTP request or response body.
 //!
@@ -200,6 +200,7 @@ impl<T: Body + Unpin + ?Sized> Body for Box<T> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<B: Body> Body for http::Request<B> {
     type Data = B::Data;
     type Error = B::Error;
@@ -225,6 +226,33 @@ impl<B: Body> Body for http::Request<B> {
     }
 }
 
+#[cfg(feature = "r2r_kanit")]
+impl<B: Body + Unpin> Body for http::Request<B> {
+    type Data = B::Data;
+    type Error = B::Error;
+
+    fn poll_frame(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+    ) -> Poll<Option<Result<Frame<Self::Data>, Self::Error>>> {
+        // SAFETY:
+        // A pin projection.
+        unsafe {
+            ::core::pin::Pin::new(http::Request::body_mut(crate::__r2r_pin::get_unpin(self)))
+                .poll_frame(cx)
+        }
+    }
+
+    fn is_end_stream(&self) -> bool {
+        self.body().is_end_stream()
+    }
+
+    fn size_hint(&self) -> SizeHint {
+        self.body().size_hint()
+    }
+}
+
+#[cfg(not(feature = "r2r_kanit"))]
 impl<B: Body> Body for http::Response<B> {
     type Data = B::Data;
     type Error = B::Error;
@@ -237,6 +265,32 @@ impl<B: Body> Body for http::Response<B> {
         // A pin projection.
         unsafe {
             crate::__r2r_pin::map_mut(self, http::Response::body_mut)
+                .poll_frame(cx)
+        }
+    }
+
+    fn is_end_stream(&self) -> bool {
+        self.body().is_end_stream()
+    }
+
+    fn size_hint(&self) -> SizeHint {
+        self.body().size_hint()
+    }
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl<B: Body + Unpin> Body for http::Response<B> {
+    type Data = B::Data;
+    type Error = B::Error;
+
+    fn poll_frame(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+    ) -> Poll<Option<Result<Frame<Self::Data>, Self::Error>>> {
+        // SAFETY:
+        // A pin projection.
+        unsafe {
+            ::core::pin::Pin::new(http::Response::body_mut(crate::__r2r_pin::get_unpin(self)))
                 .poll_frame(cx)
         }
     }
@@ -325,7 +379,21 @@ pub(crate) mod __r2r_pin {
     }
 
     // `&pin mut T` ile `&mut T` aynı baytlar.
-    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
+    // Kanıtlı hedef: dilin kendi yolu.
+    #[cfg(all(feature = "rattle", feature = "r2r_kanit", not(r2r_rustc)))]
+    mod with {
+        use super::Pin;
+        #[inline(always)]
+        pub(crate) fn get_unpin<'a, T: Unpin>(mut pinned: Pin<&'a mut T>) -> &'a mut T {
+            &mut *pinned
+        }
+        #[inline(always)]
+        pub(crate) fn get_ref<'a, T>(pinned: Pin<&'a T>) -> &'a T {
+            &*pinned
+        }
+    }
+
+    #[cfg(all(feature = "rattle", not(feature = "r2r_kanit"), not(r2r_rustc)))]
     mod with {
         use super::{Make, Pin};
         #[inline(always)]
@@ -364,5 +432,8 @@ pub(crate) mod __r2r_pin {
         }
     }
     #[allow(unused_imports)]
-    pub(crate) use with::{get_mut, get_ref, get_unpin, map, map_mut};
+    #[cfg(not(feature = "r2r_kanit"))]
+    pub(crate) use with::{get_mut, map, map_mut};
+    #[allow(unused_imports)]
+    pub(crate) use with::{get_ref, get_unpin};
 }

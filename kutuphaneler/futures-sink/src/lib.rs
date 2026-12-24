@@ -214,7 +214,8 @@ mod if_alloc {
     use super::*;
     use core::convert::Infallible as Never;
 
-    impl<T> Sink<T> for alloc::vec::Vec<T> {
+    #[cfg(not(feature = "r2r_kanit"))]
+impl<T> Sink<T> for alloc::vec::Vec<T> {
         type Error = Never;
 
         fn poll_ready(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
@@ -236,7 +237,31 @@ mod if_alloc {
         }
     }
 
-    impl<T> Sink<T> for alloc::collections::VecDeque<T> {
+#[cfg(feature = "r2r_kanit")]
+impl<T: Unpin> Sink<T> for alloc::vec::Vec<T> {
+        type Error = Never;
+
+        fn poll_ready(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
+            Poll::Ready(Ok(()))
+        }
+
+        fn start_send(self: Pin<&mut Self>, item: T) -> Result<(), Self::Error> {
+            // TODO: impl<T> Unpin for Vec<T> {}
+            unsafe { crate::__r2r_pin::get_unpin(self) }.push(item);
+            Ok(())
+        }
+
+        fn poll_flush(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
+            Poll::Ready(Ok(()))
+        }
+
+        fn poll_close(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
+            Poll::Ready(Ok(()))
+        }
+    }
+
+    #[cfg(not(feature = "r2r_kanit"))]
+impl<T> Sink<T> for alloc::collections::VecDeque<T> {
         type Error = Never;
 
         fn poll_ready(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
@@ -246,6 +271,29 @@ mod if_alloc {
         fn start_send(self: Pin<&mut Self>, item: T) -> Result<(), Self::Error> {
             // TODO: impl<T> Unpin for Vec<T> {}
             unsafe { crate::__r2r_pin::get_mut(self) }.push_back(item);
+            Ok(())
+        }
+
+        fn poll_flush(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
+            Poll::Ready(Ok(()))
+        }
+
+        fn poll_close(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
+            Poll::Ready(Ok(()))
+        }
+    }
+
+#[cfg(feature = "r2r_kanit")]
+impl<T: Unpin> Sink<T> for alloc::collections::VecDeque<T> {
+        type Error = Never;
+
+        fn poll_ready(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
+            Poll::Ready(Ok(()))
+        }
+
+        fn start_send(self: Pin<&mut Self>, item: T) -> Result<(), Self::Error> {
+            // TODO: impl<T> Unpin for Vec<T> {}
+            unsafe { crate::__r2r_pin::get_unpin(self) }.push_back(item);
             Ok(())
         }
 
@@ -333,7 +381,21 @@ pub(crate) mod __r2r_pin {
     }
 
     // `&pin mut T` ile `&mut T` aynı baytlar.
-    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
+    // Kanıtlı hedef: dilin kendi yolu.
+    #[cfg(all(feature = "rattle", feature = "r2r_kanit", not(r2r_rustc)))]
+    mod with {
+        use super::Pin;
+        #[inline(always)]
+        pub(crate) fn get_unpin<'a, T: Unpin>(mut pinned: Pin<&'a mut T>) -> &'a mut T {
+            &mut *pinned
+        }
+        #[inline(always)]
+        pub(crate) fn get_ref<'a, T>(pinned: Pin<&'a T>) -> &'a T {
+            &*pinned
+        }
+    }
+
+    #[cfg(all(feature = "rattle", not(feature = "r2r_kanit"), not(r2r_rustc)))]
     mod with {
         use super::{Make, Pin};
         #[inline(always)]
@@ -372,5 +434,8 @@ pub(crate) mod __r2r_pin {
         }
     }
     #[allow(unused_imports)]
-    pub(crate) use with::{get_mut, get_ref, get_unpin, map, map_mut};
+    #[cfg(not(feature = "r2r_kanit"))]
+    pub(crate) use with::{get_mut, map, map_mut};
+    #[allow(unused_imports)]
+    pub(crate) use with::{get_ref, get_unpin};
 }
