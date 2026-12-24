@@ -66,6 +66,8 @@ impl OnceNonZeroUsize {
     /// Caller must ensure that the cell is in initialized state, and that
     /// the contents are acquired by (synchronized to) this thread.
     pub unsafe fn get_unchecked(&self) -> NonZeroUsize {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         #[inline(always)]
         fn as_const_ptr(r: &AtomicUsize) -> *const usize {
             use core::mem::align_of;
@@ -96,8 +98,16 @@ impl OnceNonZeroUsize {
 
         // SAFETY: The caller is responsible for ensuring the value is
         // initialized and thus not zero.
-        unsafe { NonZeroUsize::new_unchecked(val) }
+        unsafe { crate::__r2r_denetim::nonzero_usize(val) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+match self.get() {
+Some(value) => value,
+None => unreachable!(),
+}
+}
+}
 
     /// Sets the contents of this cell to `value`.
     ///
@@ -153,7 +163,7 @@ impl OnceNonZeroUsize {
         if let Err(old) = self.compare_exchange(nz) {
             val = old;
         }
-        Ok(unsafe { NonZeroUsize::new_unchecked(val) })
+        Ok(unsafe { crate::__r2r_denetim::nonzero_usize(val) })
     }
 
     #[inline(always)]
@@ -224,23 +234,33 @@ impl OnceBool {
 
     #[inline]
     fn to_usize(value: bool) -> NonZeroUsize {
-        unsafe { NonZeroUsize::new_unchecked(if value { 1 } else { 2 }) }
+        unsafe { crate::__r2r_denetim::nonzero_usize(if value { 1 } else { 2 }) }
     }
 }
 
 /// A thread-safe cell which can be written to only once.
 pub struct OnceRef<'a, T> {
-    inner: AtomicPtr<T>,
-    ghost: PhantomData<UnsafeCell<&'a T>>,
+#[cfg(feature = "r2r_kanit")] cell: std::sync::OnceLock<&'a T>,
+
+    #[cfg(not(feature = "r2r_kanit"))] inner: AtomicPtr<T>,
+    #[cfg(not(feature = "r2r_kanit"))] ghost: PhantomData<UnsafeCell<&'a T>>,
 }
 
 // TODO: Replace UnsafeCell with SyncUnsafeCell once stabilized
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<'a, T: Sync> Sync for OnceRef<'a, T> {}
 
 impl<'a, T> core::fmt::Debug for OnceRef<'a, T> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         write!(f, "OnceRef({:?})", self.inner)
     }
+#[cfg(feature = "r2r_kanit")]
+{
+f.write_str(if self.cell.get().is_some() { "OnceRef(set)" } else { "OnceRef(unset)" })
+}
+}
 }
 
 impl<'a, T> Default for OnceRef<'a, T> {
@@ -252,25 +272,46 @@ impl<'a, T> Default for OnceRef<'a, T> {
 impl<'a, T> OnceRef<'a, T> {
     /// Creates a new empty cell.
     pub const fn new() -> Self {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         Self { inner: AtomicPtr::new(ptr::null_mut()), ghost: PhantomData }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+OnceRef { cell: std::sync::OnceLock::new() }
+}
+}
 
     /// Gets a reference to the underlying value.
     pub fn get(&self) -> Option<&'a T> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let ptr = self.inner.load(Ordering::Acquire);
         unsafe { ptr.as_ref() }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.cell.get().copied()
+}
+}
 
     /// Sets the contents of this cell to `value`.
     ///
     /// Returns `Ok(())` if the cell was empty and `Err(value)` if it was
     /// full.
     pub fn set(&self, value: &'a T) -> Result<(), ()> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         match self.compare_exchange(value) {
             Ok(_) => Ok(()),
             Err(_) => Err(()),
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.cell.set(value).map_err(|_| ())
+}
+}
 
     /// Gets the contents of the cell, initializing it with `f` if the cell was
     /// empty.
@@ -309,14 +350,23 @@ impl<'a, T> OnceRef<'a, T> {
     #[cold]
     #[inline(never)]
     fn init<E>(&self, f: impl FnOnce() -> Result<&'a T, E>) -> Result<&'a T, E> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let mut value: &'a T = f()?;
         if let Err(old) = self.compare_exchange(value) {
             value = unsafe { &*old };
         }
         Ok(value)
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let value = f()?;
+Ok(*self.cell.get_or_init(|| value))
+}
+}
 
-    #[inline(always)]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline(always)]
     fn compare_exchange(&self, value: &'a T) -> Result<(), *const T> {
         self.inner
             .compare_exchange(
@@ -359,14 +409,23 @@ mod once_box {
 
     /// A thread-safe cell which can be written to only once.
     pub struct OnceBox<T> {
-        inner: AtomicPtr<T>,
-        ghost: PhantomData<Option<Box<T>>>,
+#[cfg(feature = "r2r_kanit")] cell: std::sync::OnceLock<Box<T>>,
+
+        #[cfg(not(feature = "r2r_kanit"))] inner: AtomicPtr<T>,
+        #[cfg(not(feature = "r2r_kanit"))] ghost: PhantomData<Option<Box<T>>>,
     }
 
     impl<T> core::fmt::Debug for OnceBox<T> {
         fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+#[cfg(not(feature = "r2r_kanit"))]
+{
             write!(f, "OnceBox({:?})", self.inner.load(Ordering::Relaxed))
         }
+#[cfg(feature = "r2r_kanit")]
+{
+f.write_str(if self.cell.get().is_some() { "OnceBox(set)" } else { "OnceBox(unset)" })
+}
+}
     }
 
     impl<T> Default for OnceBox<T> {
@@ -375,7 +434,8 @@ mod once_box {
         }
     }
 
-    impl<T> Drop for OnceBox<T> {
+    #[cfg(not(feature = "r2r_kanit"))]
+impl<T> Drop for OnceBox<T> {
         fn drop(&mut self) {
             let ptr = *self.inner.get_mut();
             if !ptr.is_null() {
@@ -387,28 +447,53 @@ mod once_box {
     impl<T> OnceBox<T> {
         /// Creates a new empty cell.
         pub const fn new() -> Self {
+#[cfg(not(feature = "r2r_kanit"))]
+{
             Self { inner: AtomicPtr::new(ptr::null_mut()), ghost: PhantomData }
         }
+#[cfg(feature = "r2r_kanit")]
+{
+OnceBox { cell: std::sync::OnceLock::new() }
+}
+}
 
         /// Creates a new cell with the given value.
         pub fn with_value(value: Box<T>) -> Self {
+#[cfg(not(feature = "r2r_kanit"))]
+{
             Self { inner: AtomicPtr::new(Box::into_raw(value)), ghost: PhantomData }
         }
+#[cfg(feature = "r2r_kanit")]
+{
+let cell = std::sync::OnceLock::new();
+let _ = cell.set(value);
+OnceBox { cell }
+}
+}
 
         /// Gets a reference to the underlying value.
         pub fn get(&self) -> Option<&T> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
             let ptr = self.inner.load(Ordering::Acquire);
             if ptr.is_null() {
                 return None;
             }
             Some(unsafe { &*ptr })
         }
+#[cfg(feature = "r2r_kanit")]
+{
+self.cell.get().map(|it| &**it)
+}
+}
 
         /// Sets the contents of this cell to `value`.
         ///
         /// Returns `Ok(())` if the cell was empty and `Err(value)` if it was
         /// full.
         pub fn set(&self, value: Box<T>) -> Result<(), Box<T>> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
             let ptr = Box::into_raw(value);
             let exchange = self.inner.compare_exchange(
                 ptr::null_mut(),
@@ -422,6 +507,11 @@ mod once_box {
             }
             Ok(())
         }
+#[cfg(feature = "r2r_kanit")]
+{
+self.cell.set(value)
+}
+}
 
         /// Gets the contents of the cell, initializing it with `f` if the cell was
         /// empty.
@@ -460,6 +550,8 @@ mod once_box {
         #[cold]
         #[inline(never)]
         fn init<E>(&self, f: impl FnOnce() -> Result<Box<T>, E>) -> Result<&T, E> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
             let val = f()?;
             let mut ptr = Box::into_raw(val);
             let exchange = self.inner.compare_exchange(
@@ -474,9 +566,16 @@ mod once_box {
             }
             Ok(unsafe { &*ptr })
         }
+#[cfg(feature = "r2r_kanit")]
+{
+let value = f()?;
+Ok(&**self.cell.get_or_init(|| value))
+}
+}
     }
 
-    unsafe impl<T: Sync + Send> Sync for OnceBox<T> {}
+    #[cfg(not(feature = "r2r_kanit"))]
+unsafe impl<T: Sync + Send> Sync for OnceBox<T> {}
 
     impl<T: Clone> Clone for OnceBox<T> {
         fn clone(&self) -> Self {

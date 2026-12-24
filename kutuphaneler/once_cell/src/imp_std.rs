@@ -12,6 +12,8 @@ use std::{
 
 #[derive(Debug)]
 pub(crate) struct OnceCell<T> {
+#[cfg(feature = "r2r_kanit")] ready: Option<T>, #[cfg(feature = "r2r_kanit")] cell: std::sync::OnceLock<T>, #[cfg(feature = "r2r_kanit")] turn: std::sync::Mutex<()>,
+
     // This `queue` field is the core of the implementation. It encodes two
     // pieces of information:
     //
@@ -20,8 +22,8 @@ pub(crate) struct OnceCell<T> {
     //
     // State is encoded in two low bits. Only `INCOMPLETE` and `RUNNING` states
     // allow waiters.
-    queue: AtomicPtr<Waiter>,
-    value: UnsafeCell<Option<T>>,
+    #[cfg(not(feature = "r2r_kanit"))] queue: AtomicPtr<Waiter>,
+    #[cfg(not(feature = "r2r_kanit"))] value: UnsafeCell<Option<T>>,
 }
 
 // Why do we need `T: Send`?
@@ -29,7 +31,9 @@ pub(crate) struct OnceCell<T> {
 // scoped thread B, which fills the cell, which is
 // then destroyed by A. That is, destructor observes
 // a sent value.
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<T: Sync + Send> Sync for OnceCell<T> {}
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<T: Send> Send for OnceCell<T> {}
 
 impl<T: RefUnwindSafe + UnwindSafe> RefUnwindSafe for OnceCell<T> {}
@@ -37,22 +41,43 @@ impl<T: UnwindSafe> UnwindSafe for OnceCell<T> {}
 
 impl<T> OnceCell<T> {
     pub(crate) const fn new() -> OnceCell<T> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         OnceCell { queue: AtomicPtr::new(INCOMPLETE_PTR), value: UnsafeCell::new(None) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+OnceCell { ready: None, cell: std::sync::OnceLock::new(), turn: std::sync::Mutex::new(()) }
+}
+}
 
     pub(crate) const fn with_value(value: T) -> OnceCell<T> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         OnceCell { queue: AtomicPtr::new(COMPLETE_PTR), value: UnsafeCell::new(Some(value)) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+OnceCell { ready: Some(value), cell: std::sync::OnceLock::new(), turn: std::sync::Mutex::new(()) }
+}
+}
 
     /// Safety: synchronizes with store to value via Release/(Acquire|SeqCst).
     #[inline]
     pub(crate) fn is_initialized(&self) -> bool {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         // An `Acquire` load is enough because that makes all the initialization
         // operations visible to us, and, this being a fast path, weaker
         // ordering helps with performance. This `Acquire` synchronizes with
         // `SeqCst` operations on the slow path.
         self.queue.load(Ordering::Acquire) == COMPLETE_PTR
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.ready.is_some() || self.cell.get().is_some()
+}
+}
 
     /// Safety: synchronizes with store to value via SeqCst read from state,
     /// writes value only once because we never get to INCOMPLETE state after a
@@ -62,13 +87,15 @@ impl<T> OnceCell<T> {
     where
         F: FnOnce() -> Result<T, E>,
     {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let mut f = Some(f);
         let mut res: Result<(), E> = Ok(());
         let slot: *mut Option<T> = self.value.get();
         initialize_or_wait(
             &self.queue,
             Some(&mut || {
-                let f = unsafe { f.take().unwrap_unchecked() };
+                let f = unsafe { crate::__r2r_denetim::some(f.take()) };
                 match f() {
                     Ok(value) => {
                         unsafe { *slot = Some(value) };
@@ -83,11 +110,29 @@ impl<T> OnceCell<T> {
         );
         res
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let turn = crate::__r2r_kilit::held(self.turn.lock());
+if !self.is_initialized() {
+let value = f()?;
+let _ = self.cell.set(value);
+}
+drop(turn);
+Ok(())
+}
+}
 
     #[cold]
     pub(crate) fn wait(&self) {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         initialize_or_wait(&self.queue, None);
     }
+#[cfg(feature = "r2r_kanit")]
+{
+if self.ready.is_none() { let _ = self.cell.wait(); }
+}
+}
 
     /// Get the reference to the underlying value, without checking if the cell
     /// is initialized.
@@ -97,41 +142,69 @@ impl<T> OnceCell<T> {
     /// Caller must ensure that the cell is in initialized state, and that
     /// the contents are acquired by (synchronized to) this thread.
     pub(crate) unsafe fn get_unchecked(&self) -> &T {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         debug_assert!(self.is_initialized());
         let slot = &*self.value.get();
-        slot.as_ref().unwrap_unchecked()
+        crate::__r2r_denetim::some(slot.as_ref())
     }
+#[cfg(feature = "r2r_kanit")]
+{
+match &self.ready { Some(value) => value, None => match self.cell.get() { Some(value) => value, None => unreachable!() } }
+}
+}
 
     /// Gets the mutable reference to the underlying value.
     /// Returns `None` if the cell is empty.
     pub(crate) fn get_mut(&mut self) -> Option<&mut T> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         // Safe b/c we have a unique access.
         unsafe { &mut *self.value.get() }.as_mut()
     }
+#[cfg(feature = "r2r_kanit")]
+{
+if self.ready.is_some() { self.ready.as_mut() } else { self.cell.get_mut() }
+}
+}
 
     /// Consumes this `OnceCell`, returning the wrapped value.
     /// Returns `None` if the cell was empty.
     #[inline]
     pub(crate) fn into_inner(self) -> Option<T> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         // Because `into_inner` takes `self` by value, the compiler statically
         // verifies that it is not currently borrowed.
         // So, it is safe to move out `Option<T>`.
         self.value.into_inner()
     }
+#[cfg(feature = "r2r_kanit")]
+{
+match self.ready { Some(value) => Some(value), None => self.cell.into_inner() }
+}
+}
 }
 
 // Three states that a OnceCell can be in, encoded into the lower bits of `queue` in
 // the OnceCell structure.
+#[cfg(not(feature = "r2r_kanit"))]
 const INCOMPLETE: usize = 0x0;
+#[cfg(not(feature = "r2r_kanit"))]
 const RUNNING: usize = 0x1;
+#[cfg(not(feature = "r2r_kanit"))]
 const COMPLETE: usize = 0x2;
+#[cfg(not(feature = "r2r_kanit"))]
 const INCOMPLETE_PTR: *mut Waiter = INCOMPLETE as *mut Waiter;
+#[cfg(not(feature = "r2r_kanit"))]
 const COMPLETE_PTR: *mut Waiter = COMPLETE as *mut Waiter;
 
 // Mask to learn about the state. All other bits are the queue of waiters if
 // this is in the RUNNING state.
+#[cfg(not(feature = "r2r_kanit"))]
 const STATE_MASK: usize = 0x3;
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Representation of a node in the linked list of waiters in the RUNNING state.
 /// A waiters is stored on the stack of the waiting threads.
 #[repr(align(4))] // Ensure the two lower bits are free to use as state bits.
@@ -141,12 +214,14 @@ struct Waiter {
     next: *mut Waiter,
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Drains and notifies the queue of waiters on drop.
 struct Guard<'a> {
     queue: &'a AtomicPtr<Waiter>,
     new_queue: *mut Waiter,
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl Drop for Guard<'_> {
     fn drop(&mut self) {
         let queue = self.queue.swap(self.new_queue, Ordering::AcqRel);
@@ -173,6 +248,7 @@ impl Drop for Guard<'_> {
 // support wait.
 //
 // Note: this is intentionally monomorphic
+#[cfg(not(feature = "r2r_kanit"))]
 #[inline(never)]
 fn initialize_or_wait(queue: &AtomicPtr<Waiter>, mut init: Option<&mut dyn FnMut() -> bool>) {
     let mut curr_queue = queue.load(Ordering::Acquire);
@@ -207,6 +283,7 @@ fn initialize_or_wait(queue: &AtomicPtr<Waiter>, mut init: Option<&mut dyn FnMut
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 fn wait(queue: &AtomicPtr<Waiter>, mut curr_queue: *mut Waiter) {
     let curr_state = strict::addr(curr_queue) & STATE_MASK;
     loop {
@@ -242,6 +319,7 @@ fn wait(queue: &AtomicPtr<Waiter>, mut curr_queue: *mut Waiter) {
 //
 // Use free-standing function rather than a trait to keep things simple and
 // avoid any potential conflicts with future stabile std API.
+#[cfg(not(feature = "r2r_kanit"))]
 mod strict {
     #[must_use]
     #[inline]

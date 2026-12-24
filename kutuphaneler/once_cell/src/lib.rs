@@ -425,8 +425,10 @@ pub mod unsync {
     /// assert!(cell.get().is_some());
     /// ```
     pub struct OnceCell<T> {
+#[cfg(feature = "r2r_kanit")] ready: Option<T>, #[cfg(feature = "r2r_kanit")] cell: core::cell::OnceCell<T>,
+
         // Invariant: written to at most once.
-        inner: UnsafeCell<Option<T>>,
+        #[cfg(not(feature = "r2r_kanit"))] inner: UnsafeCell<Option<T>>,
     }
 
     // Similarly to a `Sync` bound on `sync::OnceCell`, we can use
@@ -485,25 +487,46 @@ pub mod unsync {
     impl<T> OnceCell<T> {
         /// Creates a new empty cell.
         pub const fn new() -> OnceCell<T> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
             OnceCell { inner: UnsafeCell::new(None) }
         }
+#[cfg(feature = "r2r_kanit")]
+{
+OnceCell { ready: None, cell: core::cell::OnceCell::new() }
+}
+}
 
         /// Creates a new initialized cell.
         pub const fn with_value(value: T) -> OnceCell<T> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
             OnceCell { inner: UnsafeCell::new(Some(value)) }
         }
+#[cfg(feature = "r2r_kanit")]
+{
+OnceCell { ready: Some(value), cell: core::cell::OnceCell::new() }
+}
+}
 
         /// Gets a reference to the underlying value.
         ///
         /// Returns `None` if the cell is empty.
         #[inline]
         pub fn get(&self) -> Option<&T> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
             // Safe due to `inner`'s invariant of being written to at most once.
             // Had multiple writes to `inner` been allowed, a reference to the
             // value we return now would become dangling by a write of a
             // different value later.
             unsafe { &*self.inner.get() }.as_ref()
         }
+#[cfg(feature = "r2r_kanit")]
+{
+match &self.ready { Some(value) => Some(value), None => self.cell.get() }
+}
+}
 
         /// Gets a mutable reference to the underlying value.
         ///
@@ -523,9 +546,16 @@ pub mod unsync {
         /// ```
         #[inline]
         pub fn get_mut(&mut self) -> Option<&mut T> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
             // Safe because we have unique access
             unsafe { &mut *self.inner.get() }.as_mut()
         }
+#[cfg(feature = "r2r_kanit")]
+{
+if self.ready.is_some() { self.ready.as_mut() } else { self.cell.get_mut() }
+}
+}
 
         /// Sets the contents of this cell to `value`.
         ///
@@ -566,6 +596,8 @@ pub mod unsync {
         /// assert!(cell.get().is_some());
         /// ```
         pub fn try_insert(&self, value: T) -> Result<&T, (&T, T)> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
             if let Some(old) = self.get() {
                 return Err((old, value));
             }
@@ -576,8 +608,14 @@ pub mod unsync {
             // checked that slot is currently `None`, so this write
             // maintains the `inner`'s invariant.
             *slot = Some(value);
-            Ok(unsafe { slot.as_ref().unwrap_unchecked() })
+            Ok(unsafe { crate::__r2r_denetim::some(slot.as_ref()) })
         }
+#[cfg(feature = "r2r_kanit")]
+{
+if let Some(old) = self.get() { return Err((old, value)); }
+Ok(self.cell.get_or_init(|| value))
+}
+}
 
         /// Gets the contents of the cell, initializing it with `f`
         /// if the cell was empty.
@@ -649,7 +687,7 @@ pub mod unsync {
             // `assert`, while keeping `set/get` would be sound, but it seems
             // better to panic, rather than to silently use an old value.
             assert!(self.set(val).is_ok(), "reentrant init");
-            Ok(unsafe { self.get().unwrap_unchecked() })
+            Ok(unsafe { crate::__r2r_denetim::some(self.get()) })
         }
 
         /// Takes the value out of this `OnceCell`, moving it back to an uninitialized state.
@@ -702,10 +740,17 @@ pub mod unsync {
         /// assert_eq!(cell.into_inner(), Some("hello".to_string()));
         /// ```
         pub fn into_inner(self) -> Option<T> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
             // Because `into_inner` takes `self` by value, the compiler statically verifies
             // that it is not currently borrowed. So it is safe to move out `Option<T>`.
             self.inner.into_inner()
         }
+#[cfg(feature = "r2r_kanit")]
+{
+match self.ready { Some(value) => Some(value), None => self.cell.into_inner() }
+}
+}
     }
 
     /// A value which is initialized on the first access.
@@ -867,7 +912,16 @@ pub mod unsync {
         }
     }
 
-    impl<T: Default> Default for Lazy<T> {
+    #[cfg(not(feature = "r2r_kanit"))]
+impl<T: Default> Default for Lazy<T> {
+        /// Creates a new lazy value using `Default` as the initializing function.
+        fn default() -> Lazy<T> {
+            Lazy::new(T::default)
+        }
+    }
+
+#[cfg(feature = "r2r_kanit")]
+impl<T: Default + 'static> Default for Lazy<T> {
         /// Creates a new lazy value using `Default` as the initializing function.
         fn default() -> Lazy<T> {
             Lazy::new(T::default)
@@ -1097,7 +1151,7 @@ pub mod sync {
         /// ```
         pub fn try_insert(&self, value: T) -> Result<&T, (&T, T)> {
             let mut value = Some(value);
-            let res = self.get_or_init(|| unsafe { value.take().unwrap_unchecked() });
+            let res = self.get_or_init(|| unsafe { crate::__r2r_denetim::some(value.take()) });
             match value {
                 None => Ok(res),
                 Some(value) => Err((res, value)),
@@ -1272,7 +1326,7 @@ pub mod sync {
     /// ```
     pub struct Lazy<T, F = fn() -> T> {
         cell: OnceCell<T>,
-        init: Cell<Option<F>>,
+        #[cfg(not(feature = "r2r_kanit"))] init: Cell<Option<F>>, #[cfg(feature = "r2r_kanit")] init: std::sync::Mutex<Option<F>>,
     }
 
     impl<T: fmt::Debug, F> fmt::Debug for Lazy<T, F> {
@@ -1285,7 +1339,8 @@ pub mod sync {
     // `Sync` for `F`. We do create a `&mut Option<F>` in `force`, but this is
     // properly synchronized, so it only happens once so it also does not
     // contribute to this impl.
-    unsafe impl<T, F: Send> Sync for Lazy<T, F> where OnceCell<T>: Sync {}
+    #[cfg(not(feature = "r2r_kanit"))]
+unsafe impl<T, F: Send> Sync for Lazy<T, F> where OnceCell<T>: Sync {}
     // auto-derived `Send` impl is OK.
 
     impl<T, F: RefUnwindSafe> RefUnwindSafe for Lazy<T, F> where OnceCell<T>: RefUnwindSafe {}
@@ -1294,19 +1349,41 @@ pub mod sync {
         /// Creates a new lazy value with the given initializing
         /// function.
         pub const fn new(f: F) -> Lazy<T, F> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
             Lazy { cell: OnceCell::new(), init: Cell::new(Some(f)) }
         }
+#[cfg(feature = "r2r_kanit")]
+{
+{
+            Lazy { cell: OnceCell::new(), init: std::sync::Mutex::new(Some(f)) }
+        }
+}
+}
 
         /// Consumes this `Lazy` returning the stored value.
         ///
         /// Returns `Ok(value)` if `Lazy` is initialized and `Err(f)` otherwise.
         pub fn into_value(this: Lazy<T, F>) -> Result<T, F> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
             let cell = this.cell;
             let init = this.init;
             cell.into_inner().ok_or_else(|| {
                 init.take().unwrap_or_else(|| panic!("Lazy instance has previously been poisoned"))
             })
         }
+#[cfg(feature = "r2r_kanit")]
+{
+{
+            let cell = this.cell;
+            let init = this.init;
+            cell.into_inner().ok_or_else(|| {
+                crate::__r2r_kilit::held(init.lock()).take().unwrap_or_else(|| panic!("Lazy instance has previously been poisoned"))
+            })
+        }
+}
+}
     }
 
     impl<T, F: FnOnce() -> T> Lazy<T, F> {
@@ -1324,11 +1401,23 @@ pub mod sync {
         /// assert_eq!(&*lazy, &92);
         /// ```
         pub fn force(this: &Lazy<T, F>) -> &T {
+#[cfg(not(feature = "r2r_kanit"))]
+{
             this.cell.get_or_init(|| match this.init.take() {
                 Some(f) => f(),
                 None => panic!("Lazy instance has previously been poisoned"),
             })
         }
+#[cfg(feature = "r2r_kanit")]
+{
+{
+            this.cell.get_or_init(|| match crate::__r2r_kilit::held(this.init.lock()).take() {
+                Some(f) => f(),
+                None => panic!("Lazy instance has previously been poisoned"),
+            })
+        }
+}
+}
 
         /// Forces the evaluation of this lazy value and
         /// returns a mutable reference to the result. This is equivalent
@@ -1343,6 +1432,8 @@ pub mod sync {
         /// assert_eq!(Lazy::force_mut(&mut lazy), &mut 92);
         /// ```
         pub fn force_mut(this: &mut Lazy<T, F>) -> &mut T {
+#[cfg(not(feature = "r2r_kanit"))]
+{
             if this.cell.get_mut().is_none() {
                 let value = match this.init.get_mut().take() {
                     Some(f) => f(),
@@ -1352,6 +1443,20 @@ pub mod sync {
             }
             this.cell.get_mut().unwrap_or_else(|| unreachable!())
         }
+#[cfg(feature = "r2r_kanit")]
+{
+{
+            if this.cell.get_mut().is_none() {
+                let value = match crate::__r2r_kilit::held(this.init.lock()).take() {
+                    Some(f) => f(),
+                    None => panic!("Lazy instance has previously been poisoned"),
+                };
+                this.cell = OnceCell::with_value(value);
+            }
+            this.cell.get_mut().unwrap_or_else(|| unreachable!())
+        }
+}
+}
 
         /// Gets the reference to the result of this lazy value if
         /// it was initialized, otherwise returns `None`.
@@ -1401,7 +1506,16 @@ pub mod sync {
         }
     }
 
-    impl<T: Default> Default for Lazy<T> {
+    #[cfg(not(feature = "r2r_kanit"))]
+impl<T: Default> Default for Lazy<T> {
+        /// Creates a new lazy value using `Default` as the initializing function.
+        fn default() -> Lazy<T> {
+            Lazy::new(T::default)
+        }
+    }
+
+#[cfg(feature = "r2r_kanit")]
+impl<T: Default + 'static> Default for Lazy<T> {
         /// Creates a new lazy value using `Default` as the initializing function.
         fn default() -> Lazy<T> {
             Lazy::new(T::default)
@@ -1428,3 +1542,101 @@ pub mod sync {
 
 #[cfg(feature = "race")]
 pub mod race;
+
+// rust2rattle: denetimsiz çağrılar. Rust'ta aynısı; Rattle derlemesinde denetimli karşılığı (elle kanıt gerekmez).
+#[doc(hidden)]
+#[allow(dead_code, unused_unsafe, unsafe_code)]
+pub(crate) mod __r2r_denetim {
+    #[cfg(not(feature = "rattle"))]
+    mod with {
+        #[inline(always)]
+        pub(crate) const unsafe fn char_of(code: u32) -> char {
+            unsafe { ::core::char::from_u32_unchecked(code) }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn get<T>(items: &[T], at: usize) -> &T {
+            unsafe { items.get_unchecked(at) }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn get_mut<T>(items: &mut [T], at: usize) -> &mut T {
+            unsafe { items.get_unchecked_mut(at) }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn some<T>(it: Option<T>) -> T {
+            unsafe { it.unwrap_unchecked() }
+        }
+        #[inline(always)]
+        pub(crate) const unsafe fn nonzero_usize(it: usize) -> ::core::num::NonZeroUsize {
+            unsafe { ::core::num::NonZeroUsize::new_unchecked(it) }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn never() -> ! {
+            unsafe { ::core::hint::unreachable_unchecked() }
+        }
+    }
+    #[cfg(feature = "rattle")]
+    mod with {
+        #[inline(always)]
+        pub(crate) const fn char_of(code: u32) -> char {
+            match char::from_u32(code) {
+                Some(it) => it,
+                None => unreachable!(),
+            }
+        }
+        #[inline(always)]
+        pub(crate) fn get<T>(items: &[T], at: usize) -> &T {
+            &items[at]
+        }
+        #[inline(always)]
+        pub(crate) fn get_mut<T>(items: &mut [T], at: usize) -> &mut T {
+            &mut items[at]
+        }
+        #[inline(always)]
+        pub(crate) fn some<T>(it: Option<T>) -> T {
+            match it {
+                Some(it) => it,
+                None => unreachable!(),
+            }
+        }
+        #[inline(always)]
+        pub(crate) const fn nonzero_usize(it: usize) -> ::core::num::NonZeroUsize {
+            match ::core::num::NonZeroUsize::new(it) {
+                Some(it) => it,
+                None => unreachable!(),
+            }
+        }
+        #[inline(always)]
+        pub(crate) fn never() -> ! {
+            unreachable!()
+        }
+    }
+    #[allow(unused_imports)]
+    pub(crate) use with::{char_of, get, get_mut, never, some, nonzero_usize};
+}
+
+// rust2rattle: kilidi alan çağrı Rattle'da doğrudan bekçiyi, Rust'ta `Result` verir; ikisi de aynı yazılsın.
+#[cfg(feature = "r2r_kanit")]
+pub(crate) mod __r2r_kilit {
+    pub(crate) trait Held {
+        type Guard;
+        fn guard(self) -> Self::Guard;
+    }
+    impl<'a, T> Held for std::sync::MutexGuard<'a, T> {
+        type Guard = Self;
+        fn guard(self) -> Self {
+            self
+        }
+    }
+    impl<G, E> Held for Result<G, E> {
+        type Guard = G;
+        fn guard(self) -> G {
+            match self {
+                Ok(guard) => guard,
+                Err(_) => unreachable!(),
+            }
+        }
+    }
+    pub(crate) fn held<L: Held>(lock: L) -> L::Guard {
+        lock.guard()
+    }
+}

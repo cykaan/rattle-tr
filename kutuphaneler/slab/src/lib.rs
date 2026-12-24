@@ -820,6 +820,8 @@ impl<T> Slab<T> {
         &mut self,
         keys: [usize; N],
     ) -> Result<[&mut T; N], GetDisjointMutError> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         // NB: The optimizer should inline the loops into a sequence
         // of instructions without additional branching.
         for (i, &key) in keys.iter().enumerate() {
@@ -855,6 +857,47 @@ impl<T> Slab<T> {
         // all elements of this array.
         Ok(unsafe { res.assume_init() })
     }
+#[cfg(feature = "r2r_kanit")]
+{
+        // NB: The optimizer should inline the loops into a sequence
+        // of instructions without additional branching.
+        for (i, &key) in keys.iter().enumerate() {
+            for &prev_key in &keys[..i] {
+                if key == prev_key {
+                    return Err(GetDisjointMutError::OverlappingIndices);
+                }
+            }
+        }
+
+        for &key in keys.iter() {
+            match self.entries.get(key) {
+                None => return Err(GetDisjointMutError::IndexOutOfBounds),
+                Some(Entry::Vacant(_)) => return Err(GetDisjointMutError::IndexVacant),
+                Some(Entry::Occupied(_)) => {}
+            }
+        }
+        let mut order: [usize; N] = core::array::from_fn(|i| i);
+        order.sort_unstable_by_key(|&i| keys[i]);
+        let mut found: [Option<&mut T>; N] = core::array::from_fn(|_| None);
+        let mut rest: &mut [Entry<T>] = &mut self.entries[..];
+        let mut start = 0;
+        for i in order {
+            let (_, tail) = rest.split_at_mut(keys[i] - start);
+            match tail.split_first_mut() {
+                Some((Entry::Occupied(value), after)) => {
+                    found[i] = Some(value);
+                    rest = after;
+                }
+                _ => unreachable!(),
+            }
+            start = keys[i] + 1;
+        }
+        Ok(found.map(|value| match value {
+            Some(value) => value,
+            None => unreachable!(),
+        }))
+    }
+}
 
     /// Return a reference to the value associated with the given key without
     /// performing bounds checking.
@@ -879,7 +922,7 @@ impl<T> Slab<T> {
     /// }
     /// ```
     pub unsafe fn get_unchecked(&self, key: usize) -> &T {
-        match *self.entries.get_unchecked(key) {
+        match *crate::__r2r_denetim::get(&self.entries, key) {
             Entry::Occupied(ref val) => val,
             _ => unreachable!(),
         }
@@ -911,7 +954,7 @@ impl<T> Slab<T> {
     /// assert_eq!(slab[key], 13);
     /// ```
     pub unsafe fn get_unchecked_mut(&mut self, key: usize) -> &mut T {
-        match *self.entries.get_unchecked_mut(key) {
+        match *crate::__r2r_denetim::get_mut(&mut self.entries, key) {
             Entry::Occupied(ref mut val) => val,
             _ => unreachable!(),
         }
@@ -945,6 +988,8 @@ impl<T> Slab<T> {
     /// assert_eq!(slab[key2], 1);
     /// ```
     pub unsafe fn get2_unchecked_mut(&mut self, key1: usize, key2: usize) -> (&mut T, &mut T) {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         debug_assert_ne!(key1, key2);
         let ptr = self.entries.as_mut_ptr();
         let ptr1 = ptr.add(key1);
@@ -956,6 +1001,24 @@ impl<T> Slab<T> {
             _ => unreachable!(),
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+        debug_assert_ne!(key1, key2);
+        let (ptr1, ptr2) = if key1 < key2 {
+let (low, high) = self.entries.split_at_mut(key2);
+(&mut low[key1], &mut high[0])
+} else {
+let (low, high) = self.entries.split_at_mut(key1);
+(&mut high[0], &mut low[key2])
+};
+        match (&mut *ptr1, &mut *ptr2) {
+            (&mut Entry::Occupied(ref mut val1), &mut Entry::Occupied(ref mut val2)) => {
+                (val1, val2)
+            }
+            _ => unreachable!(),
+        }
+    }
+}
 
     /// Get the key for an element in the slab.
     ///
@@ -1652,3 +1715,63 @@ impl<T> ExactSizeIterator for Drain<'_, T> {
 }
 
 impl<T> FusedIterator for Drain<'_, T> {}
+
+// rust2rattle: denetimsiz çağrılar. Rust'ta aynısı; Rattle derlemesinde denetimli karşılığı (elle kanıt gerekmez).
+#[doc(hidden)]
+#[allow(dead_code, unused_unsafe, unsafe_code)]
+pub(crate) mod __r2r_denetim {
+    #[cfg(not(feature = "rattle"))]
+    mod with {
+        #[inline(always)]
+        pub(crate) const unsafe fn char_of(code: u32) -> char {
+            unsafe { ::core::char::from_u32_unchecked(code) }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn get<T>(items: &[T], at: usize) -> &T {
+            unsafe { items.get_unchecked(at) }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn get_mut<T>(items: &mut [T], at: usize) -> &mut T {
+            unsafe { items.get_unchecked_mut(at) }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn some<T>(it: Option<T>) -> T {
+            unsafe { it.unwrap_unchecked() }
+        }
+        #[inline(always)]
+        pub(crate) unsafe fn never() -> ! {
+            unsafe { ::core::hint::unreachable_unchecked() }
+        }
+    }
+    #[cfg(feature = "rattle")]
+    mod with {
+        #[inline(always)]
+        pub(crate) const fn char_of(code: u32) -> char {
+            match char::from_u32(code) {
+                Some(it) => it,
+                None => unreachable!(),
+            }
+        }
+        #[inline(always)]
+        pub(crate) fn get<T>(items: &[T], at: usize) -> &T {
+            &items[at]
+        }
+        #[inline(always)]
+        pub(crate) fn get_mut<T>(items: &mut [T], at: usize) -> &mut T {
+            &mut items[at]
+        }
+        #[inline(always)]
+        pub(crate) fn some<T>(it: Option<T>) -> T {
+            match it {
+                Some(it) => it,
+                None => unreachable!(),
+            }
+        }
+        #[inline(always)]
+        pub(crate) fn never() -> ! {
+            unreachable!()
+        }
+    }
+    #[allow(unused_imports)]
+    pub(crate) use with::{char_of, get, get_mut, never, some};
+}

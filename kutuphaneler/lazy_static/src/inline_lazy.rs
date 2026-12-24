@@ -16,7 +16,7 @@ use self::std::sync::Once;
 pub use self::std::sync::ONCE_INIT;
 
 #[allow(dead_code)] // Used in macros
-pub struct Lazy<T: Sync>(Cell<MaybeUninit<T>>, Once);
+pub struct Lazy<T: Sync>(#[cfg(not(feature = "r2r_kanit"))] Cell<MaybeUninit<T>>, #[cfg(not(feature = "r2r_kanit"))] Once, #[cfg(feature = "r2r_kanit")] std::sync::OnceLock<T>);
 
 impl<T: Sync> Lazy<T> {
     #[cfg(not(feature = "rattle"))]
@@ -26,14 +26,23 @@ impl<T: Sync> Lazy<T> {
     #[doc(hidden)]
     #[allow(non_snake_case)]
     # [allow (deprecated)] pub const fn __r2r_INIT() -> Self {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         Lazy (Cell :: new (MaybeUninit :: uninit ()) , ONCE_INIT)
     }
+#[cfg(feature = "r2r_kanit")]
+{
+Lazy(std::sync::OnceLock::new())
+}
+}
 
     #[inline(always)]
     pub fn get<F>(&'static self, f: F) -> &T
     where
         F: FnOnce() -> T,
     {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         self.1.call_once(|| {
             self.0.set(MaybeUninit::new(f()));
         });
@@ -42,8 +51,14 @@ impl<T: Sync> Lazy<T> {
         // The `Once` will catch and propagate panics
         unsafe { &*(*self.0.as_ptr()).as_ptr() }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.0.get_or_init(f)
+}
+}
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<T: Sync> Sync for Lazy<T> {}
 
 #[macro_export]

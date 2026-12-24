@@ -39,6 +39,11 @@ repository = "https://github.com/bluss/scopeguard"
 no-dev-version = true
 
 [features]
+r2r_kanit = []
 rattle = []
 default = ["use_std"]
 use_std = []
+
+# rust2rattle: `r2r_rustc`, Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(r2r_rustc)'] }

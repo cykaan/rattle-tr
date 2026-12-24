@@ -46,6 +46,7 @@ all-features = true
 rustdoc-args = ["--generate-link-to-definition"]
 
 [features]
+r2r_kanit = []
 rattle = []
 alloc = ["race"]
 atomic-polyfill = ["critical-section"]
@@ -119,6 +120,6 @@ features = ["std"]
 [dev-dependencies.regex]
 version = "1.10.6"
 
-# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
+# rust2rattle: `r2r_rustc`, Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(r2r_rustc)'] }

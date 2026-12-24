@@ -528,6 +528,7 @@ where
 // ScopeGuard can be Sync even if F isn't because the closure is
 // not accessible from references.
 // The guard does not store any instance of S, so it is also irrelevant.
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<T, F, S> Sync for ScopeGuard<T, F, S>
 where
     T: Sync,

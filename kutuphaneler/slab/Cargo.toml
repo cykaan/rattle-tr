@@ -38,6 +38,7 @@ license = "MIT"
 repository = "https://github.com/tokio-rs/slab"
 
 [features]
+r2r_kanit = []
 rattle = []
 default = ["std"]
 std = []
@@ -66,3 +67,8 @@ features = ["derive"]
 
 [dev-dependencies.serde_test]
 version = "1"
+
+
+# rust2rattle: `r2r_rustc`, Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(r2r_rustc)'] }

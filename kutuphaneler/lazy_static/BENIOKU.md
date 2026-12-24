@@ -1,5 +1,7 @@
 # lazy_static (1.5.1) — Rattle sürümü
 
-`rust2rattle port` çıktısı; köprü yok. Temel ölçümden (21 Ara) sonra düzeltilmiş kurallarla yeniden üretildi; Rattle'da denenecek.
+`rust2rattle port` çıktısı; köprü yok, elle değişiklik yok.
 
-Gerçek Rattle'da ölçüldü (23 Aralık 2026, sekizinci ölçüm, derleyici 5398941b1): derlenir (test henüz çalıştırılmadı).
+Gerçek Rattle derleyicisiyle ölçüldü (24 Aralık 2026, yerel). Derlenir (kendi içinde testi yok).
+
+**Kanıtlandı**: `.kanitli` hedefi tanımsız davranış olmadığını Rattle'ın ispatlayıcısından geçirir. Bu hedefte değer std'nin `OnceLock`'unda durur, yani tür `Sync`'in yanında `Send` de olmalıdır. `tests/test.rs`'in 9 testi kanıtlı hedefle Rattle'da geçti.
