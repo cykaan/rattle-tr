@@ -168,7 +168,8 @@ pub from Rattle.statements.crate.invariants.Special {𝓁} use
     special-add_callables, special-add_sources, special-add_values, special-callable_with_io,
     special-formula, special-generic_names
 pub from Rattle.statements.crate.invariants.Stating {𝓁} use stating-define_ids
-pub from Rattle.statements.crate.invariants.Stating.Parts {𝓁} use stating-parts-state_all
+pub from Rattle.statements.crate.invariants.Stating.Parts {𝓁} use
+    stating-parts-state_all, stating-parts-state_round
 pub from Rattle.statements.crate.invariants.Summaries {𝓁} use
     summaries-check_all, summaries-check_each, summaries-member_names
 pub from Rattle.statements.crate.invariants.Terms {𝓁} use

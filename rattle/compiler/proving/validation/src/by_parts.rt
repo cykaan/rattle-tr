@@ -3,7 +3,7 @@
 //! antt checks each definition within a limit, and a contract with many generic methods in its bounds may
 //! need more. Each such constraint then gets a proof of its own, which the contract's cites.
 
-use crate::functions::{generics_from, generics_from_choice};
+use crate::functions::{Rest, generics_from, generics_of_choice};
 use crate::ignoring;
 use antt::{Fields, Term};
 use base::{ItemId, ItemPath};
@@ -67,7 +67,7 @@ pub fn prove_by_parts(
     steps.push(own.step(
         "generics",
         Term::pi("choice", choice(), Term::project(own.cite("contract"), "Generics")),
-        ignoring(1, generics_from_choice(item, summaries)?),
+        generics_of_choice(item, summaries)?,
     ));
     let stated = Term::project(own.cite("contract"), "at_generics")
         .apply(Term::Local(1))
@@ -127,7 +127,7 @@ pub fn prove_by_parts(
     let proof = Named::new()
         .with("has_id", logic("refl"))
         .with("is_as_confined", logic("refl"))
-        .with("generics", ignoring(1, generics_from_choice(item, summaries)?))
+        .with("generics", own.cite("generics"))
         .with("has_instance", ignoring(3, same))
         .into_record();
     Ok((steps, proof))
@@ -239,7 +239,7 @@ impl Lemmas {
         }
 
         // Under `λ choice D.`
-        let generics = generics_from(of.item(), &names, summaries).ok()?;
+        let generics = generics_from(of.item(), &names, summaries, Rest::WrittenOut).ok()?;
         let mut by = vec![Term::Local(1)];
         for (name, _) in &slots {
             by.push(field(&generics, name)?);

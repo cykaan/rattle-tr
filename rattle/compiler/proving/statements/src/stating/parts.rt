@@ -14,6 +14,8 @@ use limits::HEADERS_PER_TASK;
 use pool::Pool;
 use std::collections::BTreeMap;
 
+const HEADERS_PER_ROUND: usize = 16 * HEADERS_PER_TASK;
+
 /// `descriptions` has the position of each type's `impl Owns` or `impl Model`.
 pub(super) fn state_all<'a>(
     summaries: &'a Summaries,
@@ -25,20 +27,44 @@ pub(super) fn state_all<'a>(
     panics_only_if { AnttMayPanic }
 {
     stated.shared = Some(Shared::new());
+    let mut rest = all;
+    while !rest.is_empty() {
+        let (these, later) = rest.split_at(rest.len().min(HEADERS_PER_ROUND));
+        rest = later;
+        state_round(summaries, all, these, descriptions, stated, pool);
+    }
+    stated.define_shared();
+}
+
+/// Each part defines anew what its contracts share, which can be far larger than the contracts. So only some
+/// are there at once.
+fn state_round<'a>(
+    summaries: &'a Summaries,
+    all: &[Located<'a>],
+    round: &[Located<'a>],
+    descriptions: &BTreeMap<ItemId, usize>,
+    stated: &mut Stated,
+    pool: &Pool,
+)
+    panics_only_if { AnttMayPanic }
+{
     let start = &*stated;
     let parts = pool.map_aside(
-        &parallel::cuts(all.len(), HEADERS_PER_TASK),
+        &parallel::cuts(round.len(), HEADERS_PER_TASK),
         |cut|
-            requires { cut.now.end ≤ length all.now }
+            requires { cut.now.end ≤ length round.now }
             panics_only_if { AnttMayPanic }
         {
             let mut part = start.with_nothing();
-            state_each(summaries, all, cut.within(all), descriptions, &mut part);
+            state_each(summaries, all, cut.within(round), descriptions, &mut part);
+            if let Some(shared) = &mut part.shared {
+                shared.forget_uncited();
+            }
             part
         },
     );
 
-    let mut rest = all;
+    let mut rest = round;
     for part in parts {
         let (these, later) = rest.split_at(rest.len().min(HEADERS_PER_TASK));
         rest = later;
@@ -54,7 +80,6 @@ pub(super) fn state_all<'a>(
             stated.append(part);
         }
     }
-    stated.define_shared();
 }
 
 fn state_each<'a>(
