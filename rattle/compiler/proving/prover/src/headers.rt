@@ -50,6 +50,7 @@ pub struct Headers {
 
 /// `definitions` is what `source` resolved to, and `whole` is its MIR. `solved` has at least each body with a future
 /// or an `impl Trait` as its result.
+/// The proofs of large contracts take memory, so they are there only if `has_proofs`.
 pub fn state(
     source: &Crate<'_>,
     mut definitions: Definitions,
@@ -59,6 +60,7 @@ pub fn state(
     specs: &[antt::File],
     solved: &[SolvedItem<'_>],
     pool: &Pool,
+    has_proofs: bool,
 ) -> Result<(Headers, Stated, Validation), Vec<Error>>
     ensures { IfOk result λ it. AreIn source.now it.0.locations }
     panics_only_if { AnttMayPanic }
@@ -207,6 +209,7 @@ pub fn state(
         specs,
         stated.declared.imports(),
         pool,
+        has_proofs,
     );
     drop(own);
 

@@ -45,6 +45,7 @@ pub fn validate<'a>(
     specs: &[antt::File],
     imports: &[antt::Import],
     pool: &Pool,
+    has_proofs: bool,
 ) -> Validation
     panics_only_if { AnttMayPanic }
 {
@@ -216,7 +217,11 @@ pub fn validate<'a>(
     for (claim, proof) in claims.into_iter().zip(proofs) {
         let (id, mut cited) = (claim.item.id(), Vec::new());
         let (mut proof, mut added) = (proof, Vec::new());
-        let by_parts = prove_by_parts(&claim, &all, summaries, &mut lemmas, &mut added);
+        let by_parts = if has_proofs {
+            prove_by_parts(&claim, &all, summaries, &mut lemmas, &mut added)
+        } else {
+            None
+        };
         // A later contract may cite these, so they are here even if this one's parts aren't.
         for (method, step) in added {
             checked.push(method);

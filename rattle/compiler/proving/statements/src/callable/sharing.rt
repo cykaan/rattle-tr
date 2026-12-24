@@ -436,6 +436,15 @@ pub fn constraints_of_bounds<'a>(
     Ok(found)
 }
 
+impl OfBound<'_> {
+    /// Whether that is another method of the same bound.
+    pub fn is_same_bound(&self, other: &OfBound<'_>) -> bool {
+        self.of.id() == other.of.id()
+            && self.arguments.len() == other.arguments.len()
+            && self.arguments.iter().zip(&other.arguments).all(|(one, it)| are_same(&one.1, &it.1))
+    }
+}
+
 fn terms_of_contract<'a>(
     function: FunctionRef<'a>,
     summaries: &Summaries,

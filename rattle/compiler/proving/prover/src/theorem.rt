@@ -586,6 +586,7 @@ fn state_crate(
         &specs,
         solved,
         pool,
+        true,
     )?;
     let closed = headers::closed_items(&headers.definitions, &headers.earlier)?;
     let mut private = split(krate, closed, &mut stated, pool);
