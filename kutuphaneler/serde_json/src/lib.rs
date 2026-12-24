@@ -499,7 +499,7 @@ pub(crate) mod __r2r_denetim {
     #[cfg(not(feature = "rattle"))]
     mod with {
         #[inline(always)]
-        pub(crate) unsafe fn char_of(code: u32) -> char {
+        pub(crate) const unsafe fn char_of(code: u32) -> char {
             unsafe { ::core::char::from_u32_unchecked(code) }
         }
         #[inline(always)]
@@ -511,6 +511,10 @@ pub(crate) mod __r2r_denetim {
             unsafe { items.get_unchecked_mut(at) }
         }
         #[inline(always)]
+        pub(crate) unsafe fn some<T>(it: Option<T>) -> T {
+            unsafe { it.unwrap_unchecked() }
+        }
+        #[inline(always)]
         pub(crate) unsafe fn never() -> ! {
             unsafe { ::core::hint::unreachable_unchecked() }
         }
@@ -518,8 +522,8 @@ pub(crate) mod __r2r_denetim {
     #[cfg(feature = "rattle")]
     mod with {
         #[inline(always)]
-        pub(crate) fn char_of(code: u32) -> char {
-            match ::core::char::from_u32(code) {
+        pub(crate) const fn char_of(code: u32) -> char {
+            match char::from_u32(code) {
                 Some(it) => it,
                 None => unreachable!(),
             }
@@ -533,10 +537,17 @@ pub(crate) mod __r2r_denetim {
             &mut items[at]
         }
         #[inline(always)]
+        pub(crate) fn some<T>(it: Option<T>) -> T {
+            match it {
+                Some(it) => it,
+                None => unreachable!(),
+            }
+        }
+        #[inline(always)]
         pub(crate) fn never() -> ! {
             unreachable!()
         }
     }
     #[allow(unused_imports)]
-    pub(crate) use with::{char_of, get, get_mut, never};
+    pub(crate) use with::{char_of, get, get_mut, never, some};
 }
