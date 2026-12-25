@@ -31,11 +31,13 @@ rattle_library(
     crate_features = [
         "rattle",
         "const_generics",
+        "serde",
         "r2r_kanit",
     ],
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
     deps = [
         "@rattle//library/std",
+        "//serde:serde.kanitli",
     ],
 )
