@@ -2,8 +2,6 @@
 
 `rust2rattle port --ozellikler cargo,env,string` çıktısı; köprü yok, elle değişiklik yok.
 
-Gerçek Rattle derleyicisiyle ölçüldü (23 Aralık 2026, yerel): derlenir, 79 testi geçer. `snapbox`, `color_print` ve `unic_emoji_char` isteyen üç test modülü Rattle'da kapalı. Açık özellikler: varsayılanlar ile `cargo`, `env`, `string`; `unicode` ve `wrap_help` kapalı.
+Gerçek Rattle derleyicisiyle ölçüldü (24 Aralık 2026, yerel). Derlenir, 76 testi geçer (`snapbox`, `color_print`, `static_assertions` ve `unic_emoji_char` isteyen testler Rattle'da kapalı). Açık özellikler: varsayılanlar ile `cargo`, `env`, `string`; `unicode` ve `wrap_help` kapalı. brug programıyla sınandı: yardım, hata ve öneri çıktılarının 16'sı Rust sürümüyle bayt bayt aynı.
 
-brug programıyla sınandı: yardım, hata ve öneri çıktılarının 16'sı Rust sürümüyle bayt bayt aynı.
-
-Kanıtlanmadı: `Str` ve `OsStr`'ın `AsRef<Path>`'i elle sözleşme (`AsPath`'in `text`'i) ister; `.kanitli` hedefi yok.
+**Kanıtlandı**: `.kanitli` hedefi, altındaki bütün crate'lerle birlikte, tanımsız davranış olmadığını Rattle'ın ispatlayıcısından geçirir. Aynı 76 test bu hedefle de geçer. `Str` ve `OsStr`'ın `AsRef<Path>`'i bu hedefte yoktur; değer çözücülerin hata türü `'static` olmalıdır.

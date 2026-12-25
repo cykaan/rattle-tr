@@ -135,7 +135,7 @@ impl Prover {
         // Only the theorem step reads these, and antt needs the memory.
         parallel::drop_all(pool, private.definitions.take_definitions());
         parallel::drop_all(pool, stated.private_contracts.take_definitions());
-        parallel::drop_all(pool, validation.checks.take_definitions());
+        validation.checks.drop_on(pool);
 
         let Private {
             types: hidden_types,

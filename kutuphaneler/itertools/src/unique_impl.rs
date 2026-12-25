@@ -80,6 +80,7 @@ where
         (usize::from(low > 0 && self.used.is_empty()), hi)
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         let mut key_f = self.f;
         count_new_keys(self.used, self.iter.map(move |elt| key_f(&elt)))
@@ -134,6 +135,7 @@ where
         (usize::from(low > 0 && self.iter.used.is_empty()), hi)
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         count_new_keys(self.iter.used, self.iter.iter)
     }

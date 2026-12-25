@@ -191,6 +191,7 @@ impl AsRef<std::ffi::OsStr> for OsStr {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl AsRef<std::path::Path> for OsStr {
     #[inline]
     fn as_ref(&self) -> &std::path::Path {

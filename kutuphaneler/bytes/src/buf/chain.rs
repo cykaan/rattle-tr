@@ -208,7 +208,8 @@ where
             .saturating_add(self.b.remaining_mut())
     }
 
-    fn chunk_mut(&mut self) -> UninitSliceMut<'_> {
+    #[cfg(not(feature = "r2r_kanit"))]
+fn chunk_mut(&mut self) -> UninitSliceMut<'_> {
         if self.a.has_remaining_mut() {
             self.a.chunk_mut()
         } else {
@@ -216,7 +217,8 @@ where
         }
     }
 
-    unsafe fn advance_mut(&mut self, mut cnt: usize) {
+    #[cfg(not(feature = "r2r_kanit"))]
+unsafe fn advance_mut(&mut self, mut cnt: usize) {
         let a_rem = self.a.remaining_mut();
 
         if a_rem != 0 {
@@ -233,6 +235,16 @@ where
 
         self.b.advance_mut(cnt);
     }
+
+    #[cfg(feature = "r2r_kanit")]
+    #[inline]
+    fn r2r_put_part(&mut self, src: &[u8]) -> usize {
+if self.a.has_remaining_mut() {
+self.a.r2r_put_part(src)
+} else {
+self.b.r2r_put_part(src)
+}
+}
 }
 
 impl<T, U> IntoIterator for Chain<T, U>

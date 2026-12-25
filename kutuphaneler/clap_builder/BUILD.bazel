@@ -27,3 +27,32 @@ rattle_test(
     crate = ":clap_builder",
     proved = False,
 )
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez). yerel-rattle.py --kanit ile geçti.
+rattle_library(
+    name = "clap_builder.kanitli",
+    const_eval = True,
+    crate_features = [
+        "rattle",
+        "cargo",
+        "color",
+        "env",
+        "error-context",
+        "help",
+        "std",
+        "string",
+        "suggestions",
+        "usage",
+        "r2r_kanit",
+    ],
+    crate_env = {"CARGO_PKG_NAME": "clap_builder", "CARGO_PKG_VERSION": "4.6.10", "CARGO_PKG_AUTHORS": "", "CARGO_PKG_DESCRIPTION": "A simple to use, efficient, and full-featured Command Line Argument Parser"},
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//anstream:anstream.kanitli",
+        "//anstyle:anstyle.kanitli",
+        "//clap_lex:clap_lex.kanitli",
+        "//strsim:strsim.kanitli",
+    ],
+)

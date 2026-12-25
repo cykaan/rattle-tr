@@ -237,6 +237,7 @@ where
         Some(self.indices.extract_item(&self.pool))
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn nth(&mut self, n: usize) -> Option<Self::Item> {
         self.try_nth(n).ok()
     }
@@ -249,6 +250,7 @@ where
     }
 
     #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         self.n_and_count().1
     }

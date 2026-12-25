@@ -63,6 +63,14 @@ impl ops::Deref for ByteStr {
         unsafe { crate::__r2r_utf8::str_(b) }
     }
 }
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+impl<'r2r> ::core::option::ToTarget for &'r2r ByteStr  {
+    type Target = &'r2r str;
+
+    fn to_target(it: Self) -> &'r2r str {
+        &**it
+    }
+}
 
 impl From<String> for ByteStr {
     #[inline]

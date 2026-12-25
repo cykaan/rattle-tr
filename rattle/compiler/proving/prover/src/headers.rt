@@ -199,6 +199,8 @@ pub fn state(
     own.retain(|it| !spare.contains(&it.item.id()));
     unstated.extend(spare);
 
+    // They would be there beside all that the checks are made of.
+    let contracts = stated.contracts.pack(pool);
     let mut validation = validate(
         definitions.krate(),
         &own,
@@ -212,12 +214,12 @@ pub fn state(
         has_proofs,
     );
     drop(own);
+    stated.contracts.add_packed(contracts, pool);
 
     metavariables::bind_on(source, &mut stated.values, pool);
     metavariables::bind_on(source, &mut stated.contracts, pool);
     metavariables::bind_on(source, &mut stated.private_contracts, pool);
     metavariables::bind_on(source, &mut validation.descriptions, pool);
-    metavariables::bind_on(source, &mut validation.checks, pool);
     metavariables::bind_in(source, validation.assembly.goals_mut());
 
     let mut headers = Headers {

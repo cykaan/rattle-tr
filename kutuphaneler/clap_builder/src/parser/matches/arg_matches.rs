@@ -1460,8 +1460,21 @@ impl<T> DoubleEndedIterator for Values<T> {
 
 impl<T> ExactSizeIterator for Values<T> {}
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Creates an empty iterator.
 impl<T> Default for Values<T> {
+    fn default() -> Self {
+        let empty: Vec<Vec<AnyValue>> = Default::default();
+        Self {
+            iter: empty.into_iter().flatten().map(|_| unreachable!()),
+            len: 0,
+        }
+    }
+}
+
+#[cfg(feature = "r2r_kanit")]
+/// Creates an empty iterator.
+impl<T: 'static> Default for Values<T> {
     fn default() -> Self {
         let empty: Vec<Vec<AnyValue>> = Default::default();
         Self {
@@ -1528,8 +1541,21 @@ impl<'a, T: 'a> DoubleEndedIterator for ValuesRef<'a, T> {
 
 impl<'a, T: 'a> ExactSizeIterator for ValuesRef<'a, T> {}
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Creates an empty iterator.
 impl<'a, T: 'a> Default for ValuesRef<'a, T> {
+    fn default() -> Self {
+        static EMPTY: [Vec<AnyValue>; 0] = [];
+        ValuesRef {
+            iter: EMPTY[..].iter().flatten().map(|_| unreachable!()),
+            len: 0,
+        }
+    }
+}
+
+#[cfg(feature = "r2r_kanit")]
+/// Creates an empty iterator.
+impl<'a, T: 'a + 'static> Default for ValuesRef<'a, T> {
     fn default() -> Self {
         static EMPTY: [Vec<AnyValue>; 0] = [];
         ValuesRef {
@@ -1643,7 +1669,18 @@ impl<T> DoubleEndedIterator for Occurrences<T> {
 
 impl<T> ExactSizeIterator for Occurrences<T> {}
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> Default for Occurrences<T> {
+    fn default() -> Self {
+        let empty: Vec<Vec<AnyValue>> = Default::default();
+        Self {
+            iter: empty.into_iter().map(|_| unreachable!()),
+        }
+    }
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl<T: 'static> Default for Occurrences<T> {
     fn default() -> Self {
         let empty: Vec<Vec<AnyValue>> = Default::default();
         Self {
@@ -1709,7 +1746,18 @@ where
 }
 
 impl<'a, T> ExactSizeIterator for OccurrencesRef<'a, T> where Self: 'a {}
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> Default for OccurrencesRef<'_, T> {
+    fn default() -> Self {
+        static EMPTY: [Vec<AnyValue>; 0] = [];
+        OccurrencesRef {
+            iter: EMPTY[..].iter().map(|_| unreachable!()),
+        }
+    }
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl<T: 'static> Default for OccurrencesRef<'_, T> {
     fn default() -> Self {
         static EMPTY: [Vec<AnyValue>; 0] = [];
         OccurrencesRef {
@@ -1895,13 +1943,14 @@ fn unwrap_downcast_into<T: Any + Clone + Send + Sync + 'static>(value: AnyValue)
     value.downcast_into().expect(INTERNAL_ERROR_MSG)
 }
 
-#[cfg(all(test, not(feature = "rattle")))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[cfg(all(test, not(feature = "rattle")))] // rattle-tr: test bağımlılığı Rattle'da yok
 mod tests {
     use super::*;
 
     use crate::ArgAction;
 
-    #[test]
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[test]
     fn check_auto_traits() {
         #[cfg(not(feature = "rattle"))]
     static_assertions::assert_impl_all!(ArgMatches: Send, Sync, Unpin);

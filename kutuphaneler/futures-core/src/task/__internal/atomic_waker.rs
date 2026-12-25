@@ -11,6 +11,7 @@ use portable_atomic as atomic;
 #[cfg(not(feature = "portable-atomic"))]
 use core::sync::atomic;
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// A synchronization primitive for task wakeup.
 ///
 /// Sometimes the task interested in a given event will change over time.
@@ -202,6 +203,7 @@ const REGISTERING: usize = 0b01;
 /// The waker currently registered with the `AtomicWaker` cell is being woken.
 const WAKING: usize = 0b10;
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl AtomicWaker {
     /// Create an `AtomicWaker`.
     pub const fn new() -> Self {
@@ -419,5 +421,48 @@ impl fmt::Debug for AtomicWaker {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl Send for AtomicWaker {}
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl Sync for AtomicWaker {}
+
+
+// rust2rattle: kanıtlı hedefte elle tutulan durumun yerine `Mutex<Option<Waker>>`.
+/// A synchronization primitive for task wakeup.
+#[cfg(feature = "r2r_kanit")]
+pub struct AtomicWaker {
+    waker: ::__r2r_std::sync::Mutex<Option<Waker>>,
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl AtomicWaker {
+    /// Create an `AtomicWaker`.
+    pub const fn new() -> Self {
+        Self { waker: ::__r2r_std::sync::Mutex::new(None) }
+    }
+
+    fn r2r_change(&self, new: Option<Waker>) -> Option<Waker> {
+        match self.waker.lock() {
+            Ok(mut waker) => core::mem::replace(&mut *waker, new),
+            Err(e) => core::mem::replace(&mut *e.into_inner(), new),
+        }
+    }
+
+    /// Registers the waker to be notified on calls to `wake`.
+    pub fn register(&self, waker: &Waker) {
+        // Eski uyandırıcı kilit bırakıldıktan sonra düşer.
+        drop(self.r2r_change(Some(waker.clone())));
+    }
+
+    /// Calls `wake` on the last `Waker` passed to `register`.
+    pub fn wake(&self) {
+        if let Some(waker) = self.take() {
+            waker.wake();
+        }
+    }
+
+    /// Returns the last `Waker` passed to `register`, so that the user can wake it.
+    pub fn take(&self) -> Option<Waker> {
+        self.r2r_change(None)
+    }
+}

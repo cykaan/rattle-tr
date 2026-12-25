@@ -329,18 +329,21 @@ impl<A, B> EitherOrBoth<A, B> {
         }
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     /// Returns a mutable reference to the left value. If the left value is not present,
     /// it is replaced with `val`.
     pub fn left_or_insert(&mut self, val: A) -> &mut A {
         self.left_or_insert_with(|| val)
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     /// Returns a mutable reference to the right value. If the right value is not present,
     /// it is replaced with `val`.
     pub fn right_or_insert(&mut self, val: B) -> &mut B {
         self.right_or_insert_with(|| val)
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     /// If the left value is not present, replace it the value computed by the closure `f`.
     /// Returns a mutable reference to the now-present left value.
     pub fn left_or_insert_with<F>(&mut self, f: F) -> &mut A
@@ -353,6 +356,7 @@ impl<A, B> EitherOrBoth<A, B> {
         }
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     /// If the right value is not present, replace it the value computed by the closure `f`.
     /// Returns a mutable reference to the now-present right value.
     pub fn right_or_insert_with<F>(&mut self, f: F) -> &mut B
@@ -365,6 +369,7 @@ impl<A, B> EitherOrBoth<A, B> {
         }
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     /// Sets the `left` value of this instance, and returns a mutable reference to it.
     /// Does not affect the `right` value.
     ///
@@ -402,12 +407,13 @@ impl<A, B> EitherOrBoth<A, B> {
                 } else {
                     // SAFETY: The above pattern will always match, since we just
                     // set `self` equal to `Both`.
-                    { #[cfg(not(feature = "rattle"))] { unsafe { std::hint::unreachable_unchecked () } } #[cfg(feature = "rattle")] { unreachable!() } }
+                    { #[cfg(not(feature = "rattle"))] { unsafe { crate::__r2r_denetim::never () } } #[cfg(feature = "rattle")] { unreachable!() } }
                 }
             }
         }
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     /// Sets the `right` value of this instance, and returns a mutable reference to it.
     /// Does not affect the `left` value.
     ///
@@ -443,7 +449,7 @@ impl<A, B> EitherOrBoth<A, B> {
                 } else {
                     // SAFETY: The above pattern will always match, since we just
                     // set `self` equal to `Both`.
-                    { #[cfg(not(feature = "rattle"))] { unsafe { std::hint::unreachable_unchecked () } } #[cfg(feature = "rattle")] { unreachable!() } }
+                    { #[cfg(not(feature = "rattle"))] { unsafe { crate::__r2r_denetim::never () } } #[cfg(feature = "rattle")] { unreachable!() } }
                 }
             }
         }
@@ -458,7 +464,7 @@ impl<A, B> EitherOrBoth<A, B> {
         } else {
             // SAFETY: The above pattern will always match, since we just
             // set `self` equal to `Both`.
-            { #[cfg(not(feature = "rattle"))] { unsafe { std::hint::unreachable_unchecked () } } #[cfg(feature = "rattle")] { unreachable!() } }
+            { #[cfg(not(feature = "rattle"))] { unsafe { crate::__r2r_denetim::never () } } #[cfg(feature = "rattle")] { unreachable!() } }
         }
     }
 }

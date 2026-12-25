@@ -128,6 +128,7 @@ pub struct Iter<'a, T> {
     cursor: Option<Cursor>,
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// `HeaderMap` mutable entry iterator
 ///
 /// Yields `(&HeaderName, &mut value)` tuples. The same header name may be
@@ -146,6 +147,7 @@ pub struct IterMut<'a, T> {
     lt: PhantomData<&'a mut HeaderMap<T>>,
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// An owning iterator over the entries of a `HeaderMap`.
 ///
 /// This struct is created by the `into_iter` method on `HeaderMap`.
@@ -180,6 +182,7 @@ pub struct ValuesMut<'a, T> {
     inner: IterMut<'a, T>,
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// A drain iterator for `HeaderMap`.
 #[derive(Debug)]
 pub struct Drain<'a, T> {
@@ -242,6 +245,7 @@ pub struct ValueIter<'a, T> {
     back: Option<Cursor>,
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// A mutable iterator of all values associated with a single header name.
 #[derive(Debug)]
 pub struct ValueIterMut<'a, T> {
@@ -337,6 +341,7 @@ struct Links {
     tail: usize,
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Access to the `links` value in a slice of buckets.
 ///
 /// It's important that no other field is accessed, since it may have been
@@ -550,7 +555,8 @@ impl<T> HeaderMap<T> {
         &mut self.cold_mut().extra_values
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     fn extra_values_mut_ptr(&mut self) -> *mut ExtraValue<T> {
         self.cold
             .as_mut()
@@ -1018,6 +1024,8 @@ impl<T> HeaderMap<T> {
     /// }
     /// ```
     pub fn iter_mut(&mut self) -> IterMut<'_, T> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         IterMut {
             entries: self.entries.as_mut_ptr(),
             entries_len: self.entries.len(),
@@ -1027,6 +1035,12 @@ impl<T> HeaderMap<T> {
             lt: PhantomData,
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let HeaderMap { entries, cold, .. } = self;
+IterMut { entries: entries.iter_mut(), current: None, extras: loose(cold) }
+}
+}
 
     /// An iterator visiting all keys.
     ///
@@ -1135,6 +1149,8 @@ impl<T> HeaderMap<T> {
     /// assert_eq!(drain.next(), None);
     /// ```
     pub fn drain(&mut self) -> Drain<'_, T> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         for i in self.indices.iter_mut() {
             *i = Pos::none();
         }
@@ -1162,6 +1178,19 @@ impl<T> HeaderMap<T> {
             lt: PhantomData,
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+for i in self.indices.iter_mut() {
+*i = Pos::none();
+}
+let extras: Vec<Option<ExtraValue<T>>> = match &mut self.cold {
+Some(cold) => mem::take(&mut cold.extra_values).into_iter().map(|v| Some(v)).collect(),
+None => Vec::new(),
+};
+let left = extras.len();
+Drain { entries: self.entries.drain(..), next: None, extras, left }
+}
+}
 
     fn value_iter(&self, idx: Option<usize>) -> ValueIter<'_, T> {
         use self::Cursor::*;
@@ -1190,6 +1219,8 @@ impl<T> HeaderMap<T> {
     }
 
     fn value_iter_mut(&mut self, idx: usize) -> ValueIterMut<'_, T> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         use self::Cursor::*;
 
         let back = {
@@ -1207,6 +1238,31 @@ impl<T> HeaderMap<T> {
             lt: PhantomData,
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let HeaderMap { entries, cold, .. } = self;
+let entry = &mut entries[idx];
+let links = entry.links;
+let mut values = vec![&mut entry.value];
+if let Some(links) = links {
+let mut extras = loose(cold);
+let mut at = links.next;
+loop {
+let extra = match extras[at].take() {
+Some(extra) => extra,
+None => unreachable!(),
+};
+let next = extra.next;
+values.push(&mut extra.value);
+match next {
+Link::Extra(next) => at = next,
+Link::Entry(_) => break,
+}
+}
+}
+ValueIterMut { values: values.into_iter() }
+}
+}
 
     /// Gets the given key's corresponding entry in the map for in-place
     /// manipulation.
@@ -1430,6 +1486,8 @@ impl<T> HeaderMap<T> {
     }
 
     fn insert_occupied_mult(&mut self, index: usize, value: T) -> ValueDrain<'_, T> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         // Drain the extra values while the entry still holds its links, since
         // unlinking them updates those links. Removing the last extra value
         // clears them.
@@ -1448,6 +1506,27 @@ impl<T> HeaderMap<T> {
             lt: PhantomData,
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+{
+        // Drain the extra values while the entry still holds its links, since
+        // unlinking them updates those links. Removing the last extra value
+        // clears them.
+        let next = self.entries[index].links.map(|l| {
+            { let (raw_links, extra_values) = self.r2r_split(); drain_all_extra_values(raw_links, extra_values, l.next) }.into_iter()
+        });
+        debug_assert!(self.entries[index].links.is_none());
+
+        let old = mem::replace(&mut self.entries[index].value, value);
+
+        ValueDrain {
+            first: Some(old),
+            next,
+            lt: PhantomData,
+        }
+    }
+}
+}
 
     /// Inserts a key-value pair into the map.
     ///
@@ -1807,9 +1886,17 @@ impl<T> HeaderMap<T> {
     /// Removes the `ExtraValue` at the given index.
     #[inline]
     fn remove_extra_value(&mut self, idx: usize) -> ExtraValue<T> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let raw_links = self.raw_links();
         remove_extra_value(raw_links, self.extra_values_mut(), idx)
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let (raw_links, extra_values) = self.r2r_split();
+remove_extra_value(raw_links, extra_values, idx)
+}
+}
 
     fn remove_all_extra_values(&mut self, mut head: usize) {
         loop {
@@ -1977,12 +2064,14 @@ impl<T> HeaderMap<T> {
         Ok(())
     }
 
-    #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline]
     fn raw_links(&mut self) -> RawLinks<T> {
         RawLinks(crate::__r2r_dilim::of_mut(&mut self.entries[..]))
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Removes the `ExtraValue` at the given index.
 #[inline]
 fn remove_extra_value<T>(
@@ -2103,6 +2192,128 @@ fn remove_extra_value<T>(
     extra
 }
 
+#[cfg(feature = "r2r_kanit")]
+/// Removes the `ExtraValue` at the given index.
+#[inline]
+fn remove_extra_value<T>(
+    raw_links: &mut [Bucket<T>],
+    extra_values: &mut Vec<ExtraValue<T>>,
+    idx: usize,
+) -> ExtraValue<T> {
+    let prev;
+    let next;
+
+    {
+        debug_assert!(extra_values.len() > idx);
+        let extra = &extra_values[idx];
+        prev = extra.prev;
+        next = extra.next;
+    }
+
+    // First unlink the extra value
+    match (prev, next) {
+        (Link::Entry(prev), Link::Entry(next)) => {
+            debug_assert_eq!(prev, next);
+
+            raw_links[prev].links = None;
+        }
+        (Link::Entry(prev), Link::Extra(next)) => {
+            debug_assert!(raw_links[prev].links.is_some());
+
+            raw_links[prev].links.as_mut().unwrap().next = next;
+
+            debug_assert!(extra_values.len() > next);
+            extra_values[next].prev = Link::Entry(prev);
+        }
+        (Link::Extra(prev), Link::Entry(next)) => {
+            debug_assert!(raw_links[next].links.is_some());
+
+            raw_links[next].links.as_mut().unwrap().tail = prev;
+
+            debug_assert!(extra_values.len() > prev);
+            extra_values[prev].next = Link::Entry(next);
+        }
+        (Link::Extra(prev), Link::Extra(next)) => {
+            debug_assert!(extra_values.len() > next);
+            debug_assert!(extra_values.len() > prev);
+
+            extra_values[prev].next = Link::Extra(next);
+            extra_values[next].prev = Link::Extra(prev);
+        }
+    }
+
+    // Remove the extra value
+    let mut extra = extra_values.swap_remove(idx);
+
+    // This is the index of the value that was moved (possibly `extra`)
+    let old_idx = extra_values.len();
+
+    // Update the links
+    if extra.prev == Link::Extra(old_idx) {
+        extra.prev = Link::Extra(idx);
+    }
+
+    if extra.next == Link::Extra(old_idx) {
+        extra.next = Link::Extra(idx);
+    }
+
+    // Check if another entry was displaced. If it was, then the links
+    // need to be fixed.
+    if idx != old_idx {
+        let next;
+        let prev;
+
+        {
+            debug_assert!(extra_values.len() > idx);
+            let moved = &extra_values[idx];
+            next = moved.next;
+            prev = moved.prev;
+        }
+
+        // An entry was moved, we have to the links
+        match prev {
+            Link::Entry(entry_idx) => {
+                // It is critical that we do not attempt to read the
+                // header name or value as that memory may have been
+                // "released" already.
+                debug_assert!(raw_links[entry_idx].links.is_some());
+
+                let links = raw_links[entry_idx].links.as_mut().unwrap();
+                links.next = idx;
+            }
+            Link::Extra(extra_idx) => {
+                debug_assert!(extra_values.len() > extra_idx);
+                extra_values[extra_idx].next = Link::Extra(idx);
+            }
+        }
+
+        match next {
+            Link::Entry(entry_idx) => {
+                debug_assert!(raw_links[entry_idx].links.is_some());
+
+                let links = raw_links[entry_idx].links.as_mut().unwrap();
+                links.tail = idx;
+            }
+            Link::Extra(extra_idx) => {
+                debug_assert!(extra_values.len() > extra_idx);
+                extra_values[extra_idx].prev = Link::Extra(idx);
+            }
+        }
+    }
+
+    debug_assert!({
+        for v in &*extra_values {
+            assert!(v.next != Link::Extra(old_idx));
+            assert!(v.prev != Link::Extra(old_idx));
+        }
+
+        true
+    });
+
+    extra
+}
+
+#[cfg(not(feature = "r2r_kanit"))]
 fn drain_all_extra_values<T>(
     raw_links: RawLinks<T>,
     extra_values: &mut Vec<ExtraValue<T>>,
@@ -2111,6 +2322,26 @@ fn drain_all_extra_values<T>(
     let mut vec = Vec::new();
     loop {
         let extra = remove_extra_value(raw_links, extra_values, head);
+        vec.push(extra.value);
+
+        if let Link::Extra(idx) = extra.next {
+            head = idx;
+        } else {
+            break;
+        }
+    }
+    vec
+}
+
+#[cfg(feature = "r2r_kanit")]
+fn drain_all_extra_values<T>(
+    raw_links: &mut [Bucket<T>],
+    extra_values: &mut Vec<ExtraValue<T>>,
+    mut head: usize,
+) -> Vec<T> {
+    let mut vec = Vec::new();
+    loop {
+        let extra = remove_extra_value(&mut *raw_links, extra_values, head);
         vec.push(extra.value);
 
         if let Link::Extra(idx) = extra.next {
@@ -2194,12 +2425,20 @@ impl<T> IntoIterator for HeaderMap<T> {
     /// assert!(iter.next().is_none());
     /// ```
     fn into_iter(self) -> IntoIter<T> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         IntoIter {
             next: None,
             entries: self.entries.into_iter(),
             extra_values: self.cold.map(|cold| cold.extra_values).unwrap_or_default(),
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let extra_values = self.cold.map(|cold| cold.extra_values).unwrap_or_default();
+IntoIter { next: None, entries: self.entries.into_iter(), extra_values: extra_values.into_iter().map(|v| Some(v)).collect() }
+}
+}
 }
 
 impl<T> FromIterator<(HeaderName, T)> for HeaderMap<T> {
@@ -2522,11 +2761,14 @@ impl<'a, T> Iterator for Iter<'a, T> {
 
 impl<'a, T> FusedIterator for Iter<'a, T> {}
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<'a, T: Sync> Sync for Iter<'a, T> {}
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<'a, T: Sync> Send for Iter<'a, T> {}
 
 // ===== impl IterMut =====
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<'a, T> IterMut<'a, T> {
     fn next_unsafe(&mut self) -> Option<(*const HeaderName, *mut T)> {
         use self::Cursor::*;
@@ -2585,6 +2827,7 @@ impl<'a, T> IterMut<'a, T> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<'a, T> Iterator for IterMut<'a, T> {
     type Item = (&'a HeaderName, &'a mut T);
 
@@ -2611,7 +2854,9 @@ impl<'a, T> Iterator for IterMut<'a, T> {
 
 impl<'a, T> FusedIterator for IterMut<'a, T> {}
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<'a, T: Sync> Sync for IterMut<'a, T> {}
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<'a, T: Send> Send for IterMut<'a, T> {}
 
 // ===== impl Keys =====
@@ -2627,14 +2872,17 @@ impl<'a, T> Iterator for Keys<'a, T> {
         self.inner.size_hint()
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn nth(&mut self, n: usize) -> Option<Self::Item> {
         self.inner.nth(n).map(|b| &b.key)
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         self.inner.count()
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn last(self) -> Option<Self::Item> {
         self.inner.last().map(|b| &b.key)
     }
@@ -2677,6 +2925,7 @@ impl<'a, T> FusedIterator for ValuesMut<'a, T> {}
 
 // ===== impl Drain =====
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<'a, T> Iterator for Drain<'a, T> {
     type Item = (Option<HeaderName>, T);
 
@@ -2729,13 +2978,16 @@ impl<'a, T> Iterator for Drain<'a, T> {
 
 impl<'a, T> FusedIterator for Drain<'a, T> {}
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<'a, T> Drop for Drain<'a, T> {
     fn drop(&mut self) {
         for _ in self {}
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<'a, T: Sync> Sync for Drain<'a, T> {}
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<'a, T: Send> Send for Drain<'a, T> {}
 
 // ===== impl Entry =====
@@ -3209,6 +3461,7 @@ impl<'a, T> FusedIterator for ValueIter<'a, T> {}
 
 // ===== impl ValueIterMut =====
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<'a, T: 'a> Iterator for ValueIterMut<'a, T> {
     type Item = &'a mut T;
 
@@ -3264,6 +3517,7 @@ impl<'a, T: 'a> Iterator for ValueIterMut<'a, T> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<'a, T: 'a> DoubleEndedIterator for ValueIterMut<'a, T> {
     fn next_back(&mut self) -> Option<Self::Item> {
         use self::Cursor::*;
@@ -3307,11 +3561,14 @@ impl<'a, T: 'a> DoubleEndedIterator for ValueIterMut<'a, T> {
 
 impl<'a, T> FusedIterator for ValueIterMut<'a, T> {}
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<'a, T: Sync> Sync for ValueIterMut<'a, T> {}
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<'a, T: Send> Send for ValueIterMut<'a, T> {}
 
 // ===== impl IntoIter =====
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> Iterator for IntoIter<T> {
     type Item = (Option<HeaderName>, T);
 
@@ -3349,6 +3606,7 @@ impl<T> Iterator for IntoIter<T> {
 
 impl<T> FusedIterator for IntoIter<T> {}
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> Drop for IntoIter<T> {
     fn drop(&mut self) {
         struct Guard<'a, T>(&'a mut IntoIter<T>);
@@ -3605,6 +3863,8 @@ impl<'a, T> OccupiedEntry<'a, T> {
     /// The key and all values associated with the entry are removed and
     /// returned.
     pub fn remove_entry_mult(self) -> (HeaderName, ValueDrain<'a, T>) {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let raw_links = self.map.raw_links();
         let next = self.map.entries[self.index].links.map(|l| {
             drain_all_extra_values(raw_links, self.map.extra_values_mut(), l.next).into_iter()
@@ -3619,6 +3879,24 @@ impl<'a, T> OccupiedEntry<'a, T> {
         };
         (entry.key, drain)
     }
+#[cfg(feature = "r2r_kanit")]
+{
+{
+        let next = self.map.entries[self.index].links.map(|l| {
+            { let (raw_links, extra_values) = self.map.r2r_split(); drain_all_extra_values(raw_links, extra_values, l.next) }.into_iter()
+        });
+
+        let entry = self.map.remove_found(self.probe, self.index);
+
+        let drain = ValueDrain {
+            first: Some(entry.value),
+            next,
+            lt: PhantomData,
+        };
+        (entry.key, drain)
+    }
+}
+}
 
     /// Returns an iterator visiting all values associated with the entry.
     ///
@@ -3739,19 +4017,24 @@ impl<'a, T> Drop for ValueDrain<'a, T> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<'a, T: Sync> Sync for ValueDrain<'a, T> {}
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<'a, T: Send> Send for ValueDrain<'a, T> {}
 
 // ===== impl RawLinks =====
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> Clone for RawLinks<T> {
     fn clone(&self) -> RawLinks<T> {
         *self
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> Copy for RawLinks<T> {}
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> ops::Index<usize> for RawLinks<T> {
     type Output = Option<Links>;
 
@@ -3760,6 +4043,7 @@ impl<T> ops::Index<usize> for RawLinks<T> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> ops::IndexMut<usize> for RawLinks<T> {
     fn index_mut(&mut self, idx: usize) -> &mut Self::Output {
         unsafe { &mut (*crate::__r2r_dilim::at_mut(self.0, idx)).links }
@@ -4238,5 +4522,167 @@ fn test_headermap_adaptive_hashing() {
 
     for b in &map.entries {
         assert_eq!(b.hash, hash_elem_using(map.danger(), &b.key));
+    }
+}
+
+
+// rust2rattle: kanıtlı hedefte gezginler iki diziyi ayrı ayrı ödünç alır; ham gösterici yok.
+#[cfg(feature = "r2r_kanit")]
+fn loose<T>(cold: &mut Option<Box<Cold<T>>>) -> Vec<Option<&mut ExtraValue<T>>> {
+    match cold {
+        Some(cold) => cold.extra_values.iter_mut().map(|v| Some(v)).collect(),
+        None => Vec::new(),
+    }
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl<T> HeaderMap<T> {
+    fn r2r_split(&mut self) -> (&mut [Bucket<T>], &mut Vec<ExtraValue<T>>) {
+        match &mut self.cold {
+            Some(cold) => (&mut self.entries[..], &mut cold.extra_values),
+            None => unreachable!(),
+        }
+    }
+}
+
+/// `HeaderMap` entry iterator.
+#[cfg(feature = "r2r_kanit")]
+#[derive(Debug)]
+pub struct IterMut<'a, T> {
+    entries: ::std::slice::IterMut<'a, Bucket<T>>,
+    current: Option<(&'a HeaderName, usize)>,
+    extras: Vec<Option<&'a mut ExtraValue<T>>>,
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl<'a, T> Iterator for IterMut<'a, T> {
+    type Item = (&'a HeaderName, &'a mut T);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if let Some((key, at)) = self.current.take() {
+            let extra = match self.extras[at].take() {
+                Some(extra) => extra,
+                None => unreachable!(),
+            };
+            if let Link::Extra(next) = extra.next {
+                self.current = Some((key, next));
+            }
+            return Some((key, &mut extra.value));
+        }
+        let Bucket { key, value, links, .. } = self.entries.next()?;
+        let key: &'a HeaderName = key;
+        self.current = links.map(|l| (key, l.next));
+        Some((key, value))
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        (self.entries.len() + self.current.is_some() as usize, None)
+    }
+}
+
+/// An drain iterator for `HeaderMap`.
+#[cfg(feature = "r2r_kanit")]
+pub struct Drain<'a, T> {
+    entries: vec::Drain<'a, Bucket<T>>,
+    next: Option<usize>,
+    extras: Vec<Option<ExtraValue<T>>>,
+    left: usize,
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl<'a, T> fmt::Debug for Drain<'a, T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Drain").field("next", &self.next).field("left", &self.left).finish()
+    }
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl<'a, T> Iterator for Drain<'a, T> {
+    type Item = (Option<HeaderName>, T);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if let Some(at) = self.next {
+            let extra = match self.extras[at].take() {
+                Some(extra) => extra,
+                None => unreachable!(),
+            };
+            self.left -= 1;
+            self.next = match extra.next {
+                Link::Extra(next) => Some(next),
+                Link::Entry(_) => None,
+            };
+            return Some((None, extra.value));
+        }
+        let bucket = self.entries.next()?;
+        self.next = bucket.links.map(|l| l.next);
+        Some((Some(bucket.key), bucket.value))
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let (lower, _) = self.entries.size_hint();
+        (lower, Some(lower + self.left))
+    }
+}
+
+/// A mutable iterator of all values associated with a single header name.
+#[cfg(feature = "r2r_kanit")]
+#[derive(Debug)]
+pub struct ValueIterMut<'a, T> {
+    values: vec::IntoIter<&'a mut T>,
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl<'a, T: 'a> Iterator for ValueIterMut<'a, T> {
+    type Item = &'a mut T;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        self.values.next()
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        self.values.size_hint()
+    }
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl<'a, T: 'a> DoubleEndedIterator for ValueIterMut<'a, T> {
+    fn next_back(&mut self) -> Option<Self::Item> {
+        self.values.next_back()
+    }
+}
+
+/// An owning iterator over the entries of a `HeaderMap`.
+#[cfg(feature = "r2r_kanit")]
+#[derive(Debug)]
+pub struct IntoIter<T> {
+    next: Option<usize>,
+    entries: vec::IntoIter<Bucket<T>>,
+    extra_values: Vec<Option<ExtraValue<T>>>,
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl<T> Iterator for IntoIter<T> {
+    type Item = (Option<HeaderName>, T);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if let Some(at) = self.next {
+            let extra = match self.extra_values[at].take() {
+                Some(extra) => extra,
+                None => unreachable!(),
+            };
+            self.next = match extra.next {
+                Link::Entry(_) => None,
+                Link::Extra(next) => Some(next),
+            };
+            return Some((None, extra.value));
+        }
+        let bucket = self.entries.next()?;
+        self.next = bucket.links.map(|l| l.next);
+        Some((Some(bucket.key), bucket.value))
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let (lower, _) = self.entries.size_hint();
+        (lower, None)
     }
 }

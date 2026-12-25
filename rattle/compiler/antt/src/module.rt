@@ -10,10 +10,11 @@ ghost { from std.List use map };
 
 use crate::import::Import;
 use crate::send::{Locations, Sent, add_imports, raw_module, without_definitions};
-use crate::{Location, Signature, SubtermsMut, Term, facade};
+use crate::packed::{Packing, Unpacking};
+use crate::{Location, Packed, Signature, SubtermsMut, Term, facade};
 use base::{ItemPath, Name};
-use limits::DEFINITIONS_PER_TASK;
-use parallel::{Job, concat, run_all};
+use limits::{DEFINITIONS_PER_PACK, DEFINITIONS_PER_TASK};
+use parallel::{Job, concat, into_pieces, run_all};
 use pool::Pool;
 use std::collections::BTreeSet;
 
@@ -106,7 +107,8 @@ fn words_of(mut raw: facade::Module, mut locations: Locations, imports: &[Import
     total_if { bounds-end }
     panics_only_if { AnttMayPanic }
 {
-    add_imports(&mut raw, &mut locations, 0, imports);
+    let count = locations.count();
+    add_imports(&mut raw, &mut locations, 0, count, imports);
 
     let fingerprint = facade::fingerprint(&raw);
     let mut words = Vec::new();
@@ -292,6 +294,29 @@ impl Module {
             moved,
         });
         self.definitions = concat(run_all(pool, jobs));
+    }
+
+    /// Takes all of the definitions, in order.
+    #[partial]
+    #[never_panics]
+    pub fn pack(&mut self, pool: &Pool) -> Vec<Packed> {
+        let mut jobs = Vec::new();
+        for definitions in into_pieces(self.take_definitions(), DEFINITIONS_PER_PACK) {
+            jobs.push(Packing(definitions));
+        }
+        run_all(pool, jobs)
+    }
+
+    #[partial]
+    #[never_panics]
+    pub fn add_packed(&mut self, all: Vec<Packed>, pool: &Pool) {
+        let mut jobs = Vec::new();
+        for packed in all {
+            jobs.push(Unpacking(packed));
+        }
+        for mut definitions in run_all(pool, jobs) {
+            self.definitions.append(&mut definitions);
+        }
     }
 
     pub fn add<level l>(&mut self, definition: Definition)

@@ -36,6 +36,8 @@ rustdoc-args = [
 ]
 
 [features]
+r2r_kanit = []
+rattle = []
 alloc = ["futures-core/alloc"]
 cfg-target-has-atomic = []
 default = ["std"]
@@ -95,3 +97,5 @@ unreachable_pub = "warn"
 level = "warn"
 priority = 0
 check-cfg = ["cfg(futures_sanitizer)"]
+
+# rust2rattle: `r2r_rustc`, Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.

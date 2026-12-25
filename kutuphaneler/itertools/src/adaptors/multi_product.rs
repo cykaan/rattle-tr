@@ -135,6 +135,7 @@ where
         }
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         match self.0 {
             ProductEnded => 0,
@@ -195,6 +196,7 @@ where
         }
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn last(self) -> Option<Self::Item> {
         let MultiProductInner { iters, cur } = self.0?;
         // Collect the last item of each iterator of the product.

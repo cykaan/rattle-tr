@@ -2,8 +2,10 @@ use crate::backtrace::Backtrace;
 use crate::chain::Chain;
 #[cfg(error_generic_member_access)]
 use crate::nightly::{self, Request};
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
 use crate::ptr::Mut;
+#[cfg(not(feature = "r2r_kanit"))]
 use crate::ptr::{Own, Ref};
 use crate::{Error, StdError};
 use alloc::boxed::Box;
@@ -148,6 +150,8 @@ impl Error {
     where
         E: StdError + Send + Sync + 'static + ::core::any::Any,
     {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let vtable = __r2r_tablo!(ErrorVTable, (E), ErrorVTable {
             object_drop: object_drop::<E>,
             object_ref: object_ref::<E>,
@@ -162,12 +166,19 @@ impl Error {
         // Safety: passing vtable that operates on the right type E.
         unsafe { Error::construct(error, vtable, backtrace) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+Error::held(Std(error), backtrace)
+}
+}
 
     #[cold]
     pub(crate) fn construct_from_adhoc<M>(message: M, backtrace: Option<Backtrace>) -> Self
     where
         M: Display + Debug + Send + Sync + 'static + ::core::any::Any,
     {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         use crate::wrapper::MessageError;
         let error: MessageError<M> = MessageError(message);
         let vtable = __r2r_tablo!(ErrorVTable, (M), ErrorVTable {
@@ -187,12 +198,19 @@ impl Error {
         // vtable to allow casting the MessageError<M> to M.
         unsafe { Error::construct(error, vtable, backtrace) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+Error::held(MessagePart(crate::wrapper::MessageError(message)), backtrace)
+}
+}
 
     #[cold]
     pub(crate) fn construct_from_display<M>(message: M, backtrace: Option<Backtrace>) -> Self
     where
         M: Display + Send + Sync + 'static + ::core::any::Any,
     {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         use crate::wrapper::DisplayError;
         let error: DisplayError<M> = DisplayError(message);
         let vtable = __r2r_tablo!(ErrorVTable, (M), ErrorVTable {
@@ -212,6 +230,11 @@ impl Error {
         // vtable to allow casting the DisplayError<M> to M.
         unsafe { Error::construct(error, vtable, backtrace) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+Error::held(DisplayPart(crate::wrapper::DisplayError(message)), backtrace)
+}
+}
 
     #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
     #[cold]
@@ -224,6 +247,8 @@ impl Error {
         C: Display + Send + Sync + 'static + ::core::any::Any,
         E: StdError + Send + Sync + 'static + ::core::any::Any,
     {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let error: ContextError<C, E> = ContextError { context, error };
 
         let vtable = __r2r_tablo!(ErrorVTable, (C, E), ErrorVTable {
@@ -242,6 +267,11 @@ impl Error {
         // Safety: passing vtable that operates on the right type.
         unsafe { Error::construct(error, vtable, backtrace) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+Error::held(Contexted(ContextError { context, error }), backtrace)
+}
+}
 
     #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
     #[cold]
@@ -249,6 +279,8 @@ impl Error {
         error: Box<dyn StdError + Send + Sync>,
         backtrace: Option<Backtrace>,
     ) -> Self {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         use crate::wrapper::BoxedError;
         let error = BoxedError(error);
         let vtable = &ErrorVTable {
@@ -268,12 +300,18 @@ impl Error {
         // to allow casting to Box<dyn StdError + Send + Sync>.
         unsafe { Error::construct(error, vtable, backtrace) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+Error::held(BoxedPart(crate::wrapper::BoxedError(error)), backtrace)
+}
+}
 
     // Takes backtrace as argument rather than capturing it here so that the
     // user sees one fewer layer of wrapping noise in the backtrace.
     //
     // Unsafe because the given vtable must have sensible behavior on the error
     // value of type E.
+    #[cfg(not(feature = "r2r_kanit"))]
     #[cold]
     unsafe fn construct<E>(
         error: E,
@@ -358,6 +396,8 @@ impl Error {
     where
         C: Display + Send + Sync + 'static + ::core::any::Any,
     {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let error: ContextError<C, Error> = ContextError {
             context,
             error: self,
@@ -382,6 +422,11 @@ impl Error {
         // Safety: passing vtable that operates on the right type.
         unsafe { Error::construct(error, vtable, backtrace) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+Error::held(Chained(ContextError { context, error: self }), None)
+}
+}
 
     /// Get the backtrace for this Error.
     ///
@@ -412,8 +457,15 @@ impl Error {
     /// ```
     #[cfg(feature = "std")]
     pub fn backtrace(&self) -> &Backtrace {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         unsafe { ErrorImpl::backtrace(self.inner.by_ref()) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+Shown::backtrace(&*self.inner)
+}
+}
 
     /// An iterator of the chain of source errors contained by this Error.
     ///
@@ -439,8 +491,15 @@ impl Error {
     #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
     #[cold]
     pub fn chain(&self) -> Chain {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         unsafe { ErrorImpl::chain(self.inner.by_ref()) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+Shown::chain(&*self.inner)
+}
+}
 
     /// The lowest level cause of this error &mdash; this error's cause's
     /// cause's cause etc.
@@ -473,6 +532,8 @@ impl Error {
     where
         E: Display + Debug + Send + Sync + 'static + ::core::any::Any,
     {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let target = TypeId::of::<E>();
         let inner = self.inner.by_mut();
         unsafe {
@@ -496,6 +557,21 @@ impl Error {
             Ok(error)
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+let target = TypeId::of::<E>();
+if self.inner.part(target).is_none() {
+return Err(self);
+}
+match self.inner.into_part(target) {
+Some(part) => match part.downcast::<E>() {
+Ok(part) => Ok(*part),
+Err(_) => unreachable!(),
+},
+None => unreachable!(),
+}
+}
+}
 
     /// Downcast this error object by reference.
     ///
@@ -537,6 +613,8 @@ impl Error {
     where
         E: Display + Debug + Send + Sync + 'static + ::core::any::Any,
     {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let target = TypeId::of::<E>();
         unsafe {
             // Use vtable to find NonNull<()> which points to a value of type E
@@ -545,12 +623,19 @@ impl Error {
             Some(addr.cast::<E>().deref())
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.inner.part(TypeId::of::<E>())?.downcast_ref::<E>()
+}
+}
 
     /// Downcast this error object by mutable reference.
     pub fn downcast_mut<E>(&mut self) -> Option<&mut E>
     where
         E: Display + Debug + Send + Sync + 'static + ::core::any::Any,
     {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let target = TypeId::of::<E>();
         unsafe {
             // Use vtable to find NonNull<()> which points to a value of type E
@@ -560,6 +645,11 @@ impl Error {
             Some(addr.cast::<E>().deref_mut())
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.inner.part_mut(TypeId::of::<E>())?.downcast_mut::<E>()
+}
+}
 
     /// Convert to a standard library error trait object.
     ///
@@ -602,6 +692,8 @@ impl Error {
     #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
     #[must_use]
     pub fn into_boxed_dyn_error(self) -> Box<dyn StdError + Send + Sync + 'static> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let outer = ManuallyDrop::new(self);
         unsafe {
             // Use vtable to attach ErrorImpl<E>'s native StdError vtable for
@@ -609,6 +701,11 @@ impl Error {
             (vtable(outer.inner.ptr).object_boxed)(outer.inner)
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.inner.boxed()
+}
+}
 
     /// Convert to a standard library error trait object.
     ///
@@ -645,6 +742,8 @@ impl Error {
     pub fn reallocate_into_boxed_dyn_error_without_backtrace(
         self,
     ) -> Box<dyn StdError + Send + Sync + 'static> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         let outer = ManuallyDrop::new(self);
         unsafe {
             // Use vtable to attach E's native StdError vtable for the right
@@ -652,6 +751,11 @@ impl Error {
             (vtable(outer.inner.ptr).object_reallocate_boxed)(outer.inner)
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.inner.bare()
+}
+}
 
     #[cfg(error_generic_member_access)]
     pub(crate) fn provide<'a>(&'a self, request: &mut Request<'a>) {
@@ -688,8 +792,15 @@ impl Deref for Error {
     type Target = dyn StdError + Send + Sync + 'static;
 
     fn deref(&self) -> &Self::Target {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         unsafe { ErrorImpl::error(self.inner.by_ref()) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.inner.error()
+}
+}
 }
 
 // rust2rattle: Rattle'da boyutsuz `Target` yok; aynı gövde `DerefUnsized` ile.
@@ -699,16 +810,30 @@ impl<'r2r> ::__r2r_std::ops::DerefUnsized<'r2r> for Error  {
     type Ref = &'r2r (dyn StdError + Send + Sync + 'static);
 
     fn deref(&'r2r self) -> &'r2r (dyn StdError + Send + Sync + 'static) {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         unsafe { ErrorImpl::error(self.inner.by_ref()) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.inner.error()
+}
+}
 }
 
 #[cfg(any(not(feature = "rattle"), r2r_rustc))]
 #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
 impl DerefMut for Error {
     fn deref_mut(&mut self) -> &mut Self::Target {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         unsafe { ErrorImpl::error_mut(self.inner.by_mut()) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.inner.error_mut()
+}
+}
 }
 
 // rust2rattle: Rattle'da boyutsuz `Target` yok; aynı gövde `DerefUnsizedMut` ile.
@@ -718,22 +843,44 @@ impl<'r2r> ::__r2r_std::ops::DerefUnsizedMut<'r2r> for Error  {
     type Mut = &'r2r mut (dyn StdError + Send + Sync + 'static);
 
     fn deref_mut(&'r2r mut self) -> &'r2r mut (dyn StdError + Send + Sync + 'static) {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         unsafe { ErrorImpl::error_mut(self.inner.by_mut()) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+self.inner.error_mut()
+}
+}
 }
 
 impl Display for Error {
     fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         unsafe { ErrorImpl::display(self.inner.by_ref(), formatter) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+Shown::display(&*self.inner, formatter)
+}
+}
 }
 
 impl Debug for Error {
     fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         unsafe { ErrorImpl::debug(self.inner.by_ref(), formatter) }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+Shown::debug(&*self.inner, formatter)
+}
+}
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl Drop for Error {
     fn drop(&mut self) {
         unsafe {
@@ -743,6 +890,7 @@ impl Drop for Error {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 struct ErrorVTable {
     object_drop: unsafe fn(Own<ErrorImpl>),
     object_ref: unsafe fn(Ref<ErrorImpl>) -> __R2rDynRef0<'_>,
@@ -757,6 +905,7 @@ struct ErrorVTable {
 }
 
 // Safety: requires layout of *e to match ErrorImpl<E>.
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn object_drop<E>(e: Own<ErrorImpl>) {
     // Cast back to ErrorImpl<E> so that the allocator receives the correct
     // Layout to deallocate the Box's memory.
@@ -765,6 +914,7 @@ unsafe fn object_drop<E>(e: Own<ErrorImpl>) {
 }
 
 // Safety: requires layout of *e to match ErrorImpl<E>.
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn object_drop_front<E>(e: Own<ErrorImpl>, target: TypeId) {
     // Drop the fields of ErrorImpl other than E as well as the Box allocation,
     // without dropping E itself. This is used by downcast after doing a
@@ -775,6 +925,7 @@ unsafe fn object_drop_front<E>(e: Own<ErrorImpl>, target: TypeId) {
 }
 
 // Safety: requires layout of *e to match ErrorImpl<E>.
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn object_ref<E>(e: Ref<ErrorImpl>) -> __R2rDynRef0<'_>
 where
     E: StdError + Send + Sync + 'static + ::core::any::Any,
@@ -787,6 +938,7 @@ where
 }
 
 // Safety: requires layout of *e to match ErrorImpl<E>.
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
 unsafe fn object_boxed<E>(e: Own<ErrorImpl>) -> Box<dyn StdError + Send + Sync + 'static>
 where
@@ -798,6 +950,7 @@ where
 }
 
 // Safety: requires layout of *e to match ErrorImpl<E>.
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
 unsafe fn object_reallocate_boxed<E>(e: Own<ErrorImpl>) -> Box<dyn StdError + Send + Sync + 'static>
 where
@@ -809,6 +962,7 @@ where
 }
 
 // Safety: requires layout of *e to match ErrorImpl<BoxedError>.
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
 unsafe fn boxed_reallocate_boxed(e: Own<ErrorImpl>) -> Box<dyn StdError + Send + Sync + 'static> {
     // Produce the underlying already boxed error, instead of a Box<BoxedError>
@@ -818,6 +972,7 @@ unsafe fn boxed_reallocate_boxed(e: Own<ErrorImpl>) -> Box<dyn StdError + Send +
 }
 
 // Safety: requires layout of *e to match ErrorImpl<E>.
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn object_downcast<E>(e: Ref<ErrorImpl>, target: TypeId) -> Option<Ref<()>>
 where
     E: 'static + ::core::any::Any,
@@ -837,6 +992,7 @@ where
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(all(not(error_generic_member_access), feature = "std"))]
 fn no_backtrace(e: Ref<ErrorImpl>) -> Option<&Backtrace> {
     let _ = e;
@@ -844,6 +1000,7 @@ fn no_backtrace(e: Ref<ErrorImpl>) -> Option<&Backtrace> {
 }
 
 // Safety: requires layout of *e to match ErrorImpl<ContextError<C, E>>.
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
 unsafe fn context_downcast<C, E>(e: Ref<ErrorImpl>, target: TypeId) -> Option<Ref<()>>
 where
@@ -864,6 +1021,7 @@ where
 }
 
 // Safety: requires layout of *e to match ErrorImpl<ContextError<C, E>>.
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(any(feature = "std", not(anyhow_no_core_error)))]
 unsafe fn context_drop_rest<C, E>(e: Own<ErrorImpl>, target: TypeId)
 where
@@ -882,6 +1040,7 @@ where
 }
 
 // Safety: requires layout of *e to match ErrorImpl<ContextError<C, Error>>.
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn context_chain_downcast<C>(e: Ref<ErrorImpl>, target: TypeId) -> Option<Ref<()>>
 where
     C: 'static + ::core::any::Any,
@@ -899,6 +1058,7 @@ where
 }
 
 // Safety: requires layout of *e to match ErrorImpl<ContextError<C, Error>>.
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn context_chain_drop_rest<C>(e: Own<ErrorImpl>, target: TypeId)
 where
     C: 'static + ::core::any::Any,
@@ -922,6 +1082,7 @@ where
 }
 
 // Safety: requires layout of *e to match ErrorImpl<ContextError<C, Error>>.
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(all(not(error_generic_member_access), feature = "std"))]
 #[allow(clippy::unnecessary_wraps)]
 unsafe fn context_backtrace<C>(e: Ref<ErrorImpl>) -> Option<&Backtrace>
@@ -937,6 +1098,7 @@ where
 // NOTE: If working with `ErrorImpl<()>`, references should be avoided in favor
 // of raw pointers and `NonNull`.
 // repr C to ensure that E remains in the final position.
+#[cfg(not(feature = "r2r_kanit"))]
 #[repr(C)]
 pub(crate) struct ErrorImpl<E = ()> {
     vtable: &'static ErrorVTable,
@@ -948,6 +1110,7 @@ pub(crate) struct ErrorImpl<E = ()> {
 
 // Reads the vtable out of `p`. This is the same as `p.as_ref().vtable`, but
 // avoids converting `p` into a reference.
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn vtable(p: NonNull<ErrorImpl>) -> &'static ErrorVTable {
     // NOTE: This assumes that `ErrorVTable` is the first field of ErrorImpl.
     unsafe { *(p.as_ptr() as *const &'static ErrorVTable) }
@@ -961,6 +1124,7 @@ pub(crate) struct ContextError<C, E> {
     pub error: E,
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<E> ErrorImpl<E> {
     fn erase(&self) -> Ref<ErrorImpl> {
         // Erase the concrete type of E but preserve the vtable in self.vtable
@@ -970,6 +1134,7 @@ impl<E> ErrorImpl<E> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl ErrorImpl {
     pub(crate) unsafe fn error(this: Ref<Self>) -> &(dyn StdError + Send + Sync + 'static) {
         // Use vtable to attach E's native StdError vtable for the right
@@ -1019,6 +1184,7 @@ impl ErrorImpl {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<E> StdError for ErrorImpl<E>
 where
     E: StdError,
@@ -1033,6 +1199,7 @@ where
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<E> Debug for ErrorImpl<E>
 where
     E: Debug,
@@ -1042,6 +1209,7 @@ where
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<E> Display for ErrorImpl<E>
 where
     E: Display,
@@ -1105,8 +1273,10 @@ impl UnwindSafe for Error {}
 impl RefUnwindSafe for Error {}
 
 // rust2rattle: Rattle'da `dyn`'e ham gösterici yok; veri ve onu `dyn` yapan fonksiyonlar birlikte taşınır.
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(any(not(feature = "rattle"), r2r_rustc))]
 type __R2rDynRef0<'r2r> = Ref<'r2r, dyn StdError + Send + Sync + 'static>;
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(all(feature = "rattle", not(r2r_rustc)))]
 #[derive(Clone, Copy)]
 pub(crate) struct __R2rDynRef0<'r2r> {
@@ -1114,6 +1284,7 @@ pub(crate) struct __R2rDynRef0<'r2r> {
     oku: unsafe fn(::core::ptr::NonNull<()>) -> &'r2r (dyn StdError + Send + Sync + 'static),
     yaz: unsafe fn(::core::ptr::NonNull<()>) -> &'r2r mut (dyn StdError + Send + Sync + 'static),
 }
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(all(feature = "rattle", not(r2r_rustc)))]
 #[allow(dead_code)]
 impl<'r2r> __R2rDynRef0<'r2r> {
@@ -1125,5 +1296,299 @@ impl<'r2r> __R2rDynRef0<'r2r> {
     pub(crate) unsafe fn deref_mut(self) -> &'r2r mut (dyn StdError + Send + Sync + 'static) { unsafe { (self.yaz)(self.veri) } }
     pub(crate) fn from_raw<R2rE: StdError + Send + Sync + 'static>(isaretci: ::core::ptr::NonNull<R2rE>) -> Self {
         __R2rDynRef0 { veri: isaretci.cast::<()>(), oku: Self::r2r_oku::<R2rE>, yaz: Self::r2r_yaz::<R2rE> }
+    }
+}
+
+
+// rust2rattle: kanıtlı hedefte işlev tablosunun yerine `dyn`.
+#[cfg(feature = "r2r_kanit")]
+pub(crate) use __r2r_nesne::{Held, Shown};
+#[cfg(feature = "r2r_kanit")]
+use __r2r_nesne::{BoxedPart, Chained, Contexted, DisplayPart, MessagePart, Std};
+#[cfg(feature = "r2r_kanit")]
+mod __r2r_nesne {
+    use super::*;
+    use crate::wrapper::{BoxedError, DisplayError, MessageError};
+    use core::any::Any;
+
+    pub(crate) trait Held: Send + Sync {
+        fn error(&self) -> &(dyn StdError + Send + Sync + 'static);
+        fn error_mut(&mut self) -> &mut (dyn StdError + Send + Sync + 'static);
+        fn backtrace(&self) -> Option<&Backtrace>;
+        fn boxed(self: Box<Self>) -> Box<dyn StdError + Send + Sync + 'static>;
+        fn bare(self: Box<Self>) -> Box<dyn StdError + Send + Sync + 'static>;
+        fn part(&self, target: TypeId) -> Option<&dyn Any>;
+        fn part_mut(&mut self, target: TypeId) -> Option<&mut dyn Any>;
+        fn into_part(self: Box<Self>, target: TypeId) -> Option<Box<dyn Any>>;
+    }
+
+    pub(crate) trait Parts: Send + Sync + Sized + 'static {
+        fn error(&self) -> &(dyn StdError + Send + Sync + 'static);
+        fn error_mut(&mut self) -> &mut (dyn StdError + Send + Sync + 'static);
+        fn inner_backtrace(&self) -> Option<&Backtrace> {
+            None
+        }
+        fn bare(self) -> Box<dyn StdError + Send + Sync + 'static>;
+        fn part(&self, target: TypeId) -> Option<&dyn Any>;
+        fn part_mut(&mut self, target: TypeId) -> Option<&mut dyn Any>;
+        fn into_part(self, target: TypeId) -> Option<Box<dyn Any>>;
+    }
+
+    struct Object<O> {
+        backtrace: Option<Backtrace>,
+        object: O,
+    }
+
+    impl<O: Parts> Held for Object<O> {
+        fn error(&self) -> &(dyn StdError + Send + Sync + 'static) {
+            self.object.error()
+        }
+        fn error_mut(&mut self) -> &mut (dyn StdError + Send + Sync + 'static) {
+            self.object.error_mut()
+        }
+        fn backtrace(&self) -> Option<&Backtrace> {
+            match &self.backtrace {
+                Some(backtrace) => Some(backtrace),
+                None => self.object.inner_backtrace(),
+            }
+        }
+        fn boxed(self: Box<Self>) -> Box<dyn StdError + Send + Sync + 'static> {
+            self
+        }
+        fn bare(self: Box<Self>) -> Box<dyn StdError + Send + Sync + 'static> {
+            let object = *self;
+            object.object.bare()
+        }
+        fn part(&self, target: TypeId) -> Option<&dyn Any> {
+            self.object.part(target)
+        }
+        fn part_mut(&mut self, target: TypeId) -> Option<&mut dyn Any> {
+            self.object.part_mut(target)
+        }
+        fn into_part(self: Box<Self>, target: TypeId) -> Option<Box<dyn Any>> {
+            let object = *self;
+            object.object.into_part(target)
+        }
+    }
+
+    impl<O: Parts> StdError for Object<O> {
+        fn source(&self) -> Option<&(dyn StdError + 'static)> {
+            self.object.error().source()
+        }
+    }
+
+    impl<O: Parts> Debug for Object<O> {
+        fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+            Shown::debug(self, formatter)
+        }
+    }
+
+    impl<O: Parts> Display for Object<O> {
+        fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+            Display::fmt(self.object.error(), formatter)
+        }
+    }
+
+    pub(crate) struct Shown;
+
+    impl Shown {
+        pub(crate) fn error(this: &dyn Held) -> &(dyn StdError + Send + Sync + 'static) {
+            this.error()
+        }
+        pub(crate) fn backtrace(this: &dyn Held) -> &Backtrace {
+            this.backtrace().expect("backtrace capture failed")
+        }
+        pub(crate) fn chain(this: &dyn Held) -> Chain<'_> {
+            Chain::new(this.error())
+        }
+    }
+
+    impl Error {
+        pub(crate) fn held<O: Parts>(object: O, backtrace: Option<Backtrace>) -> Self {
+            Error { inner: Box::new(Object { backtrace, object }) }
+        }
+    }
+
+    pub(crate) struct Std<E>(pub(crate) E);
+
+    impl<E: StdError + Send + Sync + 'static + Any> Parts for Std<E> {
+        fn error(&self) -> &(dyn StdError + Send + Sync + 'static) {
+            &self.0
+        }
+        fn error_mut(&mut self) -> &mut (dyn StdError + Send + Sync + 'static) {
+            &mut self.0
+        }
+        fn bare(self) -> Box<dyn StdError + Send + Sync + 'static> {
+            Box::new(self.0)
+        }
+        fn part(&self, target: TypeId) -> Option<&dyn Any> {
+            if TypeId::of::<E>() == target { Some(&self.0) } else { None }
+        }
+        fn part_mut(&mut self, target: TypeId) -> Option<&mut dyn Any> {
+            if TypeId::of::<E>() == target { Some(&mut self.0) } else { None }
+        }
+        fn into_part(self, target: TypeId) -> Option<Box<dyn Any>> {
+            if TypeId::of::<E>() == target { Some(Box::new(self.0)) } else { None }
+        }
+    }
+
+    pub(crate) struct MessagePart<M>(pub(crate) MessageError<M>);
+
+    impl<M: Display + Debug + Send + Sync + 'static + Any> Parts for MessagePart<M> {
+        fn error(&self) -> &(dyn StdError + Send + Sync + 'static) {
+            &self.0
+        }
+        fn error_mut(&mut self) -> &mut (dyn StdError + Send + Sync + 'static) {
+            &mut self.0
+        }
+        fn bare(self) -> Box<dyn StdError + Send + Sync + 'static> {
+            Box::new(self.0)
+        }
+        fn part(&self, target: TypeId) -> Option<&dyn Any> {
+            if TypeId::of::<M>() == target { Some(&self.0.0) } else { None }
+        }
+        fn part_mut(&mut self, target: TypeId) -> Option<&mut dyn Any> {
+            if TypeId::of::<M>() == target { Some(&mut self.0.0) } else { None }
+        }
+        fn into_part(self, target: TypeId) -> Option<Box<dyn Any>> {
+            if TypeId::of::<M>() == target { Some(Box::new(self.0.0)) } else { None }
+        }
+    }
+
+    pub(crate) struct DisplayPart<M>(pub(crate) DisplayError<M>);
+
+    impl<M: Display + Send + Sync + 'static + Any> Parts for DisplayPart<M> {
+        fn error(&self) -> &(dyn StdError + Send + Sync + 'static) {
+            &self.0
+        }
+        fn error_mut(&mut self) -> &mut (dyn StdError + Send + Sync + 'static) {
+            &mut self.0
+        }
+        fn bare(self) -> Box<dyn StdError + Send + Sync + 'static> {
+            Box::new(self.0)
+        }
+        fn part(&self, target: TypeId) -> Option<&dyn Any> {
+            if TypeId::of::<M>() == target { Some(&self.0.0) } else { None }
+        }
+        fn part_mut(&mut self, target: TypeId) -> Option<&mut dyn Any> {
+            if TypeId::of::<M>() == target { Some(&mut self.0.0) } else { None }
+        }
+        fn into_part(self, target: TypeId) -> Option<Box<dyn Any>> {
+            if TypeId::of::<M>() == target { Some(Box::new(self.0.0)) } else { None }
+        }
+    }
+
+    pub(crate) struct BoxedPart(pub(crate) BoxedError);
+
+    impl Parts for BoxedPart {
+        fn error(&self) -> &(dyn StdError + Send + Sync + 'static) {
+            &self.0
+        }
+        fn error_mut(&mut self) -> &mut (dyn StdError + Send + Sync + 'static) {
+            &mut self.0
+        }
+        fn bare(self) -> Box<dyn StdError + Send + Sync + 'static> {
+            self.0.0
+        }
+        fn part(&self, target: TypeId) -> Option<&dyn Any> {
+            let _ = target;
+            None
+        }
+        fn part_mut(&mut self, target: TypeId) -> Option<&mut dyn Any> {
+            let _ = target;
+            None
+        }
+        fn into_part(self, target: TypeId) -> Option<Box<dyn Any>> {
+            let _ = target;
+            None
+        }
+    }
+
+    pub(crate) struct Contexted<C, E>(pub(crate) ContextError<C, E>);
+
+    impl<C, E> Parts for Contexted<C, E>
+    where
+        C: Display + Send + Sync + 'static + Any,
+        E: StdError + Send + Sync + 'static + Any,
+    {
+        fn error(&self) -> &(dyn StdError + Send + Sync + 'static) {
+            &self.0
+        }
+        fn error_mut(&mut self) -> &mut (dyn StdError + Send + Sync + 'static) {
+            &mut self.0
+        }
+        fn bare(self) -> Box<dyn StdError + Send + Sync + 'static> {
+            Box::new(self.0)
+        }
+        fn part(&self, target: TypeId) -> Option<&dyn Any> {
+            if TypeId::of::<C>() == target {
+                Some(&self.0.context)
+            } else if TypeId::of::<E>() == target {
+                Some(&self.0.error)
+            } else {
+                None
+            }
+        }
+        fn part_mut(&mut self, target: TypeId) -> Option<&mut dyn Any> {
+            if TypeId::of::<C>() == target {
+                Some(&mut self.0.context)
+            } else if TypeId::of::<E>() == target {
+                Some(&mut self.0.error)
+            } else {
+                None
+            }
+        }
+        fn into_part(self, target: TypeId) -> Option<Box<dyn Any>> {
+            let ContextError { context, error } = self.0;
+            if TypeId::of::<C>() == target {
+                Some(Box::new(context))
+            } else if TypeId::of::<E>() == target {
+                Some(Box::new(error))
+            } else {
+                None
+            }
+        }
+    }
+
+    pub(crate) struct Chained<C>(pub(crate) ContextError<C, Error>);
+
+    impl<C> Parts for Chained<C>
+    where
+        C: Display + Send + Sync + 'static + Any,
+    {
+        fn error(&self) -> &(dyn StdError + Send + Sync + 'static) {
+            &self.0
+        }
+        fn error_mut(&mut self) -> &mut (dyn StdError + Send + Sync + 'static) {
+            &mut self.0
+        }
+        fn inner_backtrace(&self) -> Option<&Backtrace> {
+            self.0.error.inner.backtrace()
+        }
+        fn bare(self) -> Box<dyn StdError + Send + Sync + 'static> {
+            Box::new(self.0)
+        }
+        fn part(&self, target: TypeId) -> Option<&dyn Any> {
+            if TypeId::of::<C>() == target {
+                Some(&self.0.context)
+            } else {
+                self.0.error.inner.part(target)
+            }
+        }
+        fn part_mut(&mut self, target: TypeId) -> Option<&mut dyn Any> {
+            if TypeId::of::<C>() == target {
+                Some(&mut self.0.context)
+            } else {
+                self.0.error.inner.part_mut(target)
+            }
+        }
+        fn into_part(self, target: TypeId) -> Option<Box<dyn Any>> {
+            let ContextError { context, error } = self.0;
+            if TypeId::of::<C>() == target {
+                Some(Box::new(context))
+            } else {
+                error.inner.into_part(target)
+            }
+        }
     }
 }

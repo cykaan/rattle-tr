@@ -204,12 +204,18 @@ pub fn by_file(withheld: Vec<(Location, Vec<Name>)>) -> Withheld {
     files
 }
 
-/// The module's own locations start at the index `first`.
-pub fn withhold(raw: &mut facade::Module, locations: &Locations, first: usize, withheld: &Withheld)
+/// The module's own locations are from the index `first` until `last`.
+pub fn withhold(
+    raw: &mut facade::Module,
+    locations: &Locations,
+    first: usize,
+    last: usize,
+    withheld: &Withheld,
+)
     total_if { bounds-end }
     panics_only_if { AnttMayPanic }
 {
-    for (index, location) in locations.all.iter().skip(first).enumerate() {
+    for (index, location) in locations.all.iter().take(last).skip(first).enumerate() {
         let Some(in_file) = withheld.get(&location.file()) else {
             continue;
         };
@@ -225,18 +231,19 @@ pub fn withhold(raw: &mut facade::Module, locations: &Locations, first: usize, w
     }
 }
 
-/// The module's own locations start at the index `first`.
+/// The module's own locations are from the index `first` until `last`.
 pub fn add_imports(
     raw: &mut facade::Module,
     locations: &mut Locations,
     first: usize,
+    last: usize,
     imports: &[Import],
 )
     total_if { bounds-end }
     panics_only_if { AnttMayPanic }
 {
     let mut by_file = BTreeMap::new();
-    for (index, location) in locations.all.iter().enumerate().skip(first) {
+    for (index, location) in locations.all.iter().enumerate().take(last).skip(first) {
         let in_file = by_file.entry(location.file()).or_insert(Vec::new());
         in_file.push((index, *location));
     }

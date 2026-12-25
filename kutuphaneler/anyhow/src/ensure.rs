@@ -33,19 +33,34 @@ impl<A, B> NotBothDebug for &(A, B) {
 }
 
 struct Buf {
-    bytes: [MaybeUninit<u8>; 40],
+    #[cfg(not(feature = "r2r_kanit"))] bytes: [MaybeUninit<u8>; 40],
+    #[cfg(feature = "r2r_kanit")] bytes: [u8; 40],
     written: usize,
 }
 
 impl Buf {
     fn new() -> Self {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         Buf {
             bytes: [MaybeUninit::uninit(); 40],
             written: 0,
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+{
+        Buf {
+            bytes: [0; 40],
+            written: 0,
+        }
+    }
+}
+}
 
     fn as_str(&self) -> &str {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         unsafe {
             crate::__r2r_utf8::str_(slice::from_raw_parts(
                 self.bytes.as_ptr().cast::<u8>(),
@@ -53,10 +68,20 @@ impl Buf {
             ))
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+match str::from_utf8(&self.bytes[..self.written]) {
+Ok(text) => text,
+Err(_) => unreachable!(),
+}
+}
+}
 }
 
 impl Write for Buf {
     fn write_str(&mut self, s: &str) -> fmt::Result {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         if s.bytes().any(|b| b == b' ' || b == b'\n') {
             return Err(fmt::Error);
         }
@@ -76,6 +101,24 @@ impl Write for Buf {
         self.written += s.len();
         Ok(())
     }
+#[cfg(feature = "r2r_kanit")]
+{
+{
+        if s.bytes().any(|b| b == b' ' || b == b'\n') {
+            return Err(fmt::Error);
+        }
+
+        let remaining = self.bytes.len() - self.written;
+        if s.len() > remaining {
+            return Err(fmt::Error);
+        }
+
+        self.bytes[self.written..self.written + s.len()].copy_from_slice(s.as_bytes());
+        self.written += s.len();
+        Ok(())
+    }
+}
+}
 }
 
 fn render(msg: &'static str, lhs: &dyn Debug, rhs: &dyn Debug) -> Error {

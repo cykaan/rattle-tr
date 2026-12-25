@@ -122,6 +122,7 @@ where
         Some(self.indices.extract_item(&self.pool))
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn nth(&mut self, n: usize) -> Option<Self::Item> {
         if self.first {
             // In empty edge cases, stop iterating immediately
@@ -147,6 +148,7 @@ where
         (low, upp)
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         let Self {
             indices,

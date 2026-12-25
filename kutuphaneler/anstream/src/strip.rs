@@ -117,7 +117,7 @@ where
 }
 
 fn write(
-    raw: &mut dyn std::io::Write,
+    #[cfg(not(feature = "r2r_kanit"))] raw: &mut dyn std::io::Write, #[cfg(feature = "r2r_kanit")] raw: &mut impl std::io::Write,
     state: &mut StripBytes,
     buf: &[u8],
 ) -> std::io::Result<usize> {
@@ -139,7 +139,7 @@ fn write(
 }
 
 fn write_all(
-    raw: &mut dyn std::io::Write,
+    #[cfg(not(feature = "r2r_kanit"))] raw: &mut dyn std::io::Write, #[cfg(feature = "r2r_kanit")] raw: &mut impl std::io::Write,
     state: &mut StripBytes,
     buf: &[u8],
 ) -> std::io::Result<()> {
@@ -150,7 +150,7 @@ fn write_all(
 }
 
 fn write_fmt(
-    raw: &mut dyn std::io::Write,
+    #[cfg(not(feature = "r2r_kanit"))] raw: &mut dyn std::io::Write, #[cfg(feature = "r2r_kanit")] raw: &mut impl std::io::Write,
     state: &mut StripBytes,
     args: std::fmt::Arguments<'_>,
 ) -> std::io::Result<()> {

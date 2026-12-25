@@ -209,7 +209,7 @@
 #![doc(html_root_url = "https://docs.rs/anyhow/1.0.105")]
 #![cfg_attr(error_generic_member_access, feature(error_generic_member_access))]
 #![no_std]
-#![deny(dead_code, unsafe_op_in_unsafe_fn, unused_imports, unused_mut)]
+#![cfg_attr(not(feature = "r2r_kanit"), deny(dead_code, unsafe_op_in_unsafe_fn, unused_imports, unused_mut))]
 #![allow(
     clippy::doc_markdown,
     clippy::elidable_lifetime_names,
@@ -291,10 +291,13 @@ mod kind;
 mod macros;
 #[cfg(error_generic_member_access)]
 mod nightly;
+#[cfg(not(feature = "r2r_kanit"))]
 mod ptr;
 mod wrapper;
 
+#[cfg(not(feature = "r2r_kanit"))]
 use crate::error::ErrorImpl;
+#[cfg(not(feature = "r2r_kanit"))]
 use crate::ptr::Own;
 use core::fmt::Display;
 
@@ -420,7 +423,8 @@ pub use anyhow as format_err;
 /// ```
 #[repr(transparent)]
 pub struct Error {
-    inner: Own<ErrorImpl>,
+    #[cfg(not(feature = "r2r_kanit"))] inner: Own<ErrorImpl>,
+    #[cfg(feature = "r2r_kanit")] inner: alloc::boxed::Box<dyn crate::error::Held>,
 }
 
 /// Iterator of a chain of source errors.
@@ -762,7 +766,7 @@ pub mod __private {
 // rust2rattle: denetimsiz UTF-8 dönüşümleri. Rust'ta aynı çağrı; Rattle derlemesinde denetimli
 // `from_utf8` (girdi geçerli UTF-8, sonuç aynı; denetimsiz yol Rattle'da elle kanıt istiyor).
 #[doc(hidden)]
-#[allow(dead_code, unused_unsafe)]
+#[allow(dead_code, unused_unsafe, unsafe_code)]
 pub(crate) mod __r2r_utf8 {
     #[cfg(not(feature = "rattle"))]
     #[inline]

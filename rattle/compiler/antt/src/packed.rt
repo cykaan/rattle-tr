@@ -1,0 +1,351 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Keeps definitions small while nothing reads them. As terms, a large crate's take gigabytes.
+//!
+//! `unpack` gives back what `pack` took, which is trusted.
+
+use crate::{Definition, Fields, SubtermsMut, Term};
+use base::{ItemId, ItemPath, Name, checked};
+use parallel::Job;
+use std::collections::BTreeMap;
+use std::mem::replace;
+
+/// Some definitions, in order.
+#[derive(Drop)]
+pub struct Packed {
+    /// Each has a small term for its type and its body.
+    heads: Vec<Definition>,
+    /// Those of each type and then the body, each before its children.
+    nodes: Vec<Node>,
+    /// What the nodes hold besides their children.
+    held: Vec<u32>,
+    names: Vec<Name>,
+    paths: Vec<ItemPath>,
+    /// The rarer nodes, which have no children.
+    others: Vec<Term>,
+}
+
+#[derive(Clone, Copy)]
+enum Node {
+    /// The next one is a term's root.
+    Start,
+    Other,
+    Global,
+    Local,
+    Innermost,
+    Variable,
+    Number,
+    Apply,
+    Lambda,
+    Pi,
+    Let,
+    LetInstance,
+    Tactic,
+    Cases,
+    RecordType,
+    Telescope,
+    Record,
+    Project,
+    Pair,
+    OrElse,
+    Universe,
+    UniverseAboveLevel,
+    UniverseOfBody,
+    OwnUniverse,
+    UniverseAboveBothLevels,
+    InstancePi,
+    Opened,
+    Data,
+    Declared,
+}
+
+/// A name or a path is there once, by its place.
+#[derive(Drop)]
+struct Packer {
+    packed: Packed,
+    places: BTreeMap<Name, u32>,
+    path_places: BTreeMap<ItemId, u32>,
+}
+
+#[derive(Drop)]
+pub(crate) struct Packing(pub(crate) Vec<Definition>);
+
+impl Job for Packing {
+    type Output = Packed;
+
+    #[partial]
+    #[never_panics]
+    fn run(self) -> Packed {
+        let Packing(definitions) = self;
+        Packed::new(definitions)
+    }
+}
+
+#[derive(Drop)]
+pub(crate) struct Unpacking(pub(crate) Packed);
+
+impl Job for Unpacking {
+    type Output = Vec<Definition>;
+
+    #[partial]
+    #[never_panics]
+    fn run(self) -> Vec<Definition> {
+        let Unpacking(packed) = self;
+        packed.unpack()
+    }
+}
+
+impl Packed {
+    #[partial]
+    #[never_panics]
+    pub fn new(definitions: Vec<Definition>) -> Packed {
+        let mut packer = Packer {
+            packed: Packed {
+                heads: Vec::with_capacity(definitions.len()),
+                nodes: Vec::new(),
+                held: Vec::new(),
+                names: Vec::new(),
+                paths: Vec::new(),
+                others: Vec::new(),
+            },
+            places: BTreeMap::new(),
+            path_places: BTreeMap::new(),
+        };
+        for mut definition in definitions {
+            packer.add(replace(&mut definition.ty, Term::OwnUniverse));
+            packer.add(replace(&mut definition.body, Term::OwnUniverse));
+            packer.packed.heads.push(definition);
+        }
+
+        let Packer { packed: mut all, .. } = packer;
+        all.nodes.shrink_to_fit();
+        all.held.shrink_to_fit();
+        all
+    }
+
+    #[partial]
+    #[never_panics]
+    pub fn unpack(mut self) -> Vec<Definition> {
+        // Backwards, each node's children are ready before it, with the first on top.
+        let (mut ready, mut terms) = (Vec::new(), Vec::new());
+        while let Some(node) = self.nodes.pop() {
+            let next = match node {
+                Node::Start => {
+                    terms.extend(ready.pop());
+                    continue;
+                }
+                _ => self.term(node, &mut ready),
+            };
+            // Only a bug here would leave nothing. Then definitions are missing below, which antt reports.
+            let Some(term) = next else {
+                return Vec::new();
+            };
+            ready.push(term);
+        }
+
+        let mut definitions = Vec::with_capacity(self.heads.len());
+        for mut definition in replace(&mut self.heads, Vec::new()) {
+            let (Some(ty), Some(body)) = (terms.pop(), terms.pop()) else {
+                return Vec::new();
+            };
+            definition.ty = ty;
+            definition.body = body;
+            definitions.push(definition);
+        }
+        definitions
+    }
+
+    #[never_panics]
+    fn term(&mut self, node: Node, ready: &mut Vec<Term>) -> Option<Term> {
+        Some(match node {
+            Node::Start => return None,
+            Node::Other => self.others.pop()?,
+            Node::Global => {
+                let name = self.name()?;
+                Term::Global(self.path()?, name)
+            }
+            Node::Local => Term::Local(self.held.pop()? as usize),
+            Node::Innermost => Term::Innermost(self.held.pop()? as usize),
+            Node::Variable => Term::Variable(self.name()?),
+            Node::Number => Term::Number(self.held.pop()? as u64),
+            Node::Apply => Term::Apply(next(ready)?, next(ready)?),
+            Node::Lambda => Term::Lambda(self.name()?, next(ready)?),
+            Node::Pi => Term::Pi(self.name()?, next(ready)?, next(ready)?),
+            Node::Let => Term::Let(self.name()?, next(ready)?, next(ready)?),
+            Node::LetInstance => Term::LetInstance(next(ready)?, next(ready)?),
+            Node::Tactic => Term::Tactic(self.name()?, self.fields(ready)?),
+            Node::Cases => Term::Cases(self.path()?, self.fields(ready)?),
+            Node::RecordType => Term::RecordType(self.fields(ready)?),
+            Node::Telescope => Term::Telescope(self.fields(ready)?),
+            Node::Record => Term::Record(self.fields(ready)?),
+            Node::Project => Term::Project(next(ready)?, self.name()?),
+            Node::Pair => Term::Pair(next(ready)?, next(ready)?),
+            Node::OrElse => Term::OrElse(next(ready)?, next(ready)?),
+            Node::Universe => Term::Universe(self.held.pop()?),
+            Node::UniverseAboveLevel => Term::UniverseAboveLevel(self.held.pop()?),
+            Node::UniverseOfBody => Term::UniverseOfBody,
+            Node::OwnUniverse => Term::OwnUniverse,
+            Node::UniverseAboveBothLevels => Term::UniverseAboveBothLevels,
+            Node::InstancePi => Term::InstancePi(self.name()?, next(ready)?, next(ready)?),
+            Node::Opened => Term::Opened(next(ready)?),
+            Node::Data => Term::Data(self.fields(ready)?),
+            Node::Declared => Term::Declared(self.fields(ready)?),
+        })
+    }
+
+    fn name(&mut self) -> Option<Name> {
+        let place = self.held.pop()?;
+        self.names.get(place as usize).cloned()
+    }
+
+    fn path(&mut self) -> Option<ItemPath> {
+        let place = self.held.pop()?;
+        self.paths.get(place as usize).cloned()
+    }
+
+    #[never_panics]
+    fn fields(&mut self, ready: &mut Vec<Term>) -> Option<Box<Fields>> {
+        // The names come from the last to the first, and the terms from the first.
+        let (mut names, mut terms) = (Vec::new(), Vec::new());
+        for _ in 0..self.held.pop()? {
+            names.push(self.name()?);
+            terms.push(ready.pop()?);
+        }
+        let mut fields = Fields::Empty;
+        for name in names {
+            fields = Fields::Field(name, Box::new(terms.pop()?), Box::new(fields));
+        }
+        Some(Box::new(fields))
+    }
+}
+
+fn next(ready: &mut Vec<Term>) -> Option<Box<Term>> {
+    Some(Box::new(ready.pop()?))
+}
+
+impl Packer {
+    #[partial]
+    #[never_panics]
+    fn add(&mut self, mut root: Term) {
+        self.packed.nodes.push(Node::Start);
+        let mut subterms = SubtermsMut::of(&mut root);
+        while let Some(subterm) = subterms.next() {
+            let node = self.node(subterm);
+            self.packed.nodes.push(node);
+            subterms.enter(subterm);
+        }
+    }
+
+    #[never_panics]
+    fn node(&mut self, term: &mut Term) -> Node {
+        match term {
+            Term::Global(path, name) => {
+                self.hold_path(path);
+                self.hold_name(name);
+                Node::Global
+            }
+            Term::Local(level) if let Ok(it) = u32::try_from(*level) => self.holding(it, Node::Local),
+            Term::Innermost(index) if let Ok(it) = u32::try_from(*index) => self.holding(
+                it,
+                Node::Innermost,
+            ),
+            Term::Number(value) if let Ok(it) = u32::try_from(*value) => self.holding(
+                it,
+                Node::Number,
+            ),
+            Term::Variable(name) => self.named(name, Node::Variable),
+            Term::Apply(..) => Node::Apply,
+            Term::Lambda(name, _) => self.named(name, Node::Lambda),
+            Term::Pi(name, ..) => self.named(name, Node::Pi),
+            Term::Let(name, ..) => self.named(name, Node::Let),
+            Term::LetInstance(..) => Node::LetInstance,
+            Term::Tactic(name, fields) => {
+                self.hold_fields(fields);
+                self.named(name, Node::Tactic)
+            }
+            Term::Cases(path, fields) => {
+                self.hold_fields(fields);
+                self.hold_path(path);
+                Node::Cases
+            }
+            Term::RecordType(fields) => self.with_fields(fields, Node::RecordType),
+            Term::Telescope(fields) => self.with_fields(fields, Node::Telescope),
+            Term::Record(fields) => self.with_fields(fields, Node::Record),
+            Term::Project(_, name) => self.named(name, Node::Project),
+            Term::Pair(..) => Node::Pair,
+            Term::OrElse(..) => Node::OrElse,
+            Term::Universe(n) => self.holding(*n, Node::Universe),
+            Term::UniverseAboveLevel(n) => self.holding(*n, Node::UniverseAboveLevel),
+            Term::UniverseOfBody => Node::UniverseOfBody,
+            Term::OwnUniverse => Node::OwnUniverse,
+            Term::UniverseAboveBothLevels => Node::UniverseAboveBothLevels,
+            Term::InstancePi(name, ..) => self.named(name, Node::InstancePi),
+            Term::Opened(_) => Node::Opened,
+            Term::Data(fields) => self.with_fields(fields, Node::Data),
+            Term::Declared(fields) => self.with_fields(fields, Node::Declared),
+            Term::GlobalAt(..)
+            | Term::Local(_)
+            | Term::Innermost(_)
+            | Term::Number(_)
+            | Term::WideNumber(_)
+            | Term::Snippet(_)
+            | Term::UniverseAt(_)
+            | Term::LevelNumber(_) => {
+                self.packed.others.push(replace(term, Term::OwnUniverse));
+                Node::Other
+            }
+        }
+    }
+
+    fn holding(&mut self, value: u32, node: Node) -> Node {
+        self.packed.held.push(value);
+        node
+    }
+
+    fn named(&mut self, name: &Name, node: Node) -> Node {
+        self.hold_name(name);
+        node
+    }
+
+    fn with_fields(&mut self, fields: &Fields, node: Node) -> Node {
+        self.hold_fields(fields);
+        node
+    }
+
+    fn hold_fields(&mut self, fields: &Fields) {
+        let (mut rest, mut count) = (fields, 0u32);
+        while let Fields::Field(name, _, after) = rest {
+            self.hold_name(name);
+            count = count.saturating_add(1);
+            rest = &**after;
+        }
+        self.packed.held.push(count);
+    }
+
+    fn hold_name(&mut self, name: &Name) {
+        let place = match self.places.get(name) {
+            Some(place) => *place,
+            None => {
+                let place = checked::to_u32(self.packed.names.len());
+                self.packed.names.push(name.clone());
+                self.places.insert(name.clone(), place);
+                place
+            }
+        };
+        self.packed.held.push(place);
+    }
+
+    /// Two paths can have one id.
+    fn hold_path(&mut self, path: &ItemPath) {
+        if let Some(place) = self.path_places.get(&path.id()).copied()
+            && self.packed.paths.get(place as usize) == Some(path)
+        {
+            return self.packed.held.push(place);
+        }
+        let place = checked::to_u32(self.packed.paths.len());
+        self.packed.paths.push(path.clone());
+        self.path_places.insert(path.id(), place);
+        self.packed.held.push(place);
+    }
+}

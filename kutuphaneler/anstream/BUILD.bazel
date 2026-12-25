@@ -29,4 +29,24 @@ rattle_test(
     proved = False,
 )
 
-# Kanıtlı hedef yok: crate'te `unsafe` kod var, Rattle'ın kanıtı elle kanıt (proofs/) ister.
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez). yerel-rattle.py --kanit ile geçti.
+rattle_library(
+    name = "anstream.kanitli",
+    const_eval = True,
+    crate_features = [
+        "rattle",
+        "auto",
+        "r2r_kanit",
+    ],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//anstyle:anstyle.kanitli",
+        "//anstyle-parse:anstyle_parse.kanitli",
+        "//anstyle-query:anstyle_query.kanitli",
+        "//colorchoice:colorchoice.kanitli",
+        "//is_terminal_polyfill:is_terminal_polyfill.kanitli",
+        "//utf8parse:utf8parse.kanitli",
+    ],
+)

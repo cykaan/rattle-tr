@@ -575,6 +575,7 @@ impl<L, R> Either<L, R> {
         map_both!(self, inner => inner)
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     /// Convert `Pin<&Either<L, R>>` to `Either<Pin<&L>, Pin<&R>>`,
     /// pinned projections of the inner variants.
     pub fn as_pin_ref(self: Pin<&Self>) -> Either<Pin<&L>, Pin<&R>> {
@@ -583,6 +584,7 @@ impl<L, R> Either<L, R> {
         unsafe { map_both!(crate::__r2r_pin::get_ref(self), inner => crate::__r2r_pin::Make::make(inner)) }
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     /// Convert `Pin<&mut Either<L, R>>` to `Either<Pin<&mut L>, Pin<&mut R>>`,
     /// pinned projections of the inner variants.
     pub fn as_pin_mut(self: Pin<&mut Self>) -> Either<Pin<&mut L>, Pin<&mut R>> {
@@ -1648,6 +1650,7 @@ impl<L, R> From<Either<L, R>> for Result<R, L> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// `Either<L, R>` is a future if both `L` and `R` are futures.
 impl<L, R> Future for Either<L, R>
 where
@@ -2115,6 +2118,7 @@ fn _unsized_std_propagation() {
 }
 
 // rust2rattle: `Pin`'in denetimsiz yöntemleri; Rattle'da `Pin<&mut T>` dilin `&pin mut T`'si, bunlar yok.
+#[cfg(not(feature = "r2r_kanit"))]
 #[doc(hidden)]
 #[allow(dead_code, missing_docs, clippy::missing_safety_doc)]
 pub(crate) mod __r2r_pin {

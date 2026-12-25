@@ -249,7 +249,9 @@ where
     I: Iterator<Item = T::Item> + Clone,
     T: TupleCollect + Clone,
 {
-    iter: TupleWindows<Cycle<I>, T>,
+    #[cfg(not(feature = "r2r_kanit"))] iter: TupleWindows<Cycle<I>, T>,
+    #[cfg(feature = "r2r_kanit")] iter: Cycle<I>,
+    #[cfg(feature = "r2r_kanit")] __r2r_last: Option<T>,
     len: usize,
 }
 
@@ -259,10 +261,22 @@ where
     T: TupleCollect + Clone,
     T::Item: Clone,
 {
+#[cfg(not(feature = "r2r_kanit"))]
+{
     let len = iter.len();
     let iter = tuple_windows(iter.cycle());
 
     CircularTupleWindows { iter, len }
+}
+#[cfg(feature = "r2r_kanit")]
+{
+{
+    let len = iter.len();
+    let iter = iter.cycle();
+
+    CircularTupleWindows { __r2r_last: None, iter, len }
+}
+}
 }
 
 impl<I, T> Iterator for CircularTupleWindows<I, T>
@@ -274,6 +288,8 @@ where
     type Item = T;
 
     fn next(&mut self) -> Option<Self::Item> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         if self.len != 0 {
             self.len -= 1;
             self.iter.next()
@@ -281,6 +297,18 @@ where
             None
         }
     }
+#[cfg(feature = "r2r_kanit")]
+{
+{
+        if self.len != 0 {
+            self.len -= 1;
+            { let mut whole = TupleWindows { iter: self.iter.by_ref(), last: self.__r2r_last.take() }; let result = whole.next(); self.__r2r_last = whole.last; result }
+        } else {
+            None
+        }
+    }
+}
+}
 
     fn size_hint(&self) -> (usize, Option<usize>) {
         (self.len, Some(self.len))

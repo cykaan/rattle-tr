@@ -66,6 +66,7 @@ where
         size_hint::add_scalar(self.inner.size_hint(), self.additional_len())
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize
     where
         Self: Sized,

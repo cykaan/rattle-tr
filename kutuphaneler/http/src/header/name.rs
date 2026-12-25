@@ -1078,6 +1078,7 @@ const HEADER_CHARS_H2: [u8; 256] = [
         0,     0,     0,     0,     0,     0                              // 25x
 ];
 
+#[cfg(not(feature = "r2r_kanit"))]
 fn parse_hdr<'a>(
     data: &'a [u8],
     b: &'a mut [MaybeUninit<u8>; SCRATCH_BUF_SIZE],
@@ -1092,6 +1093,43 @@ fn parse_hdr<'a>(
                 .for_each(|(index, out)| *out = MaybeUninit::new(table[*index as usize]));
             // Safety: len bytes of b were just initialized.
             let name: &'a [u8] = unsafe { slice_assume_init(&b[0..len]) };
+            match StandardHeader::from_bytes(name) {
+                Some(sh) => Ok(sh.into()),
+                None => {
+                    if name.contains(&0) {
+                        Err(InvalidHeaderName::new())
+                    } else {
+                        Ok(HdrName::custom(name, true))
+                    }
+                }
+            }
+        }
+        SCRATCH_BUF_OVERFLOW..=super::MAX_HEADER_NAME_LEN => {
+            if data.iter().any(|&b| table[b as usize] == 0) {
+                Err(InvalidHeaderName::new())
+            } else {
+                Ok(HdrName::custom(data, false))
+            }
+        }
+        _ => Err(InvalidHeaderName::new()),
+    }
+}
+
+#[cfg(feature = "r2r_kanit")]
+fn parse_hdr<'a>(
+    data: &'a [u8],
+    b: &'a mut [u8; SCRATCH_BUF_SIZE],
+    table: &[u8; 256],
+) -> Result<HdrName<'a>, InvalidHeaderName> {
+    match data.len() {
+        0 => Err(InvalidHeaderName::new()),
+        len @ 1..=SCRATCH_BUF_SIZE => {
+            // Read from data into the buffer - transforming using `table` as we go
+            data.iter()
+                .zip(b.iter_mut())
+                .for_each(|(index, out)| *out = (table[*index as usize]));
+            // Safety: len bytes of b were just initialized.
+            let name: &'a [u8] = &b[0..len];
             match StandardHeader::from_bytes(name) {
                 Some(sh) => Ok(sh.into()),
                 None => {
@@ -1677,6 +1715,7 @@ fn eq_ignore_ascii_case(lower: &[u8], s: &[u8]) -> bool {
 const SCRATCH_BUF_SIZE: usize = 64;
 const SCRATCH_BUF_OVERFLOW: usize = SCRATCH_BUF_SIZE + 1;
 
+#[cfg(not(feature = "r2r_kanit"))]
 fn uninit_u8_array() -> [MaybeUninit<u8>; SCRATCH_BUF_SIZE] {
     let arr = MaybeUninit::<[MaybeUninit<u8>; SCRATCH_BUF_SIZE]>::uninit();
     // Safety: assume_init() is claiming that an array of MaybeUninit<>
@@ -1684,10 +1723,16 @@ fn uninit_u8_array() -> [MaybeUninit<u8>; SCRATCH_BUF_SIZE] {
     unsafe { arr.assume_init() }
 }
 
+#[cfg(feature = "r2r_kanit")]
+fn uninit_u8_array() -> [u8; SCRATCH_BUF_SIZE] {
+    [0; SCRATCH_BUF_SIZE]
+}
+
 // Assuming all the elements are initialized, get a slice of them.
 //
 // Safety: All elements of `slice` must be initialized to prevent
 // undefined behavior.
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn slice_assume_init<T>(slice: &[MaybeUninit<T>]) -> &[T] {
     core::slice::from_raw_parts((slice).as_ptr().cast::<T>(), (slice).len())
 }

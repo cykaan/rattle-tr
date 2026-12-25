@@ -158,6 +158,8 @@ impl<T: Buf> Buf for Take<T> {
 
     #[cfg(feature = "std")]
     fn chunks_vectored<'a>(&'a self, dst: &mut [IoSlice<'a>]) -> usize {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         if self.limit == 0 {
             return 0;
         }
@@ -184,4 +186,30 @@ impl<T: Buf> Buf for Take<T> {
         }
         cnt
     }
+#[cfg(feature = "r2r_kanit")]
+{
+if self.limit == 0 {
+return 0;
+}
+const LEN: usize = 16;
+let mut slices: [IoSlice<'a>; LEN] = [IoSlice::new(&[]); LEN];
+let cnt = self.inner.chunks_vectored(&mut slices[..dst.len().min(LEN)]);
+let mut limit = self.limit;
+for (i, (dst, slice)) in dst[..cnt].iter_mut().zip(slices.iter()).enumerate() {
+if slice.len() <= limit {
+*dst = *slice;
+limit -= slice.len();
+if limit == 0 {
+return i + 1;
+}
+} else if i == 0 {
+*dst = IoSlice::new(self.chunk());
+return 1;
+} else {
+return i;
+}
+}
+cnt
+}
+}
 }

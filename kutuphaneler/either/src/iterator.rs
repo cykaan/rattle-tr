@@ -114,14 +114,17 @@ where
         for_both!(self, inner => inner.for_each(f))
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         for_both!(self, inner => inner.count())
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn last(self) -> Option<Self::Item> {
         for_both!(self, inner => inner.last())
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn nth(&mut self, n: usize) -> Option<Self::Item> {
         for_both!(self, inner => inner.nth(n))
     }
@@ -193,6 +196,7 @@ where
         for_both!(self, inner => inner.next_back())
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn nth_back(&mut self, n: usize) -> Option<Self::Item> {
         for_both!(self, inner => inner.nth_back(n))
     }
@@ -264,14 +268,17 @@ where
         wrap_either!(self.inner => .for_each(f))
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         for_both!(self.inner, inner => inner.count())
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn last(self) -> Option<Self::Item> {
         Some(map_both!(self.inner, inner => inner.last()?))
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn nth(&mut self, n: usize) -> Option<Self::Item> {
         Some(map_both!(self.inner, ref mut inner => inner.nth(n)?))
     }
@@ -343,6 +350,7 @@ where
         Some(map_both!(self.inner, ref mut inner => inner.next_back()?))
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn nth_back(&mut self, n: usize) -> Option<Self::Item> {
         Some(map_both!(self.inner, ref mut inner => inner.nth_back(n)?))
     }

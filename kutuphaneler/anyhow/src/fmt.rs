@@ -1,8 +1,11 @@
 use crate::chain::Chain;
+#[cfg(not(feature = "r2r_kanit"))]
 use crate::error::ErrorImpl;
+#[cfg(not(feature = "r2r_kanit"))]
 use crate::ptr::Ref;
 use core::fmt::{self, Debug, Write};
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl ErrorImpl {
     pub(crate) unsafe fn display(this: Ref<Self>, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}", unsafe { Self::error(this) })?;
@@ -46,6 +49,70 @@ impl ErrorImpl {
             use std::backtrace::BacktraceStatus;
 
             let backtrace = unsafe { Self::backtrace(this) };
+            if let BacktraceStatus::Captured = backtrace.status() {
+                let mut backtrace = backtrace.to_string();
+                write!(f, "\n\n")?;
+                if backtrace.starts_with("stack backtrace:") {
+                    // Capitalize to match "Caused by:"
+                    backtrace.replace_range(0..1, "S");
+                } else {
+                    // "stack backtrace:" prefix was removed in
+                    // https://github.com/rust-lang/backtrace-rs/pull/286
+                    writeln!(f, "Stack backtrace:")?;
+                }
+                backtrace.truncate(backtrace.trim_end().len());
+                write!(f, "{}", backtrace)?;
+            }
+        }
+
+        Ok(())
+    }
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl crate::error::Shown {
+    pub(crate) fn display(this: &dyn crate::error::Held, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}", Self::error(this))?;
+
+        if f.alternate() {
+            let chain = Self::chain(this);
+            for cause in chain.skip(1) {
+                write!(f, ": {}", cause)?;
+            }
+        }
+
+        Ok(())
+    }
+
+    pub(crate) fn debug(this: &dyn crate::error::Held, f: &mut fmt::Formatter) -> fmt::Result {
+        let error = Self::error(this);
+
+        if f.alternate() {
+            return Debug::fmt(error, f);
+        }
+
+        write!(f, "{}", error)?;
+
+        if let Some(cause) = error.source() {
+            write!(f, "\n\nCaused by:")?;
+            let multiple = cause.source().is_some();
+            for (n, error) in Chain::new(cause).enumerate() {
+                writeln!(f)?;
+                let mut indented = Indented {
+                    inner: f,
+                    number: if multiple { Some(n) } else { None },
+                    started: false,
+                };
+                write!(indented, "{}", error)?;
+            }
+        }
+
+        #[cfg(feature = "std")]
+        {
+            use alloc::string::ToString;
+            use std::backtrace::BacktraceStatus;
+
+            let backtrace = Self::backtrace(this);
             if let BacktraceStatus::Captured = backtrace.status() {
                 let mut backtrace = backtrace.to_string();
                 write!(f, "\n\n")?;

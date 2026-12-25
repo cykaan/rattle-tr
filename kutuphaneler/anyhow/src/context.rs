@@ -154,8 +154,15 @@ where
     C: Display,
 {
     fn source(&self) -> Option<&(dyn StdError + 'static)> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
         Some(unsafe { crate::ErrorImpl::error(self.error.inner.by_ref()) })
     }
+#[cfg(feature = "r2r_kanit")]
+{
+Some(self.error.inner.error())
+}
+}
 
     #[cfg(error_generic_member_access)]
     fn provide<'a>(&'a self, request: &mut Request<'a>) {

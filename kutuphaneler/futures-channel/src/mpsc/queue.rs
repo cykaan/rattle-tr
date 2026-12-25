@@ -41,6 +41,7 @@
 // NOTE: this implementation is lifted from the standard library and only
 //       slightly modified
 
+#[cfg(not(feature = "r2r_kanit"))]
 pub(super) use self::PopResult::*;
 
 use std::boxed::Box;
@@ -49,6 +50,7 @@ use std::ptr;
 use std::sync::atomic::{AtomicPtr, Ordering};
 use std::thread;
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// A result of the `pop` function.
 pub(super) enum PopResult<T> {
     /// Some data has been popped
@@ -62,11 +64,13 @@ pub(super) enum PopResult<T> {
     Inconsistent,
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 struct Node<T> {
     next: AtomicPtr<Self>,
     value: Option<T>,
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// The multi-producer single-consumer structure. This is not cloneable, but it
 /// may be safely shared so long as it is guaranteed that there is only one
 /// popper at a time (many pushers are allowed).
@@ -75,15 +79,19 @@ pub(super) struct Queue<T> {
     tail: UnsafeCell<*mut Node<T>>,
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<T: Send> Send for Queue<T> {}
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<T: Send> Sync for Queue<T> {}
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> Node<T> {
     unsafe fn new(v: Option<T>) -> *mut Self {
         Box::into_raw(Box::new(Self { next: AtomicPtr::new(ptr::null_mut()), value: v }))
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> Queue<T> {
     /// Creates a new queue that is safe to share among multiple producers and
     /// one consumer.
@@ -163,6 +171,7 @@ impl<T> Queue<T> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> Drop for Queue<T> {
     fn drop(&mut self) {
         unsafe {
@@ -172,6 +181,34 @@ impl<T> Drop for Queue<T> {
                 drop(Box::from_raw(cur));
                 cur = next;
             }
+        }
+    }
+}
+
+
+// rust2rattle: kanıtlı hedefte kuyruk bir `Mutex<VecDeque<T>>`; araya giren üretici olmadığı için beklemeden biter.
+#[cfg(feature = "r2r_kanit")]
+pub(super) struct Queue<T> {
+    items: crate::__r2r_kilit_std::sync::Mutex<crate::__r2r_kilit_std::collections::VecDeque<T>>,
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl<T> Queue<T> {
+    pub(super) fn new() -> Self {
+        Self { items: crate::__r2r_kilit_std::sync::Mutex::new(crate::__r2r_kilit_std::collections::VecDeque::new()) }
+    }
+
+    pub(super) fn push(&self, t: T) {
+        match self.items.lock() {
+            Ok(mut items) => items.push_back(t),
+            Err(e) => e.into_inner().push_back(t),
+        }
+    }
+
+    pub(super) fn pop_spin(&self) -> Option<T> {
+        match self.items.lock() {
+            Ok(mut items) => items.pop_front(),
+            Err(e) => e.into_inner().pop_front(),
         }
     }
 }

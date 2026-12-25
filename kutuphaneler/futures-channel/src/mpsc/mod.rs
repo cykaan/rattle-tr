@@ -1428,9 +1428,11 @@ impl<T> BoundedInner<T> {
 }
 
 unsafe impl<T: Send> Send for UnboundedInner<T> {}
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<T: Send> Sync for UnboundedInner<T> {}
 
 unsafe impl<T: Send> Send for BoundedInner<T> {}
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<T: Send> Sync for BoundedInner<T> {}
 
 impl State {
