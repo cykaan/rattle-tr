@@ -10,6 +10,9 @@ use core::marker::Unconditional;
 use core::ops::DerefSliceMut;
 use core::slot::{Slot, clone_in_bulk, clones_in_bulk, fill_in_bulk};
 
+/// So few are added faster one at a time. A caller has often just written them, and a load of several waits for that.
+const FEW: usize = 3;
+
 impl<T, A: Allocator> Vec<T, A> {
     /// Gives the value back when `try_reserve(1)` fails.
     pub fn try_push(&mut self, value: T) -> Result<(), T>
@@ -243,7 +246,7 @@ impl<T, A: Allocator> Vec<T, A> {
             }
         }
     {
-        if clones_in_bulk::<T>() {
+        if other.len() > FEW && clones_in_bulk::<T>() {
             replace_with(
                 self,
                 |elements: Vec<T, A>| -> Vec<T, A>
