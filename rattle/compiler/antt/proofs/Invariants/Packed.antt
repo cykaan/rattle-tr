@@ -1,0 +1,13 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod Packed {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.antt.crate.given {𝓁} as goal
+from Rattle.antt.specs.Internal.Size use fields_size
+
+abbrev pub packed-impl-Packer-hold_fields : goal.packed-impl-Packer-hold_fields-given {0}
+packed-impl-Packer-hold_fields = record {
+  loop-rest = λ now. Unit;
+  loop-rest-measure = λ now. fields_size now.rest;
+}

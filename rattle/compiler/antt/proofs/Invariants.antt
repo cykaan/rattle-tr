@@ -6,10 +6,12 @@ mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
 pub mod TermProofs
 pub mod Send
 pub mod Project
+pub mod Packed
 pub mod Module
 pub mod Import
 pub from Rattle.antt.crate.invariants.Import {𝓁} use import-impl-Import-is_from
 pub from Rattle.antt.crate.invariants.Module {𝓁} use module-words_of
+pub from Rattle.antt.crate.invariants.Packed {𝓁} use packed-impl-Packer-hold_fields
 pub from Rattle.antt.crate.invariants.Project {𝓁} use
     project-impl-Project-describe_axioms, project-impl-Project-into_bytes, project-impl-Project-run,
     project-impl-Project-send_ahead, project-raw_files, project-ready_at, project-split_files
