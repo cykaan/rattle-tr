@@ -77,7 +77,6 @@ allowances = [
   ("headers::leave_out", unrestricted),
   ("headers::metavariables::bind_on", unrestricted),
   ("headers::state", unrestricted),
-  ("headers::validating::Checks::impl-Drop::drop", fallible_allocations),
   ("headers::validating::impl-Checks", unrestricted),
   ("headers::validating::keep_checks_of", unrestricted),
   ("headers::validating::prove_by_parts", unrestricted),
