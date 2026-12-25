@@ -48,6 +48,7 @@ rustdoc-args = [
 features = ["serde"]
 
 [features]
+r2r_kanit = []
 rattle = []
 default = ["std"]
 serde = ["dep:serde"]
@@ -92,3 +93,8 @@ default-features = false
 [target."cfg(not(miri))".dev-dependencies.criterion]
 version = "0.8"
 default-features = false
+
+
+# rust2rattle: `r2r_rustc`, Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(r2r_rustc)'] }

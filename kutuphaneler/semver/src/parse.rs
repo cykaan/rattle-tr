@@ -100,7 +100,15 @@ impl FromStr for VersionReq {
         let depth = 0;
         let mut comparators = Vec::new();
         let len = version_req(text, &mut comparators, depth)?;
-        unsafe { comparators.set_len(len) }
+        {
+#[cfg(not(feature = "r2r_kanit"))]
+unsafe { comparators.set_len(len) }
+#[cfg(feature = "r2r_kanit")]
+{
+let _ = len;
+comparators.reverse();
+}
+}
         Ok(VersionReq { comparators })
     }
 }
@@ -364,6 +372,8 @@ fn comparator(input: &str) -> Result<(Comparator, Position, &str), Error> {
 }
 
 fn version_req(input: &str, out: &mut Vec<Comparator>, depth: usize) -> Result<usize, Error> {
+#[cfg(not(feature = "r2r_kanit"))]
+{
     let (comparator, pos, text) = match comparator(input) {
         Ok(success) => success,
         Err(mut error) => {
@@ -401,4 +411,47 @@ fn version_req(input: &str, out: &mut Vec<Comparator>, depth: usize) -> Result<u
     let len = version_req(text, out, depth + 1)?;
     unsafe { out.as_mut_ptr().add(depth).write(comparator) }
     Ok(len)
+}
+#[cfg(feature = "r2r_kanit")]
+{
+{
+    let (comparator, pos, text) = match comparator(input) {
+        Ok(success) => success,
+        Err(mut error) => {
+            if let Some((ch, mut rest)) = wildcard(input) {
+                rest = rest.trim_start_matches(' ');
+                if rest.is_empty() || rest.starts_with(',') {
+                    error.kind = ErrorKind::WildcardNotTheOnlyComparator(ch);
+                }
+            }
+            return Err(error);
+        }
+    };
+
+    if text.is_empty() {
+        out.reserve_exact(depth + 1);
+        out.push(comparator);
+        return Ok(depth + 1);
+    }
+
+    let text = if let Some(text) = text.strip_prefix(',') {
+        text.trim_start_matches(' ')
+    } else {
+        let unexpected = text.chars().next().unwrap();
+        return Err(Error::new(ErrorKind::ExpectedCommaFound(pos, unexpected)));
+    };
+
+    const MAX_COMPARATORS: usize = 32;
+    if depth + 1 == MAX_COMPARATORS {
+        return Err(Error::new(ErrorKind::ExcessiveComparators));
+    }
+
+    // Recurse to collect parsed Comparator objects on the stack. We perform a
+    // single allocation to allocate exactly the right sized Vec only once the
+    // total number of comparators is known.
+    let len = version_req(text, out, depth + 1)?;
+    out.push(comparator);
+    Ok(len)
+}
+}
 }

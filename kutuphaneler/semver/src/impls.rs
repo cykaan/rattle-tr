@@ -26,12 +26,28 @@ impl Deref for Prerelease {
         self.identifier.as_str()
     }
 }
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+impl<'r2r> ::core::option::ToTarget for &'r2r Prerelease  {
+    type Target = &'r2r str;
+
+    fn to_target(it: Self) -> &'r2r str {
+        &**it
+    }
+}
 
 impl Deref for BuildMetadata {
     type Target = str;
 
     fn deref(&self) -> &Self::Target {
         self.identifier.as_str()
+    }
+}
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+impl<'r2r> ::core::option::ToTarget for &'r2r BuildMetadata  {
+    type Target = &'r2r str;
+
+    fn to_target(it: Self) -> &'r2r str {
+        &**it
     }
 }
 

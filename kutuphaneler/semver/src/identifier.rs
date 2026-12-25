@@ -73,19 +73,23 @@ use core::ptr::{self, NonNull};
 use core::slice;
 use core::str;
 
+#[cfg(not(feature = "r2r_kanit"))]
 const PTR_BYTES: usize = mem::size_of::<NonNull<u8>>();
 
 // If pointers are already 8 bytes or bigger, then 0. If pointers are smaller
 // than 8 bytes, then Identifier will contain a byte array to raise its size up
 // to 8 bytes total.
+#[cfg(not(feature = "r2r_kanit"))]
 const TAIL_BYTES: usize = 8 * (PTR_BYTES < 8) as usize - PTR_BYTES * (PTR_BYTES < 8) as usize;
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[repr(C, align(8))]
 pub(crate) struct Identifier {
     head: NonNull<u8>,
     tail: [u8; TAIL_BYTES],
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl Identifier {
     pub(crate) const fn empty() -> Self {
         // This is a separate constant because unsafe function calls are not
@@ -117,7 +121,7 @@ impl Identifier {
             }
             9..=0xff_ffff_ffff_ffff => {
                 // SAFETY: len is in a range that does not contain 0.
-                let size = bytes_for_varint(unsafe { NonZeroUsize::new_unchecked(len) }) + len;
+                let size = bytes_for_varint(unsafe { crate::__r2r_denetim::nonzero_usize(len) }) + len;
                 let align = 2;
                 // On 32-bit and 16-bit architecture, check for size overflowing
                 // isize::MAX. Making an allocation request bigger than this to
@@ -202,6 +206,7 @@ impl Identifier {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl Clone for Identifier {
     fn clone(&self) -> Self {
         if self.is_empty_or_inline() {
@@ -237,6 +242,7 @@ impl Clone for Identifier {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl Drop for Identifier {
     fn drop(&mut self) {
         if self.is_empty_or_inline() {
@@ -257,6 +263,7 @@ impl Drop for Identifier {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl PartialEq for Identifier {
     fn eq(&self, rhs: &Self) -> bool {
         if self.ptr_eq(rhs) {
@@ -271,13 +278,16 @@ impl PartialEq for Identifier {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl Send for Identifier {}
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl Sync for Identifier {}
 
 // We use heap pointers that are 2-byte aligned, meaning they have an
 // insignificant 0 in the least significant bit. We take advantage of that
 // unneeded bit to rotate a 1 into the most significant bit to make the repr
 // distinguishable from ASCII bytes.
+#[cfg(not(feature = "r2r_kanit"))]
 fn ptr_to_repr(original: *mut u8) -> NonNull<u8> {
     // `mov eax, 1`
     // `shld rax, rdi, 63`
@@ -295,6 +305,7 @@ fn ptr_to_repr(original: *mut u8) -> NonNull<u8> {
 // Shift out the 1 previously placed into the most significant bit of the least
 // significant byte. Shift in a low 0 bit to reconstruct the original 2-byte
 // aligned pointer.
+#[cfg(not(feature = "r2r_kanit"))]
 fn repr_to_ptr(modified: NonNull<u8>) -> *const u8 {
     // `lea rax, [rdi + rdi]`
     let modified = modified.as_ptr();
@@ -305,6 +316,7 @@ fn repr_to_ptr(modified: NonNull<u8>) -> *const u8 {
     modified.wrapping_add(diff)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 fn repr_to_ptr_mut(repr: NonNull<u8>) -> *mut u8 {
     repr_to_ptr(repr).cast_mut()
 }
@@ -314,6 +326,7 @@ fn repr_to_ptr_mut(repr: NonNull<u8>) -> *mut u8 {
 // bytes, followed by \0 padding for the remaining bytes.
 //
 // SAFETY: the identifier must indeed be in the inline representation.
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn inline_len(repr: &Identifier) -> NonZeroUsize {
     // SAFETY: Identifier's layout is align(8) and at least size 8. We're doing
     // an aligned read of the first 8 bytes from it. The bytes are not all zero
@@ -329,11 +342,12 @@ unsafe fn inline_len(repr: &Identifier) -> NonZeroUsize {
 
     // SAFETY: repr is nonzero, so it has at most 63 zero bits on either end,
     // thus at least one nonzero byte.
-    unsafe { NonZeroUsize::new_unchecked(nonzero_bytes) }
+    unsafe { crate::__r2r_denetim::nonzero_usize(nonzero_bytes) }
 }
 
 // SAFETY: repr must be in the inline representation, i.e. at least 1 and at
 // most 8 nonzero ASCII bytes padded on the end with \0 bytes.
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn inline_as_str(repr: &Identifier) -> &str {
     let ptr = ptr::addr_of!(*repr).cast::<u8>();
     let len = unsafe { inline_len(repr) }.get();
@@ -353,6 +367,7 @@ unsafe fn inline_as_str(repr: &Identifier) -> &str {
 //
 // SAFETY: ptr must be one of our own heap allocations, with the varint header
 // already written.
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn decode_len(ptr: *const u8) -> NonZeroUsize {
     // SAFETY: There is at least one byte of varint followed by at least 9 bytes
     // of string content, which is at least 10 bytes total for the allocation,
@@ -362,7 +377,7 @@ unsafe fn decode_len(ptr: *const u8) -> NonZeroUsize {
         // SAFETY: the length of this heap allocated string has been encoded as
         // one base-128 digit, so the length is at least 9 and at most 127. It
         // cannot be zero.
-        unsafe { NonZeroUsize::new_unchecked((first & 0x7f) as usize) }
+        unsafe { crate::__r2r_denetim::nonzero_usize((first & 0x7f) as usize) }
     } else {
         return unsafe { decode_len_cold(ptr) };
 
@@ -381,7 +396,7 @@ unsafe fn decode_len(ptr: *const u8) -> NonZeroUsize {
                 if byte < 0x80 {
                     // SAFETY: the string length is known to be 128 bytes or
                     // longer.
-                    return unsafe { NonZeroUsize::new_unchecked(len) };
+                    return unsafe { crate::__r2r_denetim::nonzero_usize(len) };
                 }
                 // SAFETY: still in bounds of the same allocation.
                 ptr = unsafe { ptr.add(1) };
@@ -394,6 +409,7 @@ unsafe fn decode_len(ptr: *const u8) -> NonZeroUsize {
 
 // SAFETY: repr must be in the heap allocated representation, with varint header
 // and string contents already written.
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe fn ptr_as_str(repr: &NonNull<u8>) -> &str {
     let ptr = repr_to_ptr(*repr);
     let len = unsafe { decode_len(ptr) };
@@ -405,8 +421,40 @@ unsafe fn ptr_as_str(repr: &NonNull<u8>) -> &str {
 }
 
 // Number of base-128 digits required for the varint representation of a length.
+#[cfg(not(feature = "r2r_kanit"))]
 fn bytes_for_varint(len: NonZeroUsize) -> usize {
     let usize_bits = mem::size_of::<usize>() * 8;
     let len_bits = usize_bits - len.leading_zeros() as usize;
     (len_bits + 6) / 7
+}
+
+
+// rust2rattle: kanıtlı hedefte metin göstericinin içinde değil, bir `String`'de.
+#[cfg(feature = "r2r_kanit")]
+#[derive(Clone, PartialEq)]
+pub (crate) struct Identifier {
+    text: ::std::string::String,
+}
+
+#[cfg(feature = "r2r_kanit")]
+impl Identifier {
+    pub(crate) const fn empty() -> Self {
+        Identifier { text: ::std::string::String::new() }
+    }
+
+    pub(crate) fn new_unchecked(string: &str) -> Self {
+        Identifier { text: ::std::string::String::from(string) }
+    }
+
+    pub(crate) fn is_empty(&self) -> bool {
+        self.text.is_empty()
+    }
+
+    pub(crate) fn as_str(&self) -> &str {
+        &self.text
+    }
+
+    pub(crate) fn ptr_eq(&self, rhs: &Self) -> bool {
+        self.text == rhs.text
+    }
 }
