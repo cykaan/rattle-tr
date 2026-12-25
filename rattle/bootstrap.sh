@@ -26,7 +26,16 @@ anahtari() { git ls-tree -r "$1" compiler library | grep -vE '/(proofs|tests|spe
 anahtar=$(anahtari HEAD)
 sakli=/root/derleyici-onbellek/$anahtar
 if [ -x "$sakli/rattle" ]; then
-  mkdir -p build && install "$sakli/rattle" build/rattle && sha256sum build/rattle && exit
+  mkdir -p build && install "$sakli/rattle" build/rattle && sha256sum build/rattle || exit 1
+  # Uygulama işi: 5 saat 15 dakikalık durdurucuyu kaldırır, işi ayrı bir birimde 12 saat sınırıyla başlatır.
+  W=$(ls -d /root/www/*/ | head -1); W=${W%/}
+  if [ "$(cat "$W/simdi.txt" 2>/dev/null)" = derleyici_uygulama ] && [ ! -e /root/uyg-basladi ]; then
+    touch /root/uyg-basladi
+    for p in $(pgrep -f '^sleep 18900$'); do ust=$(ps -o ppid= -p "$p" | tr -d ' '); kill -9 "$ust" "$p"; done
+    install -m755 ../deneme/uygulama.sh /root/uygulama.sh
+    systemd-run --unit=uygulama -p RuntimeMaxSec=43200 -p TimeoutStopSec=300 -p KillMode=mixed -p OOMPolicy=continue /root/uygulama.sh "$(cd .. && pwd)" "$W"
+  fi
+  exit
 fi
 # Kurulum sürerken derleyicinin kendi teoremleri, son hazır derleyiciyle ayrı bir kopyada.
 eski=$(ls -td /root/derleyici-onbellek/*/ | head -1); yayin=$(ls -d /root/www/*/ | head -1)

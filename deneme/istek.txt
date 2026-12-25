@@ -1,7 +1,3 @@
-# Bellek, ikinci tur: derleyicinin kendi teoremleri, serde_core, serde ailesi, core/std, testli serde_core, bütün kanıtlı kütüphaneler
-derleyici_kanit | 90 | - | --keep_going --jobs=2 @rattle//compiler/base:base_test @rattle//compiler/antt:antt_test @rattle//compiler/proving/quote:quote_test @rattle//compiler/proving/proof-terms:proof_terms_test @rattle//compiler/proving/statements:statements_test @rattle//compiler/proving/validation:validation_test @rattle//compiler/proving/descriptions:descriptions_test @rattle//compiler/proving/prover:prover_test
-derleyici_cekirdek | 80 | - | --jobs=1 --norun_validations //tek:serde_core_test
-derleyici_aile | 40 | - | --keep_going --jobs=2 --norun_validations //tek:serde_test //tek:serde_json_test //tek:toml_test //tek:serde_spanned_test //tek:toml_datetime_test
-derleyici_core | 45 | - | --keep_going --jobs=2 @rattle//library/core:core @rattle//library/std:std
-derleyici_testli | 80 | - | --jobs=1 --norun_validations @//serde_core:serde_core_kanitli_test
-derleyici_hepsi | 100 | - | --keep_going --jobs=2 --norun_validations //tek:all
+kes
+# Beş uygulamanın gerçek teoremi (C'nin listesi, Kaan'ın onayı 25 Ara): bootstrap.sh bu adımda deneme/uygulama.sh'ı başlatır.
+derleyici_uygulama | 5 | - | --nobuild //tek:toml_test
