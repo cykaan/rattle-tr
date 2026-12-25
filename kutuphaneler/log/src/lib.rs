@@ -369,7 +369,10 @@ pub(crate) mod __r2r_yer {
     #[cfg(all(feature = "rattle", not(r2r_rustc)))]
     use ::__r2r_std::{boxed::Box, collections::BTreeMap, panic::Location, string::{String, ToString}, sync::Mutex};
     #[cfg(all(feature = "rattle", not(r2r_rustc)))]
-    static YERLER: Mutex<Option<BTreeMap<String, &'static Location<'static>>>> = Mutex::new(None);
+    #[derive(Clone, Copy)]
+    struct Yer(&'static Location<'static>); // çıplak yazınca Rattle bu küreselin kanıtını yanlış kuruyor
+    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
+    static YERLER: Mutex<Option<BTreeMap<String, Yer>>> = Mutex::new(None);
     // Tablo, kaynaktaki çağrı yeri sayısı kadar büyür; her çağrıda bellek ayrılıp bırakılmaz.
     #[cfg(all(feature = "rattle", not(r2r_rustc)))]
     #[track_caller]
@@ -383,10 +386,10 @@ pub(crate) mod __r2r_yer {
         let mut yerler = kilit.take().unwrap_or_default();
         let bulunan = yerler.get(&ad).copied();
         let sonuc = match bulunan {
-            Some(y) => y,
+            Some(Yer(y)) => y,
             None => {
                 let y: &'static Location<'static> = Box::leak(Box::new(yer));
-                yerler.insert(ad, y);
+                yerler.insert(ad, Yer(y));
                 y
             }
         };
@@ -409,7 +412,7 @@ extern crate std as __r2r_std;
 static mut LOGGER: &dyn Log = &NopLogger;
 // rattle-tr: Rattle'da `static mut` yok; aynı değer kilitli bir küreselde (rust2rattle).
 #[cfg(feature = "rattle")]
-static LOGGER__R2R: ::__r2r_std::sync::Mutex<& dyn Log> = ::__r2r_std::sync::Mutex::new(& NopLogger);
+static LOGGER__R2R: ::__r2r_std::sync::Mutex<::core::option::Option<& dyn Log>> = ::__r2r_std::sync::Mutex::new(::core::option::Option::None);
 #[cfg(not(feature = "rattle"))]
 macro_rules! __r2r_logger {
     () => {
@@ -419,7 +422,7 @@ macro_rules! __r2r_logger {
 #[cfg(feature = "rattle")]
 macro_rules! __r2r_logger {
     () => {
-        (*crate::LOGGER__R2R.lock().unwrap())
+        (*crate::LOGGER__R2R.lock().unwrap().get_or_insert(& NopLogger))
     };
 }
 
@@ -1502,7 +1505,7 @@ pub fn max_level() -> LevelFilter {
     // Since `MAX_LOG_LEVEL_FILTER` is private, the only time it's set
     // is by `set_max_level` above, i.e. by casting a `LevelFilter` to `usize`.
     // So any usize stored in `MAX_LOG_LEVEL_FILTER` is a valid discriminant.
-    unsafe { mem::transmute(MAX_LOG_LEVEL_FILTER.load(Ordering::Relaxed)) }
+    unsafe { { #[cfg(not(feature = "rattle"))] { mem::transmute(MAX_LOG_LEVEL_FILTER.load(Ordering::Relaxed)) } #[cfg(feature = "rattle")] { match MAX_LOG_LEVEL_FILTER . load (Ordering :: Relaxed) { 0 => LevelFilter::Off, 1 => LevelFilter::Error, 2 => LevelFilter::Warn, 3 => LevelFilter::Info, 4 => LevelFilter::Debug, 5 => LevelFilter::Trace, _ => unreachable!() } } } }
 }
 
 /// Sets the global logger to a `Box<Log>`.
@@ -2081,7 +2084,7 @@ mod tests {
 
     // Test that the `impl Log for Foo` blocks work
     // This test mostly operates on a type level, so failures will be compile errors
-    #[cfg(not(feature = "rattle"))] // rattle-tr: test öğesi Rattle'ın özellikleriyle derlenmiyor
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))] // rust2rattle: Rattle`da derlenmiyor
     #[test]
     fn test_foreign_impl() {
         use super::Log;

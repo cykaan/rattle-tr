@@ -143,7 +143,8 @@ impl Patterns {
         Pattern(&self.by_id[id])
     }
 
-    /// Return the pattern with the given identifier without performing bounds
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Return the pattern with the given identifier without performing bounds
     /// checks.
     ///
     /// # Safety
@@ -151,7 +152,7 @@ impl Patterns {
     /// Callers must ensure that a pattern with the given identifier exists
     /// before using this method.
     pub(crate) unsafe fn get_unchecked(&self, id: PatternID) -> Pattern<'_> {
-        Pattern(self.by_id.get_unchecked(id.as_usize()))
+        Pattern(crate::__r2r_denetim::get(&self.by_id, id.as_usize()))
     }
 
     /// Return an iterator over all the patterns in this collection, in the
@@ -227,7 +228,8 @@ impl<'p> Pattern<'p> {
         self.0
     }
 
-    /// Returns the first `len` low nybbles from this pattern. If this pattern
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Returns the first `len` low nybbles from this pattern. If this pattern
     /// is shorter than `len`, then this panics.
     pub(crate) fn low_nybbles(&self, len: usize) -> Box<[u8]> {
         let mut nybs = vec![0; len].into_boxed_slice();
@@ -243,7 +245,8 @@ impl<'p> Pattern<'p> {
         is_prefix(bytes, self.bytes())
     }
 
-    /// Returns true if this pattern is a prefix of the haystack given by the
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Returns true if this pattern is a prefix of the haystack given by the
     /// raw `start` and `end` pointers.
     ///
     /// # Safety
@@ -297,7 +300,7 @@ fn is_prefix(haystack: &[u8], needle: &[u8]) -> bool {
     // SAFETY: Our pointers are derived directly from borrowed slices which
     // uphold all of our safety guarantees except for length. We account for
     // length with the check above.
-    unsafe { is_equal_raw(haystack.as_ptr(), needle.as_ptr(), needle.len()) }
+    { #[cfg(not(feature = "r2r_kanit"))] { unsafe { is_equal_raw(haystack.as_ptr(), needle.as_ptr(), needle.len()) } } #[cfg(feature = "r2r_kanit")] { haystack[..needle.len()] == needle[..needle.len()] } }
 }
 
 /// Compare corresponding bytes in `x` and `y` for equality.
@@ -329,9 +332,10 @@ fn is_equal(x: &[u8], y: &[u8]) -> bool {
     // SAFETY: Our pointers are derived directly from borrowed slices which
     // uphold all of our safety guarantees except for length. We account for
     // length with the check above.
-    unsafe { is_equal_raw(x.as_ptr(), y.as_ptr(), x.len()) }
+    { #[cfg(not(feature = "r2r_kanit"))] { unsafe { is_equal_raw(x.as_ptr(), y.as_ptr(), x.len()) } } #[cfg(feature = "r2r_kanit")] { x[..x.len()] == y[..x.len()] } }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Compare `n` bytes at the given pointers for equality.
 ///
 /// This returns true if and only if `*x.add(i) == *y.add(i)` for all

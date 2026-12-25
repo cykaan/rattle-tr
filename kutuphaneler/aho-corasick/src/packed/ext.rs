@@ -1,6 +1,7 @@
 /// A trait for adding some helper routines to pointers.
 pub(crate) trait Pointer {
-    /// Returns the distance, in units of `T`, between `self` and `origin`.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Returns the distance, in units of `T`, between `self` and `origin`.
     ///
     /// # Safety
     ///
@@ -18,7 +19,8 @@ pub(crate) trait Pointer {
 }
 
 impl<T> Pointer for *const T {
-    unsafe fn distance(self, origin: *const T) -> usize {
+    #[cfg(not(feature = "r2r_kanit"))]
+unsafe fn distance(self, origin: *const T) -> usize {
         // TODO: Replace with `ptr::sub_ptr` once stabilized.
         usize::try_from(self.offset_from(origin)).unwrap_unchecked()
     }
@@ -29,7 +31,8 @@ impl<T> Pointer for *const T {
 }
 
 impl<T> Pointer for *mut T {
-    unsafe fn distance(self, origin: *mut T) -> usize {
+    #[cfg(not(feature = "r2r_kanit"))]
+unsafe fn distance(self, origin: *mut T) -> usize {
         (self as *const T).distance(origin as *const T)
     }
 

@@ -156,7 +156,8 @@ impl SmallIndex {
         SmallIndex(index)
     }
 
-    /// Like [`SmallIndex::new`], but panics if the given index is not valid.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Like [`SmallIndex::new`], but panics if the given index is not valid.
     #[inline]
     pub fn must(index: usize) -> SmallIndex {
         SmallIndex::new(index).expect("invalid small index")
@@ -745,16 +746,17 @@ index_type_impls!(StateID, StateIDError, StateIDIter, WithStateIDIter);
 /// that iterator construction can do a single check to make sure the index of
 /// each element is representable by its small index type.
 pub(crate) trait IteratorIndexExt: Iterator {
-    fn with_pattern_ids(self) -> WithPatternIDIter<Self>
+    #[cfg(not(feature = "r2r_kanit"))]
+fn with_pattern_ids(self) -> WithPatternIDIter<Self>
     where
-        Self: Sized + ExactSizeIterator,
+        Self: Iterator + Sized + ExactSizeIterator,
     {
         WithPatternIDIter::new(self)
     }
 
     fn with_state_ids(self) -> WithStateIDIter<Self>
     where
-        Self: Sized + ExactSizeIterator,
+        Self: Iterator + Sized + ExactSizeIterator,
     {
         WithStateIDIter::new(self)
     }

@@ -317,7 +317,7 @@ pub(crate) trait FatVector: Vector {
     ) -> Option<T>;
 }
 
-#[cfg(all(target_arch = "x86_64", all(target_feature = "sse2", not(feature = "rattle"))))]
+#[cfg(all(all(target_arch = "x86_64", not(feature = "rattle")), all(target_feature = "sse2", not(feature = "rattle"))))]
 mod x86_64_ssse3 {
     use core::arch::x86_64::*;
 
@@ -325,7 +325,8 @@ mod x86_64_ssse3 {
 
     use super::Vector;
 
-    impl Vector for __m128i {
+    #[cfg(not(feature = "r2r_kanit"))]
+impl Vector for __m128i {
         const BITS: usize = 128;
         const BYTES: usize = 16;
 
@@ -410,7 +411,7 @@ mod x86_64_ssse3 {
     }
 }
 
-#[cfg(all(target_arch = "x86_64", all(target_feature = "sse2", not(feature = "rattle"))))]
+#[cfg(all(all(target_arch = "x86_64", not(feature = "rattle")), all(target_feature = "sse2", not(feature = "rattle"))))]
 mod x86_64_avx2 {
     use core::arch::x86_64::*;
 
@@ -418,7 +419,8 @@ mod x86_64_avx2 {
 
     use super::{FatVector, Vector};
 
-    impl Vector for __m256i {
+    #[cfg(not(feature = "r2r_kanit"))]
+impl Vector for __m256i {
         const BITS: usize = 256;
         const BYTES: usize = 32;
 
@@ -530,7 +532,8 @@ mod x86_64_avx2 {
         }
     }
 
-    impl FatVector for __m256i {
+    #[cfg(not(feature = "r2r_kanit"))]
+impl FatVector for __m256i {
         type Half = __m128i;
 
         #[inline(always)]
@@ -597,7 +600,7 @@ mod x86_64_avx2 {
 }
 
 #[cfg(all(
-    target_arch = "aarch64",
+    all(target_arch = "aarch64", not(feature = "rattle")),
     all(target_feature = "neon", not(feature = "rattle")),
     target_endian = "little"
 ))]
@@ -606,7 +609,8 @@ mod aarch64_neon {
 
     use super::Vector;
 
-    impl Vector for uint8x16_t {
+    #[cfg(not(feature = "r2r_kanit"))]
+impl Vector for uint8x16_t {
         const BITS: usize = 128;
         const BYTES: usize = 16;
 
@@ -689,7 +693,7 @@ mod aarch64_neon {
     }
 }
 
-#[cfg(all(test, target_arch = "x86_64", all(target_feature = "sse2", not(feature = "rattle"))))]
+#[cfg(all(test, all(target_arch = "x86_64", not(feature = "rattle")), all(target_feature = "sse2", not(feature = "rattle"))))]
 mod tests_x86_64_ssse3 {
     use core::arch::x86_64::*;
 
@@ -938,7 +942,7 @@ mod tests_x86_64_ssse3 {
     }
 }
 
-#[cfg(all(test, target_arch = "x86_64", all(target_feature = "sse2", not(feature = "rattle"))))]
+#[cfg(all(test, all(target_arch = "x86_64", not(feature = "rattle")), all(target_feature = "sse2", not(feature = "rattle"))))]
 mod tests_x86_64_avx2 {
     use core::arch::x86_64::*;
 
@@ -1471,7 +1475,7 @@ mod tests_x86_64_avx2 {
     }
 }
 
-#[cfg(all(test, target_arch = "aarch64", all(target_feature = "neon", not(feature = "rattle"))))]
+#[cfg(all(test, all(target_arch = "aarch64", not(feature = "rattle")), all(target_feature = "neon", not(feature = "rattle"))))]
 mod tests_aarch64_neon {
     use core::arch::aarch64::*;
 

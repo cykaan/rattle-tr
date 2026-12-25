@@ -153,6 +153,7 @@ version = "2.16"
 version = "1.12"
 features = ["test"]
 
-# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
+
+# rust2rattle: `r2r_rustc`, Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(r2r_rustc)'] }

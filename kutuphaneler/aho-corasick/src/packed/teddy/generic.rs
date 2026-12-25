@@ -59,6 +59,7 @@ pub(crate) struct Slim<V, const BYTES: usize> {
     masks: [Mask<V>; BYTES],
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<V: Vector, const BYTES: usize> Slim<V, BYTES> {
     /// Create a new "slim" Teddy searcher for the given patterns.
     ///
@@ -96,6 +97,7 @@ impl<V: Vector, const BYTES: usize> Slim<V, BYTES> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<V: Vector> Slim<V, 1> {
     /// Look for an occurrences of the patterns in this finder in the haystack
     /// given by the `start` and `end` pointers.
@@ -178,6 +180,7 @@ impl<V: Vector> Slim<V, 1> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<V: Vector> Slim<V, 2> {
     /// See Slim<V, 1>::find.
     #[inline(always)]
@@ -235,6 +238,7 @@ impl<V: Vector> Slim<V, 2> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<V: Vector> Slim<V, 3> {
     /// See Slim<V, 1>::find.
     #[inline(always)]
@@ -302,6 +306,7 @@ impl<V: Vector> Slim<V, 3> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<V: Vector> Slim<V, 4> {
     /// See Slim<V, 1>::find.
     #[inline(always)]
@@ -392,6 +397,7 @@ pub(crate) struct Fat<V, const BYTES: usize> {
     masks: [Mask<V>; BYTES],
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<V: FatVector, const BYTES: usize> Fat<V, BYTES> {
     /// Create a new "fat" Teddy searcher for the given patterns.
     ///
@@ -429,6 +435,7 @@ impl<V: FatVector, const BYTES: usize> Fat<V, BYTES> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<V: FatVector> Fat<V, 1> {
     /// Look for an occurrences of the patterns in this finder in the haystack
     /// given by the `start` and `end` pointers.
@@ -511,6 +518,7 @@ impl<V: FatVector> Fat<V, 1> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<V: FatVector> Fat<V, 2> {
     /// See `Fat<V, 1>::find`.
     #[inline(always)]
@@ -568,6 +576,7 @@ impl<V: FatVector> Fat<V, 2> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<V: FatVector> Fat<V, 3> {
     /// See `Fat<V, 1>::find`.
     #[inline(always)]
@@ -635,6 +644,7 @@ impl<V: FatVector> Fat<V, 3> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<V: FatVector> Fat<V, 4> {
     /// See `Fat<V, 1>::find`.
     #[inline(always)]
@@ -746,6 +756,7 @@ struct Teddy<const BUCKETS: usize> {
     // `memcmp`.
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<const BUCKETS: usize> Teddy<BUCKETS> {
     /// Create a new generic data structure for Teddy verification.
     fn new(patterns: Arc<Patterns>) -> Teddy<BUCKETS> {
@@ -854,7 +865,7 @@ impl<const BUCKETS: usize> Teddy<BUCKETS> {
     ) -> Option<Match> {
         debug_assert!(bucket < self.buckets.len());
         // SAFETY: The caller must ensure that the bucket index is correct.
-        for pid in self.buckets.get_unchecked(bucket).iter().copied() {
+        for pid in crate::__r2r_denetim::get(&self.buckets, bucket).iter().copied() {
             // SAFETY: This is safe because we are guaranteed that every
             // index in a Teddy bucket is a valid index into `pats`, by
             // construction.
@@ -894,6 +905,7 @@ impl<const BUCKETS: usize> Teddy<BUCKETS> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl Teddy<8> {
     /// Runs the verification routine for "slim" Teddy.
     ///
@@ -928,6 +940,7 @@ impl Teddy<8> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl Teddy<16> {
     /// Runs the verification routine for "fat" Teddy.
     ///
@@ -1018,6 +1031,7 @@ struct Mask<V> {
     hi: V,
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<V: Vector> Mask<V> {
     /// Return a candidate for Teddy (fat or slim) that is searching for 1-byte
     /// candidates.
@@ -1180,6 +1194,7 @@ struct SlimMaskBuilder {
     hi: [u8; 32],
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl SlimMaskBuilder {
     /// Update this mask by adding the given byte to the given bucket. The
     /// given bucket must be in the range 0-7.
@@ -1255,6 +1270,7 @@ impl SlimMaskBuilder {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl Debug for SlimMaskBuilder {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         let (mut parts_lo, mut parts_hi) = (vec![], vec![]);
@@ -1290,6 +1306,7 @@ struct FatMaskBuilder {
     hi: [u8; 32],
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl FatMaskBuilder {
     /// Update this mask by adding the given byte to the given bucket. The
     /// given bucket must be in the range 0-15.
@@ -1367,6 +1384,7 @@ impl FatMaskBuilder {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl Debug for FatMaskBuilder {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         let (mut parts_lo, mut parts_hi) = (vec![], vec![]);

@@ -391,10 +391,10 @@ macro_rules! testconfig {
                     None => {
                         // For x86-64 and aarch64, not building a searcher is
                         // probably a bug, so be loud.
-                        if cfg!(all(not(feature = "rattle"), any(
-                            target_arch = "x86_64",
-                            target_arch = "aarch64"
-                        ))) {
+                        if cfg!(any(
+                            all(target_arch = "x86_64", not(feature = "rattle")),
+                            all(target_arch = "aarch64", not(feature = "rattle"))
+                        )) {
                             panic!("failed to build packed searcher")
                         }
                         return None;
