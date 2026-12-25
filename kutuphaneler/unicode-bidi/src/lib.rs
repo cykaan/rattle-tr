@@ -1433,12 +1433,13 @@ impl Iterator for Utf8IndexLenIter<'_> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, any(not(feature = "rattle"), r2r_rustc)))]
 fn to_utf16(s: &str) -> Vec<u16> {
     s.encode_utf16().collect()
 }
 
-#[cfg(test)]
+// rattle-tr: denediği işlevlerin çoğu Rattle'da kapalı
+#[cfg(all(test, any(not(feature = "rattle"), r2r_rustc)))]
 #[cfg(feature = "hardcoded-data")]
 mod tests {
     use super::*;

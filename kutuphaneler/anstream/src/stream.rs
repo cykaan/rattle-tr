@@ -352,8 +352,9 @@ mod tests {
     {
     }
 
+    #[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: `dyn Write` uygulamaları Rattle'da kapalı
     #[test]
-    fn test() {
+    fn test_dyn() {
         assert_raw_stream::<Box<dyn std::io::Write>>();
         assert_raw_stream::<Box<dyn std::io::Write + 'static>>();
         assert_raw_stream::<Box<dyn std::io::Write + Send>>();
@@ -363,7 +364,10 @@ mod tests {
         assert_raw_stream::<&mut (dyn std::io::Write + 'static)>();
         assert_raw_stream::<&mut (dyn std::io::Write + Send)>();
         assert_raw_stream::<&mut (dyn std::io::Write + Send + Sync)>();
+    }
 
+    #[test]
+    fn test() {
         assert_raw_stream::<Vec<u8>>();
         assert_raw_stream::<&mut Vec<u8>>();
 
