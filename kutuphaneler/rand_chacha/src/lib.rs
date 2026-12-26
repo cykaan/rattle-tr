@@ -93,7 +93,97 @@
 pub use rand_core;
 
 mod chacha;
+#[cfg(not(feature = "rattle"))]
 mod guts;
+/// rust2rattle: ChaCha çekirdeği düz `u32`'lerle; dört blok sırayla üretilir, sonuç vektörlü sürümle aynıdır.
+#[cfg(feature = "rattle")]
+mod guts {
+    #[derive(Clone, PartialEq, Eq)]
+    pub struct ChaCha {
+        b: [u32; 4],
+        c: [u32; 4],
+        d: [u32; 4],
+    }
+
+    fn quarter(x: &mut [u32; 16], a: usize, b: usize, c: usize, d: usize) {
+        x[a] = x[a].wrapping_add(x[b]);
+        x[d] = (x[d] ^ x[a]).rotate_left(16);
+        x[c] = x[c].wrapping_add(x[d]);
+        x[b] = (x[b] ^ x[c]).rotate_left(12);
+        x[a] = x[a].wrapping_add(x[b]);
+        x[d] = (x[d] ^ x[a]).rotate_left(8);
+        x[c] = x[c].wrapping_add(x[d]);
+        x[b] = (x[b] ^ x[c]).rotate_left(7);
+    }
+
+    fn read_u32le(xs: &[u8]) -> u32 {
+        assert_eq!(xs.len(), 4);
+        u32::from(xs[0]) | (u32::from(xs[1]) << 8) | (u32::from(xs[2]) << 16) | (u32::from(xs[3]) << 24)
+    }
+
+    impl ChaCha {
+        pub fn new(key: &[u8; 32], nonce: &[u8]) -> Self {
+            let first = if nonce.len() == 12 { read_u32le(&nonce[0..4]) } else { 0 };
+            let d = [0, first, read_u32le(&nonce[nonce.len() - 8..nonce.len() - 4]), read_u32le(&nonce[nonce.len() - 4..])];
+            let word = |i: usize| read_u32le(&key[i * 4..i * 4 + 4]);
+            ChaCha { b: [word(0), word(1), word(2), word(3)], c: [word(4), word(5), word(6), word(7)], d }
+        }
+
+        /// Produce 4 blocks of output, advancing the state
+        pub fn refill4(&mut self, drounds: u32, out: &mut [u32; 64]) {
+            let (b, c) = (self.b, self.c);
+            for block in 0..4usize {
+                let d = self.d;
+                let start = [
+                    0x6170_7865, 0x3320_646e, 0x7962_2d32, 0x6b20_6574, b[0], b[1], b[2], b[3], c[0], c[1], c[2], c[3], d[0], d[1], d[2], d[3],
+                ];
+                let mut x: [u32; 16] = start;
+                for _ in 0..drounds {
+                    quarter(&mut x, 0, 4, 8, 12);
+                    quarter(&mut x, 1, 5, 9, 13);
+                    quarter(&mut x, 2, 6, 10, 14);
+                    quarter(&mut x, 3, 7, 11, 15);
+                    quarter(&mut x, 0, 5, 10, 15);
+                    quarter(&mut x, 1, 6, 11, 12);
+                    quarter(&mut x, 2, 7, 8, 13);
+                    quarter(&mut x, 3, 4, 9, 14);
+                }
+                for i in 0..16usize {
+                    out[block * 16 + i] = x[i].wrapping_add(start[i]);
+                }
+                let next = self.get_block_pos().wrapping_add(1);
+                self.set_block_pos(next);
+            }
+        }
+
+        pub fn set_block_pos(&mut self, value: u64) {
+            self.d[1] = (value >> 32) as u32;
+            self.d[0] = value as u32;
+        }
+
+        pub fn get_block_pos(&self) -> u64 {
+            (u64::from(self.d[1]) << 32) | u64::from(self.d[0])
+        }
+
+        pub fn set_nonce(&mut self, value: u64) {
+            self.d[3] = (value >> 32) as u32;
+            self.d[2] = value as u32;
+        }
+
+        pub fn get_nonce(&self) -> u64 {
+            (u64::from(self.d[3]) << 32) | u64::from(self.d[2])
+        }
+
+        pub fn get_seed(&self) -> [u8; 32] {
+            let mut key = [0u8; 32];
+            for i in 0..4usize {
+                key[i * 4..i * 4 + 4].copy_from_slice(&self.b[i].to_le_bytes());
+                key[16 + i * 4..16 + i * 4 + 4].copy_from_slice(&self.c[i].to_le_bytes());
+            }
+            key
+        }
+    }
+}
 
 pub use crate::chacha::{
     ChaCha8Core, ChaCha8Rng, ChaCha12Core, ChaCha12Rng, ChaCha20Core, ChaCha20Rng,

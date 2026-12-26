@@ -1,17 +1,19 @@
-# rand_chacha'nın Rattle derlemesi (bkz. BENIOKU.md): ppv-lite86'nın taşınabilir arka ucuna bağlı.
+# rand_chacha: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
 
 load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
 rattle_library(
     name = "rand_chacha",
-    crate_features = ["std"],
+    const_eval = True,
+    crate_features = ["rattle", "std"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
     deps = [
         "@rattle//library/std",
-        "//ppv-lite86:ppv_lite86",
-        "//rand_core",
+        "//rand_core:rand_core",
     ],
 )
 
@@ -22,5 +24,22 @@ rattle_test(
     proved = False,
 )
 
-# Kanıtlı derleme yok: Rattle'ın kanıtlayıcısı `Machine` trait'inin kendine dönen sınırını
-# (`type u32x4: u32x4<Self>`) henüz kullanamıyor ("leads back to that trait").
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
+rattle_library(
+    name = "rand_chacha.kanitli",
+    const_eval = True,
+    crate_features = ["rattle", "std"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//rand_core:rand_core.kanitli",
+    ],
+)
+
+rattle_test(
+    name = "rand_chacha_kanitli_test",
+    size = "large",
+    crate = ":rand_chacha.kanitli",
+)

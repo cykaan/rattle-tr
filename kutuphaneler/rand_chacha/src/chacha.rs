@@ -276,27 +276,54 @@ macro_rules! chacha_impl {
     };
 }
 
-chacha_impl!(
-    ChaCha20Core,
-    ChaCha20Rng,
-    10,
-    "ChaCha with 20 rounds",
-    abstract20,
-);
-chacha_impl!(
-    ChaCha12Core,
-    ChaCha12Rng,
-    6,
-    "ChaCha with 12 rounds",
-    abstract12,
-);
-chacha_impl!(
-    ChaCha8Core,
-    ChaCha8Rng,
-    4,
-    "ChaCha with 8 rounds",
-    abstract8,
-);
+// rust2rattle: `chacha_impl!` çağrısı açıldı (Rattle makronun tanımladığı modülleri okumuyor).
+# [doc = "ChaCha with 20 rounds"] # [derive (Clone , PartialEq , Eq)] pub struct ChaCha20Core { state : ChaCha , }
+impl fmt :: Debug for ChaCha20Core { fn fmt (& self , f : & mut fmt :: Formatter) -> fmt :: Result { write ! (f , "ChaChaXCore {{}}") } }
+impl Generator for ChaCha20Core { type Output = [u32 ; 64] ; # [inline] fn generate (& mut self , output : & mut Self :: Output) { self . state . refill4 (10 , output) ; } }
+impl SeedableRng for ChaCha20Core { type Seed = [u8 ; 32] ; # [inline] fn from_seed (seed : Self :: Seed) -> Self { ChaCha20Core { state : ChaCha :: new (& seed , & [0u8 ; 8]) , } } }
+# [doc = " A cryptographically secure random number generator that uses the ChaCha algorithm."] # [doc = ""] # [doc = " ChaCha is a stream cipher designed by Daniel J. Bernstein[^1], that we use as an RNG. It is"] # [doc = " an improved variant of the Salsa20 cipher family, which was selected as one of the \"stream"] # [doc = " ciphers suitable for widespread adoption\" by eSTREAM[^2]."] # [doc = ""] # [doc = " ChaCha uses add-rotate-xor (ARX) operations as its basis. These are safe against timing"] # [doc = " attacks, although that is mostly a concern for ciphers and not for RNGs. We provide a SIMD"] # [doc = " implementation to support high throughput on a variety of common hardware platforms."] # [doc = ""] # [doc = " With the ChaCha algorithm it is possible to choose the number of rounds the core algorithm"] # [doc = " should run. The number of rounds is a tradeoff between performance and security, where 8"] # [doc = " rounds is the minimum potentially secure configuration, and 20 rounds is widely used as a"] # [doc = " conservative choice."] # [doc = ""] # [doc = " We use a 64-bit counter and 64-bit stream identifier as in Bernstein's implementation[^1]"] # [doc = " except that we use a stream identifier in place of a nonce. A 64-bit counter over 64-byte"] # [doc = " (16 word) blocks allows 1 ZiB of output before cycling, and the stream identifier allows"] # [doc = " 2<sup>64</sup> unique streams of output per seed. Both counter and stream are initialized"] # [doc = " to zero but may be set via the `set_word_pos` and `set_stream` methods."] # [doc = ""] # [doc = " The word layout is:"] # [doc = ""] # [doc = " ```text"] # [doc = " constant  constant  constant  constant"] # [doc = " seed      seed      seed      seed"] # [doc = " seed      seed      seed      seed"] # [doc = " counter   counter   stream_id stream_id"] # [doc = " ```"] # [doc = ""] # [doc = " This implementation uses an output buffer of sixteen `u32` words, and uses"] # [doc = " [`BlockRng`] to implement the [`TryRng`] methods."] # [doc = ""] # [doc = " [^1]: D. J. Bernstein, [*ChaCha, a variant of Salsa20*]("] # [doc = "       https://cr.yp.to/chacha.html)"] # [doc = ""] # [doc = " [^2]: [eSTREAM: the ECRYPT Stream Cipher Project]("] # [doc = "       http://www.ecrypt.eu.org/stream/)"] # [derive (Clone , Debug)] pub struct ChaCha20Rng { rng : BlockRng < ChaCha20Core > , }
+impl SeedableRng for ChaCha20Rng { type Seed = [u8 ; 32] ; # [inline] fn from_seed (seed : Self :: Seed) -> Self { let core = ChaCha20Core :: from_seed (seed) ; Self { rng : BlockRng :: new (core) , } } }
+impl TryRng for ChaCha20Rng { type Error = Infallible ; # [inline] fn try_next_u32 (& mut self) -> Result < u32 , Infallible > { Ok (self . rng . next_word ()) } # [inline] fn try_next_u64 (& mut self) -> Result < u64 , Infallible > { Ok (self . rng . next_u64_from_u32 ()) } # [inline] fn try_fill_bytes (& mut self , bytes : & mut [u8]) -> Result < () , Infallible > { Ok (self . rng . fill_bytes (bytes)) } }
+impl ChaCha20Rng { # [doc = " Get the offset from the start of the stream, in 32-bit words."] # [doc = ""] # [doc = " Since the generated blocks are 16 words (2<sup>4</sup>) long and the"] # [doc = " counter is 64-bits, the offset is a 68-bit number. Sub-word offsets are"] # [doc = " not supported, hence the result can simply be multiplied by 4 to get a"] # [doc = " byte-offset."] # [inline] pub fn get_word_pos (& self) -> u128 { let mut block_counter = self . rng . core . state . get_block_pos () ; if self . rng . word_offset () != 0 { block_counter = block_counter . wrapping_sub (BUF_BLOCKS as u64) ; } let word_pos = u128 :: from (block_counter) * u128 :: from (BLOCK_WORDS) ; (word_pos + self . rng . word_offset () as u128) % (1 << 68) } # [doc = " Set the offset from the start of the stream, in 32-bit words."] # [doc = ""] # [doc = " As with `get_word_pos`, we use a 68-bit number. Since the generator"] # [doc = " simply cycles at the end of its period (1 ZiB), we ignore the upper"] # [doc = " 60 bits."] # [inline] pub fn set_word_pos (& mut self , word_offset : u128) { let block = (word_offset / u128 :: from (BLOCK_WORDS)) as u64 ; self . rng . core . state . set_block_pos (block) ; self . rng . reset_and_skip ((word_offset % u128 :: from (BLOCK_WORDS)) as usize) ; } # [doc = " Set the stream number."] # [doc = ""] # [doc = " This is initialized to zero; 2<sup>64</sup> unique streams of output"] # [doc = " are available per seed/key."] # [doc = ""] # [doc = " Note that in order to reproduce ChaCha output with a specific 64-bit"] # [doc = " nonce, one can convert that nonce to a `u64` in little-endian fashion"] # [doc = " and pass to this function. In theory a 96-bit nonce can be used by"] # [doc = " passing the last 64-bits to this function and using the first 32-bits as"] # [doc = " the most significant half of the 64-bit counter (which may be set"] # [doc = " indirectly via `set_word_pos`), but this is not directly supported."] # [inline] pub fn set_stream (& mut self , stream : u64) { self . rng . core . state . set_nonce (stream) ; if self . rng . word_offset () != 0 { let wp = self . get_word_pos () ; self . set_word_pos (wp) ; } } # [doc = " Get the stream number."] # [inline] pub fn get_stream (& self) -> u64 { self . rng . core . state . get_nonce () } # [doc = " Get the seed."] # [inline] pub fn get_seed (& self) -> [u8 ; 32] { self . rng . core . state . get_seed () } }
+impl TryCryptoRng for ChaCha20Rng { }
+impl From < ChaCha20Core > for ChaCha20Rng { fn from (core : ChaCha20Core) -> Self { ChaCha20Rng { rng : BlockRng :: new (core) , } } }
+impl PartialEq < ChaCha20Rng > for ChaCha20Rng { fn eq (& self , rhs : & ChaCha20Rng) -> bool { let a : abstract20 :: ChaCha20Rng = self . into () ; let b : abstract20 :: ChaCha20Rng = rhs . into () ; a == b } }
+impl Eq for ChaCha20Rng { }
+# [cfg (feature = "serde")] impl Serialize for ChaCha20Rng { fn serialize < S > (& self , s : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { abstract20 :: ChaCha20Rng :: from (self) . serialize (s) } }
+# [cfg (feature = "serde")] impl < 'de > Deserialize < 'de > for ChaCha20Rng { fn deserialize < D > (d : D) -> Result < Self , D :: Error > where D : Deserializer < 'de > , { abstract20 :: ChaCha20Rng :: deserialize (d) . map (| x | Self :: from (& x)) } }
+mod abstract20 { # [cfg (feature = "serde")] use serde :: { Deserialize , Serialize } ; # [derive (Debug , PartialEq , Eq)] # [cfg_attr (feature = "serde" , derive (Serialize , Deserialize))] pub (crate) struct ChaCha20Rng { seed : [u8 ; 32] , stream : u64 , word_pos : u128 , } impl From < & super :: ChaCha20Rng > for ChaCha20Rng { fn from (r : & super :: ChaCha20Rng) -> Self { Self { seed : r . get_seed () , stream : r . get_stream () , word_pos : r . get_word_pos () , } } } impl From < & ChaCha20Rng > for super :: ChaCha20Rng { fn from (a : & ChaCha20Rng) -> Self { use rand_core :: SeedableRng ; let mut r = Self :: from_seed (a . seed) ; r . set_stream (a . stream) ; r . set_word_pos (a . word_pos) ; r } } }
+// rust2rattle: `chacha_impl!` çağrısı açıldı (Rattle makronun tanımladığı modülleri okumuyor).
+# [doc = "ChaCha with 12 rounds"] # [derive (Clone , PartialEq , Eq)] pub struct ChaCha12Core { state : ChaCha , }
+impl fmt :: Debug for ChaCha12Core { fn fmt (& self , f : & mut fmt :: Formatter) -> fmt :: Result { write ! (f , "ChaChaXCore {{}}") } }
+impl Generator for ChaCha12Core { type Output = [u32 ; 64] ; # [inline] fn generate (& mut self , output : & mut Self :: Output) { self . state . refill4 (6 , output) ; } }
+impl SeedableRng for ChaCha12Core { type Seed = [u8 ; 32] ; # [inline] fn from_seed (seed : Self :: Seed) -> Self { ChaCha12Core { state : ChaCha :: new (& seed , & [0u8 ; 8]) , } } }
+# [doc = " A cryptographically secure random number generator that uses the ChaCha algorithm."] # [doc = ""] # [doc = " ChaCha is a stream cipher designed by Daniel J. Bernstein[^1], that we use as an RNG. It is"] # [doc = " an improved variant of the Salsa20 cipher family, which was selected as one of the \"stream"] # [doc = " ciphers suitable for widespread adoption\" by eSTREAM[^2]."] # [doc = ""] # [doc = " ChaCha uses add-rotate-xor (ARX) operations as its basis. These are safe against timing"] # [doc = " attacks, although that is mostly a concern for ciphers and not for RNGs. We provide a SIMD"] # [doc = " implementation to support high throughput on a variety of common hardware platforms."] # [doc = ""] # [doc = " With the ChaCha algorithm it is possible to choose the number of rounds the core algorithm"] # [doc = " should run. The number of rounds is a tradeoff between performance and security, where 8"] # [doc = " rounds is the minimum potentially secure configuration, and 20 rounds is widely used as a"] # [doc = " conservative choice."] # [doc = ""] # [doc = " We use a 64-bit counter and 64-bit stream identifier as in Bernstein's implementation[^1]"] # [doc = " except that we use a stream identifier in place of a nonce. A 64-bit counter over 64-byte"] # [doc = " (16 word) blocks allows 1 ZiB of output before cycling, and the stream identifier allows"] # [doc = " 2<sup>64</sup> unique streams of output per seed. Both counter and stream are initialized"] # [doc = " to zero but may be set via the `set_word_pos` and `set_stream` methods."] # [doc = ""] # [doc = " The word layout is:"] # [doc = ""] # [doc = " ```text"] # [doc = " constant  constant  constant  constant"] # [doc = " seed      seed      seed      seed"] # [doc = " seed      seed      seed      seed"] # [doc = " counter   counter   stream_id stream_id"] # [doc = " ```"] # [doc = ""] # [doc = " This implementation uses an output buffer of sixteen `u32` words, and uses"] # [doc = " [`BlockRng`] to implement the [`TryRng`] methods."] # [doc = ""] # [doc = " [^1]: D. J. Bernstein, [*ChaCha, a variant of Salsa20*]("] # [doc = "       https://cr.yp.to/chacha.html)"] # [doc = ""] # [doc = " [^2]: [eSTREAM: the ECRYPT Stream Cipher Project]("] # [doc = "       http://www.ecrypt.eu.org/stream/)"] # [derive (Clone , Debug)] pub struct ChaCha12Rng { rng : BlockRng < ChaCha12Core > , }
+impl SeedableRng for ChaCha12Rng { type Seed = [u8 ; 32] ; # [inline] fn from_seed (seed : Self :: Seed) -> Self { let core = ChaCha12Core :: from_seed (seed) ; Self { rng : BlockRng :: new (core) , } } }
+impl TryRng for ChaCha12Rng { type Error = Infallible ; # [inline] fn try_next_u32 (& mut self) -> Result < u32 , Infallible > { Ok (self . rng . next_word ()) } # [inline] fn try_next_u64 (& mut self) -> Result < u64 , Infallible > { Ok (self . rng . next_u64_from_u32 ()) } # [inline] fn try_fill_bytes (& mut self , bytes : & mut [u8]) -> Result < () , Infallible > { Ok (self . rng . fill_bytes (bytes)) } }
+impl ChaCha12Rng { # [doc = " Get the offset from the start of the stream, in 32-bit words."] # [doc = ""] # [doc = " Since the generated blocks are 16 words (2<sup>4</sup>) long and the"] # [doc = " counter is 64-bits, the offset is a 68-bit number. Sub-word offsets are"] # [doc = " not supported, hence the result can simply be multiplied by 4 to get a"] # [doc = " byte-offset."] # [inline] pub fn get_word_pos (& self) -> u128 { let mut block_counter = self . rng . core . state . get_block_pos () ; if self . rng . word_offset () != 0 { block_counter = block_counter . wrapping_sub (BUF_BLOCKS as u64) ; } let word_pos = u128 :: from (block_counter) * u128 :: from (BLOCK_WORDS) ; (word_pos + self . rng . word_offset () as u128) % (1 << 68) } # [doc = " Set the offset from the start of the stream, in 32-bit words."] # [doc = ""] # [doc = " As with `get_word_pos`, we use a 68-bit number. Since the generator"] # [doc = " simply cycles at the end of its period (1 ZiB), we ignore the upper"] # [doc = " 60 bits."] # [inline] pub fn set_word_pos (& mut self , word_offset : u128) { let block = (word_offset / u128 :: from (BLOCK_WORDS)) as u64 ; self . rng . core . state . set_block_pos (block) ; self . rng . reset_and_skip ((word_offset % u128 :: from (BLOCK_WORDS)) as usize) ; } # [doc = " Set the stream number."] # [doc = ""] # [doc = " This is initialized to zero; 2<sup>64</sup> unique streams of output"] # [doc = " are available per seed/key."] # [doc = ""] # [doc = " Note that in order to reproduce ChaCha output with a specific 64-bit"] # [doc = " nonce, one can convert that nonce to a `u64` in little-endian fashion"] # [doc = " and pass to this function. In theory a 96-bit nonce can be used by"] # [doc = " passing the last 64-bits to this function and using the first 32-bits as"] # [doc = " the most significant half of the 64-bit counter (which may be set"] # [doc = " indirectly via `set_word_pos`), but this is not directly supported."] # [inline] pub fn set_stream (& mut self , stream : u64) { self . rng . core . state . set_nonce (stream) ; if self . rng . word_offset () != 0 { let wp = self . get_word_pos () ; self . set_word_pos (wp) ; } } # [doc = " Get the stream number."] # [inline] pub fn get_stream (& self) -> u64 { self . rng . core . state . get_nonce () } # [doc = " Get the seed."] # [inline] pub fn get_seed (& self) -> [u8 ; 32] { self . rng . core . state . get_seed () } }
+impl TryCryptoRng for ChaCha12Rng { }
+impl From < ChaCha12Core > for ChaCha12Rng { fn from (core : ChaCha12Core) -> Self { ChaCha12Rng { rng : BlockRng :: new (core) , } } }
+impl PartialEq < ChaCha12Rng > for ChaCha12Rng { fn eq (& self , rhs : & ChaCha12Rng) -> bool { let a : abstract12 :: ChaCha12Rng = self . into () ; let b : abstract12 :: ChaCha12Rng = rhs . into () ; a == b } }
+impl Eq for ChaCha12Rng { }
+# [cfg (feature = "serde")] impl Serialize for ChaCha12Rng { fn serialize < S > (& self , s : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { abstract12 :: ChaCha12Rng :: from (self) . serialize (s) } }
+# [cfg (feature = "serde")] impl < 'de > Deserialize < 'de > for ChaCha12Rng { fn deserialize < D > (d : D) -> Result < Self , D :: Error > where D : Deserializer < 'de > , { abstract12 :: ChaCha12Rng :: deserialize (d) . map (| x | Self :: from (& x)) } }
+mod abstract12 { # [cfg (feature = "serde")] use serde :: { Deserialize , Serialize } ; # [derive (Debug , PartialEq , Eq)] # [cfg_attr (feature = "serde" , derive (Serialize , Deserialize))] pub (crate) struct ChaCha12Rng { seed : [u8 ; 32] , stream : u64 , word_pos : u128 , } impl From < & super :: ChaCha12Rng > for ChaCha12Rng { fn from (r : & super :: ChaCha12Rng) -> Self { Self { seed : r . get_seed () , stream : r . get_stream () , word_pos : r . get_word_pos () , } } } impl From < & ChaCha12Rng > for super :: ChaCha12Rng { fn from (a : & ChaCha12Rng) -> Self { use rand_core :: SeedableRng ; let mut r = Self :: from_seed (a . seed) ; r . set_stream (a . stream) ; r . set_word_pos (a . word_pos) ; r } } }
+// rust2rattle: `chacha_impl!` çağrısı açıldı (Rattle makronun tanımladığı modülleri okumuyor).
+# [doc = "ChaCha with 8 rounds"] # [derive (Clone , PartialEq , Eq)] pub struct ChaCha8Core { state : ChaCha , }
+impl fmt :: Debug for ChaCha8Core { fn fmt (& self , f : & mut fmt :: Formatter) -> fmt :: Result { write ! (f , "ChaChaXCore {{}}") } }
+impl Generator for ChaCha8Core { type Output = [u32 ; 64] ; # [inline] fn generate (& mut self , output : & mut Self :: Output) { self . state . refill4 (4 , output) ; } }
+impl SeedableRng for ChaCha8Core { type Seed = [u8 ; 32] ; # [inline] fn from_seed (seed : Self :: Seed) -> Self { ChaCha8Core { state : ChaCha :: new (& seed , & [0u8 ; 8]) , } } }
+# [doc = " A cryptographically secure random number generator that uses the ChaCha algorithm."] # [doc = ""] # [doc = " ChaCha is a stream cipher designed by Daniel J. Bernstein[^1], that we use as an RNG. It is"] # [doc = " an improved variant of the Salsa20 cipher family, which was selected as one of the \"stream"] # [doc = " ciphers suitable for widespread adoption\" by eSTREAM[^2]."] # [doc = ""] # [doc = " ChaCha uses add-rotate-xor (ARX) operations as its basis. These are safe against timing"] # [doc = " attacks, although that is mostly a concern for ciphers and not for RNGs. We provide a SIMD"] # [doc = " implementation to support high throughput on a variety of common hardware platforms."] # [doc = ""] # [doc = " With the ChaCha algorithm it is possible to choose the number of rounds the core algorithm"] # [doc = " should run. The number of rounds is a tradeoff between performance and security, where 8"] # [doc = " rounds is the minimum potentially secure configuration, and 20 rounds is widely used as a"] # [doc = " conservative choice."] # [doc = ""] # [doc = " We use a 64-bit counter and 64-bit stream identifier as in Bernstein's implementation[^1]"] # [doc = " except that we use a stream identifier in place of a nonce. A 64-bit counter over 64-byte"] # [doc = " (16 word) blocks allows 1 ZiB of output before cycling, and the stream identifier allows"] # [doc = " 2<sup>64</sup> unique streams of output per seed. Both counter and stream are initialized"] # [doc = " to zero but may be set via the `set_word_pos` and `set_stream` methods."] # [doc = ""] # [doc = " The word layout is:"] # [doc = ""] # [doc = " ```text"] # [doc = " constant  constant  constant  constant"] # [doc = " seed      seed      seed      seed"] # [doc = " seed      seed      seed      seed"] # [doc = " counter   counter   stream_id stream_id"] # [doc = " ```"] # [doc = ""] # [doc = " This implementation uses an output buffer of sixteen `u32` words, and uses"] # [doc = " [`BlockRng`] to implement the [`TryRng`] methods."] # [doc = ""] # [doc = " [^1]: D. J. Bernstein, [*ChaCha, a variant of Salsa20*]("] # [doc = "       https://cr.yp.to/chacha.html)"] # [doc = ""] # [doc = " [^2]: [eSTREAM: the ECRYPT Stream Cipher Project]("] # [doc = "       http://www.ecrypt.eu.org/stream/)"] # [derive (Clone , Debug)] pub struct ChaCha8Rng { rng : BlockRng < ChaCha8Core > , }
+impl SeedableRng for ChaCha8Rng { type Seed = [u8 ; 32] ; # [inline] fn from_seed (seed : Self :: Seed) -> Self { let core = ChaCha8Core :: from_seed (seed) ; Self { rng : BlockRng :: new (core) , } } }
+impl TryRng for ChaCha8Rng { type Error = Infallible ; # [inline] fn try_next_u32 (& mut self) -> Result < u32 , Infallible > { Ok (self . rng . next_word ()) } # [inline] fn try_next_u64 (& mut self) -> Result < u64 , Infallible > { Ok (self . rng . next_u64_from_u32 ()) } # [inline] fn try_fill_bytes (& mut self , bytes : & mut [u8]) -> Result < () , Infallible > { Ok (self . rng . fill_bytes (bytes)) } }
+impl ChaCha8Rng { # [doc = " Get the offset from the start of the stream, in 32-bit words."] # [doc = ""] # [doc = " Since the generated blocks are 16 words (2<sup>4</sup>) long and the"] # [doc = " counter is 64-bits, the offset is a 68-bit number. Sub-word offsets are"] # [doc = " not supported, hence the result can simply be multiplied by 4 to get a"] # [doc = " byte-offset."] # [inline] pub fn get_word_pos (& self) -> u128 { let mut block_counter = self . rng . core . state . get_block_pos () ; if self . rng . word_offset () != 0 { block_counter = block_counter . wrapping_sub (BUF_BLOCKS as u64) ; } let word_pos = u128 :: from (block_counter) * u128 :: from (BLOCK_WORDS) ; (word_pos + self . rng . word_offset () as u128) % (1 << 68) } # [doc = " Set the offset from the start of the stream, in 32-bit words."] # [doc = ""] # [doc = " As with `get_word_pos`, we use a 68-bit number. Since the generator"] # [doc = " simply cycles at the end of its period (1 ZiB), we ignore the upper"] # [doc = " 60 bits."] # [inline] pub fn set_word_pos (& mut self , word_offset : u128) { let block = (word_offset / u128 :: from (BLOCK_WORDS)) as u64 ; self . rng . core . state . set_block_pos (block) ; self . rng . reset_and_skip ((word_offset % u128 :: from (BLOCK_WORDS)) as usize) ; } # [doc = " Set the stream number."] # [doc = ""] # [doc = " This is initialized to zero; 2<sup>64</sup> unique streams of output"] # [doc = " are available per seed/key."] # [doc = ""] # [doc = " Note that in order to reproduce ChaCha output with a specific 64-bit"] # [doc = " nonce, one can convert that nonce to a `u64` in little-endian fashion"] # [doc = " and pass to this function. In theory a 96-bit nonce can be used by"] # [doc = " passing the last 64-bits to this function and using the first 32-bits as"] # [doc = " the most significant half of the 64-bit counter (which may be set"] # [doc = " indirectly via `set_word_pos`), but this is not directly supported."] # [inline] pub fn set_stream (& mut self , stream : u64) { self . rng . core . state . set_nonce (stream) ; if self . rng . word_offset () != 0 { let wp = self . get_word_pos () ; self . set_word_pos (wp) ; } } # [doc = " Get the stream number."] # [inline] pub fn get_stream (& self) -> u64 { self . rng . core . state . get_nonce () } # [doc = " Get the seed."] # [inline] pub fn get_seed (& self) -> [u8 ; 32] { self . rng . core . state . get_seed () } }
+impl TryCryptoRng for ChaCha8Rng { }
+impl From < ChaCha8Core > for ChaCha8Rng { fn from (core : ChaCha8Core) -> Self { ChaCha8Rng { rng : BlockRng :: new (core) , } } }
+impl PartialEq < ChaCha8Rng > for ChaCha8Rng { fn eq (& self , rhs : & ChaCha8Rng) -> bool { let a : abstract8 :: ChaCha8Rng = self . into () ; let b : abstract8 :: ChaCha8Rng = rhs . into () ; a == b } }
+impl Eq for ChaCha8Rng { }
+# [cfg (feature = "serde")] impl Serialize for ChaCha8Rng { fn serialize < S > (& self , s : S) -> Result < S :: Ok , S :: Error > where S : Serializer , { abstract8 :: ChaCha8Rng :: from (self) . serialize (s) } }
+# [cfg (feature = "serde")] impl < 'de > Deserialize < 'de > for ChaCha8Rng { fn deserialize < D > (d : D) -> Result < Self , D :: Error > where D : Deserializer < 'de > , { abstract8 :: ChaCha8Rng :: deserialize (d) . map (| x | Self :: from (& x)) } }
+mod abstract8 { # [cfg (feature = "serde")] use serde :: { Deserialize , Serialize } ; # [derive (Debug , PartialEq , Eq)] # [cfg_attr (feature = "serde" , derive (Serialize , Deserialize))] pub (crate) struct ChaCha8Rng { seed : [u8 ; 32] , stream : u64 , word_pos : u128 , } impl From < & super :: ChaCha8Rng > for ChaCha8Rng { fn from (r : & super :: ChaCha8Rng) -> Self { Self { seed : r . get_seed () , stream : r . get_stream () , word_pos : r . get_word_pos () , } } } impl From < & ChaCha8Rng > for super :: ChaCha8Rng { fn from (a : & ChaCha8Rng) -> Self { use rand_core :: SeedableRng ; let mut r = Self :: from_seed (a . seed) ; r . set_stream (a . stream) ; r . set_word_pos (a . word_pos) ; r } } }
 
 #[cfg(test)]
 mod test {
@@ -306,7 +333,8 @@ mod test {
 
     type ChaChaRng = super::ChaCha20Rng;
 
-    #[cfg(feature = "serde")]
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[cfg(feature = "serde")]
     #[test]
     fn test_chacha_serde_roundtrip() {
         let seed = [
@@ -344,7 +372,8 @@ mod test {
     // However testing for equivalence of serialized data is difficult, and there shouldn't be any
     // reason we need to violate the stronger-than-needed condition, e.g. by changing the field
     // definition order.
-    #[cfg(feature = "serde")]
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[cfg(feature = "serde")]
     #[test]
     fn test_chacha_serde_format_stability() {
         let j = r#"{"seed":[4,8,15,16,23,42,4,8,15,16,23,42,4,8,15,16,23,42,4,8,15,16,23,42,4,8,15,16,23,42,4,8],"stream":27182818284,"word_pos":314159265359}"#;
@@ -406,7 +435,7 @@ mod test {
         let mut rng = ChaChaRng::from_seed(seed);
 
         // Skip block 0
-        for _ in 0..16 {
+        for _ in 0..16u32 {
             rng.next_u32();
         }
 
@@ -440,7 +469,7 @@ mod test {
 
         // Test block 2 by skipping block 0 and 1
         let mut rng1 = ChaChaRng::from_seed(seed);
-        for _ in 0..32 {
+        for _ in 0..32u32 {
             rng1.next_u32();
         }
         for i in results.iter_mut() {
@@ -486,7 +515,7 @@ mod test {
         let mut results = [0u32; 16];
         for i in results.iter_mut() {
             *i = rng.next_u32();
-            for _ in 0..16 {
+            for _ in 0..16u32 {
                 rng.next_u32();
             }
         }
@@ -542,16 +571,16 @@ mod test {
         ];
         let mut rng = ChaChaRng::from_seed(seed);
         let mut clone = rng.clone();
-        for _ in 0..16 {
+        for _ in 0..16u32 {
             assert_eq!(rng.next_u64(), clone.next_u64());
         }
 
         rng.set_stream(51);
-        for _ in 0..7 {
+        for _ in 0..7u32 {
             assert!(rng.next_u32() != clone.next_u32());
         }
         clone.set_stream(51); // switch part way through block
-        for _ in 7..16 {
+        for _ in 7..16u32 {
             assert_eq!(rng.next_u32(), clone.next_u32());
         }
     }
@@ -581,7 +610,7 @@ mod test {
         let mut rng = ChaChaRng::from_seed(Default::default());
         // the buffer holds the last block of the stream and the first three blocks
         rng.set_word_pos((1 << 68) - 11);
-        for _ in 0..15 {
+        for _ in 0..15u32 {
             rng.next_u32();
         }
         // reading crossed the end of the stream: now in its first block
@@ -607,7 +636,7 @@ mod test {
 
         let mut rng1 = ChaChaRng::from_seed(Default::default());
         let rng2 = &mut rng1.clone() as &mut dyn CryptoRng;
-        for _ in 0..1000 {
+        for _ in 0..1000u32 {
             assert_eq!(rng1.next_u64(), rng2.next_u64());
         }
     }

@@ -10,10 +10,6 @@
 //! The ChaCha random number generator.
 
 use ppv_lite86::{dispatch, dispatch_light128};
-// Rattle karşılığı: yardımcı fonksiyonlar `Mach: Machine` üzerinden genel değil, ppv-lite86'nın taşınabilir
-// arka ucuna bağlı (Rattle aynı ilişkili tipe iki üst trait yoluyla ulaşmayı henüz desteklemiyor).
-use ppv_lite86::generic::GenericMachine;
-use ppv_lite86::generic::machine_types as Mach;
 
 pub use ppv_lite86::Machine;
 use ppv_lite86::{
@@ -114,14 +110,14 @@ impl ChaCha {
 // This implementation is platform-independent.
 #[inline(always)]
 #[cfg(target_endian = "big")]
-fn add_pos(_m: GenericMachine, d0: Mach::u32x4, i: u64) -> Mach::u32x4 {
+fn add_pos<Mach: Machine>(_m: Mach, d0: Mach::u32x4, i: u64) -> Mach::u32x4 {
     let pos0 = ((d0.extract(1) as u64) << 32) | d0.extract(0) as u64;
     let pos = pos0.wrapping_add(i);
     d0.insert((pos >> 32) as u32, 1).insert(pos as u32, 0)
 }
 #[inline(always)]
 #[cfg(target_endian = "big")]
-fn d0123(m: GenericMachine, d: vec128_storage) -> Mach::u32x4x4 {
+fn d0123<Mach: Machine>(m: Mach, d: vec128_storage) -> Mach::u32x4x4 {
     let d0: Mach::u32x4 = m.unpack(d);
     let mut pos = ((d0.extract(1) as u64) << 32) | d0.extract(0) as u64;
     pos = pos.wrapping_add(1);
@@ -137,14 +133,14 @@ fn d0123(m: GenericMachine, d: vec128_storage) -> Mach::u32x4x4 {
 // so on LE platforms we can use native vector ops to increment it.
 #[inline(always)]
 #[cfg(target_endian = "little")]
-fn add_pos(m: GenericMachine, d: Mach::u32x4, i: u64) -> Mach::u32x4 {
+fn add_pos<Mach: Machine>(m: Mach, d: Mach::u32x4, i: u64) -> Mach::u32x4 {
     let d0: Mach::u64x2 = m.unpack(d.into());
     let incr = m.vec([i, 0]);
     m.unpack((d0 + incr).into())
 }
 #[inline(always)]
 #[cfg(target_endian = "little")]
-fn d0123(m: GenericMachine, d: vec128_storage) -> Mach::u32x4x4 {
+fn d0123<Mach: Machine>(m: Mach, d: vec128_storage) -> Mach::u32x4x4 {
     let d0: Mach::u64x2 = m.unpack(d);
     let incr =
         Mach::u64x2x4::from_lanes([m.vec([0, 0]), m.vec([1, 0]), m.vec([2, 0]), m.vec([3, 0])]);
@@ -153,8 +149,8 @@ fn d0123(m: GenericMachine, d: vec128_storage) -> Mach::u32x4x4 {
 
 #[allow(clippy::many_single_char_names)]
 #[inline(always)]
-fn refill_wide_impl(
-    m: GenericMachine,
+fn refill_wide_impl<Mach: Machine>(
+    m: Mach,
     state: &mut ChaCha,
     drounds: u32,
     out: &mut [u32; BUFSZ],
