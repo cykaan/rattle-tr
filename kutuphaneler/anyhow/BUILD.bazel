@@ -32,6 +32,7 @@ rattle_library(
         "std",
         "r2r_kanit",
     ],
+    sliced = True,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
     deps = [
