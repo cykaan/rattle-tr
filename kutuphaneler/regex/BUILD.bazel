@@ -26,3 +26,26 @@ rattle_test(
     crate = ":regex",
     proved = False,
 )
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
+rattle_library(
+    name = "regex.kanitli",
+    const_eval = True,
+    crate_features = ["rattle", "r2r_kanit", "perf", "perf-backtrack", "perf-cache", "perf-dfa", "perf-inline", "perf-literal", "perf-onepass", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//aho-corasick:aho_corasick.kanitli",
+        "//memchr:memchr.kanitli",
+        "//regex-automata:regex_automata.kanitli",
+        "//regex-syntax:regex_syntax.kanitli",
+    ],
+)
+
+rattle_test(
+    name = "regex_kanitli_test",
+    size = "large",
+    crate = ":regex.kanitli",
+)

@@ -446,7 +446,10 @@ mod inner {
         ///
         /// This is set to None when a Pool is first created, and set to Some
         /// once the first thread calls Pool::get.
+        #[cfg(not(feature = "r2r_kanit"))]
         owner_val: UnsafeCell<Option<T>>,
+        #[cfg(feature = "r2r_kanit")]
+        owner_val: Mutex<Option<Box<T>>>, // rust2rattle: sahibin gözü
     }
 
     // SAFETY: Since we want to use a Pool from multiple threads simultaneously
@@ -478,7 +481,8 @@ mod inner {
     //
     // We require `F: Send + Sync` because we call `F` at any point on demand,
     // potentially from multiple threads simultaneously.
-    unsafe impl<T: Send, F: Send + Sync> Sync for Pool<T, F> {}
+    #[cfg(not(feature = "r2r_kanit"))]
+unsafe impl<T: Send, F: Send + Sync> Sync for Pool<T, F> {}
 
     // If T is UnwindSafe, then since we provide exclusive access to any
     // particular value in the pool, the pool should therefore also be
@@ -560,7 +564,10 @@ mod inner {
                 stacks.push(CacheLine(Mutex::new(vec![])));
             }
             let owner = AtomicUsize::new(THREAD_ID_UNOWNED);
-            let owner_val = UnsafeCell::new(None); // init'd on first access
+            #[cfg(not(feature = "r2r_kanit"))]
+        let owner_val = UnsafeCell::new(None);
+        #[cfg(feature = "r2r_kanit")]
+        let owner_val = Mutex::new(None); // init'd on first access
             Pool { create, stacks, owner, owner_val }
         }
     }
@@ -627,7 +634,10 @@ mod inner {
                     // the owner and that this is the only such thread that
                     // can reach here. Thus, there is no data race.
                     unsafe {
-                        *self.owner_val.get() = Some((self.create)());
+                        #[cfg(not(feature = "r2r_kanit"))]
+{ *self.owner_val.get() = Some((self.create)()); }
+#[cfg(feature = "r2r_kanit")]
+{ self.r2r_keep(Box::new((self.create)())); }
                     }
                     return self.guard_owned(caller);
                 }
@@ -687,16 +697,32 @@ mod inner {
             }
         }
 
+        #[cfg(feature = "r2r_kanit")]
+        fn r2r_keep(&self, value: Box<T>) {
+            match self.owner_val.lock() {
+                Ok(mut slot) => *slot = Some(value),
+                Err(e) => *e.into_inner() = Some(value),
+            }
+        }
+
         /// Create a guard that represents the special owned T.
         #[inline]
         fn guard_owned(&self, caller: usize) -> PoolGuard<'_, T, F> {
-            PoolGuard { pool: self, value: Err(caller), discard: false }
+            #[cfg(not(feature = "r2r_kanit"))]
+{ PoolGuard { pool: self, value: Err(caller), discard: false } }
+#[cfg(feature = "r2r_kanit")]
+{ let kept = match self.owner_val.lock() { Ok(mut slot) => slot.take(), Err(e) => e.into_inner().take() };
+                let value = match kept { Some(value) => value, None => Box::new((self.create)()) };
+                PoolGuard { pool: self, value: Ok(value), discard: false, owner: caller } }
         }
 
         /// Create a guard that contains a value from the pool's stack.
         #[inline]
         fn guard_stack(&self, value: Box<T>) -> PoolGuard<'_, T, F> {
-            PoolGuard { pool: self, value: Ok(value), discard: false }
+            #[cfg(not(feature = "r2r_kanit"))]
+{ PoolGuard { pool: self, value: Ok(value), discard: false } }
+#[cfg(feature = "r2r_kanit")]
+{ PoolGuard { pool: self, value: Ok(value), discard: false, owner: THREAD_ID_UNOWNED } }
         }
 
         /// Create a guard that contains a value from the pool's stack with an
@@ -704,7 +730,10 @@ mod inner {
         /// into the pool.
         #[inline]
         fn guard_stack_transient(&self, value: Box<T>) -> PoolGuard<'_, T, F> {
-            PoolGuard { pool: self, value: Ok(value), discard: true }
+            #[cfg(not(feature = "r2r_kanit"))]
+{ PoolGuard { pool: self, value: Ok(value), discard: true } }
+#[cfg(feature = "r2r_kanit")]
+{ PoolGuard { pool: self, value: Ok(value), discard: true, owner: THREAD_ID_UNOWNED } }
         }
     }
 
@@ -733,6 +762,8 @@ mod inner {
         /// under contention, we tend to create more values instead of waiting
         /// for access to a stack of existing values.)
         discard: bool,
+        #[cfg(feature = "r2r_kanit")]
+        owner: usize,
     }
 
     impl<'a, T: Send, F: Fn() -> T> PoolGuard<'a, T, F> {
@@ -756,7 +787,10 @@ mod inner {
                     // the pool. This is a sanity check to make sure we didn't
                     // break an internal invariant.
                     debug_assert_ne!(THREAD_ID_DROPPED, id);
-                    (*self.pool.owner_val.get()).as_ref().unwrap_unchecked()
+                    #[cfg(not(feature = "r2r_kanit"))]
+{ crate::__r2r_denetim::some((*self.pool.owner_val.get()).as_ref()) }
+#[cfg(feature = "r2r_kanit")]
+{ unreachable!() }
                 },
             }
         }
@@ -781,7 +815,10 @@ mod inner {
                     // the pool. This is a sanity check to make sure we didn't
                     // break an internal invariant.
                     debug_assert_ne!(THREAD_ID_DROPPED, id);
-                    (*self.pool.owner_val.get()).as_mut().unwrap_unchecked()
+                    #[cfg(not(feature = "r2r_kanit"))]
+{ crate::__r2r_denetim::some((*self.pool.owner_val.get()).as_mut()) }
+#[cfg(feature = "r2r_kanit")]
+{ unreachable!() }
                 },
             }
         }
@@ -804,6 +841,12 @@ mod inner {
         fn put_imp(&mut self) {
             match core::mem::replace(&mut self.value, Err(THREAD_ID_DROPPED)) {
                 Ok(value) => {
+                    #[cfg(feature = "r2r_kanit")]
+                    if self.owner != THREAD_ID_UNOWNED {
+                        self.pool.r2r_keep(value);
+                        self.pool.owner.store(self.owner, Ordering::Release);
+                        return;
+                    }
                     // If we were told to discard this value then don't bother
                     // trying to put it back into the pool. This occurs when
                     // the pop operation failed to acquire a lock and we

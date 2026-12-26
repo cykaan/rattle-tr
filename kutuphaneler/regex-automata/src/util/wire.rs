@@ -156,29 +156,34 @@ impl DeserializeError {
         DeserializeError(DeserializeErrorKind::Generic { msg })
     }
 
-    pub(crate) fn buffer_too_small(what: &'static str) -> DeserializeError {
+    #[cfg(not(feature = "r2r_kanit"))]
+pub(crate) fn buffer_too_small(what: &'static str) -> DeserializeError {
         DeserializeError(DeserializeErrorKind::BufferTooSmall { what })
     }
 
-    fn invalid_usize(what: &'static str) -> DeserializeError {
+    #[cfg(not(feature = "r2r_kanit"))]
+fn invalid_usize(what: &'static str) -> DeserializeError {
         DeserializeError(DeserializeErrorKind::InvalidUsize { what })
     }
 
-    fn version_mismatch(expected: u32, found: u32) -> DeserializeError {
+    #[cfg(not(feature = "r2r_kanit"))]
+fn version_mismatch(expected: u32, found: u32) -> DeserializeError {
         DeserializeError(DeserializeErrorKind::VersionMismatch {
             expected,
             found,
         })
     }
 
-    fn endian_mismatch(expected: u32, found: u32) -> DeserializeError {
+    #[cfg(not(feature = "r2r_kanit"))]
+fn endian_mismatch(expected: u32, found: u32) -> DeserializeError {
         DeserializeError(DeserializeErrorKind::EndianMismatch {
             expected,
             found,
         })
     }
 
-    fn alignment_mismatch(
+    #[cfg(not(feature = "r2r_kanit"))]
+fn alignment_mismatch(
         alignment: usize,
         address: usize,
     ) -> DeserializeError {
@@ -192,18 +197,21 @@ impl DeserializeError {
         DeserializeError(DeserializeErrorKind::LabelMismatch { expected })
     }
 
-    fn arithmetic_overflow(what: &'static str) -> DeserializeError {
+    #[cfg(not(feature = "r2r_kanit"))]
+fn arithmetic_overflow(what: &'static str) -> DeserializeError {
         DeserializeError(DeserializeErrorKind::ArithmeticOverflow { what })
     }
 
-    fn pattern_id_error(
+    #[cfg(not(feature = "r2r_kanit"))]
+fn pattern_id_error(
         err: PatternIDError,
         what: &'static str,
     ) -> DeserializeError {
         DeserializeError(DeserializeErrorKind::PatternID { err, what })
     }
 
-    pub(crate) fn state_id_error(
+    #[cfg(not(feature = "r2r_kanit"))]
+pub(crate) fn state_id_error(
         err: StateIDError,
         what: &'static str,
     ) -> DeserializeError {
@@ -261,6 +269,7 @@ impl core::fmt::Display for DeserializeError {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Safely converts a `&[u32]` to `&[StateID]` with zero cost.
 #[cfg_attr(feature = "perf-inline", inline(always))]
 pub(crate) fn u32s_to_state_ids(slice: &[u32]) -> &[StateID] {
@@ -277,6 +286,7 @@ pub(crate) fn u32s_to_state_ids(slice: &[u32]) -> &[StateID] {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Safely converts a `&mut [u32]` to `&mut [StateID]` with zero cost.
 pub(crate) fn u32s_to_state_ids_mut(slice: &mut [u32]) -> &mut [StateID] {
     // SAFETY: This is safe because StateID is defined to have the same memory
@@ -292,6 +302,7 @@ pub(crate) fn u32s_to_state_ids_mut(slice: &mut [u32]) -> &mut [StateID] {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Safely converts a `&[u32]` to `&[PatternID]` with zero cost.
 #[cfg_attr(feature = "perf-inline", inline(always))]
 pub(crate) fn u32s_to_pattern_ids(slice: &[u32]) -> &[PatternID] {
@@ -308,6 +319,7 @@ pub(crate) fn u32s_to_pattern_ids(slice: &[u32]) -> &[PatternID] {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Checks that the given slice has an alignment that matches `T`.
 ///
 /// This is useful for checking that a slice has an appropriate alignment
@@ -324,6 +336,7 @@ pub(crate) fn check_alignment<T>(
     Err(DeserializeError::alignment_mismatch(alignment, address))
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Reads a possibly empty amount of padding, up to 7 bytes, from the beginning
 /// of the given slice. All padding bytes must be NUL bytes.
 ///
@@ -341,6 +354,7 @@ pub(crate) fn skip_initial_padding(slice: &[u8]) -> usize {
     nread
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Allocate a byte buffer of the given size, along with some initial padding
 /// such that `buf[padding..]` has the same alignment as `T`, where the
 /// alignment of `T` must be at most `8`. In particular, callers should treat
@@ -477,6 +491,7 @@ pub(crate) fn write_label_len(label: &str) -> usize {
     label_len + padding_len(label_len)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Reads the endianness check from the beginning of the given slice and
 /// confirms that the endianness of the serialized object matches the expected
 /// endianness. If the slice is too small or if the endianness check fails,
@@ -494,6 +509,7 @@ pub(crate) fn read_endianness_check(
     Ok(nr)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Writes 0xFEFF as an integer using the given endianness.
 ///
 /// This is useful for writing into the header of a serialized object. It can
@@ -512,11 +528,13 @@ pub(crate) fn write_endianness_check<E: Endian>(
     Ok(nwrite)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Returns the number of bytes written by the endianness check.
 pub(crate) fn write_endianness_check_len() -> usize {
     size_of::<u32>()
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Reads a version number from the beginning of the given slice and confirms
 /// that is matches the expected version number given. If the slice is too
 /// small or if the version numbers aren't equivalent, this returns an error.
@@ -538,6 +556,7 @@ pub(crate) fn read_version(
     Ok(nr)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Writes the given version number to the beginning of the given slice.
 ///
 /// This is useful for writing into the header of a serialized object. It can
@@ -557,11 +576,13 @@ pub(crate) fn write_version<E: Endian>(
     Ok(nwrite)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Returns the number of bytes written by writing the version number.
 pub(crate) fn write_version_len() -> usize {
     size_of::<u32>()
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Reads a pattern ID from the given slice. If the slice has insufficient
 /// length, then this panics. If the deserialized integer exceeds the pattern
 /// ID limit for the current target, then this returns an error.
@@ -590,6 +611,7 @@ pub(crate) fn read_pattern_id_unchecked(slice: &[u8]) -> (PatternID, usize) {
     (pid, PatternID::SIZE)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Write the given pattern ID to the beginning of the given slice of bytes
 /// using the specified endianness. The given slice must have length at least
 /// `PatternID::SIZE`, or else this panics. Upon success, the total number of
@@ -602,6 +624,7 @@ pub(crate) fn write_pattern_id<E: Endian>(
     PatternID::SIZE
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Attempts to read a state ID from the given slice. If the slice has an
 /// insufficient number of bytes or if the state ID exceeds the limit for
 /// the current target, then this returns an error.
@@ -617,6 +640,7 @@ pub(crate) fn try_read_state_id(
     read_state_id(slice, what)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Reads a state ID from the given slice. If the slice has insufficient
 /// length, then this panics. If the deserialized integer exceeds the state ID
 /// limit for the current target, then this returns an error.
@@ -633,6 +657,7 @@ pub(crate) fn read_state_id(
     Ok((sid, StateID::SIZE))
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Reads a state ID from the given slice. If the slice has insufficient
 /// length, then this panics. Otherwise, the deserialized integer is assumed
 /// to be a valid state ID.
@@ -645,6 +670,7 @@ pub(crate) fn read_state_id_unchecked(slice: &[u8]) -> (StateID, usize) {
     (sid, StateID::SIZE)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Write the given state ID to the beginning of the given slice of bytes
 /// using the specified endianness. The given slice must have length at least
 /// `StateID::SIZE`, or else this panics. Upon success, the total number of
@@ -657,6 +683,7 @@ pub(crate) fn write_state_id<E: Endian>(
     StateID::SIZE
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Try to read a u16 as a usize from the beginning of the given slice in
 /// native endian format. If the slice has fewer than 2 bytes or if the
 /// deserialized number cannot be represented by usize, then this returns an
@@ -676,6 +703,7 @@ pub(crate) fn try_read_u16_as_usize(
     })
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Try to read a u32 as a usize from the beginning of the given slice in
 /// native endian format. If the slice has fewer than 4 bytes or if the
 /// deserialized number cannot be represented by usize, then this returns an
@@ -695,6 +723,7 @@ pub(crate) fn try_read_u32_as_usize(
     })
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Try to read a u16 from the beginning of the given slice in native endian
 /// format. If the slice has fewer than 2 bytes, then this returns an error.
 /// The error message will include the `what` description of what is being
@@ -710,6 +739,7 @@ pub(crate) fn try_read_u16(
     Ok((read_u16(slice), size_of::<u16>()))
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Try to read a u32 from the beginning of the given slice in native endian
 /// format. If the slice has fewer than 4 bytes, then this returns an error.
 /// The error message will include the `what` description of what is being
@@ -725,6 +755,7 @@ pub(crate) fn try_read_u32(
     Ok((read_u32(slice), size_of::<u32>()))
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Try to read a u128 from the beginning of the given slice in native endian
 /// format. If the slice has fewer than 16 bytes, then this returns an error.
 /// The error message will include the `what` description of what is being
@@ -740,6 +771,7 @@ pub(crate) fn try_read_u128(
     Ok((read_u128(slice), size_of::<u128>()))
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Read a u16 from the beginning of the given slice in native endian format.
 /// If the slice has fewer than 2 bytes, then this panics.
 ///
@@ -762,6 +794,7 @@ pub(crate) fn read_u32(slice: &[u8]) -> u32 {
     u32::from_ne_bytes(bytes)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Read a u128 from the beginning of the given slice in native endian format.
 /// If the slice has fewer than 16 bytes, then this panics.
 pub(crate) fn read_u128(slice: &[u8]) -> u128 {
@@ -769,6 +802,7 @@ pub(crate) fn read_u128(slice: &[u8]) -> u128 {
     u128::from_ne_bytes(bytes)
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Checks that the given slice has some minimal length. If it's smaller than
 /// the bound given, then a "buffer too small" error is returned with `what`
 /// describing what the buffer represents.
@@ -783,6 +817,7 @@ pub(crate) fn check_slice_len<T>(
     Ok(())
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Multiply the given numbers, and on overflow, return an error that includes
 /// 'what' in the error message.
 ///
@@ -798,6 +833,7 @@ pub(crate) fn mul(
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Add the given numbers, and on overflow, return an error that includes
 /// 'what' in the error message.
 ///
@@ -813,6 +849,7 @@ pub(crate) fn add(
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Shift `a` left by `b`, and on overflow, return an error that includes
 /// 'what' in the error message.
 ///
@@ -842,7 +879,8 @@ pub(crate) fn padding_len(non_padding_len: usize) -> usize {
 /// This is similar to what byteorder provides, but we only need a very small
 /// subset.
 pub(crate) trait Endian {
-    /// Writes a u16 to the given destination buffer in a particular
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Writes a u16 to the given destination buffer in a particular
     /// endianness. If the destination buffer has a length smaller than 2, then
     /// this panics.
     fn write_u16(n: u16, dst: &mut [u8]);
@@ -852,7 +890,8 @@ pub(crate) trait Endian {
     /// this panics.
     fn write_u32(n: u32, dst: &mut [u8]);
 
-    /// Writes a u128 to the given destination buffer in a particular
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Writes a u128 to the given destination buffer in a particular
     /// endianness. If the destination buffer has a length smaller than 16,
     /// then this panics.
     fn write_u128(n: u128, dst: &mut [u8]);
@@ -869,7 +908,8 @@ pub(crate) type NE = LE;
 pub(crate) type NE = BE;
 
 impl Endian for LE {
-    fn write_u16(n: u16, dst: &mut [u8]) {
+    #[cfg(not(feature = "r2r_kanit"))]
+fn write_u16(n: u16, dst: &mut [u8]) {
         dst[..2].copy_from_slice(&n.to_le_bytes());
     }
 
@@ -877,11 +917,13 @@ impl Endian for LE {
         dst[..4].copy_from_slice(&n.to_le_bytes());
     }
 
-    fn write_u128(n: u128, dst: &mut [u8]) {
+    #[cfg(not(feature = "r2r_kanit"))]
+fn write_u128(n: u128, dst: &mut [u8]) {
         dst[..16].copy_from_slice(&n.to_le_bytes());
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl Endian for BE {
     fn write_u16(n: u16, dst: &mut [u8]) {
         dst[..2].copy_from_slice(&n.to_be_bytes());

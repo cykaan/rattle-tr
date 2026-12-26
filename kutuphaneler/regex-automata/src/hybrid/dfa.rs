@@ -1421,7 +1421,7 @@ impl DFA {
         debug_assert!(!current.is_tagged());
         let class = usize::from(self.classes.get(input));
         let offset = current.as_usize_unchecked() + class;
-        *cache.trans.get_unchecked(offset)
+        *crate::__r2r_denetim::get(&cache.trans, offset)
     }
 
     /// Transitions from the current state to the next state for the special

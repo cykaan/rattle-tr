@@ -3210,7 +3210,7 @@ unsafe impl<T: AsRef<[u32]>> Automaton for DFA<T> {
         // confirmed by codegen, please file an issue. ---AG
         let class = self.byte_classes().get(byte);
         let o = current.as_usize() + usize::from(class);
-        let next = *self.trans().get_unchecked(o);
+        let next = *crate::__r2r_denetim::get(&self.trans(), o);
         next
     }
 

@@ -257,7 +257,8 @@ impl StartByteMap {
         self.map[usize::from(byte)]
     }
 
-    /// Deserializes a byte class map from the given slice. If the slice is of
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Deserializes a byte class map from the given slice. If the slice is of
     /// insufficient length or otherwise contains an impossible mapping, then
     /// an error is returned. Upon success, the number of bytes read along with
     /// the map are returned. The number of bytes read is always a multiple of
@@ -280,7 +281,8 @@ impl StartByteMap {
         Ok((StartByteMap { map }, 256))
     }
 
-    /// Writes this map to the given byte buffer. if the given buffer is too
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Writes this map to the given byte buffer. if the given buffer is too
     /// small, then an error is returned. Upon success, the total number of
     /// bytes written is returned. The number of bytes written is guaranteed to
     /// be a multiple of 8.
@@ -298,7 +300,8 @@ impl StartByteMap {
         Ok(nwrite)
     }
 
-    /// Returns the total number of bytes written by `write_to`.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Returns the total number of bytes written by `write_to`.
     pub(crate) fn write_to_len(&self) -> usize {
         256
     }
@@ -369,7 +372,8 @@ pub(crate) enum Start {
 }
 
 impl Start {
-    /// Return the starting state corresponding to the given integer. If no
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Return the starting state corresponding to the given integer. If no
     /// starting state exists for the given integer, then None is returned.
     pub(crate) fn from_usize(n: usize) -> Option<Start> {
         match n {

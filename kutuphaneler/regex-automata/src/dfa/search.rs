@@ -58,7 +58,7 @@ fn find_fwd_imp<A: Automaton + ?Sized>(
     // is clearer in the code below.
     macro_rules! next_unchecked {
         ($sid:expr, $at:expr) => {{
-            let byte = *input.haystack().get_unchecked($at);
+            let byte = *crate::__r2r_denetim::get(&input.haystack(), $at);
             dfa.next_state_unchecked($sid, byte)
         }};
     }
@@ -230,7 +230,7 @@ fn find_rev_imp<A: Automaton + ?Sized>(
     let mut at = input.end() - 1;
     macro_rules! next_unchecked {
         ($sid:expr, $at:expr) => {{
-            let byte = *input.haystack().get_unchecked($at);
+            let byte = *crate::__r2r_denetim::get(&input.haystack(), $at);
             dfa.next_state_unchecked($sid, byte)
         }};
     }

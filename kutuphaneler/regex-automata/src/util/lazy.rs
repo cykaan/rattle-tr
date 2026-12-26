@@ -104,6 +104,7 @@ mod lazy {
 
     use alloc::boxed::Box;
 
+    #[cfg(not(feature = "r2r_kanit"))]
     /// A non-std lazy initialized value.
     ///
     /// This might run the initialization function more than once, but will
@@ -141,8 +142,10 @@ mod lazy {
     //
     // It's not clear whether we need F: Send+Sync for Lazy to be Sync. But
     // we're conservative for now and keep both.
+    #[cfg(not(feature = "r2r_kanit"))]
     unsafe impl<T: Send + Sync, F: Send + Sync> Sync for Lazy<T, F> {}
 
+    #[cfg(not(feature = "r2r_kanit"))]
     impl<T, F> Lazy<T, F> {
         /// Create a new alloc but non-std lazy value that is racily
         /// initialized. That is, the 'create' function may be called more than
@@ -156,6 +159,7 @@ mod lazy {
         }
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     impl<T, F: Fn() -> T> Lazy<T, F> {
         /// Get the underlying lazy value. If it hasn't been initialized
         /// yet, then always attempt to initialize it (even if some other
@@ -210,6 +214,7 @@ mod lazy {
         }
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     impl<T, F> Drop for Lazy<T, F> {
         fn drop(&mut self) {
             let ptr = *self.data.get_mut();
@@ -218,6 +223,40 @@ mod lazy {
                 // we have exclusive access, there are no races to worry about.
                 drop(unsafe { Box::from_raw(ptr) });
             }
+        }
+    }
+
+    // rust2rattle: kanıtlı hedefte değer ham göstericide değil, `OnceLock`'ta. Yarışta ilk konan kalır.
+    #[cfg(feature = "r2r_kanit")]
+    pub(super) struct Lazy<T, F> {
+        data: ::std::sync::OnceLock<T>,
+        create: F,
+    }
+
+    #[cfg(feature = "r2r_kanit")]
+    impl<T, F> Lazy<T, F> {
+        pub(super) const fn new(create: F) -> Lazy<T, F> {
+            Lazy { data: ::std::sync::OnceLock::new(), create }
+        }
+    }
+
+    #[cfg(feature = "r2r_kanit")]
+    impl<T, F: Fn() -> T> Lazy<T, F> {
+        pub(super) fn get(&self) -> &T {
+            if let Some(data) = self.data.get() {
+                return data;
+            }
+            // Kurulum kilit dışında: kendini çağırırsa takılmaz.
+            let data = (self.create)();
+            let _ = self.data.set(data);
+            match self.data.get() {
+                Some(data) => data,
+                None => unreachable!(),
+            }
+        }
+
+        fn poll(&self) -> Option<&T> {
+            self.data.get()
         }
     }
 }

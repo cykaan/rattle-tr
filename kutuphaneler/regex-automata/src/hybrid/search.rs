@@ -64,7 +64,7 @@ fn find_fwd_imp(
     // is clearer in the code below.
     macro_rules! next_unchecked {
         ($sid:expr, $at:expr) => {{
-            let byte = *input.haystack().get_unchecked($at);
+            let byte = *crate::__r2r_denetim::get(&input.haystack(), $at);
             dfa.next_state_untagged_unchecked(cache, $sid, byte)
         }};
     }
@@ -337,7 +337,7 @@ fn find_rev_imp(
     let mut at = input.end() - 1;
     macro_rules! next_unchecked {
         ($sid:expr, $at:expr) => {{
-            let byte = *input.haystack().get_unchecked($at);
+            let byte = *crate::__r2r_denetim::get(&input.haystack(), $at);
             dfa.next_state_untagged_unchecked(cache, $sid, byte)
         }};
     }

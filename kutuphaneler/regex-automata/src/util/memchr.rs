@@ -13,12 +13,14 @@ pub(super) mod inner {
         memchr::memchr(n1, haystack)
     }
 
-    #[cfg_attr(feature = "perf-inline", inline(always))]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[cfg_attr(feature = "perf-inline", inline(always))]
     pub(crate) fn memchr2(n1: u8, n2: u8, haystack: &[u8]) -> Option<usize> {
         memchr::memchr2(n1, n2, haystack)
     }
 
-    #[cfg_attr(feature = "perf-inline", inline(always))]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[cfg_attr(feature = "perf-inline", inline(always))]
     pub(crate) fn memchr3(
         n1: u8,
         n2: u8,
@@ -28,17 +30,20 @@ pub(super) mod inner {
         memchr::memchr3(n1, n2, n3, haystack)
     }
 
-    #[cfg_attr(feature = "perf-inline", inline(always))]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[cfg_attr(feature = "perf-inline", inline(always))]
     pub(crate) fn memrchr(n1: u8, haystack: &[u8]) -> Option<usize> {
         memchr::memrchr(n1, haystack)
     }
 
-    #[cfg_attr(feature = "perf-inline", inline(always))]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[cfg_attr(feature = "perf-inline", inline(always))]
     pub(crate) fn memrchr2(n1: u8, n2: u8, haystack: &[u8]) -> Option<usize> {
         memchr::memrchr2(n1, n2, haystack)
     }
 
-    #[cfg_attr(feature = "perf-inline", inline(always))]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[cfg_attr(feature = "perf-inline", inline(always))]
     pub(crate) fn memrchr3(
         n1: u8,
         n2: u8,

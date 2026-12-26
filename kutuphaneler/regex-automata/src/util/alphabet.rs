@@ -233,7 +233,8 @@ impl ByteClasses {
         classes
     }
 
-    /// Deserializes a byte class map from the given slice. If the slice is of
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Deserializes a byte class map from the given slice. If the slice is of
     /// insufficient length or otherwise contains an impossible mapping, then
     /// an error is returned. Upon success, the number of bytes read along with
     /// the map are returned. The number of bytes read is always a multiple of
@@ -259,7 +260,8 @@ impl ByteClasses {
         Ok((classes, 256))
     }
 
-    /// Writes this byte class map to the given byte buffer. if the given
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Writes this byte class map to the given byte buffer. if the given
     /// buffer is too small, then an error is returned. Upon success, the total
     /// number of bytes written is returned. The number of bytes written is
     /// guaranteed to be a multiple of 8.
@@ -278,7 +280,8 @@ impl ByteClasses {
         Ok(nwrite)
     }
 
-    /// Returns the total number of bytes written by `write_to`.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Returns the total number of bytes written by `write_to`.
     pub(crate) fn write_to_len(&self) -> usize {
         256
     }
@@ -801,7 +804,8 @@ impl ByteSet {
         self.bits.0 == [0, 0]
     }
 
-    /// Deserializes a byte set from the given slice. If the slice is of
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Deserializes a byte set from the given slice. If the slice is of
     /// incorrect length or is otherwise malformed, then an error is returned.
     /// Upon success, the number of bytes read along with the set are returned.
     /// The number of bytes read is always a multiple of 8.
@@ -820,7 +824,8 @@ impl ByteSet {
         Ok((ByteSet { bits: BitSet([low, high]) }, nread))
     }
 
-    /// Writes this byte set to the given byte buffer. If the given buffer is
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Writes this byte set to the given byte buffer. If the given buffer is
     /// too small, then an error is returned. Upon success, the total number of
     /// bytes written is returned. The number of bytes written is guaranteed to
     /// be a multiple of 8.
@@ -848,7 +853,8 @@ impl ByteSet {
         Ok(nw)
     }
 
-    /// Returns the total number of bytes written by `write_to`.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Returns the total number of bytes written by `write_to`.
     pub(crate) fn write_to_len(&self) -> usize {
         2 * core::mem::size_of::<u128>()
     }

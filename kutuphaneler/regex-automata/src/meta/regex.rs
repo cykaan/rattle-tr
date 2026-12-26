@@ -2184,6 +2184,7 @@ impl<'r, 'h> Iterator for FindMatches<'r, 'h> {
     }
 
     #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         // If all we care about is a count of matches, then we only need to
         // find the end position of each match. This can give us a 2x perf
@@ -2258,6 +2259,7 @@ impl<'r, 'h> Iterator for CapturesMatches<'r, 'h> {
     }
 
     #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         let CapturesMatches { re, mut cache, it, .. } = self;
         // This does the deref for PoolGuard once instead of every iter.
@@ -3815,13 +3817,14 @@ impl Builder {
     }
 }
 
-#[cfg(all(test, not(feature = "rattle")))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[cfg(all(test, not(feature = "rattle")))] // rattle-tr: test bağımlılığı Rattle'da yok
 mod tests {
     use super::*;
 
     // I found this in the course of building out the benchmark suite for
     // rebar.
-    #[test]
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[test]
     fn regression_suffix_literal_count() {
         let _ = env_logger::try_init();
 

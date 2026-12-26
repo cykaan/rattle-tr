@@ -2264,6 +2264,7 @@ impl<'r, 'h> Iterator for Matches<'r, 'h> {
     }
 
     #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         // This can actually be up to 2x faster than calling `next()` until
         // completion, because counting matches when using a DFA only requires
@@ -2311,6 +2312,7 @@ impl<'r, 'h> Iterator for CaptureMatches<'r, 'h> {
     }
 
     #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         // This can actually be up to 2x faster than calling `next()` until
         // completion, because counting matches when using a DFA only requires
@@ -2419,6 +2421,7 @@ impl<'r> Iterator for CaptureNames<'r> {
     }
 
     #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         self.0.count()
     }
@@ -2466,6 +2469,7 @@ impl<'c, 'h> Iterator for SubCaptureMatches<'c, 'h> {
     }
 
     #[inline]
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         self.it.count()
     }
@@ -2633,6 +2637,14 @@ where
 {
     fn replace_append(&mut self, caps: &Captures<'_>, dst: &mut Vec<u8>) {
         dst.extend_from_slice((*self)(caps).as_ref());
+    }
+
+    fn no_expansion<'r>(&'r mut self) -> Option<Cow<'r, [u8]>> {
+        None
+    }
+
+    fn by_ref<'r>(&'r mut self) -> ReplacerRef<'r, Self> {
+        ReplacerRef(self)
     }
 }
 

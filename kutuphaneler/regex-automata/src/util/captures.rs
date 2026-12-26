@@ -1272,6 +1272,7 @@ impl<'a> Iterator for CapturesPatternIter<'a> {
         self.names.size_hint()
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         self.names.count()
     }
@@ -2498,6 +2499,7 @@ impl<'a> Iterator for GroupInfoPatternNames<'a> {
         self.it.size_hint()
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     fn count(self) -> usize {
         self.it.count()
     }

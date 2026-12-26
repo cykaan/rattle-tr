@@ -763,14 +763,14 @@ index_type_impls!(StateID, StateIDError, StateIDIter, WithStateIDIter);
 pub(crate) trait IteratorIndexExt: Iterator {
     fn with_pattern_ids(self) -> WithPatternIDIter<Self>
     where
-        Self: Sized + ExactSizeIterator,
+        Self: Iterator + Sized + ExactSizeIterator,
     {
         WithPatternIDIter::new(self)
     }
 
     fn with_state_ids(self) -> WithStateIDIter<Self>
     where
-        Self: Sized + ExactSizeIterator,
+        Self: Iterator + Sized + ExactSizeIterator,
     {
         WithStateIDIter::new(self)
     }
