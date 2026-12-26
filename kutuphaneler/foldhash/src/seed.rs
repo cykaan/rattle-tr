@@ -24,7 +24,10 @@ pub(crate) fn gen_per_hasher_seed() -> u64 {
     // different threads have different seeds, with as side benefit that
     // stack address randomization gives us further non-determinism.
     let mut per_hasher_seed = 0;
+    #[cfg(not(feature = "r2r_kanit"))]
     let stack_ptr = core::ptr::addr_of!(per_hasher_seed) as u64;
+    #[cfg(feature = "r2r_kanit")]
+    let stack_ptr = r2r_random();
     per_hasher_seed = stack_ptr;
 
     // If we have the standard library available we use a thread-local
@@ -131,6 +134,7 @@ impl SharedSeed {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(target_has_atomic = "8")]
 mod global {
     use super::*;
@@ -262,6 +266,7 @@ mod global {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(not(target_has_atomic = "8"))]
 mod global {
     use super::*;
@@ -283,3 +288,39 @@ mod global {
 }
 
 pub(crate) use global::GlobalSeed;
+
+/// rust2rattle: kanıtlı hedefte rastgelelik std'nin her seferinde farklı tohumundan.
+#[cfg(feature = "r2r_kanit")]
+fn r2r_random() -> u64 {
+    use ::std::hash::{BuildHasher, Hasher};
+    ::std::collections::hash_map::RandomState::new().build_hasher().finish()
+}
+
+#[cfg(feature = "r2r_kanit")]
+mod global {
+    use super::*;
+
+    static GLOBAL_SEED: ::std::sync::OnceLock<SharedSeed> = ::std::sync::OnceLock::new();
+
+    /// An object representing an initialized global seed.
+    #[derive(Copy, Clone, Debug)]
+    pub struct GlobalSeed {
+        // So we can't accidentally type GlobalSeed { } within this crate.
+        _no_accidental_unsafe_init: (),
+    }
+
+    impl GlobalSeed {
+        pub fn new() -> Self {
+            GLOBAL_SEED.get_or_init(first);
+            Self { _no_accidental_unsafe_init: () }
+        }
+
+        pub fn get(self) -> &'static SharedSeed {
+            GLOBAL_SEED.get_or_init(first)
+        }
+    }
+
+    fn first() -> SharedSeed {
+        SharedSeed::from_u64(r2r_random())
+    }
+}

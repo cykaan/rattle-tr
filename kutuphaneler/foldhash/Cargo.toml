@@ -41,6 +41,7 @@ license = "Zlib"
 repository = "https://github.com/orlp/foldhash"
 
 [features]
+r2r_kanit = []
 rattle = []
 default = ["std"]
 nightly = []
@@ -80,6 +81,6 @@ version = "1.8"
 [profile.release]
 lto = "thin"
 
-# rust2rattle: Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
+# rust2rattle: `r2r_rustc`, Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(r2r_rustc)'] }
