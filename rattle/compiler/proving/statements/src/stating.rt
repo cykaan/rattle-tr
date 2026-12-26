@@ -7,7 +7,7 @@ ghost { from Rattle.antt.specs.Panics use AnttMayPanic };
 
 mod parts;
 
-use crate::callable::sharing::Shared;
+use crate::callable::sharing::{OfTraits, Shared};
 use crate::clauses::is_marked;
 use crate::closures::paths::{self, PathBody};
 use crate::data::marked_type;
@@ -49,6 +49,7 @@ pub struct Stated {
     pub inductions: Vec<ItemId>,
     /// Only while the items are being stated.
     pub shared: Option<Shared>,
+    pub of_traits: OfTraits,
     /// Every project that reads a clause has to withhold these.
     pub declared: Declared,
     /// The items that are missing from them, in whole or in part.
@@ -195,6 +196,7 @@ pub fn state_items<'a>(
         tied: Vec::new(),
         inductions: Vec::new(),
         shared: None,
+        of_traits: OfTraits::new(),
         declared: Declared::new(),
         errors,
     };
@@ -470,6 +472,7 @@ pub fn state_closures(
             stated.errors.push((item.id(), written.location(), error));
         }
     }
+    stated.of_traits = OfTraits::new();
 }
 
 /// The marks and the ghost parameters that an item's closures have. A constant or a static never calls its

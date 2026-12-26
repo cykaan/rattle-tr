@@ -582,9 +582,8 @@ impl<'w, 'a> Function<'w, 'a> {
 
             // A closure's contract is for proofs alone, which can cite the definitions of the traits' crates.
             if matches!(self.library.of_item(written.item), Library::Closures)
-                && let Some(shared) = &mut stated.shared
                 && let Some(term) =
-                    shared.by_definition(written.summaries, &mut self.terms, constraint)
+                    stated.of_traits.by_definition(written.summaries, &mut self.terms, constraint)
             {
                 constraints.push(term);
                 cites.push(Vec::new());

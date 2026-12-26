@@ -6,7 +6,7 @@
 ghost { from Rattle.antt.specs.Panics use AnttMayPanic };
 
 use super::{Located, Stated, state_located};
-use crate::callable::sharing::Shared;
+use crate::callable::sharing::{OfTraits, Shared};
 use crate::{Declared, Summaries};
 use antt::Module;
 use base::ItemId;
@@ -34,6 +34,7 @@ pub(super) fn state_all<'a>(
         state_round(summaries, all, these, descriptions, stated, pool);
     }
     stated.define_shared();
+    stated.of_traits = OfTraits::new();
 }
 
 /// Each part defines anew what its contracts share, which can be far larger than the contracts. So only some
@@ -60,6 +61,7 @@ fn state_round<'a>(
             if let Some(shared) = &mut part.shared {
                 shared.forget_uncited();
             }
+            part.of_traits = OfTraits::new();
             part
         },
     );
@@ -114,6 +116,7 @@ impl Stated {
             tied: Vec::new(),
             inductions: Vec::new(),
             shared: self.shared.as_ref().map(|_| Shared::new()),
+            of_traits: OfTraits::new(),
             declared: Declared::new(),
             errors: Vec::new(),
         }

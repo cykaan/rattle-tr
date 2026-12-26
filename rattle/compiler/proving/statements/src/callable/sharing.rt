@@ -28,8 +28,6 @@ pub struct Shared {
     found: BTreeMap<String, Option<Part>>,
     /// The contracts' generics so far, each with what those contracts cite.
     seen: Vec<Seen>,
-    /// Those that closures' contracts cite, which are in the contracts of the methods' own crates.
-    of_traits: BTreeMap<ItemId, Option<Definition>>,
 }
 
 /// Some contracts whose `Generics` records are the same term, so that a bound of each says the same.
@@ -98,13 +96,13 @@ impl Citing {
     }
 }
 
-impl Shared {
+/// Those that closures' contracts cite, which are in the contracts of the methods' own crates.
+#[derive(Drop)]
+pub struct OfTraits(BTreeMap<ItemId, Option<Definition>>);
+
+impl OfTraits {
     pub(crate) fn new() -> Self {
-        Shared {
-            found: BTreeMap::new(),
-            seen: Vec::new(),
-            of_traits: BTreeMap::new(),
-        }
+        OfTraits(BTreeMap::new())
     }
 
     /// The same as `Terms::constraint_by_definition` in a contract, but it defines each only once.
@@ -118,19 +116,27 @@ impl Shared {
             return None;
         };
         let id = method.id();
-        if !self.of_traits.contains_key(&id) {
-            self.of_traits.insert(id, define_in_trait(summaries, *method));
+        if !self.0.contains_key(&id) {
+            self.0.insert(id, define_in_trait(summaries, *method));
         }
-        let Some(definition) = self.of_traits.get(&id) else {
+        let Some(definition) = self.0.get(&id) else {
             return None;
         };
         terms.constraint_citing(summaries, constraint, definition.as_ref()?, IN_CONTRACT)
+    }
+}
+
+impl Shared {
+    pub(crate) fn new() -> Self {
+        Shared {
+            found: BTreeMap::new(),
+            seen: Vec::new(),
+        }
     }
 
     /// Once no contract is to come, only the cited ones matter.
     pub(crate) fn forget_uncited(&mut self) {
         self.seen = Vec::new();
-        self.of_traits = BTreeMap::new();
         self.found.retain(|_, it| matches!(it, Some(part) if part.is_cited));
     }
 
