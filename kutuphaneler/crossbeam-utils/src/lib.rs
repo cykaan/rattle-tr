@@ -105,6 +105,7 @@ pub use crate::backoff::Backoff;
 #[cfg(feature = "std")]
 pub mod sync;
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(feature = "std")]
 #[cfg(not(crossbeam_loom))]
 pub mod thread;
@@ -113,7 +114,8 @@ pub mod thread;
 #[doc(hidden)]
 #[allow(dead_code)]
 pub(crate) mod __r2r_bakis {
-    #[inline(always)]
+    #[cfg(not(feature = "r2r_kanit"))]
+#[inline(always)]
     pub(crate) unsafe fn view<'a, T>(at: *const u8) -> &'a T {
         unsafe { &*at.cast::<T>() }
     }

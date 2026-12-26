@@ -198,7 +198,15 @@ where
     // If any of the child threads have panicked, return the panic errors.
     // Otherwise, everything is OK and return the result of `f`.
     match result {
-        Err(err) => panic::resume_unwind(err),
+        Err(err) => {
+#[cfg(not(feature = "rattle"))]
+panic::resume_unwind(err);
+#[cfg(feature = "rattle")]
+{
+let _ = err;
+panic!("iş parçacığı panikledi");
+}
+},
         Ok(res) => {
             if panics.is_empty() {
                 Ok(res)
@@ -498,7 +506,9 @@ impl<'scope, 'env> ScopedThreadBuilder<'scope, 'env> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<T> Send for ScopedJoinHandle<'_, T> {}
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<T> Sync for ScopedJoinHandle<'_, T> {}
 
 /// A handle that can be used to join its scoped thread.

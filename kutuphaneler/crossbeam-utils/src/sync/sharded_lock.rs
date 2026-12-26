@@ -615,6 +615,7 @@ impl Drop for Registration {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 std::thread_local! {
     static REGISTRATION: Registration = {
         let thread_id = thread::current().id();
@@ -635,4 +636,26 @@ std::thread_local! {
             thread_id,
         }
     };
+}
+#[cfg(feature = "r2r_kanit")]
+std::thread_local! {
+    static REGISTRATION: &'static Registration = Box::leak(Box::new({
+        let thread_id = thread::current().id();
+        let mut indices = thread_indices().lock().unwrap();
+
+        let index = match indices.free_list.pop() {
+            Some(i) => i,
+            None => {
+                let i = indices.next_index;
+                indices.next_index += 1;
+                i
+            }
+        };
+        indices.mapping.insert(thread_id, index);
+
+        Registration {
+            index,
+            thread_id,
+        }
+    }));
 }

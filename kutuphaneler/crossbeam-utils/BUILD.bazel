@@ -23,4 +23,18 @@ rattle_test(
     proved = False,
 )
 
-# Kanıtlı hedef yok: crate'te `unsafe` kod var, Rattle'ın kanıtı elle kanıt (proofs/) ister.
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez). yerel-rattle.py --kanit ile geçti.
+rattle_library(
+    name = "crossbeam_utils.kanitli",
+    const_eval = True,
+    crate_features = [
+        "rattle",
+        "std",
+        "r2r_kanit",
+    ],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)

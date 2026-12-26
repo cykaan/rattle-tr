@@ -32,7 +32,8 @@ impl SeqLock {
         }
     }
 
-    /// Returns `true` if the current stamp is equal to `stamp`.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Returns `true` if the current stamp is equal to `stamp`.
     ///
     /// This method should be called after optimistic reads to check whether they are valid. The
     /// argument `stamp` should correspond to the one returned by method `optimistic_read`.

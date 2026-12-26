@@ -1,5 +1,9 @@
 # crossbeam-utils (0.8.23) — Rattle sürümü
 
-`rust2rattle port` çıktısı; köprü yok.
+`rust2rattle port` çıktısı; köprü yok, elle değişiklik yok. Kanıtlı hedef (`crossbeam_utils.kanitli`) ve testlerinin teoremi Rattle'da geçti.
 
-Gerçek Rattle derleyicisiyle ölçüldü (23 Aralık 2026, onuncu ölçüm, yerel): derlenir, 1 testi geçer. `AtomicCell`'in iyimser okuması Rattle'da kapalı (`read_volatile` yok), kilitli yol kullanılır. Kanıtlanmadı: ispatlayıcı denendi, açık kalan yerler var; `.kanitli` hedefi yok (23 Aralık 2026, yerel).
+Kanıtlı hedefin farkları:
+
+- `AtomicCell` bir `Mutex`'tir: sonuçlar aynıdır ama kilitsiz değildir. `is_lock_free` `false` der, `as_ptr` yoktur, `into_inner` `const` değildir.
+- `ShardedLock` sekiz yerine tek `RwLock`'tur.
+- `thread` modülü yoktur (std'nin `thread::scope`'u kullanılır); `Parker` ve `Unparker`'ın ham gösterici çevirileri yoktur.

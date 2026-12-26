@@ -13,9 +13,12 @@ pub(crate) struct OnceLock<T> {
     // we don't use #[may_dangle].
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<T: Sync + Send> Sync for OnceLock<T> {}
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<T: Send> Send for OnceLock<T> {}
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> OnceLock<T> {
     /// Creates a new empty cell.
     #[must_use]
@@ -78,6 +81,7 @@ impl<T> OnceLock<T> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> Drop for OnceLock<T> {
     fn drop(&mut self) {
         if self.once.is_completed() {

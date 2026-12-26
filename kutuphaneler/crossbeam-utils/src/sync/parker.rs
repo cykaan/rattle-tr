@@ -169,6 +169,7 @@ impl Parker {
         &self.unparker
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     /// Converts a `Parker` into a raw pointer.
     ///
     /// # Examples
@@ -184,6 +185,7 @@ impl Parker {
         Unparker::into_raw(this.unparker)
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     /// Converts a raw pointer into a `Parker`.
     ///
     /// # Safety
@@ -253,6 +255,7 @@ impl Unparker {
         self.inner.unpark()
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     /// Converts an `Unparker` into a raw pointer.
     ///
     /// # Examples
@@ -269,6 +272,7 @@ impl Unparker {
         Arc::into_raw(this.inner).cast::<()>()
     }
 
+    #[cfg(not(feature = "r2r_kanit"))]
     /// Converts a raw pointer into an `Unparker`.
     ///
     /// # Safety

@@ -106,17 +106,23 @@ impl WaitGroup {
     /// ```
     pub fn wait(self) {
         // SAFETY: this is equivalent to let Self { inner } = self, without calling our Drop.
+        #[cfg(not(feature = "r2r_kanit"))]
         let inner = unsafe {
             let slf = ManuallyDrop::new(self);
             core::ptr::read(&slf.inner)
         };
 
+        #[cfg(not(feature = "r2r_kanit"))]
         if inner.count.fetch_sub(1, Ordering::AcqRel) == 1 {
             // Acquire lock after updating count, see below.
             drop(inner.lock.lock().unwrap());
             inner.cvar.notify_all();
             return;
         }
+        #[cfg(feature = "r2r_kanit")]
+        let inner = self.inner.clone();
+        #[cfg(feature = "r2r_kanit")]
+        drop(self);
 
         // We check the counter while holding the lock, and notifiers acquire
         // the lock between updating the counter and notifying, ensuring we
