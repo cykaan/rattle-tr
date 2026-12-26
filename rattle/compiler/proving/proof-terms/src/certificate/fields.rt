@@ -92,8 +92,14 @@ impl<'a> Builder<'a> {
         if self.with_open_fields(ty).is_some() {
             return matches!(self.held_fields(ty), Some(held) if !held.lacks_a_position);
         }
-        !matches!(ty.named, HeadRef::Named(it) if !self.seen(it).parts_in_fields().is_empty())
-            || self.uses_its_impls(ty)
+        let HeadRef::Named(it) = ty.named else {
+            return true;
+        };
+        let data = self.seen(it);
+        // Another crate's private fields may take parts that this one doesn't see.
+        let may_take_parts = !data.parts_in_fields().is_empty()
+            || self.has_hidden_fields(ty.named) && data.item().get().may_take_parts();
+        !may_take_parts || self.uses_its_impls(ty)
     }
 
     /// A closed type's fields compute only from the impls that the function's MIR needs.

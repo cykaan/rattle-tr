@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: Apache-2.0
+
+pub trait Generate {
+    type Output: Drop;
+
+    fn start(&self) -> Self::Output;
+}
+
+/// A private field takes a part of the bound, which other crates don't see.
+#[derive(Drop)]
+pub struct Buffered<G: Generate + Drop> {
+    kept: G::Output,
+    pub core: G,
+}
+
+impl<G: Generate + Drop> Buffered<G> {
+    pub fn new(core: G) -> Buffered<G> {
+        Buffered { kept: core.start(), core }
+    }
+}

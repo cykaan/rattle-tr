@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! A value that holds another crate's type, whose private field is of an impl's associated type. A function that uses
+//! no such impl knows nothing of that field, so its goals get no facts of it.
+
+use below::{Buffered, Generate};
+
+#[derive(Drop)]
+pub struct Core {
+    pub seed: u32,
+}
+
+impl Generate for Core {
+    type Output = [u32; 2];
+
+    fn start(&self) -> [u32; 2] {
+        [self.seed, 0]
+    }
+}
+
+#[derive(Drop)]
+pub struct Source {
+    pub inner: Buffered<Core>,
+}
+
+pub fn make() -> Source {
+    Source { inner: Buffered::new(Core { seed: 1 }) }
+}
+
+/// A signed range's step has goals, which want the facts of each value.
+pub fn beside_a_loop(_source: Source) -> i64 {
+    let mut last = 0i64;
+    for index in -3..16i64 {
+        last = index;
+    }
+    last
+}
