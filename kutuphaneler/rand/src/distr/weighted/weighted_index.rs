@@ -628,7 +628,8 @@ mod test {
     use super::*;
     use crate::RngExt;
 
-    #[cfg(feature = "serde")]
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[cfg(feature = "serde")]
     #[test]
     fn test_weightedindex_serde() {
         let weighted_index = WeightedIndex::new([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]).unwrap();

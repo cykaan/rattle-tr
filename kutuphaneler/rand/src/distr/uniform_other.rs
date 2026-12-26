@@ -316,7 +316,8 @@ mod tests {
     use super::*;
     use crate::RngExt;
 
-    #[test]
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[test]
     #[cfg(feature = "serde")]
     fn test_serialization_uniform_duration() {
         let distr = UniformDuration::new(Duration::from_secs(10), Duration::from_secs(60)).unwrap();
@@ -367,7 +368,8 @@ mod tests {
         }
     }
 
-    #[test]
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[test]
     #[cfg(feature = "serde")]
     fn test_char_bad_deser() {
         fn do_test(json: &str, col: usize) {
@@ -392,7 +394,8 @@ mod tests {
         );
     }
 
-    #[test]
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[test]
     #[cfg(feature = "serde")]
     fn test_duration_bad_deser() {
         fn do_test(json: &str) {
@@ -435,7 +438,8 @@ mod tests {
         );
     }
 
-    #[test]
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[test]
     #[cfg(feature = "serde")]
     fn test_duration_large_narrow_range_roundtrip() {
         // Valid `Large` sampler whose seconds range holds only two values

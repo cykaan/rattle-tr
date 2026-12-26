@@ -244,7 +244,7 @@ impl Distribution<char> for StandardUniform {
             n -= GAP_SIZE;
         }
         // SAFETY: We ensure above that `n` represents a `char`.
-        unsafe { char::from_u32_unchecked(n) }
+        unsafe { crate::__r2r_denetim::char_of(n) }
     }
 }
 

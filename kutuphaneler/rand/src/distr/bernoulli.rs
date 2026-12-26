@@ -338,7 +338,8 @@ mod test {
     use crate::RngExt;
     use crate::distr::Distribution;
 
-    #[test]
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[test]
     #[cfg(feature = "serde")]
     fn test_serializing_deserializing_bernoulli() {
         let coin_flip = Bernoulli::new(0.5).unwrap();

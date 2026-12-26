@@ -587,7 +587,8 @@ mod tests {
     use crate::RngExt;
     use core::time::Duration;
 
-    #[test]
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[test]
     #[cfg(feature = "serde")]
     fn test_uniform_serialization() {
         let unit_box: Uniform<i32> = Uniform::new(-1, 1).unwrap();

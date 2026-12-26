@@ -142,7 +142,7 @@ pub trait IndexedRandom: Index<usize> {
     /// ```
     fn sample_array<R, const N: usize>(&self, rng: &mut R) -> Option<[Self::Output; N]>
     where
-        Self::Output: Clone + Sized,
+        Self::Output: Clone,
         R: Rng + ?Sized,
     {
         let indices = index::sample_array(rng, self.len())?;
@@ -296,7 +296,7 @@ pub trait IndexedRandom: Index<usize> {
     #[deprecated(since = "0.10.0", note = "Renamed to `sample_array`")]
     fn choose_multiple_array<R, const N: usize>(&self, rng: &mut R) -> Option<[Self::Output; N]>
     where
-        Self::Output: Clone + Sized,
+        Self::Output: Clone,
         R: Rng + ?Sized,
     {
         self.sample_array(rng)

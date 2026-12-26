@@ -880,7 +880,8 @@ mod tests {
     }
 
     // This could be run also on 32-bit when deserialization is implemented.
-    #[cfg(all(feature = "serde", target_pointer_width = "64"))]
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[cfg(all(feature = "serde", target_pointer_width = "64"))]
     #[test]
     fn test_uniform_usize_deserialization() {
         use serde_json;
@@ -891,7 +892,8 @@ mod tests {
         assert_eq!(deserialized, original);
     }
 
-    #[cfg(all(feature = "serde", target_pointer_width = "64"))]
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[cfg(all(feature = "serde", target_pointer_width = "64"))]
     #[test]
     fn test_uniform_usize_deserialization_from_32bit() {
         use serde_json;
@@ -904,7 +906,8 @@ mod tests {
         );
     }
 
-    #[cfg(all(feature = "serde", target_pointer_width = "64"))]
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[cfg(all(feature = "serde", target_pointer_width = "64"))]
     #[test]
     fn test_uniform_usize_deserialization_64bit() {
         use serde_json;

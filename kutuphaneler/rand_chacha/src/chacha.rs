@@ -435,7 +435,7 @@ mod test {
         let mut rng = ChaChaRng::from_seed(seed);
 
         // Skip block 0
-        for _ in 0..16u32 {
+        for _ in 0..16 {
             rng.next_u32();
         }
 
@@ -469,7 +469,7 @@ mod test {
 
         // Test block 2 by skipping block 0 and 1
         let mut rng1 = ChaChaRng::from_seed(seed);
-        for _ in 0..32u32 {
+        for _ in 0..32 {
             rng1.next_u32();
         }
         for i in results.iter_mut() {
@@ -515,7 +515,7 @@ mod test {
         let mut results = [0u32; 16];
         for i in results.iter_mut() {
             *i = rng.next_u32();
-            for _ in 0..16u32 {
+            for _ in 0..16 {
                 rng.next_u32();
             }
         }
@@ -571,16 +571,16 @@ mod test {
         ];
         let mut rng = ChaChaRng::from_seed(seed);
         let mut clone = rng.clone();
-        for _ in 0..16u32 {
+        for _ in 0..16 {
             assert_eq!(rng.next_u64(), clone.next_u64());
         }
 
         rng.set_stream(51);
-        for _ in 0..7u32 {
+        for _ in 0..7 {
             assert!(rng.next_u32() != clone.next_u32());
         }
         clone.set_stream(51); // switch part way through block
-        for _ in 7..16u32 {
+        for _ in 7..16 {
             assert_eq!(rng.next_u32(), clone.next_u32());
         }
     }
@@ -610,7 +610,7 @@ mod test {
         let mut rng = ChaChaRng::from_seed(Default::default());
         // the buffer holds the last block of the stream and the first three blocks
         rng.set_word_pos((1 << 68) - 11);
-        for _ in 0..15u32 {
+        for _ in 0..15 {
             rng.next_u32();
         }
         // reading crossed the end of the stream: now in its first block
@@ -636,7 +636,7 @@ mod test {
 
         let mut rng1 = ChaChaRng::from_seed(Default::default());
         let rng2 = &mut rng1.clone() as &mut dyn CryptoRng;
-        for _ in 0..1000u32 {
+        for _ in 0..1000 {
             assert_eq!(rng1.next_u64(), rng2.next_u64());
         }
     }

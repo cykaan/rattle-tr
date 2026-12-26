@@ -599,7 +599,8 @@ mod test {
     use super::*;
     use alloc::vec;
 
-    #[test]
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[test]
     #[cfg(feature = "serde")]
     fn test_serialization_index_vec() {
         let some_index_vec = IndexVec::from(vec![254_u32, 234, 2, 1]);

@@ -9,6 +9,34 @@
 //! Thread-local random number generator
 
 use core::{cell::UnsafeCell, convert::Infallible};
+#[cfg(not(feature = "r2r_kanit"))]
+use ::core::cell::UnsafeCell as __R2rCell;
+#[cfg(feature = "r2r_kanit")]
+use ::core::cell::RefCell as __R2rCell;
+#[cfg(not(feature = "r2r_kanit"))]
+type __R2rRc = Rc<__R2rCell<BlockRng<ReseedingCore>>>;
+/// rust2rattle: kanıtlı hedefte iş parçacığının paylaşılan değeri; `Rc` gibi kopyalanır, hiç bırakılmaz.
+#[cfg(feature = "r2r_kanit")]
+struct __R2rRc(&'static __R2rCell<BlockRng<ReseedingCore>>);
+#[cfg(feature = "r2r_kanit")]
+impl __R2rRc {
+    fn new(value: __R2rCell<BlockRng<ReseedingCore>>) -> Self {
+        __R2rRc(::std::boxed::Box::leak(::std::boxed::Box::new(value)))
+    }
+}
+#[cfg(feature = "r2r_kanit")]
+impl Clone for __R2rRc {
+    fn clone(&self) -> Self {
+        __R2rRc(self.0)
+    }
+}
+#[cfg(feature = "r2r_kanit")]
+impl ::core::ops::Deref for __R2rRc {
+    type Target = __R2rCell<BlockRng<ReseedingCore>>;
+    fn deref(&self) -> &Self::Target {
+        self.0
+    }
+}
 use std::fmt;
 use std::rc::Rc;
 use std::thread_local;
@@ -150,7 +178,7 @@ impl ReseedingCore {
 #[derive(Clone)]
 pub struct ThreadRng {
     // Rc is explicitly !Send and !Sync
-    rng: Rc<UnsafeCell<BlockRng<ReseedingCore>>>,
+    rng: __R2rRc,
 }
 
 impl ThreadRng {
@@ -163,7 +191,12 @@ impl ThreadRng {
     pub fn reseed(&mut self) -> Result<(), SysError> {
         // SAFETY: We must make sure to stop using `rng` before anyone else
         // creates another mutable reference
+        #[cfg(not(feature = "r2r_kanit"))]
         let rng = unsafe { &mut *self.rng.get() };
+        #[cfg(feature = "r2r_kanit")]
+        let mut r2r_rng = self.rng.borrow_mut();
+        #[cfg(feature = "r2r_kanit")]
+        let rng = &mut *r2r_rng;
         rng.reset_and_skip(0);
         rng.core.reseed()
     }
@@ -179,8 +212,8 @@ impl fmt::Debug for ThreadRng {
 thread_local!(
     // We require Rc<..> to avoid premature freeing when ThreadRng is used
     // within thread-local destructors. See #968.
-    static THREAD_RNG_KEY: Rc<UnsafeCell<BlockRng<ReseedingCore>>> = {
-        Rc::new(UnsafeCell::new(BlockRng::new(ReseedingCore {
+    static THREAD_RNG_KEY: __R2rRc = {
+        __R2rRc::new(__R2rCell::new(BlockRng::new(ReseedingCore {
             inner: Core::try_from_rng(&mut SysRng).unwrap_or_else(|err| {
                 panic!("could not initialize ThreadRng: {}", err)
             }),
@@ -238,7 +271,12 @@ impl TryRng for ThreadRng {
     fn try_next_u32(&mut self) -> Result<u32, Infallible> {
         // SAFETY: We must make sure to stop using `rng` before anyone else
         // creates another mutable reference
+        #[cfg(not(feature = "r2r_kanit"))]
         let rng = unsafe { &mut *self.rng.get() };
+        #[cfg(feature = "r2r_kanit")]
+        let mut r2r_rng = self.rng.borrow_mut();
+        #[cfg(feature = "r2r_kanit")]
+        let rng = &mut *r2r_rng;
         Ok(rng.next_word())
     }
 
@@ -246,7 +284,12 @@ impl TryRng for ThreadRng {
     fn try_next_u64(&mut self) -> Result<u64, Infallible> {
         // SAFETY: We must make sure to stop using `rng` before anyone else
         // creates another mutable reference
+        #[cfg(not(feature = "r2r_kanit"))]
         let rng = unsafe { &mut *self.rng.get() };
+        #[cfg(feature = "r2r_kanit")]
+        let mut r2r_rng = self.rng.borrow_mut();
+        #[cfg(feature = "r2r_kanit")]
+        let rng = &mut *r2r_rng;
         Ok(rng.next_u64_from_u32())
     }
 
@@ -254,7 +297,12 @@ impl TryRng for ThreadRng {
     fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Infallible> {
         // SAFETY: We must make sure to stop using `rng` before anyone else
         // creates another mutable reference
+        #[cfg(not(feature = "r2r_kanit"))]
         let rng = unsafe { &mut *self.rng.get() };
+        #[cfg(feature = "r2r_kanit")]
+        let mut r2r_rng = self.rng.borrow_mut();
+        #[cfg(feature = "r2r_kanit")]
+        let rng = &mut *r2r_rng;
         rng.fill_bytes(dest);
         Ok(())
     }

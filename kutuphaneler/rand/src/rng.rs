@@ -349,6 +349,13 @@ const unsafe fn __unsafe() {}
 /// # Safety
 /// All bit patterns of `[u8; size_of::<$t>()]` must represent values of `$t`.
 macro_rules! impl_fill {
+    // rust2rattle: kanıtlı hedefte sayı, baytlarından kurulur.
+    (r2r_from! plain $x:ident) => {
+        $x
+    };
+    (r2r_from! wrapping $x:ident) => {
+        Wrapping($x)
+    };
     () => {};
     (to_le! plain $x:ident) => {
         $x.to_le()
@@ -360,6 +367,7 @@ macro_rules! impl_fill {
         fn fill_slice<R: Rng + ?Sized>(this: &mut [Self], rng: &mut R) {
             if this.len() > 0 {
                 let size = crate::__r2r_dilim::size_of_val(this);
+                #[cfg(not(feature = "r2r_kanit"))]
                 rng.fill_bytes(
                     // SAFETY: `this` non-null and valid for reads and writes within its `size`
                     // bytes. `this` meets the alignment requirements of `&mut [u8]`.
@@ -373,6 +381,20 @@ macro_rules! impl_fill {
                         )
                     }
                 );
+                #[cfg(feature = "r2r_kanit")]
+                {
+                    let mut bytes = ::std::vec![0u8; size];
+                    rng.fill_bytes(&mut bytes);
+                    let mut from = bytes.chunks_exact(::core::mem::size_of::<$t>());
+                    for x in this.iter_mut() {
+                        let mut one = [0u8; ::core::mem::size_of::<$t>()];
+                        if let Some(part) = from.next() {
+                            one.copy_from_slice(part);
+                        }
+                        let one = <$t>::from_ne_bytes(one);
+                        *x = impl_fill!(r2r_from! $to_le one);
+                    }
+                }
                 for x in this {
                     *x = impl_fill!(to_le! $to_le x);
                 }
