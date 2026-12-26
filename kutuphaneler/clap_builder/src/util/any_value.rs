@@ -20,11 +20,11 @@ impl AnyValue {
     }
 
     pub(crate) fn downcast_into<T: std::any::Any + Clone + Send + Sync>(self) -> Result<T, Self> {
-        // rattle-tr: Rattle'ın std'si `Arc<dyn Any>::downcast`'i kanıtsız bırakır, ona ulaşan program karar alamaz.
-        match self.downcast_ref::<T>() {
-            Some(value) => Ok(value.clone()),
-            None => Err(self),
-        }
+        let id = self.id;
+        let value =
+            ok!({ #[cfg(not(feature = "r2r_kanit"))] { std::sync::Arc::downcast::<T>(self.inner) } #[cfg(feature = "r2r_kanit")] { let shared = self.inner; match (*shared).downcast_ref::<T>() { Some(value) => Ok(std::sync::Arc::new(<T as Clone>::clone(value))), None => Err(shared) } } }.map_err(|inner| Self { inner, id }));
+        let value = std::sync::Arc::try_unwrap(value).unwrap_or_else(|arc| (*arc).clone());
+        Ok(value)
     }
 
     pub(crate) fn type_id(&self) -> AnyValueId {
