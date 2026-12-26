@@ -92,3 +92,5 @@ check-cfg = [
     'cfg(sha2_backend_riscv_zknh, values("compact"))',
 ]
 
+
+# rust2rattle: `r2r_rustc`, Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.

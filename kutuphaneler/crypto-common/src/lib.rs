@@ -64,7 +64,7 @@ pub trait BlockSizeUser {
     #[inline(always)]
     #[must_use]
     fn block_size() -> usize {
-        Self::BlockSize::USIZE
+        Self::BlockSize::to_usize()
     }
 }
 
@@ -91,7 +91,7 @@ pub trait OutputSizeUser {
     #[inline(always)]
     #[must_use]
     fn output_size() -> usize {
-        Self::OutputSize::USIZE
+        Self::OutputSize::to_usize()
     }
 }
 
@@ -106,7 +106,7 @@ pub trait KeySizeUser {
     #[inline(always)]
     #[must_use]
     fn key_size() -> usize {
-        Self::KeySize::USIZE
+        Self::KeySize::to_usize()
     }
 }
 
@@ -121,7 +121,7 @@ pub trait IvSizeUser {
     #[inline(always)]
     #[must_use]
     fn iv_size() -> usize {
-        Self::IvSize::USIZE
+        Self::IvSize::to_usize()
     }
 }
 

@@ -99,10 +99,7 @@ macro_rules! impl_pow_f {
             }
         }
 
-        impl<U: Unsigned, B: Bit> Pow<UInt<U, B>> for $t
-where
-    UInt<U, B>: Unsigned,
-{
+        impl<U: Unsigned, B: Bit> Pow<UInt<U, B>> for $t {
             type Output = $t;
             // powi is unstable in core, so we have to write this function ourselves.
             // copied from num::pow::pow
@@ -123,12 +120,12 @@ where
                     return base;
                 }
 
-                let mut acc = base; // rattle-tr: kayan sayı `Copy`; `clone()` ile aynı
+                let mut acc = base.clone();
                 while exp > 1 {
                     exp >>= 1;
                     base *= base;
                     if exp & 1 == 1 {
-                        acc *= base;
+                        acc *= base.clone();
                     }
                 }
                 acc
@@ -164,12 +161,12 @@ where
                     return base;
                 }
 
-                let mut acc = base; // rattle-tr: kayan sayı `Copy`; `clone()` ile aynı
+                let mut acc = base.clone();
                 while exp > 1 {
                     exp >>= 1;
                     base *= base;
                     if exp & 1 == 1 {
-                        acc *= base;
+                        acc *= base.clone();
                     }
                 }
                 acc
@@ -203,10 +200,7 @@ macro_rules! impl_pow_i {
         }
 
         $(#[$meta])*
-        impl<U: Unsigned, B: Bit> Pow<UInt<U, B>> for $t
-where
-    UInt<U, B>: Unsigned,
-{
+        impl<U: Unsigned, B: Bit> Pow<UInt<U, B>> for $t {
             type Output = $t;
             #[inline]
             fn powi(self, _: UInt<U, B>) -> Self::Output {
@@ -395,7 +389,7 @@ where
     #[inline]
     fn is_less(self, rhs: B) -> Self::Output {
         let lhs_cmp_rhs = self.compare::<Internal>(&rhs);
-        self.is_less_private(rhs, lhs_cmp_rhs)
+        <A as IsLessPrivate<B, Compare<A, B>>>::is_less_private(self, rhs, lhs_cmp_rhs)
     }
 }
 
@@ -418,7 +412,7 @@ where
     #[inline]
     fn is_equal(self, rhs: B) -> Self::Output {
         let lhs_cmp_rhs = self.compare::<Internal>(&rhs);
-        self.is_equal_private(rhs, lhs_cmp_rhs)
+        <A as IsEqualPrivate<B, Compare<A, B>>>::is_equal_private(self, rhs, lhs_cmp_rhs)
     }
 }
 
@@ -441,7 +435,7 @@ where
     #[inline]
     fn is_greater(self, rhs: B) -> Self::Output {
         let lhs_cmp_rhs = self.compare::<Internal>(&rhs);
-        self.is_greater_private(rhs, lhs_cmp_rhs)
+        <A as IsGreaterPrivate<B, Compare<A, B>>>::is_greater_private(self, rhs, lhs_cmp_rhs)
     }
 }
 
@@ -464,7 +458,7 @@ where
     #[inline]
     fn is_less_or_equal(self, rhs: B) -> Self::Output {
         let lhs_cmp_rhs = self.compare::<Internal>(&rhs);
-        self.is_less_or_equal_private(rhs, lhs_cmp_rhs)
+        <A as IsLessOrEqualPrivate<B, Compare<A, B>>>::is_less_or_equal_private(self, rhs, lhs_cmp_rhs)
     }
 }
 
@@ -487,7 +481,7 @@ where
     #[inline]
     fn is_not_equal(self, rhs: B) -> Self::Output {
         let lhs_cmp_rhs = self.compare::<Internal>(&rhs);
-        self.is_not_equal_private(rhs, lhs_cmp_rhs)
+        <A as IsNotEqualPrivate<B, Compare<A, B>>>::is_not_equal_private(self, rhs, lhs_cmp_rhs)
     }
 }
 
@@ -510,7 +504,7 @@ where
     #[inline]
     fn is_greater_or_equal(self, rhs: B) -> Self::Output {
         let lhs_cmp_rhs = self.compare::<Internal>(&rhs);
-        self.is_greater_or_equal_private(rhs, lhs_cmp_rhs)
+        <A as IsGreaterOrEqualPrivate<B, Compare<A, B>>>::is_greater_or_equal_private(self, rhs, lhs_cmp_rhs)
     }
 }
 
@@ -627,6 +621,7 @@ pub trait Gcd<Rhs> {
 pub trait ToInt<T> {
     /// Method returning the concrete value for the type.
     fn to_int() -> T;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     /// The concrete value for the type. Can be used in `const` contexts.
     const INT: T;
 }

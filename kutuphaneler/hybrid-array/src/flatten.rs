@@ -57,7 +57,7 @@ where
     // Basically, this is doing transmute between [T; K*N] and [[T; K], M], which is guaranteed to
     // be safe by the Rust memory layout of these types.
     fn unflatten(self) -> Array<Self::Part, M> {
-        let part_size = Quot::<N, M>::USIZE;
+        let part_size = Quot::<N, M>::to_usize();
         let whole = ManuallyDrop::new(self);
         Array::from_fn(|i| unsafe {
             let offset = i.checked_mul(part_size).expect("overflow");
@@ -78,7 +78,7 @@ where
     // Basically, this is doing transmute between [T; K*N] and [[T; K], M], which is guaranteed to
     // be safe by the Rust memory layout of these types.
     fn unflatten(self) -> Array<Self::Part, M> {
-        let part_size = Quot::<N, M>::USIZE;
+        let part_size = Quot::<N, M>::to_usize();
         let mut ptr: *const T = self.as_ptr();
         Array::from_fn(|_i| unsafe {
             let part = &*(ptr.cast());

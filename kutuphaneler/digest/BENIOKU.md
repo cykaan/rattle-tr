@@ -9,3 +9,5 @@ Rust'ta derlenen kod değişmedi; değişiklikler yalnız `rattle` özelliği a�
   tiple eşleyemiyor. Sabit çıktılı türler somut çekirdeklerle yazılır (bkz. `sha2`).
 - `Digest::new_with_prefix` ve `Digest::digest` içinde `update` çağrısı `Update::update(..)` diye açık yazıldı
   (Rattle'da iki trait'e de uyuyordu; Rust'ta anlam aynı).
+
+26 Aralık 2026: sayıların değeri sabitten değil işlevden alınır (`N::USIZE` → `N::to_usize()`, `rust2rattle kural tipsayi`); typenum artık tablosuz ve kanıtlı. Kanıtlı derleme, Rattle'ın kanıt üreticisinde genel ilişkili tipli alanı (`Array(U::ArrayType<T>)`) bekliyor.

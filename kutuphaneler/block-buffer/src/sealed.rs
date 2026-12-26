@@ -81,7 +81,7 @@ impl Sealed for super::Eager {
         // SAFETY: last byte in `buf` for eager hashes is always properly initialized
         let pos = unsafe {
             let buf_ptr = buf.as_ptr().cast::<u8>();
-            let last_byte_ptr = buf_ptr.add(N::USIZE - 1);
+            let last_byte_ptr = buf_ptr.add(N::to_usize() - 1);
             ptr::read(last_byte_ptr)
         };
         pos as usize
@@ -93,7 +93,7 @@ impl Sealed for super::Eager {
         // SAFETY: we write to the last byte of `buf` which is always safe
         unsafe {
             let buf_ptr = buf.as_mut_ptr().cast::<u8>();
-            let last_byte_ptr = buf_ptr.add(N::USIZE - 1);
+            let last_byte_ptr = buf_ptr.add(N::to_usize() - 1);
             ptr::write(last_byte_ptr, val as u8);
         }
     }

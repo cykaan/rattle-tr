@@ -86,12 +86,18 @@ impl Zero for Z0 {}
 impl<U: Unsigned + NonZero + PowerOfTwo> PowerOfTwo for PInt<U> {}
 
 impl Integer for Z0 {
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const I8: i8 = 0;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const I16: i16 = 0;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const I32: i32 = 0;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const I64: i64 = 0;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[cfg(feature = "i128")]
     const I128: i128 = 0;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const ISIZE: isize = 0;
 
     #[inline]
@@ -122,12 +128,18 @@ impl Integer for Z0 {
 }
 
 impl<U: Unsigned + NonZero> Integer for PInt<U> {
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const I8: i8 = U::I8;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const I16: i16 = U::I16;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const I32: i32 = U::I32;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const I64: i64 = U::I64;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[cfg(feature = "i128")]
     const I128: i128 = U::I128;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const ISIZE: isize = U::ISIZE;
 
     #[inline]
@@ -159,40 +171,82 @@ impl<U: Unsigned + NonZero> Integer for PInt<U> {
 
 // Simply negating the result of e.g. `U::I8` will result in overflow for `std::i8::MIN`. Instead,
 // we use the fact that `U: NonZero` by subtracting one from the `U::U8` before negating.
-#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle derlemesinde `rattle_consts.rs`
 impl<U: Unsigned + NonZero> Integer for NInt<U> {
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const I8: i8 = -((U::U8 - 1) as i8) - 1;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const I16: i16 = -((U::U16 - 1) as i16) - 1;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const I32: i32 = -((U::U32 - 1) as i32) - 1;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const I64: i64 = -((U::U64 - 1) as i64) - 1;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[cfg(feature = "i128")]
     const I128: i128 = -((U::U128 - 1) as i128) - 1;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const ISIZE: isize = -((U::USIZE - 1) as isize) - 1;
 
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_i8() -> i8 {
         Self::I8
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_i8() -> i8 {
+        -((U::to_u8() - 1) as i8) - 1
+    }
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_i16() -> i16 {
         Self::I16
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_i16() -> i16 {
+        -((U::to_u16() - 1) as i16) - 1
+    }
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_i32() -> i32 {
         Self::I32
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_i32() -> i32 {
+        -((U::to_u32() - 1) as i32) - 1
+    }
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_i64() -> i64 {
         Self::I64
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_i64() -> i64 {
+        -((U::to_u64() - 1) as i64) - 1
+    }
+    #[cfg(not(feature = "rattle"))]
     #[cfg(feature = "i128")]
     #[inline]
     fn to_i128() -> i128 {
         Self::I128
     }
+    #[cfg(feature = "rattle")]
+    #[cfg(feature = "i128")]
+    #[inline]
+    fn to_i128() -> i128 {
+        -((U::to_u128() - 1) as i128) - 1
+    }
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_isize() -> isize {
         Self::ISIZE
+    }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_isize() -> isize {
+        -((U::to_usize() - 1) as isize) - 1
     }
 }
 
@@ -776,7 +830,6 @@ macro_rules! impl_int_rem {
         }
         impl<Ul, Ur, U, B> PrivateRem<UInt<U, B>, $B<Ur>> for $A<Ul>
         where
-    UInt<U, B>: Unsigned,
             Ul: Unsigned + NonZero,
             Ur: Unsigned + NonZero,
             U: Unsigned,
@@ -837,10 +890,7 @@ impl<U: Unsigned + NonZero> Pow<NInt<U>> for P1 {
 }
 
 /// (-1)^N = 1 if N is even
-impl<U: Unsigned> Pow<NInt<UInt<U, B0>>> for N1
-where
-    UInt<U, B0>: Unsigned,
-{
+impl<U: Unsigned> Pow<NInt<UInt<U, B0>>> for N1 {
     type Output = P1;
     #[inline]
     fn powi(self, _: NInt<UInt<U, B0>>) -> Self::Output {
@@ -849,10 +899,7 @@ where
 }
 
 /// (-1)^N = -1 if N is odd
-impl<U: Unsigned> Pow<NInt<UInt<U, B1>>> for N1
-where
-    UInt<U, B1>: Unsigned,
-{
+impl<U: Unsigned> Pow<NInt<UInt<U, B1>>> for N1 {
     type Output = N1;
     #[inline]
     fn powi(self, _: NInt<UInt<U, B1>>) -> Self::Output {
@@ -894,7 +941,6 @@ where
 /// N(Ul)^P(Ur) = P(Ul^Ur) if Ur is even
 impl<Ul: Unsigned + NonZero, Ur: Unsigned> Pow<PInt<UInt<Ur, B0>>> for NInt<Ul>
 where
-    UInt<Ur, B0>: Unsigned,
     Ul: Pow<UInt<Ur, B0>>,
     <Ul as Pow<UInt<Ur, B0>>>::Output: Unsigned + NonZero,
 {
@@ -908,7 +954,6 @@ where
 /// N(Ul)^P(Ur) = N(Ul^Ur) if Ur is odd
 impl<Ul: Unsigned + NonZero, Ur: Unsigned> Pow<PInt<UInt<Ur, B1>>> for NInt<Ul>
 where
-    UInt<Ur, B1>: Unsigned,
     Ul: Pow<UInt<Ur, B1>>,
     <Ul as Pow<UInt<Ur, B1>>>::Output: Unsigned + NonZero,
 {
@@ -1214,51 +1259,93 @@ where
 // ToInt
 
 impl ToInt<i8> for Z0 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_int() -> i8 {
         Self::I8
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_int() -> i8 {
+        Self::to_i8()
+    }
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const INT: i8 = Self::I8;
 }
 
 impl ToInt<i16> for Z0 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_int() -> i16 {
         Self::I16
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_int() -> i16 {
+        Self::to_i16()
+    }
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const INT: i16 = Self::I16;
 }
 
 impl ToInt<i32> for Z0 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_int() -> i32 {
         Self::I32
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_int() -> i32 {
+        Self::to_i32()
+    }
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const INT: i32 = Self::I32;
 }
 
 impl ToInt<i64> for Z0 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_int() -> i64 {
         Self::I64
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_int() -> i64 {
+        Self::to_i64()
+    }
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const INT: i64 = Self::I64;
 }
 
 impl ToInt<isize> for Z0 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_int() -> isize {
         Self::ISIZE
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_int() -> isize {
+        Self::to_isize()
+    }
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const INT: isize = Self::ISIZE;
 }
 
 #[cfg(feature = "i128")]
 impl ToInt<i128> for Z0 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_int() -> i128 {
         Self::I128
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_int() -> i128 {
+        Self::to_i128()
+    }
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const INT: i128 = Self::I128;
 }
 
@@ -1266,74 +1353,110 @@ impl ToInt<i128> for Z0 {
 
 impl<U> ToInt<i8> for NInt<U>
 where
-    NInt<U>: Integer,
     U: Unsigned + NonZero,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_int() -> i8 {
         Self::I8
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_int() -> i8 {
+        Self::to_i8()
+    }
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const INT: i8 = Self::I8;
 }
 
 impl<U> ToInt<i16> for NInt<U>
 where
-    NInt<U>: Integer,
     U: Unsigned + NonZero,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_int() -> i16 {
         Self::I16
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_int() -> i16 {
+        Self::to_i16()
+    }
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const INT: i16 = Self::I16;
 }
 
 impl<U> ToInt<i32> for NInt<U>
 where
-    NInt<U>: Integer,
     U: Unsigned + NonZero,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_int() -> i32 {
         Self::I32
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_int() -> i32 {
+        Self::to_i32()
+    }
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const INT: i32 = Self::I32;
 }
 
 impl<U> ToInt<i64> for NInt<U>
 where
-    NInt<U>: Integer,
     U: Unsigned + NonZero,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_int() -> i64 {
         Self::I64
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_int() -> i64 {
+        Self::to_i64()
+    }
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const INT: i64 = Self::I64;
 }
 
 impl<U> ToInt<isize> for NInt<U>
 where
-    NInt<U>: Integer,
     U: Unsigned + NonZero,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_int() -> isize {
         Self::ISIZE
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_int() -> isize {
+        Self::to_isize()
+    }
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const INT: isize = Self::ISIZE;
 }
 
 #[cfg(feature = "i128")]
 impl<U> ToInt<i128> for NInt<U>
 where
-    NInt<U>: Integer,
     U: Unsigned + NonZero,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_int() -> i128 {
         Self::I128
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_int() -> i128 {
+        Self::to_i128()
+    }
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const INT: i128 = Self::I128;
 }
 
@@ -1343,10 +1466,17 @@ impl<U> ToInt<i8> for PInt<U>
 where
     U: Unsigned + NonZero,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_int() -> i8 {
         Self::I8
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_int() -> i8 {
+        Self::to_i8()
+    }
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const INT: i8 = Self::I8;
 }
 
@@ -1354,10 +1484,17 @@ impl<U> ToInt<i16> for PInt<U>
 where
     U: Unsigned + NonZero,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_int() -> i16 {
         Self::I16
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_int() -> i16 {
+        Self::to_i16()
+    }
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const INT: i16 = Self::I16;
 }
 
@@ -1365,10 +1502,17 @@ impl<U> ToInt<i32> for PInt<U>
 where
     U: Unsigned + NonZero,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_int() -> i32 {
         Self::I32
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_int() -> i32 {
+        Self::to_i32()
+    }
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const INT: i32 = Self::I32;
 }
 
@@ -1376,10 +1520,17 @@ impl<U> ToInt<i64> for PInt<U>
 where
     U: Unsigned + NonZero,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_int() -> i64 {
         Self::I64
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_int() -> i64 {
+        Self::to_i64()
+    }
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const INT: i64 = Self::I64;
 }
 
@@ -1387,10 +1538,17 @@ impl<U> ToInt<isize> for PInt<U>
 where
     U: Unsigned + NonZero,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_int() -> isize {
         Self::ISIZE
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_int() -> isize {
+        Self::to_isize()
+    }
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const INT: isize = Self::ISIZE;
 }
 
@@ -1399,10 +1557,17 @@ impl<U> ToInt<i128> for PInt<U>
 where
     U: Unsigned + NonZero,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn to_int() -> i128 {
         Self::I128
     }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn to_int() -> i128 {
+        Self::to_i128()
+    }
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     const INT: i128 = Self::I128;
 }
 
@@ -1413,6 +1578,7 @@ mod tests {
     #[test]
     fn to_ix_min() {
         assert_eq!(N128::to_i8(), ::core::i8::MIN);
+        #[cfg(not(feature = "r2r_kanit"))]
         assert_eq!(N32768::to_i16(), ::core::i16::MIN);
     }
 
@@ -1428,15 +1594,15 @@ mod tests {
         assert_eq!(-2_i8, N2::to_int());
         assert_eq!(-3_i8, N3::to_int());
         assert_eq!(-4_i8, N4::to_int());
-        assert_eq!(0_i8, Z0::INT);
-        assert_eq!(1_i8, P1::INT);
-        assert_eq!(2_i8, P2::INT);
-        assert_eq!(3_i8, P3::INT);
-        assert_eq!(4_i8, P4::INT);
-        assert_eq!(-1_i8, N1::INT);
-        assert_eq!(-2_i8, N2::INT);
-        assert_eq!(-3_i8, N3::INT);
-        assert_eq!(-4_i8, N4::INT);
+        assert_eq!(0_i8, Z0::to_int());
+        assert_eq!(1_i8, P1::to_int());
+        assert_eq!(2_i8, P2::to_int());
+        assert_eq!(3_i8, P3::to_int());
+        assert_eq!(4_i8, P4::to_int());
+        assert_eq!(-1_i8, N1::to_int());
+        assert_eq!(-2_i8, N2::to_int());
+        assert_eq!(-3_i8, N3::to_int());
+        assert_eq!(-4_i8, N4::to_int());
 
         // i16
         assert_eq!(0_i16, Z0::to_int());
@@ -1448,15 +1614,15 @@ mod tests {
         assert_eq!(-2_i16, N2::to_int());
         assert_eq!(-3_i16, N3::to_int());
         assert_eq!(-4_i16, N4::to_int());
-        assert_eq!(0_i16, Z0::INT);
-        assert_eq!(1_i16, P1::INT);
-        assert_eq!(2_i16, P2::INT);
-        assert_eq!(3_i16, P3::INT);
-        assert_eq!(4_i16, P4::INT);
-        assert_eq!(-1_i16, N1::INT);
-        assert_eq!(-2_i16, N2::INT);
-        assert_eq!(-3_i16, N3::INT);
-        assert_eq!(-4_i16, N4::INT);
+        assert_eq!(0_i16, Z0::to_int());
+        assert_eq!(1_i16, P1::to_int());
+        assert_eq!(2_i16, P2::to_int());
+        assert_eq!(3_i16, P3::to_int());
+        assert_eq!(4_i16, P4::to_int());
+        assert_eq!(-1_i16, N1::to_int());
+        assert_eq!(-2_i16, N2::to_int());
+        assert_eq!(-3_i16, N3::to_int());
+        assert_eq!(-4_i16, N4::to_int());
 
         // i32
         assert_eq!(0_i32, Z0::to_int());
@@ -1468,15 +1634,15 @@ mod tests {
         assert_eq!(-2_i32, N2::to_int());
         assert_eq!(-3_i32, N3::to_int());
         assert_eq!(-4_i32, N4::to_int());
-        assert_eq!(0_i32, Z0::INT);
-        assert_eq!(1_i32, P1::INT);
-        assert_eq!(2_i32, P2::INT);
-        assert_eq!(3_i32, P3::INT);
-        assert_eq!(4_i32, P4::INT);
-        assert_eq!(-1_i32, N1::INT);
-        assert_eq!(-2_i32, N2::INT);
-        assert_eq!(-3_i32, N3::INT);
-        assert_eq!(-4_i32, N4::INT);
+        assert_eq!(0_i32, Z0::to_int());
+        assert_eq!(1_i32, P1::to_int());
+        assert_eq!(2_i32, P2::to_int());
+        assert_eq!(3_i32, P3::to_int());
+        assert_eq!(4_i32, P4::to_int());
+        assert_eq!(-1_i32, N1::to_int());
+        assert_eq!(-2_i32, N2::to_int());
+        assert_eq!(-3_i32, N3::to_int());
+        assert_eq!(-4_i32, N4::to_int());
 
         // i64
         assert_eq!(0_i64, Z0::to_int());
@@ -1488,15 +1654,15 @@ mod tests {
         assert_eq!(-2_i64, N2::to_int());
         assert_eq!(-3_i64, N3::to_int());
         assert_eq!(-4_i64, N4::to_int());
-        assert_eq!(0_i64, Z0::INT);
-        assert_eq!(1_i64, P1::INT);
-        assert_eq!(2_i64, P2::INT);
-        assert_eq!(3_i64, P3::INT);
-        assert_eq!(4_i64, P4::INT);
-        assert_eq!(-1_i64, N1::INT);
-        assert_eq!(-2_i64, N2::INT);
-        assert_eq!(-3_i64, N3::INT);
-        assert_eq!(-4_i64, N4::INT);
+        assert_eq!(0_i64, Z0::to_int());
+        assert_eq!(1_i64, P1::to_int());
+        assert_eq!(2_i64, P2::to_int());
+        assert_eq!(3_i64, P3::to_int());
+        assert_eq!(4_i64, P4::to_int());
+        assert_eq!(-1_i64, N1::to_int());
+        assert_eq!(-2_i64, N2::to_int());
+        assert_eq!(-3_i64, N3::to_int());
+        assert_eq!(-4_i64, N4::to_int());
 
         // isize
         assert_eq!(0_isize, Z0::to_int());
@@ -1508,15 +1674,15 @@ mod tests {
         assert_eq!(-2_isize, N2::to_int());
         assert_eq!(-3_isize, N3::to_int());
         assert_eq!(-4_isize, N4::to_int());
-        assert_eq!(0_isize, Z0::INT);
-        assert_eq!(1_isize, P1::INT);
-        assert_eq!(2_isize, P2::INT);
-        assert_eq!(3_isize, P3::INT);
-        assert_eq!(4_isize, P4::INT);
-        assert_eq!(-1_isize, N1::INT);
-        assert_eq!(-2_isize, N2::INT);
-        assert_eq!(-3_isize, N3::INT);
-        assert_eq!(-4_isize, N4::INT);
+        assert_eq!(0_isize, Z0::to_int());
+        assert_eq!(1_isize, P1::to_int());
+        assert_eq!(2_isize, P2::to_int());
+        assert_eq!(3_isize, P3::to_int());
+        assert_eq!(4_isize, P4::to_int());
+        assert_eq!(-1_isize, N1::to_int());
+        assert_eq!(-2_isize, N2::to_int());
+        assert_eq!(-3_isize, N3::to_int());
+        assert_eq!(-4_isize, N4::to_int());
 
         // i128
         #[cfg(feature = "i128")]

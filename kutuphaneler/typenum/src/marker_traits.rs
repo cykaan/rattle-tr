@@ -57,31 +57,43 @@ pub trait Bit: Sealed + Copy + Default + 'static {
 /// assert_eq!(U3::I32, 3);
 /// ```
 pub trait Unsigned: Sealed + Copy + Default + 'static {
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[allow(missing_docs)]
     const U8: u8;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[allow(missing_docs)]
     const U16: u16;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[allow(missing_docs)]
     const U32: u32;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[allow(missing_docs)]
     const U64: u64;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[cfg(feature = "i128")]
     #[allow(missing_docs)]
     const U128: u128;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[allow(missing_docs)]
     const USIZE: usize;
 
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[allow(missing_docs)]
     const I8: i8;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[allow(missing_docs)]
     const I16: i16;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[allow(missing_docs)]
     const I32: i32;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[allow(missing_docs)]
     const I64: i64;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[cfg(feature = "i128")]
     #[allow(missing_docs)]
     const I128: i128;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[allow(missing_docs)]
     const ISIZE: isize;
 
@@ -124,17 +136,23 @@ pub trait Unsigned: Sealed + Copy + Default + 'static {
 /// assert_eq!(P3::I32, 3);
 /// ```
 pub trait Integer: Sealed + Copy + Default + 'static {
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[allow(missing_docs)]
     const I8: i8;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[allow(missing_docs)]
     const I16: i16;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[allow(missing_docs)]
     const I32: i32;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[allow(missing_docs)]
     const I64: i64;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[cfg(feature = "i128")]
     #[allow(missing_docs)]
     const I128: i128;
+    #[cfg(not(feature = "rattle"))] // sabit yerine `to_…()`
     #[allow(missing_docs)]
     const ISIZE: isize;
 

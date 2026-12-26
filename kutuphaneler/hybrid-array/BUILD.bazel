@@ -23,4 +23,4 @@ rattle_test(
     proved = False,
 )
 
-# Kanıtlı derleme yok (henüz): typenum'un kanıtı belleğe sığmıyor (bkz. typenum/BUILD.bazel).
+# Kanıtlı derleme yok (henüz): Rattle'ın kanıt üreticisi hybrid-array'in `Array(U::ArrayType<T>)` alanını (genel ilişkili tip) desteklemiyor.

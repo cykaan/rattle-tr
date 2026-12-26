@@ -119,7 +119,7 @@ impl<BS: BlockSizes, K: BufferKind> fmt::Debug for BlockBuffer<BS, K> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> Result<(), fmt::Error> {
         f.debug_struct(K::NAME)
             .field("pos", &self.get_pos())
-            .field("block_size", &BS::USIZE)
+            .field("block_size", &BS::to_usize())
             .field("data", &self.get_data())
             .finish()
     }
@@ -143,7 +143,7 @@ impl<BS: BlockSizes, K: BufferKind> BlockBuffer<BS, K> {
     /// If slice length is not valid for used buffer kind.
     #[inline(always)]
     pub fn try_new(buf: &[u8]) -> Result<Self, Error> {
-        if !K::invariant(buf.len(), BS::USIZE) {
+        if !K::invariant(buf.len(), BS::to_usize()) {
             return Err(Error);
         }
         let mut res = Self::default();
@@ -237,7 +237,7 @@ impl<BS: BlockSizes, K: BufferKind> BlockBuffer<BS, K> {
         // SAFETY: lazy buffers read `self.pos` which is always safe, while eager buffers
         // read last byte of `self.buffer` which is properly initialized at this point
         let pos = unsafe { K::get_pos(&self.buffer, &self.pos) };
-        if !K::invariant(pos, BS::USIZE) {
+        if !K::invariant(pos, BS::to_usize()) {
             debug_assert!(false);
             // SAFETY: `pos` never breaks the invariant
             unsafe {
@@ -261,7 +261,7 @@ impl<BS: BlockSizes, K: BufferKind> BlockBuffer<BS, K> {
     /// If `pos` is bigger or equal to block size.
     #[inline]
     pub fn set(&mut self, buf: Array<u8, BS>, pos: usize) {
-        assert!(K::invariant(pos, BS::USIZE));
+        assert!(K::invariant(pos, BS::to_usize()));
         self.buffer = MaybeUninit::new(buf);
         // SAFETY: we have asserted that `pos` satisfies the invariant and
         // the `buffer` field is fully initialized
@@ -273,7 +273,7 @@ impl<BS: BlockSizes, K: BufferKind> BlockBuffer<BS, K> {
     /// Return size of the internal buffer in bytes.
     #[inline(always)]
     pub fn size(&self) -> usize {
-        BS::USIZE
+        BS::to_usize()
     }
 
     /// Return number of remaining bytes in the internal buffer.
@@ -292,7 +292,7 @@ impl<BS: BlockSizes, K: BufferKind> BlockBuffer<BS, K> {
     /// to block size.
     #[inline(always)]
     unsafe fn set_pos_unchecked(&mut self, pos: usize) {
-        debug_assert!(K::invariant(pos, BS::USIZE));
+        debug_assert!(K::invariant(pos, BS::to_usize()));
         K::set_pos(&mut self.buffer, &mut self.pos, pos);
     }
 
@@ -341,7 +341,7 @@ where
         let (pos, block) = buf.split_at(1);
         let pos = usize::from(pos[0]);
 
-        if !<K as sealed::Sealed>::invariant(pos, BS::USIZE) {
+        if !<K as sealed::Sealed>::invariant(pos, BS::to_usize()) {
             return Err(Error);
         }
 

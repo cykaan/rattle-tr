@@ -111,7 +111,7 @@ macro_rules! impl_serializable_state_type_array {
                 let mut serialized_state = SerializedState::<Self>::default();
                 for (val, chunk) in self
                     .iter()
-                    .zip(serialized_state.chunks_exact_mut(<$type_size>::USIZE))
+                    .zip(serialized_state.chunks_exact_mut(<$type_size>::to_usize()))
                 {
                     chunk.copy_from_slice(&val.to_le_bytes());
                 }
@@ -125,7 +125,7 @@ macro_rules! impl_serializable_state_type_array {
                 let mut array = [0; sizes::$n::USIZE];
                 for (val, chunk) in array
                     .iter_mut()
-                    .zip(serialized_state.chunks_exact(<$type_size>::USIZE))
+                    .zip(serialized_state.chunks_exact(<$type_size>::to_usize()))
                 {
                     *val = <$type>::from_le_bytes(chunk.try_into().unwrap());
                 }

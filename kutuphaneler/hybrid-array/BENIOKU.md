@@ -14,3 +14,5 @@ değişmedi. Kriptografi zincirinin bir halkası: typenum → hybrid-array → c
 
 `rattle` kapalıyken kod asıl hybrid-array'dir. Doğrulama: Rattle'da derleniyor, kendi 11 iç testi geçiyor;
 Rust'ta (`rattle` açık) 69 testinin hepsi ve sha2'nin 16 testi geçiyor.
+
+26 Aralık 2026: sayıların değeri sabitten değil işlevden alınır (`N::USIZE` → `N::to_usize()`, `rust2rattle kural tipsayi`); typenum artık tablosuz ve kanıtlı. Kanıtlı derleme, Rattle'ın kanıt üreticisinde genel ilişkili tipli alanı (`Array(U::ArrayType<T>)`) bekliyor.

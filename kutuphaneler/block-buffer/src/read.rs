@@ -23,7 +23,7 @@ impl<BS: BlockSizes> Default for ReadBuffer<BS> {
         let buffer = Default::default();
         let mut res = Self { buffer };
         // SAFETY: `BS::USIZE` satisfies the `set_pos_unchecked` safety contract
-        unsafe { res.set_pos_unchecked(BS::USIZE) };
+        unsafe { res.set_pos_unchecked(BS::to_usize()) };
         res
     }
 }
@@ -41,7 +41,7 @@ impl<BS: BlockSizes> ReadBuffer<BS> {
     #[inline(always)]
     pub fn get_pos(&self) -> usize {
         let pos = self.buffer[0];
-        if pos == 0 || pos > BS::U8 {
+        if pos == 0 || pos > BS::to_u8() {
             debug_assert!(false);
             // SAFETY: `pos` never breaks the invariant
             unsafe {
@@ -54,7 +54,7 @@ impl<BS: BlockSizes> ReadBuffer<BS> {
     /// Return size of the internal buffer in bytes.
     #[inline(always)]
     pub fn size(&self) -> usize {
-        BS::USIZE
+        BS::to_usize()
     }
 
     /// Return number of remaining bytes in the internal buffer.
@@ -70,7 +70,7 @@ impl<BS: BlockSizes> ReadBuffer<BS> {
     #[inline(always)]
     #[allow(clippy::cast_possible_truncation)]
     unsafe fn set_pos_unchecked(&mut self, pos: usize) {
-        debug_assert!(pos != 0 && pos <= BS::USIZE);
+        debug_assert!(pos != 0 && pos <= BS::to_usize());
         self.buffer[0] = pos as u8;
     }
 
@@ -108,7 +108,7 @@ impl<BS: BlockSizes> ReadBuffer<BS> {
         if read_len == 0 {
             return;
         }
-        assert!(read_len < BS::USIZE);
+        assert!(read_len < BS::to_usize());
 
         let g = ResetGuard(self);
         let buf = &mut g.0.buffer;
@@ -127,7 +127,7 @@ impl<BS: BlockSizes> ReadBuffer<BS> {
 
     /// Reset buffer into exhausted state.
     pub fn reset(&mut self) {
-        self.buffer[0] = BS::U8;
+        self.buffer[0] = BS::to_u8();
     }
 
     /// Write remaining data inside buffer into `buf`, fill remaining space
@@ -169,7 +169,7 @@ impl<BS: BlockSizes> ReadBuffer<BS> {
     #[inline]
     pub fn deserialize(buffer: &Array<u8, BS>) -> Result<Self, Error> {
         let pos = usize::from(buffer[0]);
-        if pos == 0 || pos > BS::USIZE || buffer[1..pos].iter().any(|&b| b != 0) {
+        if pos == 0 || pos > BS::to_usize() || buffer[1..pos].iter().any(|&b| b != 0) {
             Err(Error)
         } else {
             let buffer = buffer.clone();

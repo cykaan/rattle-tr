@@ -39,6 +39,7 @@ repository = "https://github.com/RustCrypto/traits"
 all-features = true
 
 [features]
+rattle = []
 getrandom = [
     "rand_core",
     "dep:getrandom",
@@ -100,3 +101,5 @@ trivial_casts = "warn"
 trivial_numeric_casts = "warn"
 unused_lifetimes = "warn"
 unused_qualifications = "warn"
+
+# rust2rattle: `r2r_rustc`, Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.

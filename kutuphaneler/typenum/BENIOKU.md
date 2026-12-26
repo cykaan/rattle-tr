@@ -1,25 +1,10 @@
-# typenum (Rattle için karşılık)
+# typenum (1.20.1) — Rattle sürümü
 
-crates.io'daki [typenum 1.20.1](https://github.com/paholg/typenum)'in kopyası; lisansı değişmedi.
-Kriptografi zincirinin temeli: typenum → hybrid-array → crypto-common, block-buffer → digest → sha2.
+`rust2rattle port` çıktısı; köprü yok, elle değişiklik yok. Kriptografi zincirinin temeli: typenum → hybrid-array → crypto-common, block-buffer → digest → sha2.
 
-Asıl typenum `UInt<U, B>` için `U8`, `USIZE` gibi sabitleri tip parametrelerinden hesaplar
-(`B::U8 | U::U8 << 1`). Rattle bir sabitin tip parametresine dayanmasına henüz izin vermiyor. Rattle
-derlemesi (`rattle` özelliği) bunun yerine:
+Gerçek Rattle derleyicisiyle ölçüldü (26 Aralık 2026, yerel): derlenir, 19 iç testi geçer. **Kanıtlandı**: `.kanitli` hedefi ve testlerinin teoremi. Derinliği 12 biti aşan iki test satırı (`N32768`, `U2147483648`) yalnız kanıtlı test hedefinde kapalı: kanıtları belleğe sığmıyor. Kanıtsız testlerde koşarlar.
 
-- **Sabitleri hazır yazar** (`src/rattle_consts.rs`): `consts`'taki her sayı (U0..U1024, ikinin ve onun
-  kuvvetleri), onların ön ekleri ve çıkarma gibi işlemlerin ara sonucu olan baştaki sıfırlı biçimler
-  (11 bite kadar). Değerler asıl hesapla aynıdır. `USIZE`/`ISIZE` 64 bit hedef içindir.
-- **Genel impl'lere eksik sınırı ekler** (`where X: Unsigned`, 27 yerde): asıl derlemede bu sınır zaten
-  her zaman sağlandığından davranış değişmez.
+Rattle bir sabitin tip parametresine dayanmasını kabul etmez. Rattle derlemesinde:
 
-- **Tip çıkarımına açık yazım**: iki `min`/`max` çağrısı trait adıyla, kayan sayı `clone()` yerine kopya
-  (Rattle bir sınırın önerdiği ama zorlamadığı tipi henüz çıkaramıyor).
-
-Üretim: `arac/uret.py` sabit dosyasını yazar, `arac/sinir.py` sınırları derleyicinin hatalarından ekler.
-`rattle` özelliği kapalıyken kod asıl typenum'dur.
-
-Sınır: listede olmayan bir sayı (ör. iki büyük sayının çarpımı) Rattle derlemesinde `Unsigned` değildir.
-
-Doğrulama: Rattle'da derleniyor ve kendi 19 iç testi geçiyor. Rust'ta (`rattle` açık) typenum'un 19 iç testi, hybrid-array'in 69, block-buffer'ın 17 ve sha2'nin
-16 testi geçiyor. typenum'un `tests/generated.rs`'i listede olmayan sayılar kullandığı için derlenmiyor.
+- Genel sayının sabiti yoktur, işlevi vardır: `N::USIZE` yerine `N::to_usize()`. Değer aynıdır, her sayı için çalışır.
+- Adı olan somut sayıların `USIZE`'ı durur (`U32::USIZE`), dizi boyu olarak yazılabilir. Öbür genişlikler (`U32::U8`) işlevle alınır.

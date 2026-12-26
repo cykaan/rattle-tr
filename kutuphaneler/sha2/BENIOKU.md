@@ -11,3 +11,5 @@
 - `rattle_testleri`: altı türün bilinen sonuçları, parça parça besleme, durum kaydedip sürdürme.
 
 Rust'ta sha2'nin kendi 14 testi `rattle` özelliği açıkken de geçiyor. Rattle'da `rattle_testleri`'nin 4 testi geçiyor.
+
+26 Aralık 2026: sayıların değeri sabitten değil işlevden alınır (`N::USIZE` → `N::to_usize()`, `rust2rattle kural tipsayi`); typenum artık tablosuz ve kanıtlı. Kanıtlı derleme, Rattle'ın kanıt üreticisinde genel ilişkili tipli alanı (`Array(U::ArrayType<T>)`) bekliyor.

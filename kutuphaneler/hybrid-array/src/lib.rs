@@ -172,6 +172,7 @@ impl<T, U> Array<T, U>
 where
     U: ArraySize,
 {
+    #[cfg(not(feature = "rattle"))]
     /// Returns a slice containing the entire array. Equivalent to `&s[..]`.
     #[inline]
     pub const fn as_slice(&self) -> &[T] {
@@ -180,12 +181,31 @@ where
         unsafe { slice::from_raw_parts(self.as_ptr(), U::USIZE) }
     }
 
+    #[cfg(feature = "rattle")]
+    /// Returns a slice containing the entire array. Equivalent to `&s[..]`.
+    #[inline]
+    pub fn as_slice(&self) -> &[T] {
+        // SAFETY: `[T]` is layout-identical to `Array<T, U>`, which is a `repr(transparent)`
+        // newtype for `[T; N]`.
+        unsafe { slice::from_raw_parts(self.as_ptr(), U::to_usize()) }
+    }
+
+    #[cfg(not(feature = "rattle"))]
     /// Returns a mutable slice containing the entire array. Equivalent to `&mut s[..]`.
     #[inline]
     pub const fn as_mut_slice(&mut self) -> &mut [T] {
         // SAFETY: `[T]` is layout-identical to `Array<T, U>`, which is a `repr(transparent)`
         // newtype for `[T; N]`.
         unsafe { slice::from_raw_parts_mut(self.as_mut_ptr(), U::USIZE) }
+    }
+
+    #[cfg(feature = "rattle")]
+    /// Returns a mutable slice containing the entire array. Equivalent to `&mut s[..]`.
+    #[inline]
+    pub fn as_mut_slice(&mut self) -> &mut [T] {
+        // SAFETY: `[T]` is layout-identical to `Array<T, U>`, which is a `repr(transparent)`
+        // newtype for `[T; N]`.
+        unsafe { slice::from_raw_parts_mut(self.as_mut_ptr(), U::to_usize()) }
     }
 
     /// Returns a pointer to the start of the array.
@@ -252,7 +272,7 @@ where
         unsafe {
             let array = ManuallyDrop::new(self);
             let head = ptr::read(array.as_ptr().cast());
-            let tail = ptr::read(array.as_ptr().add(N::USIZE).cast());
+            let tail = ptr::read(array.as_ptr().add(N::to_usize()).cast());
             (head, tail)
         }
     }
@@ -268,7 +288,7 @@ where
         unsafe {
             let array_ptr = self.as_ptr();
             let head = &*array_ptr.cast();
-            let tail = &*array_ptr.add(N::USIZE).cast();
+            let tail = &*array_ptr.add(N::to_usize()).cast();
             (head, tail)
         }
     }
@@ -284,11 +304,12 @@ where
         unsafe {
             let array_ptr = self.as_mut_ptr();
             let head = &mut *array_ptr.cast();
-            let tail = &mut *array_ptr.add(N::USIZE).cast();
+            let tail = &mut *array_ptr.add(N::to_usize()).cast();
             (head, tail)
         }
     }
 
+    #[cfg(not(feature = "rattle"))]
     /// Get a reference to an array from a slice, if the slice is exactly the size of the array.
     ///
     /// Returns `None` if the slice's length is not exactly equal to the array size.
@@ -305,6 +326,24 @@ where
         }
     }
 
+    #[cfg(feature = "rattle")]
+    /// Get a reference to an array from a slice, if the slice is exactly the size of the array.
+    ///
+    /// Returns `None` if the slice's length is not exactly equal to the array size.
+    #[inline]
+    #[must_use]
+    pub fn slice_as_array(slice: &[T]) -> Option<&Self> {
+        if slice.len() == U::to_usize() {
+            // SAFETY: `Self` is ensured to be layout-identical to `[T; U::USIZE]`, and immediately
+            // above we validated that `slice` is also layout-identical to `[T; U::USIZE]`,
+            // therefore the cast is valid.
+            unsafe { Some(&*slice.as_ptr().cast()) }
+        } else {
+            None
+        }
+    }
+
+    #[cfg(not(feature = "rattle"))]
     /// Get a mutable reference to an array from a slice, if the slice is exactly the size of the
     /// array.
     ///
@@ -322,6 +361,25 @@ where
         }
     }
 
+    #[cfg(feature = "rattle")]
+    /// Get a mutable reference to an array from a slice, if the slice is exactly the size of the
+    /// array.
+    ///
+    /// Returns `None` if the slice's length is not exactly equal to the array size.
+    #[inline]
+    #[must_use]
+    pub fn slice_as_mut_array(slice: &mut [T]) -> Option<&mut Self> {
+        if slice.len() == U::to_usize() {
+            // SAFETY: `Self` is ensured to be layout-identical to `[T; U::USIZE]`, and immediately
+            // above we validated that `slice` is also layout-identical to `[T; U::USIZE]`,
+            // therefore the cast is valid.
+            unsafe { Some(&mut *slice.as_mut_ptr().cast()) }
+        } else {
+            None
+        }
+    }
+
+    #[cfg(not(feature = "rattle"))]
     /// Splits the shared slice into a slice of `U`-element arrays, starting at the beginning
     /// of the slice, and a remainder slice with length strictly less than `U`.
     ///
@@ -345,6 +403,31 @@ where
         }
     }
 
+    #[cfg(feature = "rattle")]
+    /// Splits the shared slice into a slice of `U`-element arrays, starting at the beginning
+    /// of the slice, and a remainder slice with length strictly less than `U`.
+    ///
+    /// # Panics
+    /// Panics if `U` is 0.
+    #[allow(clippy::arithmetic_side_effects)]
+    #[inline]
+    pub fn slice_as_chunks(buf: &[T]) -> (&[Self], &[T]) {
+        assert!(U::to_usize() != 0, "chunk size must be non-zero");
+        // Arithmetic safety: we have checked that `N::USIZE` is not zero, thus
+        // division always returns correct result. `tail_pos` can not be bigger than `buf.len()`,
+        // thus overflow on multiplication and underflow on substraction are impossible.
+        let chunks_len = buf.len() / U::to_usize();
+        let tail_pos = U::to_usize() * chunks_len;
+        let tail_len = buf.len() - tail_pos;
+        unsafe {
+            let ptr = buf.as_ptr();
+            let chunks = slice::from_raw_parts(ptr.cast(), chunks_len);
+            let tail = slice::from_raw_parts(ptr.add(tail_pos), tail_len);
+            (chunks, tail)
+        }
+    }
+
+    #[cfg(not(feature = "rattle"))]
     /// Splits the exclusive slice into a slice of `U`-element arrays, starting at the beginning
     /// of the slice, and a remainder slice with length strictly less than `U`.
     ///
@@ -359,6 +442,30 @@ where
         // thus overflow on multiplication and underflow on substraction are impossible.
         let chunks_len = buf.len() / U::USIZE;
         let tail_pos = U::USIZE * chunks_len;
+        let tail_len = buf.len() - tail_pos;
+        unsafe {
+            let ptr = buf.as_mut_ptr();
+            let chunks = slice::from_raw_parts_mut(ptr.cast(), chunks_len);
+            let tail = slice::from_raw_parts_mut(ptr.add(tail_pos), tail_len);
+            (chunks, tail)
+        }
+    }
+
+    #[cfg(feature = "rattle")]
+    /// Splits the exclusive slice into a slice of `U`-element arrays, starting at the beginning
+    /// of the slice, and a remainder slice with length strictly less than `U`.
+    ///
+    /// # Panics
+    /// Panics if `U` is 0.
+    #[allow(clippy::arithmetic_side_effects)]
+    #[inline]
+    pub fn slice_as_chunks_mut(buf: &mut [T]) -> (&mut [Self], &mut [T]) {
+        assert!(U::to_usize() != 0, "chunk size must be non-zero");
+        // Arithmetic safety: we have checked that `N::USIZE` is not zero, thus
+        // division always returns correct result. `tail_pos` can not be bigger than `buf.len()`,
+        // thus overflow on multiplication and underflow on substraction are impossible.
+        let chunks_len = buf.len() / U::to_usize();
+        let tail_pos = U::to_usize() * chunks_len;
         let tail_len = buf.len() - tail_pos;
         unsafe {
             let ptr = buf.as_mut_ptr();
@@ -395,7 +502,7 @@ where
     pub fn slice_as_flattened(slice: &[Self]) -> &[T] {
         let len = slice
             .len()
-            .checked_mul(U::USIZE)
+            .checked_mul(U::to_usize())
             .expect("slice len overflow");
 
         // SAFETY: `[T]` is layout-identical to `Array<T, U>`, which is a `repr(transparent)`
@@ -430,7 +537,7 @@ where
     pub fn slice_as_flattened_mut(slice: &mut [Self]) -> &mut [T] {
         let len = slice
             .len()
-            .checked_mul(U::USIZE)
+            .checked_mul(U::to_usize())
             .expect("slice len overflow");
 
         // SAFETY: `[T]` is layout-identical to `Array<T, U>`, which is a `repr(transparent)`
@@ -1409,9 +1516,9 @@ where
 
 /// Generate a [`TryFromSliceError`] if the slice doesn't match the given length.
 fn check_slice_length<T, U: ArraySize>(slice: &[T]) -> Result<(), TryFromSliceError> {
-    debug_assert_eq!(Array::<(), U>::default().len(), U::USIZE);
+    debug_assert_eq!(Array::<(), U>::default().len(), U::to_usize());
 
-    if slice.len() == U::USIZE {
+    if slice.len() == U::to_usize() {
         Ok(())
     } else {
         // Hack: `TryFromSliceError` lacks a public constructor, so this fakes one
