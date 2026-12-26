@@ -345,7 +345,10 @@ pub struct StepCursor<'c, 'a> {
     // As long as we only ever construct a StepCursor for which 'c outlives 'a,
     // this means if ever a StepCursor<'c, 'a> exists we are guaranteed that 'c
     // outlives 'a.
+    #[cfg(not(feature = "r2r_kanit"))]
     marker: PhantomData<fn(Cursor<'c>) -> Cursor<'a>>,
+    #[cfg(feature = "r2r_kanit")]
+    marker: PhantomData<(Cell<Cursor<'c>>, Cursor<'a>)>,
 }
 
 impl<'c, 'a> Deref for StepCursor<'c, 'a> {
@@ -380,7 +383,10 @@ pub(crate) fn advance_step_cursor<'c, 'a>(proof: StepCursor<'c, 'a>, to: Cursor<
     // Cursor is covariant in its lifetime parameter so we can cast a
     // Cursor<'c> to one with the shorter lifetime Cursor<'a>.
     let _ = proof;
-    unsafe { mem::transmute::<Cursor<'c>, Cursor<'a>>(to) }
+    #[cfg(not(feature = "r2r_kanit"))]
+    return unsafe { mem::transmute::<Cursor<'c>, Cursor<'a>>(to) };
+    #[cfg(feature = "r2r_kanit")]
+    crate::buffer::r2r_rescope(to)
 }
 
 pub(crate) fn new_parse_buffer(
@@ -391,7 +397,10 @@ pub(crate) fn new_parse_buffer(
     ParseBuffer {
         scope,
         // See comment on `cell` in the struct definition.
+        #[cfg(not(feature = "r2r_kanit"))]
         cell: Cell::new(unsafe { mem::transmute::<Cursor, Cursor<'static>>(cursor) }),
+        #[cfg(feature = "r2r_kanit")]
+        cell: Cell::new(crate::buffer::r2r_rescope(cursor)),
         marker: PhantomData,
         unexpected: Cell::new(Some(unexpected)),
     }
@@ -619,7 +628,7 @@ impl<'a> ParseBuffer<'a> {
     /// }
     /// ```
     pub fn peek2<T: Peek>(&self, token: T) -> bool {
-        fn peek2(buffer: &ParseBuffer, peek: fn(Cursor) -> bool) -> bool {
+        fn peek2(buffer: &ParseBuffer, peek: impl FnOnce(Cursor) -> bool) -> bool {
             buffer.cursor().skip().is_some_and(peek)
         }
 
@@ -629,7 +638,7 @@ impl<'a> ParseBuffer<'a> {
 
     /// Looks at the third-next token in the parse stream.
     pub fn peek3<T: Peek>(&self, token: T) -> bool {
-        fn peek3(buffer: &ParseBuffer, peek: fn(Cursor) -> bool) -> bool {
+        fn peek3(buffer: &ParseBuffer, peek: impl FnOnce(Cursor) -> bool) -> bool {
             buffer
                 .cursor()
                 .skip()

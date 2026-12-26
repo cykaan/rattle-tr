@@ -3172,7 +3172,7 @@ pub(crate) mod parsing {
             *e = Expr::Field(ExprField {
                 attrs: Vec::new(),
                 base: Box::new(base),
-                dot_token: Token![.](dot_token.span),
+                dot_token: Token![.](dot_token.spans[0]),
                 member: Member::Unnamed(index),
             });
 

@@ -901,7 +901,7 @@ pub(crate) mod parsing {
             if lifetimes.is_some() {
                 if let Some(maybe) = maybe {
                     let msg = "`for<...>` binder not allowed with `?` trait polarity modifier";
-                    return Err(Error::new(maybe.span, msg));
+                    return Err(Error::new(maybe.spans[0], msg));
                 }
             }
 

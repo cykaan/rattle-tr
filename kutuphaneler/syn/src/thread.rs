@@ -9,12 +9,14 @@ pub(crate) struct ThreadBound<T> {
     thread_id: ThreadId,
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<T> Sync for ThreadBound<T> {}
 
 // Send bound requires Copy, as otherwise Drop could run in the wrong place.
 //
 // Today Copy and Drop are mutually exclusive so `T: Copy` implies `T: !Drop`.
 // This impl needs to be revisited if that restriction is relaxed in the future.
+#[cfg(not(feature = "r2r_kanit"))]
 unsafe impl<T: Copy> Send for ThreadBound<T> {}
 
 impl<T> ThreadBound<T> {

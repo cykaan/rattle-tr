@@ -307,6 +307,7 @@ macro_rules! define_keywords {
 
 macro_rules! impl_deref_if_len_is_1 {
     ($name:ident/1) => {
+        #[cfg(not(feature = "r2r_kanit"))]
         impl Deref for $name {
             type Target = WithSpan;
 
@@ -315,6 +316,7 @@ macro_rules! impl_deref_if_len_is_1 {
             }
         }
 
+        #[cfg(not(feature = "r2r_kanit"))]
         impl DerefMut for $name {
             fn deref_mut(&mut self) -> &mut Self::Target {
                 unsafe { &mut *(self as *mut Self).cast::<WithSpan>() }
@@ -536,7 +538,7 @@ define_punctuation_structs! {
 #[cfg_attr(docsrs, doc(cfg(feature = "printing")))]
 impl ToTokens for Underscore {
     fn to_tokens(&self, tokens: &mut TokenStream) {
-        tokens.append(Ident::new("_", self.span));
+        tokens.append(Ident::new("_", self.spans[0]));
     }
 }
 

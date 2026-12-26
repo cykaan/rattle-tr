@@ -325,7 +325,22 @@ impl<T, P> Punctuated<T, P> {
         T: Parse,
         P: Parse,
     {
-        Self::parse_terminated_with(input, T::parse)
+        let mut punctuated = Punctuated::new();
+
+        loop {
+            if input.is_empty() {
+                break;
+            }
+            let value = T::parse(input)?;
+            punctuated.push_value(value);
+            if input.is_empty() {
+                break;
+            }
+            let punct = input.parse()?;
+            punctuated.push_punct(punct);
+        }
+
+        Ok(punctuated)
     }
 
     /// Parses zero or more occurrences of `T` using the given parse function,
@@ -377,7 +392,19 @@ impl<T, P> Punctuated<T, P> {
         T: Parse,
         P: Token + Parse,
     {
-        Self::parse_separated_nonempty_with(input, T::parse)
+        let mut punctuated = Punctuated::new();
+
+        loop {
+            let value = T::parse(input)?;
+            punctuated.push_value(value);
+            if !P::peek(input.cursor()) {
+                break;
+            }
+            let punct = input.parse()?;
+            punctuated.push_punct(punct);
+        }
+
+        Ok(punctuated)
     }
 
     /// Parses one or more occurrences of `T` using the given parse function,

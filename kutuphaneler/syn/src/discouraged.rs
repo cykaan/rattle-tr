@@ -195,8 +195,11 @@ impl<'a> Speculative for ParseBuffer<'a> {
         }
 
         // See comment on `cell` in the struct definition.
+        #[cfg(not(feature = "r2r_kanit"))]
         self.cell
             .set(unsafe { mem::transmute::<Cursor, Cursor<'static>>(fork.cursor()) });
+        #[cfg(feature = "r2r_kanit")]
+        self.cell.set(crate::buffer::r2r_rescope(fork.cursor()));
     }
 }
 

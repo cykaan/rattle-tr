@@ -78,8 +78,8 @@ pub(crate) fn new(scope: Span, cursor: Cursor) -> Lookahead1 {
 
 fn peek_impl(
     lookahead: &Lookahead1,
-    peek: fn(Cursor) -> bool,
-    display: fn() -> &'static str,
+    peek: impl FnOnce(Cursor) -> bool,
+    display: impl FnOnce() -> &'static str,
 ) -> bool {
     if peek(lookahead.cursor) {
         return true;

@@ -1244,6 +1244,7 @@ mod value {
         }
     }
 
+    #[cfg(not(feature = "rattle"))]
     /// Get the byte at offset idx, or a default of `b'\0'` if we're looking
     /// past the end of the input buffer.
     pub(crate) fn byte<S: AsRef<[u8]> + ?Sized>(s: &S, idx: usize) -> u8 {
@@ -1254,6 +1255,15 @@ mod value {
             0
         }
     }
+
+    // rattle-tr: Rattle'da tip parametresi `str`/dilim olamaz; parametre başvurunun kendisi
+    #[cfg(feature = "rattle")]
+    #[allow(missing_docs)]
+    pub (crate) fn byte < '__r2r , S : crate :: __r2r_basvuru :: Bytes < '__r2r > > (s : S , idx : usize) -> u8 {
+        let s: & [u8] = s.r2r_ref();
+        let s = s . as_ref () ;
+        if idx < s . len () { s [idx] } else { 0 }
+        }
 
     fn next_chr(s: &str) -> char {
         s.chars().next().unwrap_or('\0')

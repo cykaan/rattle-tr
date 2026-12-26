@@ -452,9 +452,411 @@ pub use crate::attr::{AttrStyle, Attribute, Meta, MetaList, MetaNameValue};
 
 mod bigint;
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(feature = "parsing")]
 #[cfg_attr(docsrs, doc(cfg(feature = "parsing")))]
 pub mod buffer;
+#[cfg(feature = "parsing")]
+#[cfg_attr(docsrs, doc(cfg(feature = "parsing")))]
+#[cfg(feature = "r2r_kanit")]
+#[allow(missing_docs, unused_braces)]
+pub mod buffer {
+
+
+use crate::ext::TokenStreamExt as _;
+use crate::Lifetime;
+use alloc::boxed::Box;
+use alloc::vec::Vec;
+use core::cmp::Ordering;
+use core::marker::PhantomData;
+use proc_macro2::extra::DelimSpan;
+use proc_macro2::{Delimiter, Group, Ident, Literal, Punct, Spacing, Span, TokenStream, TokenTree};
+
+enum Entry {
+    Group(Group, usize),
+    Ident(Ident),
+    Punct(Punct),
+    Literal(Literal),
+    End(isize, isize),
+}
+
+/// Dizi ve içindeki sıra. Boş dizi, tek öğesi son işareti olan dizi gibidir.
+    #[derive(Clone, Copy)]
+    struct Yer {
+        all: &'static [Entry],
+        at: usize,
+    }
+
+    impl Yer {
+        fn get(self) -> &'static Entry {
+            const END: &Entry = &Entry::End(0, 0);
+            if self.all.is_empty() { END } else { &self.all[self.at] }
+        }
+
+        fn add(self, n: usize) -> Self {
+            Yer { all: self.all, at: self.at + n }
+        }
+
+        fn sub(self, n: usize) -> Self {
+            Yer { all: self.all, at: self.at - n }
+        }
+
+        fn offset(self, n: isize) -> Self {
+            Yer { all: self.all, at: self.at.wrapping_add_signed(n) }
+        }
+
+        fn same(a: Self, b: Self) -> bool {
+            a.at == b.at && (a.all.is_empty() && b.all.is_empty() || a.all.as_ptr() == b.all.as_ptr())
+        }
+    }
+
+    /// Aynı yer, istenen ömürle: gösterdiği dizi hiç bırakılmaz.
+    pub(crate) fn r2r_rescope<'b>(from: Cursor) -> Cursor<'b> {
+        Cursor { ptr: from.ptr, scope: from.scope, marker: PhantomData }
+    }
+
+pub struct TokenBuffer {
+    entries: &'static [Entry],
+}
+
+impl TokenBuffer {
+    fn recursive_new(entries: &mut Vec<Entry>, stream: TokenStream) {
+        for tt in stream {
+            match tt {
+                TokenTree::Ident(ident) => entries.push(Entry::Ident(ident)),
+                TokenTree::Punct(punct) => entries.push(Entry::Punct(punct)),
+                TokenTree::Literal(literal) => entries.push(Entry::Literal(literal)),
+                TokenTree::Group(group) => {
+                    let group_start_index = entries.len();
+                    entries.push(Entry::End(0, 0)); // we replace this below
+                    Self::recursive_new(entries, group.stream());
+                    let group_end_index = entries.len();
+                    let group_offset = group_end_index - group_start_index;
+                    entries.push(Entry::End(
+                        -(group_end_index as isize),
+                        -(group_offset as isize),
+                    ));
+                    entries[group_start_index] = Entry::Group(group, group_offset);
+                }
+            }
+        }
+    }
+
+    #[cfg(feature = "proc-macro")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "proc-macro")))]
+    pub fn new(stream: proc_macro::TokenStream) -> Self {
+        Self::new2(stream.into())
+    }
+
+    pub fn new2(stream: TokenStream) -> Self {
+        let mut entries = Vec::new();
+        Self::recursive_new(&mut entries, stream);
+        entries.push(Entry::End(-(entries.len() as isize), 0));
+        Self {
+            entries: entries.leak(),
+        }
+    }
+
+    pub fn begin(&self) -> Cursor {
+        let ptr = Yer { all: self.entries, at: 0 };
+        { Cursor::create(ptr, ptr.add(self.entries.len() - 1)) }
+    }
+}
+
+pub struct Cursor<'a> {
+    ptr: Yer,
+    scope: Yer,
+    marker: PhantomData<&'a Entry>,
+}
+
+impl<'a> Cursor<'a> {
+    pub fn empty() -> Self {
+        let ptr = Yer { all: &[], at: 0 };
+        Cursor {
+            ptr,
+            scope: ptr,
+            marker: PhantomData,
+        }
+    }
+
+    fn create(mut ptr: Yer, scope: Yer) -> Self {
+        while let Entry::End(..) = { ptr.get() } {
+            if Yer::same(ptr, scope) {
+                break;
+            }
+            ptr = { ptr.add(1) };
+        }
+
+        Cursor {
+            ptr,
+            scope,
+            marker: PhantomData,
+        }
+    }
+
+    fn entry(self) -> &'a Entry {
+        { self.ptr.get() }
+    }
+
+    fn bump_ignore_group(self) -> Cursor<'a> {
+        { Cursor::create(self.ptr.add(1), self.scope) }
+    }
+
+    fn ignore_none(&mut self) {
+        while let Entry::Group(group, _) = self.entry() {
+            if group.delimiter() == Delimiter::None {
+                { *self = self.bump_ignore_group() };
+            } else {
+                break;
+            }
+        }
+    }
+
+    pub fn eof(self) -> bool {
+        Yer::same(self.ptr, self.scope)
+    }
+
+    pub fn ident(mut self) -> Option<(Ident, Cursor<'a>)> {
+        self.ignore_none();
+        match self.entry() {
+            Entry::Ident(ident) => Some((ident.clone(), { self.bump_ignore_group() })),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn peek_keyword(mut self, token: &str) -> bool {
+        self.ignore_none();
+        match self.entry() {
+            Entry::Ident(ident) => *ident == token,
+            _ => false,
+        }
+    }
+
+    pub fn punct(mut self) -> Option<(Punct, Cursor<'a>)> {
+        self.ignore_none();
+        match self.entry() {
+            Entry::Punct(punct) if punct.as_char() != '\'' => {
+                Some((punct.clone(), { self.bump_ignore_group() }))
+            }
+            _ => None,
+        }
+    }
+
+    pub(crate) fn peek_punct(mut self, token: &str) -> bool {
+        for (i, ch) in token.chars().enumerate() {
+            self.ignore_none();
+            match self.entry() {
+                Entry::Punct(punct) if punct.as_char() == ch => {
+                    if i == token.len() - 1 {
+                        return true;
+                    } else if punct.spacing() != Spacing::Joint {
+                        break;
+                    }
+                    self = { self.bump_ignore_group() };
+                }
+                _ => break,
+            }
+        }
+        false
+    }
+
+    pub fn literal(mut self) -> Option<(Literal, Cursor<'a>)> {
+        self.ignore_none();
+        match self.entry() {
+            Entry::Literal(literal) => Some((literal.clone(), { self.bump_ignore_group() })),
+            _ => None,
+        }
+    }
+
+    pub fn lifetime(mut self) -> Option<(Lifetime, Cursor<'a>)> {
+        self.ignore_none();
+        match self.entry() {
+            Entry::Punct(punct) if punct.as_char() == '\'' && punct.spacing() == Spacing::Joint => {
+                let next = { self.bump_ignore_group() };
+                let (ident, rest) = next.ident()?;
+                let lifetime = Lifetime {
+                    apostrophe: punct.span(),
+                    ident,
+                };
+                Some((lifetime, rest))
+            }
+            _ => None,
+        }
+    }
+
+    pub fn group(mut self, delim: Delimiter) -> Option<(Cursor<'a>, DelimSpan, Cursor<'a>)> {
+        if delim != Delimiter::None {
+            self.ignore_none();
+        }
+
+        if let Entry::Group(group, end_offset) = self.entry() {
+            if group.delimiter() == delim {
+                let span = group.delim_span();
+                let end_of_group = { self.ptr.add(*end_offset) };
+                let inside_of_group = { Cursor::create(self.ptr.add(1), end_of_group) };
+                let after_group = { Cursor::create(end_of_group, self.scope) };
+                return Some((inside_of_group, span, after_group));
+            }
+        }
+
+        None
+    }
+
+    pub fn any_group(self) -> Option<(Cursor<'a>, Delimiter, DelimSpan, Cursor<'a>)> {
+        if let Entry::Group(group, end_offset) = self.entry() {
+            let delimiter = group.delimiter();
+            let span = group.delim_span();
+            let end_of_group = { self.ptr.add(*end_offset) };
+            let inside_of_group = { Cursor::create(self.ptr.add(1), end_of_group) };
+            let after_group = { Cursor::create(end_of_group, self.scope) };
+            return Some((inside_of_group, delimiter, span, after_group));
+        }
+
+        None
+    }
+
+    pub(crate) fn any_group_token(self) -> Option<(Group, Cursor<'a>)> {
+        if let Entry::Group(group, end_offset) = self.entry() {
+            let end_of_group = { self.ptr.add(*end_offset) };
+            let after_group = { Cursor::create(end_of_group, self.scope) };
+            return Some((group.clone(), after_group));
+        }
+
+        None
+    }
+
+    pub fn token_stream(self) -> TokenStream {
+        let mut tokens = TokenStream::new();
+        let mut cursor = self;
+        while let Some((tt, rest)) = cursor.token_tree() {
+            tokens.append(tt);
+            cursor = rest;
+        }
+        tokens
+    }
+
+    pub fn token_tree(self) -> Option<(TokenTree, Cursor<'a>)> {
+        let (tree, len) = match self.entry() {
+            Entry::Group(group, end_offset) => (group.clone().into(), *end_offset),
+            Entry::Literal(literal) => (literal.clone().into(), 1),
+            Entry::Ident(ident) => (ident.clone().into(), 1),
+            Entry::Punct(punct) => (punct.clone().into(), 1),
+            Entry::End(..) => return None,
+        };
+
+        let rest = { Cursor::create(self.ptr.add(len), self.scope) };
+        Some((tree, rest))
+    }
+
+    pub fn span(mut self) -> Span {
+        match self.entry() {
+            Entry::Group(group, _) => group.span(),
+            Entry::Literal(literal) => literal.span(),
+            Entry::Ident(ident) => ident.span(),
+            Entry::Punct(punct) => punct.span(),
+            Entry::End(_, offset) => {
+                self.ptr = { self.ptr.offset(*offset) };
+                if let Entry::Group(group, _) = self.entry() {
+                    group.span_close()
+                } else {
+                    Span::call_site()
+                }
+            }
+        }
+    }
+
+    pub fn prev_span(mut self) -> Span {
+        if start_of_buffer(self).at < self.ptr.at {
+            self.ptr = { self.ptr.sub(1) };
+        }
+        self.span()
+    }
+
+    pub(crate) fn skip(mut self) -> Option<Cursor<'a>> {
+        self.ignore_none();
+
+        let len = match self.entry() {
+            Entry::End(..) => return None,
+
+            Entry::Punct(punct) if punct.as_char() == '\'' && punct.spacing() == Spacing::Joint => {
+                match { self.ptr.add(1).get() } {
+                    Entry::Ident(_) => 2,
+                    _ => 1,
+                }
+            }
+
+            Entry::Group(_, end_offset) => *end_offset,
+            _ => 1,
+        };
+
+        Some({ Cursor::create(self.ptr.add(len), self.scope) })
+    }
+
+    pub(crate) fn scope_delimiter(self) -> Delimiter {
+        match { self.scope.get() } {
+            Entry::End(_, offset) => match { self.scope.offset(*offset).get() } {
+                Entry::Group(group, _) => group.delimiter(),
+                _ => Delimiter::None,
+            },
+            _ => unreachable!(),
+        }
+    }
+}
+
+impl<'a> Copy for Cursor<'a> {}
+
+impl<'a> Clone for Cursor<'a> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<'a> Eq for Cursor<'a> {}
+
+impl<'a> PartialEq for Cursor<'a> {
+    fn eq(&self, other: &Self) -> bool {
+        Yer::same(self.ptr, other.ptr)
+    }
+}
+
+impl<'a> PartialOrd for Cursor<'a> {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        if same_buffer(*self, *other) {
+            Some(cmp_assuming_same_buffer(*self, *other))
+        } else {
+            None
+        }
+    }
+}
+
+pub(crate) fn same_scope(a: Cursor, b: Cursor) -> bool {
+    Yer::same(a.scope, b.scope)
+}
+
+pub(crate) fn same_buffer(a: Cursor, b: Cursor) -> bool {
+    Yer::same(start_of_buffer(a), start_of_buffer(b))
+}
+
+fn start_of_buffer(cursor: Cursor) -> Yer {
+    {
+        match cursor.scope.get() {
+            Entry::End(offset, _) => cursor.scope.offset(*offset),
+            _ => unreachable!(),
+        }
+    }
+}
+
+pub(crate) fn cmp_assuming_same_buffer(a: Cursor, b: Cursor) -> Ordering {
+    a.ptr.at.cmp(&b.ptr.at)
+}
+
+pub(crate) fn open_span_of_group(cursor: Cursor) -> Span {
+    match cursor.entry() {
+        Entry::Group(group, _) => group.span_open(),
+        _ => cursor.span(),
+    }
+}
+}
 
 #[cfg(any(
     all(feature = "parsing", feature = "full"),
@@ -632,8 +1034,347 @@ pub use crate::restriction::{VisRestricted, Visibility};
 
 mod sealed;
 
+#[cfg(not(feature = "r2r_kanit"))]
 #[cfg(all(feature = "parsing", feature = "derive", not(feature = "full")))]
 mod scan_expr;
+#[cfg(all(feature = "parsing", feature = "derive", not(feature = "full")))]
+#[cfg(feature = "r2r_kanit")]
+#[allow(missing_docs, unused_braces)]
+ mod scan_expr {
+use self::{Action::*, Input::*};
+use proc_macro2::{Delimiter, Ident, Spacing, TokenTree};
+use syn::parse::{ParseStream, Result};
+#[allow(unused_imports)]
+use syn::Token;
+use syn::{AngleBracketedGenericArguments, BinOp, Expr, ExprPath, Lifetime, Lit, Type};
+
+enum Input {
+    Keyword(&'static str),
+    Punct(&'static str),
+    ConsumeAny,
+    ConsumeBinOp,
+    ConsumeBrace,
+    ConsumeDelimiter,
+    ConsumeIdent,
+    ConsumeLifetime,
+    ConsumeLiteral,
+    ConsumeNestedBrace,
+    ExpectPath,
+    ExpectTurbofish,
+    ExpectType,
+    CanBeginExpr,
+    Otherwise,
+    Empty,
+}
+
+enum Action {
+    SetState(State),
+    IncDepth,
+    DecDepth,
+    Finish,
+}
+
+static INIT: [(Input, Action); 29] = [
+    (ConsumeDelimiter, SetState(State::POSTFIX)),
+    (Keyword("async"), SetState(State::ASYNC)),
+    (Keyword("break"), SetState(State::BREAK_LABEL)),
+    (Keyword("const"), SetState(State::CONST)),
+    (Keyword("continue"), SetState(State::CONTINUE)),
+    (Keyword("for"), SetState(State::FOR)),
+    (Keyword("if"), IncDepth),
+    (Keyword("let"), SetState(State::PATTERN)),
+    (Keyword("loop"), SetState(State::BLOCK)),
+    (Keyword("match"), IncDepth),
+    (Keyword("move"), SetState(State::CLOSURE)),
+    (Keyword("return"), SetState(State::RETURN)),
+    (Keyword("static"), SetState(State::CLOSURE)),
+    (Keyword("try"), SetState(State::BLOCK)),
+    (Keyword("unsafe"), SetState(State::BLOCK)),
+    (Keyword("while"), IncDepth),
+    (Keyword("yield"), SetState(State::RETURN)),
+    (Keyword("_"), SetState(State::POSTFIX)),
+    (Punct("!"), SetState(State::INIT)),
+    (Punct("#"), SetState(State::INLINE_1)),
+    (Punct("&"), SetState(State::REFERENCE)),
+    (Punct("*"), SetState(State::INIT)),
+    (Punct("-"), SetState(State::INIT)),
+    (Punct("..="), SetState(State::INIT)),
+    (Punct(".."), SetState(State::RANGE)),
+    (Punct("|"), SetState(State::CLOSURE_ARGS)),
+    (ConsumeLifetime, SetState(State::INLINE_2)),
+    (ConsumeLiteral, SetState(State::POSTFIX)),
+    (ExpectPath, SetState(State::PATH)),
+];
+
+static POSTFIX: [(Input, Action); 10] = [
+    (Keyword("as"), SetState(State::INLINE_3)),
+    (Punct("..="), SetState(State::INIT)),
+    (Punct(".."), SetState(State::RANGE)),
+    (Punct("."), SetState(State::DOT)),
+    (Punct("?"), SetState(State::POSTFIX)),
+    (ConsumeBinOp, SetState(State::INIT)),
+    (Punct("="), SetState(State::INIT)),
+    (ConsumeNestedBrace, SetState(State::IF_THEN)),
+    (ConsumeDelimiter, SetState(State::POSTFIX)),
+    (Empty, Finish),
+];
+
+static ASYNC: [(Input, Action); 3] = [
+    (Keyword("move"), SetState(State::ASYNC)),
+    (Punct("|"), SetState(State::CLOSURE_ARGS)),
+    (ConsumeBrace, SetState(State::POSTFIX)),
+];
+
+static BLOCK: [(Input, Action); 1] = [(ConsumeBrace, SetState(State::POSTFIX))];
+
+static BREAK_LABEL: [(Input, Action); 2] = [
+    (ConsumeLifetime, SetState(State::BREAK_VALUE)),
+    (Otherwise, SetState(State::BREAK_VALUE)),
+];
+
+static BREAK_VALUE: [(Input, Action); 3] = [
+    (ConsumeNestedBrace, SetState(State::IF_THEN)),
+    (CanBeginExpr, SetState(State::INIT)),
+    (Otherwise, SetState(State::POSTFIX)),
+];
+
+static CLOSURE: [(Input, Action); 7] = [
+    (Keyword("async"), SetState(State::CLOSURE)),
+    (Keyword("move"), SetState(State::CLOSURE)),
+    (Punct(","), SetState(State::CLOSURE)),
+    (Punct(">"), SetState(State::CLOSURE)),
+    (Punct("|"), SetState(State::CLOSURE_ARGS)),
+    (ConsumeLifetime, SetState(State::CLOSURE)),
+    (ConsumeIdent, SetState(State::CLOSURE)),
+];
+
+static CLOSURE_ARGS: [(Input, Action); 2] = [
+    (Punct("|"), SetState(State::CLOSURE_RET)),
+    (ConsumeAny, SetState(State::CLOSURE_ARGS)),
+];
+
+static CLOSURE_RET: [(Input, Action); 2] = [
+    (Punct("->"), SetState(State::INLINE_4)),
+    (Otherwise, SetState(State::INIT)),
+];
+
+static CONST: [(Input, Action); 3] = [
+    (Keyword("move"), SetState(State::CLOSURE)),
+    (Punct("|"), SetState(State::CLOSURE_ARGS)),
+    (ConsumeBrace, SetState(State::POSTFIX)),
+];
+
+static CONTINUE: [(Input, Action); 2] = [
+    (ConsumeLifetime, SetState(State::POSTFIX)),
+    (Otherwise, SetState(State::POSTFIX)),
+];
+
+static DOT: [(Input, Action); 3] = [
+    (Keyword("await"), SetState(State::POSTFIX)),
+    (ConsumeIdent, SetState(State::METHOD)),
+    (ConsumeLiteral, SetState(State::POSTFIX)),
+];
+
+static FOR: [(Input, Action); 2] = [
+    (Punct("<"), SetState(State::CLOSURE)),
+    (Otherwise, SetState(State::PATTERN)),
+];
+
+static IF_ELSE: [(Input, Action); 2] = [(Keyword("if"), SetState(State::INIT)), (ConsumeBrace, DecDepth)];
+static IF_THEN: [(Input, Action); 2] =
+    [(Keyword("else"), SetState(State::IF_ELSE)), (Otherwise, DecDepth)];
+
+static METHOD: [(Input, Action); 1] = [(ExpectTurbofish, SetState(State::POSTFIX))];
+
+static PATH: [(Input, Action); 4] = [
+    (Punct("!="), SetState(State::INIT)),
+    (Punct("!"), SetState(State::INIT)),
+    (ConsumeNestedBrace, SetState(State::IF_THEN)),
+    (Otherwise, SetState(State::POSTFIX)),
+];
+
+static PATTERN: [(Input, Action); 15] = [
+    (ConsumeDelimiter, SetState(State::PATTERN)),
+    (Keyword("box"), SetState(State::PATTERN)),
+    (Keyword("in"), IncDepth),
+    (Keyword("mut"), SetState(State::PATTERN)),
+    (Keyword("ref"), SetState(State::PATTERN)),
+    (Keyword("_"), SetState(State::PATTERN)),
+    (Punct("!"), SetState(State::PATTERN)),
+    (Punct("&"), SetState(State::PATTERN)),
+    (Punct("..="), SetState(State::PATTERN)),
+    (Punct(".."), SetState(State::PATTERN)),
+    (Punct("="), SetState(State::INIT)),
+    (Punct("@"), SetState(State::PATTERN)),
+    (Punct("|"), SetState(State::PATTERN)),
+    (ConsumeLiteral, SetState(State::PATTERN)),
+    (ExpectPath, SetState(State::PATTERN)),
+];
+
+static RANGE: [(Input, Action); 6] = [
+    (Punct("..="), SetState(State::INIT)),
+    (Punct(".."), SetState(State::RANGE)),
+    (Punct("."), SetState(State::DOT)),
+    (ConsumeNestedBrace, SetState(State::IF_THEN)),
+    (Empty, Finish),
+    (Otherwise, SetState(State::INIT)),
+];
+
+static RAW: [(Input, Action); 3] = [
+    (Keyword("const"), SetState(State::INIT)),
+    (Keyword("mut"), SetState(State::INIT)),
+    (Otherwise, SetState(State::POSTFIX)),
+];
+
+static REFERENCE: [(Input, Action); 3] = [
+    (Keyword("mut"), SetState(State::INIT)),
+    (Keyword("raw"), SetState(State::RAW)),
+    (Otherwise, SetState(State::INIT)),
+];
+
+static RETURN: [(Input, Action); 2] = [
+    (CanBeginExpr, SetState(State::INIT)),
+    (Otherwise, SetState(State::POSTFIX)),
+];
+
+pub(crate) fn scan_expr(input: ParseStream) -> Result<()> {
+    let mut state = INIT.as_slice();
+    let mut depth = 0usize;
+    'table: loop {
+        for rule in state {
+            if match rule.0 {
+                Input::Keyword(expected) => input.step(|cursor| match cursor.ident() {
+                    Some((ident, rest)) if ident == expected => Ok((true, rest)),
+                    _ => Ok((false, *cursor)),
+                })?,
+                Input::Punct(expected) => input.step(|cursor| {
+                    let begin = *cursor;
+                    let mut cursor = begin;
+                    for (i, ch) in expected.chars().enumerate() {
+                        match cursor.punct() {
+                            Some((punct, _)) if punct.as_char() != ch => break,
+                            Some((_, rest)) if i == expected.len() - 1 => {
+                                return Ok((true, rest));
+                            }
+                            Some((punct, rest)) if punct.spacing() == Spacing::Joint => {
+                                cursor = rest;
+                            }
+                            _ => break,
+                        }
+                    }
+                    Ok((false, begin))
+                })?,
+                Input::ConsumeAny => input.parse::<Option<TokenTree>>()?.is_some(),
+                Input::ConsumeBinOp => input.parse::<BinOp>().is_ok(),
+                Input::ConsumeBrace | Input::ConsumeNestedBrace => {
+                    (matches!(rule.0, Input::ConsumeBrace) || depth > 0)
+                        && input.step(|cursor| match cursor.group(Delimiter::Brace) {
+                            Some((_inside, _span, rest)) => Ok((true, rest)),
+                            None => Ok((false, *cursor)),
+                        })?
+                }
+                Input::ConsumeDelimiter => input.step(|cursor| match cursor.any_group() {
+                    Some((_inside, _delimiter, _span, rest)) => Ok((true, rest)),
+                    None => Ok((false, *cursor)),
+                })?,
+                Input::ConsumeIdent => input.parse::<Option<Ident>>()?.is_some(),
+                Input::ConsumeLifetime => input.parse::<Option<Lifetime>>()?.is_some(),
+                Input::ConsumeLiteral => input.parse::<Option<Lit>>()?.is_some(),
+                Input::ExpectPath => {
+                    input.parse::<ExprPath>()?;
+                    true
+                }
+                Input::ExpectTurbofish => {
+                    if input.peek(Token![::]) {
+                        input.parse::<AngleBracketedGenericArguments>()?;
+                    }
+                    true
+                }
+                Input::ExpectType => {
+                    Type::without_plus(input)?;
+                    true
+                }
+                Input::CanBeginExpr => Expr::peek(input),
+                Input::Otherwise => true,
+                Input::Empty => input.is_empty() || input.peek(Token![,]),
+            } {
+                state = match rule.1 {
+                    Action::SetState(next) => table(next),
+                    Action::IncDepth => (depth += 1, &INIT).1,
+                    Action::DecDepth => (depth -= 1, &POSTFIX).1,
+                    Action::Finish => return if depth == 0 { Ok(()) } else { break },
+                };
+                continue 'table;
+            }
+        }
+        return Err(input.error("unsupported expression"));
+    }
+}
+static INLINE_1: [(Input, Action); 1] = [(ConsumeDelimiter, SetState(State::INIT))];
+static INLINE_2: [(Input, Action); 1] = [(Punct(":"), SetState(State::INIT))];
+static INLINE_3: [(Input, Action); 1] = [(ExpectType, SetState(State::POSTFIX))];
+static INLINE_4: [(Input, Action); 1] = [(ExpectType, SetState(State::BLOCK))];
+#[derive(Clone, Copy)]
+#[allow(clippy::upper_case_acronyms, non_camel_case_types)]
+enum State {
+    INIT,
+    POSTFIX,
+    ASYNC,
+    BLOCK,
+    BREAK_LABEL,
+    BREAK_VALUE,
+    CLOSURE,
+    CLOSURE_ARGS,
+    CLOSURE_RET,
+    CONST,
+    CONTINUE,
+    DOT,
+    FOR,
+    IF_ELSE,
+    IF_THEN,
+    METHOD,
+    PATH,
+    PATTERN,
+    RANGE,
+    RAW,
+    REFERENCE,
+    RETURN,
+    INLINE_1,
+    INLINE_2,
+    INLINE_3,
+    INLINE_4,
+}
+fn table(state: State) -> &'static [(Input, Action)] {
+    match state {
+        State::INIT => &INIT,
+        State::POSTFIX => &POSTFIX,
+        State::ASYNC => &ASYNC,
+        State::BLOCK => &BLOCK,
+        State::BREAK_LABEL => &BREAK_LABEL,
+        State::BREAK_VALUE => &BREAK_VALUE,
+        State::CLOSURE => &CLOSURE,
+        State::CLOSURE_ARGS => &CLOSURE_ARGS,
+        State::CLOSURE_RET => &CLOSURE_RET,
+        State::CONST => &CONST,
+        State::CONTINUE => &CONTINUE,
+        State::DOT => &DOT,
+        State::FOR => &FOR,
+        State::IF_ELSE => &IF_ELSE,
+        State::IF_THEN => &IF_THEN,
+        State::METHOD => &METHOD,
+        State::PATH => &PATH,
+        State::PATTERN => &PATTERN,
+        State::RANGE => &RANGE,
+        State::RAW => &RAW,
+        State::REFERENCE => &REFERENCE,
+        State::RETURN => &RETURN,
+        State::INLINE_1 => &INLINE_1,
+        State::INLINE_2 => &INLINE_2,
+        State::INLINE_3 => &INLINE_3,
+        State::INLINE_4 => &INLINE_4,
+    }
+}
+}
 
 mod span;
 
@@ -1154,6 +1895,49 @@ pub(crate) mod __r2r_kuyruk {
         }
         fn bytes(&self) -> &[u8] {
             self
+        }
+    }
+}
+
+// rust2rattle: `&H`, `H: ?Sized + AsRef<..>` alan fonksiyonların Rattle biçimi (orada `H`, `str` ya da dilim olamaz).
+#[doc(hidden)]
+#[cfg(feature = "rattle")]
+#[allow(dead_code)]
+pub mod __r2r_basvuru {
+    pub trait Bytes<'a> {
+        fn r2r_ref(self) -> &'a [u8];
+    }
+    impl<'a> Bytes<'a> for &'a str {
+        #[inline(always)]
+        fn r2r_ref(self) -> &'a [u8] {
+            self.as_bytes()
+        }
+    }
+    impl<'a> Bytes<'a> for &'a [u8] {
+        #[inline(always)]
+        fn r2r_ref(self) -> &'a [u8] {
+            self
+        }
+    }
+    impl<'a, T: AsRef<[u8]>> Bytes<'a> for &'a T {
+        #[inline(always)]
+        fn r2r_ref(self) -> &'a [u8] {
+            self.as_ref()
+        }
+    }
+    pub trait Text<'a> {
+        fn r2r_ref(self) -> &'a str;
+    }
+    impl<'a> Text<'a> for &'a str {
+        #[inline(always)]
+        fn r2r_ref(self) -> &'a str {
+            self
+        }
+    }
+    impl<'a, T: AsRef<str>> Text<'a> for &'a T {
+        #[inline(always)]
+        fn r2r_ref(self) -> &'a str {
+            self.as_ref()
         }
     }
 }

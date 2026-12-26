@@ -258,7 +258,7 @@ impl Attribute {
                 ),
             )),
             Meta::NameValue(meta) => Err(Error::new(
-                meta.eq_token.span,
+                meta.eq_token.spans[0],
                 format_args!(
                     "expected parentheses: {}[{}(...)]",
                     parsing::DisplayAttrStyle(&self.style),
@@ -525,7 +525,7 @@ impl Meta {
         let error_span = match self {
             Meta::Path(path) => return Ok(path),
             Meta::List(meta) => meta.delimiter.span().open(),
-            Meta::NameValue(meta) => meta.eq_token.span,
+            Meta::NameValue(meta) => meta.eq_token.spans[0],
         };
         Err(Error::new(error_span, "unexpected token in attribute"))
     }
@@ -544,7 +544,7 @@ impl Meta {
                     parsing::DisplayPath(path),
                 ),
             )),
-            Meta::NameValue(meta) => Err(Error::new(meta.eq_token.span, "expected `(`")),
+            Meta::NameValue(meta) => Err(Error::new(meta.eq_token.spans[0], "expected `(`")),
         }
     }
 
