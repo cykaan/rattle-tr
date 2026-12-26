@@ -13,6 +13,7 @@ mod default_only;
 mod drop_use;
 mod facts;
 mod ghosts;
+mod given;
 mod known;
 mod marker;
 mod outlives;
@@ -180,6 +181,7 @@ pub(crate) fn with_answers(item: &Item, facts: &Facts) -> Item
     draft.set_variances(variance::settled(&facts.variances));
     draft.set_contents(facts.contents);
     draft.set_ghost_parameters(facts.ghost_parameters.clone());
+    draft.set_given_to_families(facts.given_to_families.clone());
     for rule in &facts.markers {
         add_marker(item, rule, &mut draft);
     }

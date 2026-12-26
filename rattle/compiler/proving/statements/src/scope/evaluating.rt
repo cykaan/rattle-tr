@@ -388,6 +388,8 @@ impl<'a> Scope<'a> {
             ..
         } = own;
         match self.type_family(&outer, index) {
+            // The table itself, which has yet to be given its types.
+            Some(_) if values.is_empty() => self.start_part(outer, index),
             Some(family) => self.start_root(family, values),
             None => Ok(Step::Done(self.apply(&outer, index, &regions))),
         }

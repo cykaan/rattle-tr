@@ -9,7 +9,7 @@
 use super::{Arguments, Form, Region, Scope, Slot, Sort, Value, then};
 use crate::{Error, Feature, Flaw};
 use base::checked;
-use types::{DataRef, FAMILY_TYPE, InnerPart, Lifetime, Parameter};
+use types::{DataRef, FAMILY_TYPE, FamilyArgument, InnerPart, Lifetime, Parameter};
 
 impl Slot {
     /// Whether a struct's or an enum's slot is one of those.
@@ -40,8 +40,8 @@ impl<'a> Scope<'a> {
             let (owner, path) = (owner.clone(), then(outer, part.index));
 
             let value = match part.of {
-                None if let Some(lifetime) = part.lifetime => self.add_applied_family(
-                    &owner, part, lifetime, &path,
+                None if let Some(given) = part.given => self.add_applied_family(
+                    &owner, part, given, &path,
                 )?,
                 None => self.add_variable(&part.name, Sort::Type, &path)?,
                 Some(of) => {
@@ -57,23 +57,29 @@ impl<'a> Scope<'a> {
         Ok(())
     }
 
-    /// The family's witness at that lifetime. Its type is a slot, whose path ends with the lifetime's index.
+    /// The family's witness at that lifetime or type. Its type is a slot, whose path ends with that one's index.
     fn add_applied_family(
         &mut self,
         owner: &Value<'a>,
         part: &InnerPart<'a>,
-        lifetime: u32,
+        given: FamilyArgument,
         path: &[u32],
     ) -> Result<Value<'a>, Error> {
         let family = self
-            .family_in(owner, part.index)?
+            .trait_of(owner)
+            .and_then(|of| of.family(part.index))
             .ok_or(Error::IllFormed(Flaw::MissingArgument))?;
-        let whole = then(&then(path, FAMILY_TYPE), lifetime);
+        let whole = then(&then(path, FAMILY_TYPE), given.index());
         let ty = self.add_variable(&part.name, Sort::Type, &whole)?;
 
         let mut at = Arguments::none();
-        at.regions
-            .push(self.own.region(Lifetime::Declared(lifetime))?);
+        match given {
+            FamilyArgument::Lifetime(index) => at
+                .regions
+                .push(self.own.region(Lifetime::Declared(index))?),
+            FamilyArgument::Type(index) => at.values.push(self.own.value(index as usize)?),
+            FamilyArgument::Scalar(scalar) => at.values.push(self.scalar(scalar)),
+        }
         let witness = self.add_node(Form::Assumed(family.as_trait()), at, &[]);
 
         // The first part would be `Self`, which no field names in this way.
@@ -97,23 +103,72 @@ impl<'a> Scope<'a> {
         Err(Error::Unsupported(Feature::PartInField))
     }
 
-    /// A generic associated type of any witness, at one of these arguments' lifetimes.
+    /// The same for a family that takes types.
+    pub(super) fn inner_root(
+        &self,
+        witness: &Value<'a>,
+        index: u32,
+        own: &[Value<'a>],
+    ) -> Result<Value<'a>, Error> {
+        for (owner, its_index, value) in &self.inner {
+            let types = value.arguments().values;
+            if *owner == witness.number()
+                && *its_index == index
+                && types.len() == own.len()
+                && types
+                    .iter()
+                    .zip(own.iter())
+                    .all(|(one, other)| one.is_same_shape(other))
+            {
+                return Ok(value.clone());
+            }
+        }
+        Err(Error::Unsupported(Feature::PartInField))
+    }
+
+    /// A generic associated type of any witness, at one of these arguments.
     pub(super) fn applied_type(
         &mut self,
         witness: &Value<'a>,
         index: u32,
-        (at, lifetime): (&Arguments<'a>, u32),
+        (at, given): (&Arguments<'a>, FamilyArgument),
     ) -> Result<Value<'a>, Error> {
-        let family = self.apply(witness, index, &[at.region(Lifetime::Declared(lifetime))?])?;
+        let family = match given {
+            FamilyArgument::Lifetime(lifetime) => self.apply(
+                witness,
+                index,
+                &[at.region(Lifetime::Declared(lifetime))?],
+            )?,
+            FamilyArgument::Type(_) | FamilyArgument::Scalar(_) => {
+                let ty = match given {
+                    FamilyArgument::Scalar(scalar) => self.scalar(scalar),
+                    _ => at.value(given.index() as usize)?,
+                };
+                let of = self
+                    .type_family(witness, index)
+                    .ok_or(Error::IllFormed(Flaw::MissingArgument))?;
+                self.root(&of, &[ty])?
+            }
+        };
         self.part(&family, FAMILY_TYPE)
     }
 
-    /// The lifetime's index, if the rest of a path after this part is that of such a slot.
-    pub(super) fn applied_at(&self, witness: &Value<'a>, index: u32, rest: &[u32]) -> Option<u32> {
+    /// What it is given, if the rest of a path after this part is that of such a slot.
+    pub(super) fn applied_at(
+        &self,
+        witness: &Value<'a>,
+        index: u32,
+        rest: &[u32],
+    ) -> Option<FamilyArgument> {
         match rest {
-            [part, lifetime]
-                if *part == FAMILY_TYPE && self.trait_of(witness)?.family(index)?.has_type() =>
-                Some(*lifetime),
+            [FAMILY_TYPE, given] => {
+                let family = self.trait_of(witness)?.family(index)?;
+                match family.has_type() {
+                    true if family.type_count() > 0 => Some(FamilyArgument::type_at(*given)),
+                    true => Some(FamilyArgument::Lifetime(*given)),
+                    false => None,
+                }
+            }
             _ => None,
         }
     }
@@ -137,8 +192,8 @@ impl<'a> Scope<'a> {
         let mut all = at;
         for part in &ty.inner_parts() {
             let owner = all.value(part.owner)?;
-            let value = match part.lifetime {
-                Some(lifetime) => self.applied_type(&owner, part.index, (&all, lifetime))?,
+            let value = match part.given {
+                Some(given) => self.applied_type(&owner, part.index, (&all, given))?,
                 None => self.part(&owner, part.index)?,
             };
             all.values.push(value);
@@ -208,8 +263,8 @@ impl<'a> Scope<'a> {
         let mut all = at.clone();
         for part in &ty.inner_parts() {
             let owner = all.value(part.owner)?;
-            let value = match part.lifetime {
-                Some(lifetime) => self.applied_type(&owner, part.index, (at, lifetime))?,
+            let value = match part.given {
+                Some(given) => self.applied_type(&owner, part.index, (at, given))?,
                 None => self.part(&owner, part.index)?,
             };
             if part.of.is_none() {

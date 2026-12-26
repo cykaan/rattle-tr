@@ -14,7 +14,7 @@ use crate::ownership::values::Typed;
 use crate::terms::expr::{Expr, count};
 use crate::terms::instances::{Instance, Type, with_all_parts};
 use crate::terms::naming::cite_type;
-use types::{FAMILY_TYPE, HeadRef, Parameter, ProofView};
+use types::{FAMILY_TYPE, FamilyArgument, HeadRef, Parameter, ProofView};
 
 impl<'a> Builder<'a> {
     /// This includes recurring through other types.
@@ -207,12 +207,20 @@ impl<'a> Builder<'a> {
         owner: &Type<'a>,
         part: &types::InnerPart<'_>,
     ) -> Type<'a> {
-        let Some(index) = part.lifetime else {
-            return self.part_of_witness(owner, part.index);
+        let family = match part.given {
+            None => return self.part_of_witness(owner, part.index),
+            Some(FamilyArgument::Lifetime(index)) => {
+                let lifetime = self.lifetime_at(&ty.lifetimes, index as usize);
+                Instance::applied(owner, part.index, &[lifetime], &[])
+            }
+            Some(FamilyArgument::Type(index)) => {
+                let argument = self.argument_at(&ty.parts, index);
+                Instance::applied(owner, part.index, &[], &[argument])
+            }
+            Some(FamilyArgument::Scalar(scalar)) => {
+                Instance::applied(owner, part.index, &[], &[Instance::scalar(scalar)])
+            }
         };
-
-        let lifetime = self.lifetime_at(&ty.lifetimes, index as usize);
-        let family = Instance::applied(owner, part.index, &[lifetime], &[]);
         self.part_of_witness(&family, FAMILY_TYPE)
     }
 

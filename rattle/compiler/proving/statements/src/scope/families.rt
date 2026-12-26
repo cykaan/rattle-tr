@@ -210,6 +210,9 @@ impl<'a> Scope<'a> {
             return Ok(Step::Done(Ok(self.witness_of(hidden, at))));
         }
 
+        if matches!(outer.form(), Form::Assumed(_)) && self.parts_of(&outer).is_empty() {
+            return Ok(Step::Done(self.inner_root(&outer, family.index(), &own)));
+        }
         let table = self.held_part(&outer, family.index())?;
         let path = self
             .tables

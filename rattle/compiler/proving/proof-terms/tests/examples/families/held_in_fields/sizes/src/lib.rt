@@ -1,0 +1,42 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Fields of a generic associated type that takes types, in public and in private.
+
+pub trait Size {
+    type Of<T: Drop>: Drop;
+
+    fn count() -> usize;
+}
+
+#[derive(Drop)]
+#[partial]
+pub struct Array<T: Drop, N: Size>(pub N::Of<T>);
+
+impl<T: Drop, N: Size> Array<T, N> {
+    pub fn count(&self) -> usize {
+        N::count()
+    }
+}
+
+/// Another crate has to know that it holds an `N::Of<u8>`.
+#[derive(Drop)]
+#[partial]
+pub struct Buffer<N: Size> {
+    block: Array<u8, N>,
+    used: usize,
+}
+
+impl<N: Size> Buffer<N> {
+    pub fn new(block: Array<u8, N>) -> Buffer<N> {
+        Buffer { block, used: 0 }
+    }
+
+    pub fn block(&self) -> &Array<u8, N> {
+        &self.block
+    }
+
+    pub fn into_block(self) -> Array<u8, N> {
+        self.block
+    }
+}

@@ -217,10 +217,10 @@ impl<'a> Data<'a> {
 
             let owner = all.get(part.owner).cloned().ok_or(Error::NoPlace)?;
             let value = self.values.add(node);
-            match part.lifetime {
-                Some(index) => {
-                    let region = self.own.region(types::Lifetime::Declared(index))?;
-                    self.values.add_applied(&owner, part.index, region, &value)?;
+            match part.given {
+                Some(given) => {
+                    let taken = self.values.given_to_family(&self.own, given)?;
+                    self.values.add_applied(&owner, part.index, taken, &value)?;
                 }
                 None => self
                     .values

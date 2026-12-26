@@ -9,7 +9,7 @@ use crate::{Summaries, Summary};
 use base::ItemId;
 use std::collections::{BTreeMap, BTreeSet};
 use types::{
-    FunctionRef, Head, HeadRef, ImplRef, Implementation, KindRef, LangItem, Origin, OwnerRef,
+    FamilyArgument, FunctionRef, Head, HeadRef, ImplRef, Implementation, KindRef, LangItem, Origin, OwnerRef,
 };
 
 /// One may rest on another, so this repeats until no mark is added. A recursive type's never gets one.
@@ -62,7 +62,11 @@ fn is_plain_derive(function: FunctionRef<'_>, debugs: &BTreeMap<ItemId, bool>) -
                 return false;
             }
         }
-        return true;
+        // No bound says that dropping a generic associated type ends, if that takes types.
+        return !data
+            .inner_parts()
+            .iter()
+            .any(|it| it.given.is_some_and(FamilyArgument::is_type));
     }
     false
 }

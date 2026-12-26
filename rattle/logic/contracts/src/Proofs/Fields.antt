@@ -11,7 +11,7 @@ from RattleAssertions.Assertion {𝓁} use Resources
 from RattleAssertions.Quantifiers use given as given_that
 from RattleContracts.Crate {𝓁} use Implements
 from RattleContracts.Proofs.Parts {𝓁} use
-    GivenPart, aborts_at_start, all_depths, deeper, given_fuller, given_terms, parameter_trails,
+    GivenPart, Step, aborts_at_start, all_depths, deeper, given_fuller, given_terms, parameter_trails,
     parts_asked, with_given
 from RattleContracts.Steps {𝓁, 𝓁} use HasSignature, from_typed
 from RattleDenotation.Context use Context, type_layout
@@ -135,7 +135,7 @@ mod _ ⦃D : Declarations⦄ where
         let terms = definition.generics.terms in
         let each = given_terms K given terms (parameter_trails 0 (length arguments)) in
         let start = map some arguments in
-        ◌≡◌ {A = Bool × List (Option (Concrete × ℕ)) × Option (List (List Concrete))}
+        ◌≡◌ {A = Bool × List (Option (Concrete × Step)) × Option (List (List Concrete))}
           (eqb (length arguments) definition.generics.parameter_count,
             parts_asked K true terms each start,
             fields_at definition (with_given K terms each start))

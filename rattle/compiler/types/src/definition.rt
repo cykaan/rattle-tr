@@ -71,6 +71,7 @@ pub struct Definition {
     align: u32,
     footprint: Option<Footprint>,
     is_transparent: bool,
+    given_to_families: List<u32>,
 }
 
 impl Definition {
@@ -117,6 +118,7 @@ impl Definition {
             align: 1,
             footprint: None,
             is_transparent: false,
+            given_to_families: List::new(),
         }
     }
 
@@ -574,6 +576,21 @@ impl Definition {
         copy
     }
 
+    /// The types that its fields give to generic associated types, each by its `FamilyArgument::index`.
+    pub fn given_to_families(&self) -> &[u32] {
+        self.given_to_families.as_slice()
+    }
+
+    pub fn set_given_to_families(&mut self, given: Vec<u32>)
+        ensures {
+            (self.new.variants ≡ self.old.variants)
+            × (self.new.bounds ≡ self.old.bounds)
+            × (self.new.discriminants ≡ self.old.discriminants)
+        }
+    {
+        self.given_to_families = List::from_vec(given);
+    }
+
     pub fn set_variances(&mut self, variances: Vec<Variance>)
         ensures {
             (self.new.variants ≡ self.old.variants)
@@ -629,6 +646,7 @@ impl Encode for Definition {
         self.align.encode(out);
         self.footprint.encode(out);
         self.is_transparent.encode(out);
+        self.given_to_families.encode(out);
     }
 
     #[total]
@@ -660,6 +678,7 @@ impl Encode for Definition {
             align: u32::decode(input)?,
             footprint: Option::decode(input)?,
             is_transparent: bool::decode(input)?,
+            given_to_families: List::decode(input)?,
         })
     }
 }

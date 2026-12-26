@@ -234,6 +234,7 @@ impl<'a> Values<'a> {
                     &first,
                     index as usize,
                     &arguments.regions,
+                    arguments.values.get(1..).unwrap_or(&[]),
                 ) => Step::Done(Ok(table)),
             Leading::Apply(index) => Step::Call(
                 Task::Part(first, index as usize),

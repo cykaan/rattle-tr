@@ -1,0 +1,87 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+ghost { from Rattle.resolve.specs.Arities use IsFlawless };
+ghost { from Rattle.resolve.specs.Rounds use IsOf };
+ghost { from Rattle.resolve.specs.Terms use HasData };
+ghost { from Rattle.types.specs.Ranges use HasAll };
+ghost { from Rattle.types.specs.Table use Has };
+
+use super::arity::open;
+use super::fields_of;
+use crate::inferred::Known;
+use base::ItemId;
+use types::{FamilyArgument, Head, Item, Items, Ty};
+use walk::Preorder;
+
+/// See `Definition::given_to_families`. This leaves out a type that is neither a parameter nor a scalar.
+pub(super) fn given_to_families(items: &Items, known: &Known<'_>, item: &Item) -> Vec<u32>
+    requires known { IsOf items.now known.now }
+    requires item { IsFlawless items.now item.now }
+{
+    let (mut found, mut walk) = (Vec::new(), Preorder::over(&fields_of(item)));
+    while let Some(ty) = walk.next() {
+        enter(items, known, item, ty, &mut walk, &mut found);
+    }
+    found.sort();
+    found
+}
+
+fn enter(
+    items: &Items,
+    known: &Known<'_>,
+    item: &Item,
+    ty: Ty,
+    walk: &mut Preorder<Ty>,
+    found: &mut Vec<u32>,
+)
+    requires known { IsOf items.now known.now }
+    requires item { IsFlawless items.now item.now }
+    requires has { Has item.now.table ty }
+    requires walk { HasAll item.now.table walk.old }
+    ensures { HasAll item.now.table walk.new }
+{
+    let (head, _, parts) = open(item, ty);
+    match head {
+        Head::Apply(_) => {
+            for index in 1..parts.len() {
+                add(item.table().head_at(parts[index]), found);
+            }
+        }
+        Head::Named(id) => {
+            for index in &given_so_far(items, known, id) {
+                match FamilyArgument::type_at(*index) {
+                    FamilyArgument::Type(parameter) if (parameter as usize) < parts.len() => add(
+                        item.table().head_at(parts[parameter as usize]),
+                        found,
+                    ),
+                    FamilyArgument::Scalar(scalar) => add(Head::Scalar(scalar), found),
+                    _ => {}
+                }
+            }
+        }
+        _ => {}
+    }
+    walk.enter(parts);
+}
+
+fn given_so_far(items: &Items, known: &Known<'_>, id: ItemId) -> Vec<u32>
+    requires known { IsOf items.now known.now }
+    requires is_type { HasData items.now id }
+{
+    match known.get(id) {
+        Some(facts) => facts.given_to_families.clone(),
+        None => items.present_definition(id).given_to_families().to_vec(),
+    }
+}
+
+fn add(given: Head, found: &mut Vec<u32>) {
+    let index = match given {
+        Head::Parameter(index) => FamilyArgument::Type(index).index(),
+        Head::Scalar(scalar) => FamilyArgument::Scalar(scalar).index(),
+        _ => return,
+    };
+    if !found.contains(&index) {
+        found.push(index);
+    }
+}

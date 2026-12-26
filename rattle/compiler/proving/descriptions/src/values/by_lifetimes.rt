@@ -4,9 +4,9 @@
 //! Associated types that take lifetimes. Each has [`Region::Argument`] for them, and so has all that comes
 //! from its bounds. A `Node::Given` around one of those gives the lifetimes.
 
-use super::{Arguments, Node, Region, Value, Values};
+use super::{Arguments, Node, Region, Taken, Value, Values};
 use crate::Error;
-use types::{FAMILY_TYPE, FamilyRef, Head, Lifetime, PartRef, TypeRef};
+use types::{FAMILY_TYPE, FamilyArgument, FamilyRef, Head, HeadRef, Lifetime, PartRef, TypeRef};
 
 impl<'a> Values<'a> {
     /// Each family of a witness's trait, with its table.
@@ -36,12 +36,12 @@ impl<'a> Values<'a> {
         self.add(Node::Given(value.clone(), arguments))
     }
 
-    /// In a type's declaration, this says what one of its witnesses' families is at a lifetime.
+    /// In a type's declaration, this says what one of its witnesses' families is at a lifetime or a type.
     pub fn add_applied(
         &mut self,
         witness: &Value<'a>,
         index: u32,
-        region: Region,
+        taken: Taken<'a>,
         ty: &Value<'a>,
     ) -> Result<(), Error> {
         let of = self.trait_of(witness).ok_or(Error::NoPlace)?;
@@ -50,8 +50,40 @@ impl<'a> Values<'a> {
         self.inner
             .push((table.clone(), FAMILY_TYPE as usize, ty.clone()));
         self.applied
-            .push((witness.clone(), index as usize, region, table));
+            .push((witness.clone(), index as usize, taken, table));
         Ok(())
+    }
+
+    pub fn given_to_family(
+        &mut self,
+        at: &Arguments<'a>,
+        it: FamilyArgument,
+    ) -> Result<Taken<'a>, Error> {
+        match it {
+            FamilyArgument::Lifetime(index) => Ok(Taken::Lifetime(
+                at.region(Lifetime::Declared(index))?,
+            )),
+            FamilyArgument::Type(index) => {
+                let ty = at.values.get(index as usize).cloned();
+                Ok(Taken::Type(ty.ok_or(Error::NotDescribedYet)?))
+            }
+            FamilyArgument::Scalar(scalar) => {
+                let head = HeadRef::Plain(Head::Scalar(scalar));
+                Ok(Taken::Type(self.add(Node::Built(head, Arguments::none()))))
+            }
+        }
+    }
+
+    /// Whether they are one value, or the same scalar.
+    fn are_same(&self, one: &Value<'a>, other: &Value<'a>) -> bool {
+        match (self.node(one), self.node(other)) {
+            _ if one.is(other) => true,
+            (
+                Node::Built(HeadRef::Plain(Head::Scalar(one)), _),
+                Node::Built(HeadRef::Plain(Head::Scalar(other)), _),
+            ) => one == other,
+            _ => false,
+        }
     }
 
     pub(super) fn find_applied(
@@ -59,31 +91,41 @@ impl<'a> Values<'a> {
         witness: &Value<'a>,
         index: usize,
         regions: &[Region],
+        types: &[Value<'a>],
     ) -> Option<Value<'a>> {
-        for (owner, its_index, region, table) in &self.applied {
-            if owner.is(witness)
-                && *its_index == index
-                && matches!(regions, [only] if only == region)
-            {
+        for (owner, its_index, taken, table) in &self.applied {
+            let is_taken = match (taken, regions, types) {
+                (Taken::Lifetime(region), [only], []) => only == region,
+                (Taken::Type(ty), [], [only]) => self.are_same(only, ty),
+                _ => false,
+            };
+            if owner.is(witness) && *its_index == index && is_taken {
                 return Some(table.clone());
             }
         }
         None
     }
 
-    /// A generic associated type of any witness, at this lifetime.
+    /// A generic associated type of any witness, at this lifetime or type.
     pub fn applied_type(
         &mut self,
         witness: &Value<'a>,
         index: usize,
-        region: Region,
+        taken: Taken<'a>,
     ) -> Result<Value<'a>, Error> {
-        let regions = vec![region];
-        let table = match self.find_applied(witness, index, &regions) {
+        let (regions, types) = match taken {
+            Taken::Lifetime(region) => (vec![region], Vec::new()),
+            Taken::Type(ty) => (Vec::new(), vec![ty]),
+        };
+        let table = match self.find_applied(witness, index, &regions, &types) {
             Some(table) => table,
             None => {
                 let general = self.part(witness, index)?;
-                self.given(&general, regions)
+                if types.is_empty() {
+                    self.given(&general, regions)
+                } else {
+                    self.root(&general, &types)?
+                }
             }
         };
         self.part(&table, FAMILY_TYPE as usize)

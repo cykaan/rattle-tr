@@ -56,7 +56,7 @@ pub use family::FamilyRef;
 pub use groups::Group;
 pub use hiding::{Bundle, HiddenBound, Hiding, Listing, Route, Subject};
 pub use impls::{FutureRef, TraitImplRef};
-pub use inner::InnerPart;
+pub use inner::{FamilyArgument, InnerPart};
 pub use kinds::{DataRef, FunctionRef, ImplRef, KindRef, OwnerRef, PartRef, TraitRef};
 pub use opaque::OpaqueRef;
 pub use outlives::{Outliving, Reading, Related, related_by_call};

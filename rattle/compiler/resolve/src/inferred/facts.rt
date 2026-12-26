@@ -52,6 +52,7 @@ pub(crate) struct Facts {
     pub(crate) markers: Vec<Rule>,
     pub(super) contents: Contents,
     pub(super) ghost_parameters: Vec<GhostParameter>,
+    pub(super) given_to_families: Vec<u32>,
 
     ghost has_variances: { length variances ≡ lifetimes + parameters },
     ghost has_uses: { length drop_uses ≡ lifetimes + parameters },

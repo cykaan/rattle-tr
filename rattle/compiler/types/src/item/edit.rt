@@ -300,6 +300,14 @@ impl Draft {
         }
     }
 
+    pub fn set_given_to_families(&mut self, given: Vec<u32>)
+        ensures { IsVersion self.old.header self.new.header }
+    {
+        if let ItemKind::Type(it) = &mut self.header.kind {
+            it.set_given_to_families(given);
+        }
+    }
+
     pub fn set_ghost_parameters(&mut self, parameters: Vec<crate::GhostParameter>)
         ensures { IsVersion self.old.header self.new.header }
     {

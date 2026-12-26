@@ -269,7 +269,7 @@ impl<'w, 'a> Data<'w, 'a> {
                 .ty
                 .inner_parts()
                 .iter()
-                .any(|part| part.lifetime.is_some())
+                .any(|part| part.given.is_some())
         {
             return Err(Error::Unsupported(Feature::KeptInvariants));
         }

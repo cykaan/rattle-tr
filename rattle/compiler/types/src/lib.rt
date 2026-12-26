@@ -41,7 +41,7 @@ pub use family::{FAMILY_TYPE, Family};
 pub use full_name::FullName;
 pub use handles::{
     Awaited, BoundRef, Bundle, Children, ClosedItems, ConstantIn, ConstantRef, ContentRef, DataRef,
-    FamilyRef, FunctionRef, FutureRef, Group, HeadRef, HiddenBound, HiddenFuture, Hiding, ImplRef,
+    FamilyArgument, FamilyRef, FunctionRef, FutureRef, Group, HeadRef, HiddenBound, HiddenFuture, Hiding, ImplRef,
     InnerPart, ItemRef, KindRef, Listing, OpaqueRef, Outliving, OwnerRef, ParameterRef, PartRef,
     Parts, Reading, Related, Route, ShapeRef, SignatureRef, Subject, TraitImplRef, TraitRef,
     TypeRef, related_by_call,

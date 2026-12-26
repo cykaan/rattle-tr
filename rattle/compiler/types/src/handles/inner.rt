@@ -4,7 +4,9 @@
 //! What a struct's or an enum's fields may take from its bounds, as a field of type `T::Item` does.
 
 use super::{BoundRef, DataRef, FamilyRef, HeadRef, ParameterRef, PartRef, TraitRef, TypeRef};
-use crate::{Head, Item, ItemKind, LangItem, Origin, Parameter, Ty, Variance};
+use crate::{
+    FloatTy, Head, IntTy, Item, ItemKind, LangItem, Origin, Parameter, Scalar, Ty, Variance,
+};
 use base::ItemId;
 
 /// An associated type or a witness inside one of a type's bounds, at any depth.
@@ -20,8 +22,79 @@ pub struct InnerPart<'a> {
     pub index: u32,
     /// Its trait, if it is a witness.
     pub of: Option<TraitRef<'a>>,
-    /// For a generic associated type, which of the type's own lifetimes it is given.
-    pub lifetime: Option<u32>,
+    /// For a generic associated type, what it is given.
+    pub given: Option<FamilyArgument>,
+}
+
+/// One of a struct's or an enum's own parameters, for an associated type that takes one.
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[total]
+pub enum FamilyArgument {
+    Lifetime(u32),
+    Type(u32),
+    /// This isn't a parameter, but many fields are of a type like `Array<u8, N>`.
+    Scalar(Scalar),
+}
+
+/// There are fewer parameters than this.
+const FIRST_SCALAR: u32 = 1 << 30;
+
+impl FamilyArgument {
+    /// It is different for each type, and for each lifetime.
+    pub fn index(self) -> u32 {
+        match self {
+            FamilyArgument::Lifetime(index) | FamilyArgument::Type(index) => index,
+            FamilyArgument::Scalar(scalar) => FIRST_SCALAR
+                .saturating_add(base::checked::to_u32(scalar.index())),
+        }
+    }
+
+    pub fn type_at(index: u32) -> Self {
+        match index.checked_sub(FIRST_SCALAR) {
+            Some(scalar) => FamilyArgument::Scalar(scalar_at(scalar as usize)),
+            None => FamilyArgument::Type(index),
+        }
+    }
+
+    pub fn is_type(self) -> bool {
+        !matches!(self, FamilyArgument::Lifetime(_))
+    }
+}
+
+/// The scalar with this `Scalar::index`.
+fn scalar_at(index: usize) -> Scalar {
+    let integers = [
+        IntTy::U8,
+        IntTy::U16,
+        IntTy::U32,
+        IntTy::U64,
+        IntTy::U128,
+        IntTy::Usize,
+        IntTy::I8,
+        IntTy::I16,
+        IntTy::I32,
+        IntTy::I64,
+        IntTy::I128,
+        IntTy::Isize,
+    ];
+    for int in integers {
+        if Scalar::Int(int).index() == index {
+            return Scalar::Int(int);
+        }
+    }
+    for scalar in [
+        Scalar::Bool,
+        Scalar::Char,
+        Scalar::Float(FloatTy::Binary32),
+        Scalar::Float(FloatTy::Binary64),
+        Scalar::MaybeNan(FloatTy::Binary32),
+        Scalar::MaybeNan(FloatTy::Binary64),
+    ] {
+        if scalar.index() == index {
+            return scalar;
+        }
+    }
+    Scalar::Unit
 }
 
 /// A bound whose parts are still to be listed.
@@ -137,7 +210,7 @@ impl<'a> DataRef<'a> {
                 list_parts(
                     outermost,
                     parameters.len(),
-                    &self.invariant_lifetimes(),
+                    &self.given_to_families(),
                     &mut parts,
                 );
             }
@@ -145,13 +218,18 @@ impl<'a> DataRef<'a> {
         parts
     }
 
-    /// A field that gives a lifetime to an associated type makes it one of these.
-    fn invariant_lifetimes(self) -> Vec<u32> {
+    /// A field that gives a lifetime to an associated type makes it invariant.
+    fn given_to_families(self) -> Vec<FamilyArgument> {
         let (variances, mut found) = (self.get().variances(), Vec::new());
-        for index in 0..self.item().generics().lifetimes().len() {
-            if variances.get(index).copied() == Some(Variance::Invariant) {
-                found.push(base::checked::to_u32(index));
+        let is_invariant = |slot: usize| variances.get(slot).copied() == Some(Variance::Invariant);
+        let lifetimes = self.item().generics().lifetimes().len();
+        for index in 0..lifetimes {
+            if is_invariant(index) {
+                found.push(FamilyArgument::Lifetime(base::checked::to_u32(index)));
             }
+        }
+        for index in self.get().given_to_families() {
+            found.push(FamilyArgument::type_at(*index));
         }
         found
     }
@@ -181,12 +259,12 @@ impl<'a> DataRef<'a> {
     }
 }
 
-/// An associated type that takes one lifetime is listed at each of these, without its bounds. This leaves out
+/// An associated type that takes one lifetime or type is listed at each of these, without its bounds. This leaves out
 /// any other generic one, bounds by an `unsafe trait` with methods, and the parts of a trait that is inside itself.
 fn list_parts<'a>(
     outermost: Pending<'a>,
     first: usize,
-    lifetimes: &[u32],
+    all_given: &[FamilyArgument],
     parts: &mut Vec<InnerPart<'a>>,
 ) {
     let parameter = outermost.position;
@@ -214,8 +292,11 @@ fn list_parts<'a>(
                     }
                     (stem, Some(bound.of))
                 }
-                PartRef::Family(family) if takes_one_lifetime(family) => {
-                    for &lifetime in lifetimes {
+                PartRef::Family(family) => {
+                    for &given in all_given {
+                        if !takes_just(family, given) {
+                            continue;
+                        }
                         let stem = format!("{}-{}", owner.subject, family.item().name());
                         let name = unused_name(stem, parts.as_slice());
                         parts.push(InnerPart {
@@ -224,7 +305,7 @@ fn list_parts<'a>(
                             owner: owner.position,
                             index: family.index(),
                             of: None,
-                            lifetime: Some(lifetime),
+                            given: Some(given),
                         });
                     }
                     continue;
@@ -239,7 +320,7 @@ fn list_parts<'a>(
                 owner: owner.position,
                 index: base::checked::to_u32(index),
                 of,
-                lifetime: None,
+                given: None,
             });
         }
         inside.reverse();
@@ -247,8 +328,15 @@ fn list_parts<'a>(
     }
 }
 
-fn takes_one_lifetime(family: FamilyRef<'_>) -> bool {
-    family.has_type() && family.lifetime_count() == 1 && family.get().parameters().is_empty()
+fn takes_just(family: FamilyRef<'_>, given: FamilyArgument) -> bool {
+    let (lifetimes, types) = match given {
+        FamilyArgument::Lifetime(_) => (1, 0),
+        FamilyArgument::Type(_) | FamilyArgument::Scalar(_) => (0, 1),
+    };
+    family.has_type()
+        && family.lifetime_count() == lifetimes
+        && family.type_count() == types
+        && family.get().parameters().len() == types
 }
 
 /// The parts of a `for<'a>` may mention its lifetime, and a function pointer's witness has none.

@@ -12,11 +12,11 @@ from RattleDenotation.Denotation use
     aborting, check_result, denotation, goes_on, or_fault, run_function
 from RattleDenotation.Operations use Builtin, for_frame, for_tables
 from RattleDenotation.Tables use builds_tables
-from RattleLanguage.Options use all, bind, find, is_some, only_if
-from RattleLanguage.Syntax use Function, Impl, Term, part_term, type_overflow
+from RattleLanguage.Options use all, bind, find, is_some, only_if, traverse
+from RattleLanguage.Syntax use Function, Impl, Term, apply_term, part_term, type_overflow
 from RattleLanguage.Types use
-    Concrete, Declarations, Environment, add_terms, concrete_term, environment_by, from_args,
-    instantiate, lookup, part_of, witness_of
+    Concrete, Declarations, Environment, add_terms, apply_witness, concrete_term, environment_by,
+    from_args, instantiate, lookup, part_of, witness_of
 from RattleLanguage.Value use Value
 from RattleOwnership.Formula {𝓁} use Row
 from RattleOwnership.Meaning {𝓁} use mean
@@ -58,16 +58,34 @@ abbrev pub parameter_trails : (first count : ℕ) → List Trail
 parameter_trails _ zero = []
 parameter_trails first (suc count) = [ first ] ∷ parameter_trails (suc first) count
 
+abbrev trails_of : (earlier : List Trail) → List ℕ → Trail
+trails_of _ [] = []
+trails_of earlier (index ∷ rest) = get_or earlier index [] ++ trails_of earlier rest
+
 -- Any other term's is empty.
 abbrev pub trail_of : (earlier : List Trail) → Term → Trail
 trail_of earlier (part_term witness index) = elim (get_or earlier witness []) [
   | [] ↦ []
   | first ∷ rest ↦ first ∷ (rest ++ [ index ])
 ]
+-- How many arguments it takes follows, and then their own trails.
+trail_of earlier (apply_term witness arguments) = elim (get_or earlier witness []) [
+  | [] ↦ []
+  | first ∷ rest ↦ first ∷ (rest ++ length arguments ∷ trails_of earlier arguments)
+]
 trail_of _ _ = []
 
-abbrev pub part_asked : Environment → Term → Option (Concrete × ℕ)
-part_asked earlier (part_term witness index) = bind (lookup earlier witness) λ w. some (w, index)
+-- What a term takes from a witness: a part, or a generic associated type's witness at these types.
+pub data Step : Type 0 where
+  to_part : (index : ℕ) → Step
+  to_types : List Concrete → Step
+
+abbrev pub part_asked : Environment → Term → Option (Concrete × Step)
+part_asked earlier (part_term witness index) =
+    bind (lookup earlier witness) λ w. some (w, to_part index)
+part_asked earlier (apply_term witness indices) =
+    bind (traverse (lookup earlier) indices)
+      λ more. bind (lookup earlier witness) λ w. some (w, to_types more)
 part_asked _ _ = none
 
 abbrev pub impl_arguments : Concrete → List Concrete
@@ -138,12 +156,30 @@ mod _ ⦃D : Declarations⦄ where
 
   -- ---- An impl's parts, from those of its own bounds
 
+  abbrev pub StepIs : (witness : Concrete) → Step → (part : Concrete) → Type 0
+  StepIs w (to_part index) part = PartIs w index part
+  StepIs w (to_types more) part = apply_witness more w ≡ some part
+
+  abbrev pub depth_of_step : (w : Concrete) (step : Step) {part : Concrete} → StepIs w step part → ℕ
+  depth_of_step _ (to_part _) h = h.0
+  depth_of_step _ (to_types _) _ = 0
+
+  abbrev pub step_of : (depth : ℕ) (w : Concrete) → Step → Option Concrete
+  step_of depth w (to_part index) = part_of D depth w index
+  step_of _ w (to_types more) = apply_witness more w
+
+  step_leads : (w : Concrete) (step : Step) {part : Concrete} (h : StepIs w step part) (depth : ℕ)
+      → depth_of_step w step h ≤ depth
+      → step_of depth w step ≡ some part
+  step_leads w (to_part index) {part} h depth enough = deeper h.0 depth enough w index part h.1
+  step_leads _ (to_types _) h _ _ = h
+
   pub record GivenPart : Type 0 where
     pub trail : Trail
     pub witness : Concrete
-    pub index : ℕ
+    pub step : Step
     pub part : Concrete
-    pub is_part : PartIs witness index part
+    pub is_part : StepIs witness step part
 
   mod _ (K : Known) where
     -- For each term, the given part that it is.
@@ -169,47 +205,58 @@ mod _ ⦃D : Declarations⦄ where
         → List Term
         → List (Option GivenPart)
         → Environment
-        → List (Option (Concrete × ℕ))
+        → List (Option (Concrete × Step))
     parts_asked by_impl (term ∷ rest) (one ∷ others) earlier =
-        bind one (λ it. cond by_impl (part_asked earlier term) (some (it.witness, it.index)))
+        bind one (λ it. cond by_impl (part_asked earlier term) (some (it.witness, it.step)))
         ∷ parts_asked by_impl rest others (earlier ++ [ given_value earlier term one ])
     parts_asked _ _ _ _ = []
 
     abbrev pub depth_of : Option GivenPart → ℕ
     depth_of none = K.depth
-    depth_of (some it) = it.is_part.0
+    depth_of (some it) = depth_of_step it.witness it.step it.is_part
 
     abbrev pub all_depths : List (Option GivenPart) → ℕ
     all_depths [] = 0
     all_depths (one ∷ others) = depth_of one + all_depths others
 
+    applied_as_asked : (depth : ℕ) (types : Option (List Concrete)) (witness : Option Concrete)
+        → Extends
+            (bind (bind {B = Concrete × Step} types λ more. bind witness λ w. some (w, to_types more))
+              λ it. step_of depth it.0 it.1)
+            (bind types λ more. bind witness (apply_witness more))
+    applied_as_asked _ none _ = λ _ e. e
+    applied_as_asked _ (some _) none = λ _ e. e
+    applied_as_asked _ (some _) (some _) = λ _ e. e
+
     as_asked : (depth : ℕ) (earlier : Environment) (term : Term)
         → Extends
-            (bind (part_asked earlier term) λ it. part_of D depth it.0 it.1)
+            (bind (part_asked earlier term) λ it. step_of depth it.0 it.1)
             (concrete_term D.target (part_of D depth) earlier term)
     as_asked depth earlier (part_term witness index) =
         elim (lookup earlier witness)
           as (λ o.
             Extends
-              (bind (bind {B = Concrete × ℕ} o λ w. some (w, index))
-                λ it. part_of D depth it.0 it.1)
+              (bind (bind {B = Concrete × Step} o λ w. some (w, to_part index))
+                λ it. step_of depth it.0 it.1)
               (bind o λ w. part_of D depth w index)) [ none ↦ λ _ e. e | some _ ↦ λ _ e. e ]
+    as_asked depth earlier (apply_term witness indices) =
+        applied_as_asked depth (traverse (lookup earlier) indices) (lookup earlier witness)
     as_asked _ _ _ = λ x e. absurd (none-ne-some x e)
 
     given_extends : {e f : Environment} (depth : ℕ) (term : Term) (one : Option GivenPart)
         → Fuller e f
         → depth_of one ≤ depth
-        → bind one (λ _. part_asked e term) ≡ bind one (λ it. some (it.witness, it.index))
+        → bind one (λ _. part_asked e term) ≡ bind one (λ it. some (it.witness, it.step))
         → Extends (given_value e term one) (concrete_term D.target (part_of D depth) f term)
     given_extends depth term none fuller enough _ =
         term_extends D.target (part_of (known_part K) K.depth) (part_of D depth)
           (parts_within K K.depth depth enough) fuller term
     given_extends {e} depth term (some it) fuller enough same = λ x is_it.
-        let leads = it.is_part in
         term_extends D.target (part_of D depth) (part_of D depth) (λ _ _ _ h. h) fuller term x
           (as_asked depth e term x (
-            (λ i. bind (same i) λ asked. part_of D depth asked.0 asked.1)
-            ∙ deeper leads.0 depth enough it.witness it.index x (leads.1 ∙ is_it)))
+            (λ i. bind (same i) λ asked. step_of depth asked.0 asked.1)
+            ∙ step_leads it.witness it.step it.is_part depth enough
+            ∙ is_it))
 
     pub given_fuller :
         (given : List GivenPart) (depth : ℕ) (terms : List Term) (trails : List Trail)
@@ -232,7 +279,7 @@ mod _ ⦃D : Declarations⦄ where
           (fuller_append (given_value e term one) (concrete_term D.target (part_of D depth) f term)
             fuller (given_extends depth term one fuller here λ i. get_or (same i) 0 none))
           there
-          λ i. elim (same i) as (λ _. List (Option (Concrete × ℕ))) [ [] ↦ [] | _ ∷ more ↦ more ]
+          λ i. elim (same i) as (λ _. List (Option (Concrete × Step))) [ [] ↦ [] | _ ∷ more ↦ more ]
 
     abbrev pub impl_for : Concrete → Option Impl
     impl_for (witness_of id _) = K.impls id
@@ -245,7 +292,7 @@ mod _ ⦃D : Declarations⦄ where
           let terms = impl.generics.terms in
           let each = given_terms given terms (parameter_trails 0 (length arguments)) in
           let start = map some arguments in
-          ◌≡◌ {A = Bool × List (Option (Concrete × ℕ)) × Option Concrete}
+          ◌≡◌ {A = Bool × List (Option (Concrete × Step)) × Option Concrete}
             (eqb (length arguments) impl.generics.parameter_count,
               parts_asked true terms each start,
               bind (get_elem? impl.parts index) (lookup (with_given terms each start)))

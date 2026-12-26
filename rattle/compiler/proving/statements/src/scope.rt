@@ -453,8 +453,8 @@ impl<'a> Scope<'a> {
         let mut value = at.value(*first as usize)?;
         let mut rest = parts;
         while let [index, later @ ..] = rest {
-            if let Some(lifetime) = self.applied_at(&value, *index, later) {
-                return self.applied_type(&value, *index, (at, lifetime));
+            if let Some(given) = self.applied_at(&value, *index, later) {
+                return self.applied_type(&value, *index, (at, given));
             }
             value = self.part(&value, *index)?;
             rest = later;

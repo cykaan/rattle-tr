@@ -286,14 +286,19 @@ impl<'a> Builder<'a> {
                     self.concrete(&table),
                     self.show_part(whole, *index, premises).ok()?,
                 ));
-                self.takes_arguments(ty, premises)?
+                self.takes_arguments(ty, premises)?.1
             }
             _ => return None,
         };
         Some(found.push((term, self.concrete(ty), proof)))
     }
 
-    fn takes_arguments(&mut self, witness: &Type<'a>, premises: Expr<'a>) -> Option<Expr<'a>> {
+    /// Its types, as MIR has them, and that its family takes them.
+    pub(crate) fn takes_arguments(
+        &mut self,
+        witness: &Type<'a>,
+        premises: Expr<'a>,
+    ) -> Option<(Expr<'a>, Expr<'a>)> {
         let root = self.root(witness)?;
         let (position, _) = self.constraint_in_family(&root, &Holds::TakesArguments)?;
 
@@ -308,12 +313,8 @@ impl<'a> Builder<'a> {
             )
             .ok()?;
         let fact = self.exprs.call("own_fact", &[premises, position]);
-        Some(
-            self.exprs.apply(
-                self.exprs.lowered(fact),
-                &[self.import(&self.tried(terms.generic_args(&own))?, &variables)],
-            ),
-        )
+        let all = self.import(&self.tried(terms.generic_args(&own))?, &variables);
+        Some((all, self.exprs.apply(self.exprs.lowered(fact), &[all])))
     }
 
     /// With the parts that it waits for.

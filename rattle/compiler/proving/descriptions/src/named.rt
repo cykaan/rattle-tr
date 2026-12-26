@@ -7,11 +7,11 @@ use crate::Error;
 use crate::data::given::draft_given;
 use crate::outlives::is_relied_on;
 use crate::terms::{call, generated, variable, word};
-use crate::values::{Arguments, Node, Region, Value, Values};
+use crate::values::{Arguments, Node, Region, Taken, Value, Values};
 use crate::writing::{Draft, description, descriptions, draft, draft_list, in_mir, members};
 use antt::Term;
 use base::ItemId;
-use types::{BoundRef, DataRef, HeadRef, InnerPart, ItemRef, LangItem, Origin, ParameterRef};
+use types::{BoundRef, DataRef, FamilyArgument, HeadRef, InnerPart, ItemRef, LangItem, Origin, ParameterRef};
 
 impl<'a> Values<'a> {
     /// It cites the type's generated values, reader and name, which `data.rt` has checked.
@@ -128,11 +128,14 @@ impl<'a> Values<'a> {
         for part in &declared.inner_parts() {
             let owner = all.get(part.owner).ok_or(Error::NoPlace)?;
             let mut given = self.regions_in(owner);
-            let value = match part.lifetime {
-                Some(index) => {
-                    let region = arguments.region(types::Lifetime::Declared(index))?;
-                    given.push(region.clone());
-                    self.applied_type(owner, part.index as usize, region)?
+            let value = match part.given {
+                Some(argument) => {
+                    let taken = self.given_to_family(arguments, argument)?;
+                    match &taken {
+                        Taken::Lifetime(region) => given.push(region.clone()),
+                        Taken::Type(ty) => given.append(&mut self.regions_in(ty)),
+                    }
+                    self.applied_type(owner, part.index as usize, taken)?
                 }
                 None => self.fitted_part(owner, part.index as usize)?,
             };
@@ -194,10 +197,14 @@ impl<'a> Values<'a> {
         part: &InnerPart<'a>,
         regions: &[Region],
     ) -> Result<bool, Error> {
-        if part.lifetime.is_none() {
+        if !matches!(part.given, Some(FamilyArgument::Lifetime(_))) {
             return Ok(has_bound(regions));
         }
-        let at_static = self.applied_type(owner, part.index as usize, Region::Static)?;
+        let at_static = self.applied_type(
+            owner,
+            part.index as usize,
+            Taken::Lifetime(Region::Static),
+        )?;
         Ok(has_bound(&self.regions_in(&at_static)))
     }
 

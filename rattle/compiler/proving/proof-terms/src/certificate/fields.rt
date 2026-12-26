@@ -13,7 +13,7 @@ use crate::terms::expr::Expr;
 use crate::terms::forms::Form;
 use crate::terms::instances::{Type, with_all_parts};
 use goals::Use;
-use types::{DataRef, Head, HeadRef, PartRef, TraitRef};
+use types::{DataRef, FamilyArgument, Head, HeadRef, InnerPart, PartRef, TraitRef};
 
 /// Such a type's name at `'static`, the local that holds it, and the list of its parts.
 #[derive(Clone, Copy)]
@@ -41,7 +41,10 @@ impl<'a> Builder<'a> {
             }
 
             let ty = self.at_static(&held);
-            let given = if self.has_hidden_fields(ty.named) {
+            let gives_types = |it: &InnerPart<'_>| it.given.is_some_and(FamilyArgument::is_type);
+            let given = if self.has_hidden_fields(ty.named)
+                || data.inner_parts().iter().any(gives_types)
+            {
                 self.all_given_parts(data, &ty)?
             } else {
                 self.given_parts(&ty, &data.parts_in_fields())?

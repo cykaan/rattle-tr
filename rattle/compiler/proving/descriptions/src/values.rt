@@ -200,8 +200,8 @@ pub struct Values<'a> {
     pub defaulted: Vec<Value<'a>>,
     /// A struct's or an enum's inner parts, each after its witness and its index there.
     pub inner: Vec<(Value<'a>, usize, Value<'a>)>,
-    /// The same for its generic associated types, each also after its lifetime. The value is the family's witness.
-    pub applied: Vec<(Value<'a>, usize, Region, Value<'a>)>,
+    /// The same for its generic associated types, each also after what it takes. The value is the family's witness.
+    pub applied: Vec<(Value<'a>, usize, Taken<'a>, Value<'a>)>,
     /// How deeply the drafts from `pass` are nested.
     pub depth: u32,
     /// The trait whose signatures are being written for its group.
@@ -213,6 +213,13 @@ pub struct Values<'a> {
     pub own_bound: String,
     /// The item whose header these are in.
     pub described: ItemRef<'a>,
+}
+
+/// The one lifetime or type that such an associated type takes.
+#[derive(Clone, Drop)]
+pub enum Taken<'a> {
+    Lifetime(Region),
+    Type(Value<'a>),
 }
 
 impl<'a> Values<'a> {

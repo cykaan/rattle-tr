@@ -252,6 +252,7 @@ pub from RattleChecker.Tables {𝓁} use
 pub from RattleChecker.Tests use Table, always, is, one_item, split_at
 pub from RattleContracts.Copy {𝓁} use char_copies, ref_copies, scalar_copies
 pub from RattleContracts.Forms.Debts {𝓁} use as_it_is as same_account
+pub from RattleContracts.Proofs.Parts {𝓁} use to_part, to_types
 pub from RattleDescriptions.Calls use AreAlive, CallsEnd, ThisCall
 pub from RattleDescriptions.Generics.ByLifetimes {𝓁} use in_order
 pub from RattleDescriptions.Generics.Picked {𝓁} use in_mir, stand_ins

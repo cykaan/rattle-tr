@@ -150,6 +150,12 @@ impl<'a> Scope<'a> {
             .is_some_and(|of| of.as_family().is_some())
     }
 
+    pub fn takes_types(&self, witness: &Value<'a>) -> bool {
+        self.trait_of(witness)
+            .and_then(|of| of.as_family())
+            .is_some_and(|it| it.type_count() > 0)
+    }
+
     pub(super) fn trait_of(&self, witness: &Value<'a>) -> Option<TraitRef<'a>> {
         match witness.form() {
             Form::Assumed(of) => Some(*of),

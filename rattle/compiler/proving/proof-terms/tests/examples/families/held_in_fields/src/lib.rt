@@ -1,0 +1,78 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Types that hold a generic associated type at a parameter, at a scalar, and through another crate's private field.
+
+use sizes::{Array, Buffer, Size};
+
+pub struct Two;
+
+impl Size for Two {
+    type Of<T: Drop> = [T; 2];
+
+    fn count() -> usize {
+        2
+    }
+}
+
+pub trait Digest {
+    type Output: Size;
+
+    fn finish(self) -> Array<u8, Self::Output>;
+}
+
+/// The bound is one of an associated type.
+#[derive(Drop)]
+#[partial]
+pub struct Tag<D: Digest> {
+    bytes: Array<u8, D::Output>,
+}
+
+impl<D: Digest> Tag<D> {
+    pub fn of(digest: D) -> Tag<D> {
+        Tag { bytes: digest.finish() }
+    }
+
+    pub fn into_bytes(self) -> Array<u8, D::Output> {
+        self.bytes
+    }
+}
+
+/// The same family at two types.
+#[derive(Drop)]
+#[partial]
+pub struct Both<N: Size, T: Drop> {
+    first: N::Of<u8>,
+    second: N::Of<T>,
+}
+
+pub fn swapped<N: Size, T: Drop>(both: Both<N, T>) -> Both<N, T> {
+    let Both { first, second } = both;
+    Both { second, first }
+}
+
+#[derive(Drop)]
+#[partial]
+pub struct Reader<N: Size> {
+    buffer: Buffer<N>,
+}
+
+pub fn read<N: Size>(block: Array<u8, N>) -> Reader<N> {
+    Reader { buffer: Buffer::new(block) }
+}
+
+pub fn finish<N: Size>(reader: Reader<N>) -> Array<u8, N> {
+    reader.buffer.into_block()
+}
+
+pub fn pair(first: u8, second: u8) -> Array<u8, Two> {
+    Array([first, second])
+}
+
+pub fn first(reader: &Reader<Two>) -> u8 {
+    reader.buffer.block().0[0]
+}
+
+pub fn open<T: Drop, N: Size>(array: Array<T, N>) -> N::Of<T> {
+    array.0
+}

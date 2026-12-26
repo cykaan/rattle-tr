@@ -19,7 +19,7 @@ use super::arity::{bounds_in, check_arities, data_item, definition_in};
 use super::known::{FactTable, subject_of};
 use super::size::may_be_endless;
 use super::{
-    Facts, Known, contents, drop_use, ghosts, in_dependency_order, marker, outlives, slot_count,
+    Facts, Known, contents, drop_use, ghosts, given, in_dependency_order, marker, outlives, slot_count,
     variance,
 };
 use crate::collect::Declared;
@@ -240,6 +240,7 @@ fn best_facts(
         markers: marker::best_rules(definitions, withheld, item),
         contents: Contents::empty(),
         ghost_parameters: definition_in(item).ghost_parameters().to_vec(),
+        given_to_families: Vec::new(),
     }
 }
 
@@ -468,5 +469,6 @@ fn next_facts(definitions: &Definitions, known: &Known<'_>, item: &Item, before:
         markers: marker::rules_of(definitions, known, item, &before.markers),
         contents: contents::contents_of(items, known, item),
         ghost_parameters: ghosts::parameters_of(items, known, item),
+        given_to_families: given::given_to_families(items, known, item),
     }
 }
