@@ -513,18 +513,20 @@ pub fn typing(arguments: &Arguments<'_>) -> Result<(), String>
 pub fn verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     panics_only_if { AnttMayPanic }
 {
-    let (prover, known) = start(arguments)?;
-    let (theorems, proved, ids) = read_theorems(arguments, &known, pool)?;
-
-    let verdict = prover
-        .check_program(
+    let (mut prover, known) = start(arguments)?;
+    let (verdict, ids) = loop {
+        let (theorems, proved, ids) = read_theorems(arguments, &known, pool)?;
+        match prover.check_program(
             theorems,
             &proved,
             arguments.crate_name,
             arguments.limits,
             arguments.uses_avx512,
-        )
-        .map_err(without_sources)?;
+        ) {
+            Ok(verdict) => break (verdict, ids),
+            Err(errors) => links_finely(&mut prover, errors)?,
+        }
+    };
 
     crate::assembly::check_references(&verdict)?;
     let described = prover
@@ -546,6 +548,23 @@ pub fn verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     if let Err(message) = written {
         disk::remove_old(&disk::axioms_beside(arguments.output))?;
         return Err(message);
+    }
+    Ok(())
+}
+
+/// Whether to check again, with the links that were too large in smaller parts. Each crate has that once.
+#[never_panics]
+#[unconfined]
+fn links_finely(prover: &mut prover::Prover, errors: Vec<prover::Error>) -> Result<(), String> {
+    let krates = prover.link_finely(&errors);
+    if krates.is_empty() {
+        return Err(without_sources(errors));
+    }
+    for krate in &krates {
+        disk::note(&format!(
+            "the link of `{}` met antt's step limit, so it is checked again in smaller parts",
+            krate.as_str()
+        ))?;
     }
     Ok(())
 }
@@ -582,12 +601,14 @@ fn read_theorems(
 pub fn conditional_verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     panics_only_if { AnttMayPanic }
 {
-    let (prover, known) = start(arguments)?;
-    let (theorems, proved, ids) = read_theorems(arguments, &known, pool)?;
-
-    let verdict = prover
-        .check_assuming(theorems, &proved, arguments.crate_name, arguments.limits)
-        .map_err(without_sources)?;
+    let (mut prover, known) = start(arguments)?;
+    let (verdict, ids) = loop {
+        let (theorems, proved, ids) = read_theorems(arguments, &known, pool)?;
+        match prover.check_assuming(theorems, &proved, arguments.crate_name, arguments.limits) {
+            Ok(verdict) => break (verdict, ids),
+            Err(errors) => links_finely(&mut prover, errors)?,
+        }
+    };
 
     let described = prover
         .describe_axioms(verdict.axioms())

@@ -20,14 +20,18 @@ use crate::instances::Added;
 use crate::layers::imports_of;
 use crate::layouts::typing::{header_lists, with_keys};
 use crate::select::among;
-use crate::verdict::staged::{by_refl, check_in_parts, list_type, with_parts_of};
+use crate::verdict::staged::{by_refl, check_in_parts, last_part, list_type, with_parts_of};
 use antt::{Module, Project, Term};
-use base::{IdVec, ItemId};
+use base::{IdVec, ItemId, Name};
 use codegen::Unit;
 use goals::{Library, linking};
 use quote::{cite, quote_id};
 use statements::{apply_all, list};
 use std::collections::{BTreeMap, BTreeSet};
+
+/// Each part goes through the whole slice, so small ones can take five times as long in all. But a slice may have too
+/// much for the usual few: one of sculta_core's met antt's step limit in 3 parts, and in 48, and passed in 151.
+const USES_IN_A_SMALL_PART: usize = 500;
 
 /// Cuts each sliced crate down to what the other crates need.
 #[never_panics]
@@ -100,6 +104,7 @@ pub fn add_slices<level l>(
     theorems: &[Theorem],
     added: &[Added],
     stacked: &[(usize, &Theorem)],
+    finely_linked: &[Name],
 )
     logic l
     ensures { (StaysDirect {l}) (libraries_of project.old) (libraries_of project.new) }
@@ -110,7 +115,13 @@ pub fn add_slices<level l>(
             so_far.push((theorem, more));
             add_code(project, theorem);
             let below = slices_below(position, stacked);
-            let linked = slice_theorem(theorem, &below, &so_far);
+            let uses = count_uses(theorem);
+            let last = if finely_linked.contains(&theorem.krate) {
+                last_part(uses, USES_IN_A_SMALL_PART)
+            } else {
+                last_part_of_uses(uses)
+            };
+            let linked = slice_theorem(theorem, &below, &so_far, last);
             project.add_module(Library::Link.path(theorem.krate.as_str()), linked);
         }
     }
@@ -204,7 +215,12 @@ fn with_parts(all: &[(&Theorem, &Added)], mut body: Term) -> Term {
 /// It imports all that the slices below it export, so it can't depend on a crate that isn't sliced. `all`
 /// has those slices and this one.
 #[never_panics]
-fn slice_theorem(slice: &Theorem, below: &[&Theorem], all: &[(&Theorem, &Added)]) -> Module {
+fn slice_theorem(
+    slice: &Theorem,
+    below: &[&Theorem],
+    all: &[(&Theorem, &Added)],
+    last: u64,
+) -> Module {
     let (krate, mut generated) = (slice.krate.as_str(), statements::module_for_any_target());
     let own = |name: &str| Library::Link.cite(krate, name);
     let of_items = |function: &str| of_logic(function).apply(own("items"));
@@ -257,7 +273,6 @@ fn slice_theorem(slice: &Theorem, below: &[&Theorem], all: &[(&Theorem, &Added)]
             ],
         )
     };
-    let last = last_part_of_uses(count_uses(slice));
     let in_parts = |head: &str| {
         statement(head)
             .apply(of_items("proofs_of"))

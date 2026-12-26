@@ -131,7 +131,7 @@ impl Prover {
         let added = find_added(&stacked).map_err(|error| vec![error])?;
         let mut project = self.project();
         add_interfaces(&mut project, proved);
-        add_slices(&mut project, &theorems, &added, &stacked);
+        add_slices(&mut project, &theorems, &added, &stacked, &self.finely_linked);
 
         let stand_ins = add_stand_ins(&mut project, &theorems, &imports);
         let mut typed: Vec<&Theorem> = theorems.iter().collect();

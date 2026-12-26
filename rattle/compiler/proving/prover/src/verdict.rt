@@ -84,7 +84,7 @@ impl Prover {
         let added = find_added(&stacked).map_err(|error| vec![error])?;
         let mut project = self.project();
         add_interfaces(&mut project, proved);
-        add_slices(&mut project, &theorems, &added, &stacked);
+        add_slices(&mut project, &theorems, &added, &stacked, &self.finely_linked);
 
         let routines = Routines::of(&theorems);
         routines.check_processor(allows_avx512)?;

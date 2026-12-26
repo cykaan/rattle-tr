@@ -65,6 +65,8 @@ pub struct Prover {
     threads: usize,
     /// The standard library's crates.
     pub(crate) library: Vec<Name>,
+    /// The sliced crates whose links a verdict checks in small parts.
+    pub(crate) finely_linked: Vec<Name>,
 }
 
 impl Prover {
@@ -76,7 +78,33 @@ impl Prover {
             cache: String::from(cache),
             threads,
             library: Vec::new(),
+            finely_linked: Vec::new(),
         }
+    }
+
+    /// Has the next verdict check in small parts the links that met antt's step limit in this one. It gives those
+    /// crates' names. There are none if small parts wouldn't help.
+    #[never_panics]
+    pub fn link_finely(&mut self, errors: &[Error]) -> Vec<Name> {
+        let mut found = Vec::new();
+        for error in errors {
+            if let Error::Antt(
+                antt::Error::Undefined { message, .. }
+                | antt::Error::Rejected { message, .. }
+                | antt::Error::Other { message },
+            ) = error
+                && message.contains("stopped at the step limit")
+                && let Some((_, rest)) = message.split_once("`Rattle.")
+                && let Some((krate, _)) = rest.split_once(".crate.link`")
+            {
+                let krate = Name::new(krate);
+                if !self.finely_linked.contains(&krate) {
+                    self.finely_linked.push(krate.clone());
+                    found.push(krate);
+                }
+            }
+        }
+        found
     }
 
     /// No crate passes on this one's contracts, so each step above it has to be given them.
