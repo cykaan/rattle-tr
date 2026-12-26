@@ -82,6 +82,20 @@ impl<'a> Plan<'a> {
                 self.add_rule(hidden, 0, &[], &mut groups);
             }
         }
+        // Its MIR doesn't name what a reference points to, but a static with a cell is `Sync` only if that is.
+        if self.has_cells(id)
+            && let Some(item) = self.closed().find(id)
+        {
+            let mut found = Vec::new();
+            for ty in item.types() {
+                crate::mentions::in_type(ty, &mut found);
+            }
+            for ty in found {
+                if self.level_count(ty) == 0 {
+                    self.add_rule(ty, 0, &[], &mut groups);
+                }
+            }
+        }
         // An `impl Owns` may hold an `Option` that no field has.
         if self.with_rule_goal(id).is_some()
             && let Some(option) = self.items().lang(LangItem::Option)

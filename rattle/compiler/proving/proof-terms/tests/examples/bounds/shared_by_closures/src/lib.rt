@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! Closures in a trait's methods, whose contracts may cite what the trait's bound says of its generic methods.
+//! `picked` and `made` return a type that has a lifetime in a function and none in the trait, so that is written out.
+
+use core::marker::Unconditional;
+
+pub trait Step {
+    fn step(&mut self) -> u32;
+}
+
+fn call<F: Fn(usize) -> u8 + Unconditional + Drop>(work: F) -> u8 {
+    work(2)
+}
+
+pub trait Row {
+    type Item;
+
+    fn count(&self, index: usize) -> u8;
+
+    fn first(&self) -> &Self::Item;
+
+    /// It has no body, so only what the bound says of it is defined.
+    fn picked<S: Step>(&self, source: &mut S) -> &Self::Item;
+
+    fn made<S: Step>(&self, source: &mut S) -> Option<&Self::Item> {
+        let _ = source.step();
+        Some(self.first())
+    }
+
+    fn plain<S: Step>(&self, source: &mut S) -> u32;
+
+    fn total(&self) -> u8 {
+        call(|index| self.count(index))
+    }
+}

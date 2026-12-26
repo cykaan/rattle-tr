@@ -15,7 +15,7 @@ use crate::stating::Written;
 use crate::terms::{Binding, Selection, Taken, Terms};
 use crate::{Error, Summaries};
 use antt::{Definition, Fields, Level, Subterms, Term};
-use base::{ItemPath, Name};
+use base::{ItemId, ItemPath, Name};
 use std::collections::BTreeMap;
 use types::{FunctionRef, TraitRef};
 
@@ -28,6 +28,8 @@ pub struct Shared {
     found: BTreeMap<String, Option<Part>>,
     /// The contracts' generics so far, each with what those contracts cite.
     seen: Vec<Seen>,
+    /// Those that closures' contracts cite, which are in the contracts of the methods' own crates.
+    of_traits: BTreeMap<ItemId, Option<Definition>>,
 }
 
 /// Some contracts whose `Generics` records are the same term, so that a bound of each says the same.
@@ -101,12 +103,34 @@ impl Shared {
         Shared {
             found: BTreeMap::new(),
             seen: Vec::new(),
+            of_traits: BTreeMap::new(),
         }
+    }
+
+    /// The same as `Terms::constraint_by_definition` in a contract, but it defines each only once.
+    pub(crate) fn by_definition<'a>(
+        &mut self,
+        summaries: &Summaries,
+        terms: &mut Terms<'a>,
+        constraint: &Constraint<'a>,
+    ) -> Option<Term> {
+        let Constraint::GenericMethod(_, _, method) = constraint else {
+            return None;
+        };
+        let id = method.id();
+        if !self.of_traits.contains_key(&id) {
+            self.of_traits.insert(id, define_in_trait(summaries, *method));
+        }
+        let Some(definition) = self.of_traits.get(&id) else {
+            return None;
+        };
+        terms.constraint_citing(summaries, constraint, definition.as_ref()?, IN_CONTRACT)
     }
 
     /// Once no contract is to come, only the cited ones matter.
     pub(crate) fn forget_uncited(&mut self) {
         self.seen = Vec::new();
+        self.of_traits = BTreeMap::new();
         self.found.retain(|_, it| matches!(it, Some(part) if part.is_cited));
     }
 
@@ -312,7 +336,7 @@ impl Shared {
     ) -> bool {
         self.defines(summaries, citing, method);
         match self.found.get(&name_of(method, citing.is_private)) {
-            Some(Some(part)) => unfolds_to(&part.definition.body, arguments, said),
+            Some(Some(part)) => unfolds_to(&part.definition.body, arguments, said, IN_CONTRACT),
             _ => false,
         }
     }
@@ -392,10 +416,27 @@ impl<'a> Terms<'a> {
 impl<'a> Terms<'a> {
     /// The constraint for a bound's generic method, for a proof. It cites the definition in the contracts of the
     /// trait's crate, where `define_own` has put it. Written out, it can be far larger than the rest of a proof.
+    /// There is none where the bound says something else, as of a method that returns `&Self::Item`: that type has a
+    /// lifetime in a function, but not in the trait.
     pub fn constraint_by_definition(
         &mut self,
         summaries: &Summaries,
         constraint: &Constraint<'a>,
+        depth: usize,
+    ) -> Option<Term> {
+        let Constraint::GenericMethod(_, _, method) = constraint else {
+            return None;
+        };
+        let definition = define_in_trait(summaries, *method)?;
+        self.constraint_citing(summaries, constraint, &definition, depth)
+    }
+
+    /// Given what `define_in_trait` gives for the method.
+    fn constraint_citing(
+        &mut self,
+        summaries: &Summaries,
+        constraint: &Constraint<'a>,
+        definition: &Definition,
         depth: usize,
     ) -> Option<Term> {
         let Constraint::GenericMethod(witness, _, method) = constraint else {
@@ -404,7 +445,12 @@ impl<'a> Terms<'a> {
         let citing = Citing::from_trait(*method)?;
         let arguments = arguments_within(self, witness, depth.max(IN_CONTRACT + 1))?;
         let name = name_of(*method, citing.is_private);
-        if !matches!(define(summaries, &name, *method, citing.clone()), Ok(Some(_))) {
+
+        let (before, cites) = (self.citing.replace(citing.clone()), self.cites.len());
+        let written = self.constraint(summaries, constraint, depth);
+        self.citing = before;
+        self.cites.truncate(cites);
+        if !unfolds_to(&definition.body, &arguments, said_in(&mut written.ok()?)?, depth) {
             return None;
         }
         let said = apply_all(citing.definition(&name), arguments);
@@ -701,6 +747,16 @@ fn last_argument(term: &mut Term) -> Option<&mut Term> {
     }
 }
 
+/// The definition for a trait's generic method, as its own crate has it.
+fn define_in_trait(summaries: &Summaries, method: FunctionRef<'_>) -> Option<Definition> {
+    let citing = Citing::from_trait(method)?;
+    let name = name_of(method, citing.is_private);
+    match define(summaries, &name, method, citing) {
+        Ok(Some((definition, _))) => Some(definition),
+        _ => None,
+    }
+}
+
 fn define<'a>(
     summaries: &Summaries,
     name: &str,
@@ -758,8 +814,8 @@ fn described(modules: &[&str], item: &str) -> Term {
     Term::global(&path, item)
 }
 
-/// Whether `function` gives `wanted` at these arguments, where `wanted` is right inside a contract's variables.
-fn unfolds_to(mut function: &Term, arguments: &[Term], wanted: &Term) -> bool {
+/// Whether `function` gives `wanted` at these arguments, where `wanted` is under this many variables.
+fn unfolds_to(mut function: &Term, arguments: &[Term], wanted: &Term, depth: usize) -> bool {
     let mut parameters = Vec::new();
     for _ in arguments {
         let Term::Lambda(name, body) = function else {
@@ -778,7 +834,7 @@ fn unfolds_to(mut function: &Term, arguments: &[Term], wanted: &Term) -> bool {
                 Some(argument) => starts_with(&mut rest, argument),
                 None => {
                     let inner = level.saturating_sub(arguments.len());
-                    matches!(rest.next(), Some(Term::Local(it)) if *it == inner.saturating_add(IN_CONTRACT))
+                    matches!(rest.next(), Some(Term::Local(it)) if *it == inner.saturating_add(depth))
                 }
             },
             _ => rest.next().is_some_and(|it| is_same_node(node, it)),

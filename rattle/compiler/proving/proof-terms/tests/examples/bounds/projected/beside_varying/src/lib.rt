@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! A trait's generic method with a bound that fixes an associated type, beside one that names the trait's arguments.
+//! Only what comes with the second kind may have a variable at another impl, so the first still lasts.
+
+pub trait Source {
+    type Error: Drop;
+
+    fn next(&mut self) -> Result<u32, Self::Error>;
+}
+
+pub trait Steady: Source<Error = u8> {
+    fn steady(&mut self) -> u32;
+}
+
+pub trait Lent<T> {
+    fn lent(&self) -> &T;
+}
+
+fn read<S: Steady>(source: &mut S) -> u32 {
+    source.steady()
+}
+
+pub trait Sample {
+    type Item: Drop;
+
+    fn sample<S: Steady>(&self, source: &mut S) -> Self::Item;
+
+    fn single<S: Steady, L: Lent<Self::Item> + Drop>(&self, low: L, source: &mut S) -> Self::Item {
+        let _ = (read(source), low.lent());
+        self.sample(source)
+    }
+
+    /// What this bound fixes is the trait's own, so at some impls it has no variable and at others it does.
+    fn varying<S: Source<Error = Self::Item>, L: Lent<Self::Item> + Drop>(low: L, source: &mut S) -> bool {
+        let _ = low.lent();
+        source.next().is_ok()
+    }
+
+    fn both<S: Source<Error = Self::Item>, T: Steady>(first: &mut S, second: &mut T) -> u32 {
+        let _ = first.next();
+        read(second)
+    }
+}
+
+pub struct Byte(u8);
+
+impl Sample for Byte {
+    type Item = u8;
+
+    fn sample<S: Steady>(&self, source: &mut S) -> u8 {
+        let _ = read(source);
+        self.0
+    }
+
+    fn both<S: Source<Error = u8>, T: Steady>(first: &mut S, second: &mut T) -> u32 {
+        let _ = first.next();
+        read(second)
+    }
+}
+
+pub struct Kept<T>(T);
+
+impl<T: Clone + Drop> Sample for Kept<T> {
+    type Item = Option<T>;
+
+    fn sample<S: Steady>(&self, source: &mut S) -> Option<T> {
+        if read(source) == 0 { None } else { Some(self.0.clone()) }
+    }
+}
+
+pub fn through_a_bound<K: Sample, S: Steady, L: Lent<K::Item> + Drop>(this: &K, low: L, source: &mut S) -> K::Item {
+    this.single(low, source)
+}
+
+pub fn at_a_type<S: Steady, L: Lent<u8> + Drop>(low: L, source: &mut S) -> u8 {
+    let _ = Byte::both(source, &mut Counter(1));
+    Byte(3).single(low, source)
+}
+
+#[derive(Drop)]
+pub struct Counter(u32);
+
+impl Source for Counter {
+    type Error = u8;
+
+    fn next(&mut self) -> Result<u32, u8> {
+        Ok(self.0)
+    }
+}
+
+impl Steady for Counter {
+    fn steady(&mut self) -> u32 {
+        self.0
+    }
+}

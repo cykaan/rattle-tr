@@ -389,15 +389,7 @@ impl<'a> Terms<'a> {
         if self.is_own_bound(witness) && self.is_declared_static(witness) {
             return true;
         }
-        if !Components::of_bound(witness).live_forever() {
-            return false;
-        }
-        match self.picked.last() {
-            Some(picked) => picked.member.lets_fixed_bound_last(true),
-            None => self
-                .item
-                .lets_fixed_bound_last(self.scope.is_methods_own(witness)),
-        }
+        Components::of_bound(witness).live_forever() && !self.scope.lives.is_varying(witness)
     }
 
     /// A bound's methods hold throughout the meet of these, if for longer than the call.

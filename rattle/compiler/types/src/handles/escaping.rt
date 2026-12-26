@@ -30,23 +30,15 @@ impl<'a> ItemRef<'a> {
         false
     }
 
-    /// Whether a bound with no variable holds forever. `is_own` says that it is a method's own.
+    /// The bounds that a method declares itself and that name one of its trait's arguments, by their indexes among
+    /// its parameters. A closure has those of its function.
     ///
-    /// `Self::Item: Drop` has none at some impls, but a caller knows only the trait, and gives it for the call.
-    pub fn lets_fixed_bound_last(self, is_own: bool) -> bool {
-        match self.maker() {
-            Some(maker) => !maker.has_varying_bounds(),
-            None => !is_own || !self.has_varying_bounds(),
-        }
-    }
-
-    /// Whether it is or implements a method whose own bounds name one of its trait's arguments.
-    fn has_varying_bounds(self) -> bool {
-        !self.varying_bounds().is_empty()
-    }
-
-    /// The index of each such bound among its parameters.
+    /// Any other bound with no variable holds forever. `Self::Item: Drop` has none at some impls, but a caller knows
+    /// only the trait, and gives it for the call.
     pub fn varying_bounds(self) -> Vec<usize> {
+        if let Some(maker) = self.maker() {
+            return maker.varying_bounds();
+        }
         let (mut found, mut index) = (Vec::new(), self.generics().inherited() as usize);
         if let KindRef::Function(function) = self.kind()
             && let Some(declared) = function.in_its_trait()

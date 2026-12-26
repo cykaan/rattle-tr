@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! Statics with a lock around a reference. MIR doesn't name what that points to, but the static is `Sync` only if it is.
+
+use std::panic::Location;
+use std::sync::Mutex;
+
+pub struct Lent<'a>(&'a u8);
+
+pub struct Around<T>(T);
+
+static LENT: Mutex<Option<&'static Lent<'static>>> = Mutex::new(None);
+static NESTED: Mutex<Option<&'static Around<&'static Around<Lent<'static>>>>> = Mutex::new(None);
+static PAIR: Mutex<Option<&'static (u8, Lent<'static>)>> = Mutex::new(None);
+static CHANGED: Mutex<Option<&'static mut Around<u8>>> = Mutex::new(None);
+static PLACES: Mutex<Option<Vec<(String, &'static Location<'static>)>>> = Mutex::new(None);
+
+pub fn is_empty() -> bool {
+    LENT.lock().is_none()
+        && NESTED.lock().is_none()
+        && PAIR.lock().is_none()
+        && CHANGED.lock().is_none()
+        && PLACES.lock().is_none()
+}

@@ -85,7 +85,7 @@ pub fn marked_by_impls(items: ClosedItems<'_>, table: &Table, found: &mut Vec<It
     }
 }
 
-fn in_type(whole: TypeRef<'_>, found: &mut Vec<ItemId>) {
+pub(crate) fn in_type(whole: TypeRef<'_>, found: &mut Vec<ItemId>) {
     let mut walk = whole.parts();
     while let Some(ty) = walk.next() {
         match ty.head() {

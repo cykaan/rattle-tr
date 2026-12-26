@@ -31,8 +31,7 @@ pub(crate) struct Lives<'a> {
     outliving: Vec<Value<'a>>,
     /// The slots of its own that are `'static`.
     pub(super) forever: Vec<usize>,
-    /// Whether the bound that is assumed now is a method's own, and names one of its trait's arguments. It is set
-    /// only if some type is in `forever`.
+    /// Whether the bound that is assumed now is a method's own, and names one of its trait's arguments.
     is_varying: bool,
     /// The witnesses of such bounds, and of their parts.
     varying: Vec<Value<'a>>,
@@ -88,7 +87,7 @@ impl<'a> Lives<'a> {
     }
 
     pub(super) fn begin_parameter(&mut self, item: ItemRef<'a>, index: usize) {
-        self.is_varying = !self.forever.is_empty() && item.varying_bounds().contains(&index);
+        self.is_varying = item.varying_bounds().contains(&index);
     }
 
     pub(super) fn note_bound(&mut self, witness: &Value<'a>) {
@@ -115,6 +114,10 @@ impl<'a> Lives<'a> {
         }
     }
 
+    pub(super) fn is_varying(&self, witness: &Value<'a>) -> bool {
+        witness.is_among(&self.varying)
+    }
+
     fn is_forever(&self, ty: &Value<'a>) -> bool {
         matches!(ty.shape(), Shape::Variable(slot) if self.forever.contains(&slot))
     }
@@ -122,7 +125,7 @@ impl<'a> Lives<'a> {
     /// Whether a bound is on one of those, and each other argument is one too, or has no variable and no lifetime.
     /// One that names its trait's arguments isn't, whatever those are here.
     pub(super) fn is_on_static(&self, witness: &Value<'a>) -> bool {
-        if witness.is_among(&self.varying) {
+        if self.is_varying(witness) {
             return false;
         }
         let mut rest = Components::none();

@@ -169,6 +169,12 @@ pub(crate) fn state_function<'a>(
         function.define_by_bounds(stated)?;
     }
     if function.is_only_declared() {
+        // It has no contract, but proofs cite what a bound says of it, as they do of any generic method.
+        if let Some(shared) = &mut stated.shared
+            && let Some(citing) = Citing::from_contract(written, function.library)
+        {
+            shared.define_own(written, &citing, header);
+        }
         return function.check_callable();
     }
     function.define_contract(stated)?;
@@ -576,8 +582,9 @@ impl<'w, 'a> Function<'w, 'a> {
 
             // A closure's contract is for proofs alone, which can cite the definitions of the traits' crates.
             if matches!(self.library.of_item(written.item), Library::Closures)
+                && let Some(shared) = &mut stated.shared
                 && let Some(term) =
-                    self.terms.constraint_by_definition(written.summaries, constraint, IN_CONTRACT)
+                    shared.by_definition(written.summaries, &mut self.terms, constraint)
             {
                 constraints.push(term);
                 cites.push(Vec::new());
