@@ -48,7 +48,7 @@ impl<R: TryRng> TryRng for UnwrapErr<R> {
     }
 }
 
-fn panic_msg(err: impl core::error::Error) -> Infallible {
+fn panic_msg(#[cfg(not(feature = "r2r_kanit"))] err: impl core::error::Error, #[cfg(feature = "r2r_kanit")] err: impl ::core::fmt::Debug + ::core::fmt::Display) -> Infallible {
     panic!("rand_core::UnwrapErr: failed to unwrap: {err}")
 }
 

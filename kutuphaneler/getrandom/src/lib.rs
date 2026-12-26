@@ -65,6 +65,7 @@ pub mod implementation {
     pub use crate::backends::extern_impl::fill_uninit;
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Fill `dest` with random bytes from the system's preferred random number source.
 ///
 /// This function returns an error on any failure, including partial reads. We
@@ -95,6 +96,7 @@ pub fn fill(dest: &mut [u8]) -> Result<(), Error> {
     Ok(())
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Fill potentially uninitialized buffer `dest` with random bytes from
 /// the system's preferred random number source and return a mutable
 /// reference to those bytes.
@@ -159,4 +161,37 @@ pub fn u32() -> Result<u32, Error> {
 #[inline]
 pub fn u64() -> Result<u64, Error> {
     backends::inner_u64()
+}
+
+/// rust2rattle: kanıtlı hedefte baytlar denetimli çağrıyla doğrudan `dest`'e yazılır.
+#[cfg(feature = "r2r_kanit")]
+pub fn fill(dest: &mut [u8]) -> Result<(), Error> {
+    const EINTR: isize = -4;
+    let mut done = 0;
+    while done < dest.len() {
+        let rest = &mut dest[done..];
+        let most = rest.len();
+        #[cfg(all(feature = "rattle", not(r2r_rustc)))]
+        let ret: isize = if 0 < most { ::__r2r_std::os::linux::getrandom(rest, 0) } else { 0 };
+        // rustc ile denetlenirken: aynı kaynağın dosyası.
+        #[cfg(not(all(feature = "rattle", not(r2r_rustc))))]
+        let ret: isize = {
+            use crate::__r2r_std::io::Read;
+            match crate::__r2r_std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(rest)) {
+                Ok(()) => most as isize,
+                Err(_) => -5,
+            }
+        };
+        match usize::try_from(ret) {
+            Ok(0) => return Err(Error::UNEXPECTED),
+            Ok(len) if len <= most => done += len,
+            Ok(_) => return Err(Error::UNEXPECTED),
+            Err(_) if ret == EINTR => continue,
+            Err(_) => {
+                let code = i32::try_from(ret).map_err(|_| Error::UNEXPECTED)?;
+                return Err(Error::from_neg_error_code(code));
+            }
+        }
+    }
+    Ok(())
 }

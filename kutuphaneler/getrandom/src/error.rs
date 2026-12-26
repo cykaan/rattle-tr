@@ -55,7 +55,8 @@ impl Error {
     /// Custom errors can be in the range of 2^17..(2^17 + 2^16)
     const CUSTOM_START: RawOsError = 1 << 17;
 
-    /// Creates a new `Error` instance from a positive error code.
+    #[cfg(not(feature = "r2r_kanit"))]
+/// Creates a new `Error` instance from a positive error code.
     ///
     /// Returns [`Error::ERRNO_NOT_POSITIVE`] for zero and negative error codes.
     #[cfg(not(target_os = "uefi"))]
@@ -151,14 +152,14 @@ impl Error {
     pub const fn new_custom(n: u16) -> Error {
         // SAFETY: code > 0 as CUSTOM_START > 0 and adding `n` won't overflow `RawOsError`.
         let code = Error::CUSTOM_START + (n as RawOsError);
-        Error(unsafe { NonZeroRawOsError::new_unchecked(code) })
+        Error({ #[cfg(not(feature = "r2r_kanit"))] { unsafe { NonZeroRawOsError::new_unchecked(code) } } #[cfg(feature = "r2r_kanit")] { match NonZeroRawOsError::new(code) { Some(x) => x, None => panic!("zero") } } })
     }
 
     /// Creates a new instance of an `Error` from a particular internal error code.
     const fn new_internal(n: u16) -> Error {
         // SAFETY: code > 0 as INTERNAL_START > 0 and adding `n` won't overflow `RawOsError`.
         let code = Error::INTERNAL_START + (n as RawOsError);
-        Error(unsafe { NonZeroRawOsError::new_unchecked(code) })
+        Error({ #[cfg(not(feature = "r2r_kanit"))] { unsafe { NonZeroRawOsError::new_unchecked(code) } } #[cfg(feature = "r2r_kanit")] { match NonZeroRawOsError::new(code) { Some(x) => x, None => panic!("zero") } } })
     }
 
     fn internal_desc(&self) -> Option<&'static str> {
@@ -191,12 +192,12 @@ impl Error {
 
             #[cfg(any(
                 getrandom_backend = "rdrand",
-                all(target_arch = "x86_64", any(target_os = "motor", any())),
+                all(target_arch = "x86_64", any(target_os = "motor", all(target_env = "sgx", not(feature = "rattle")))),
             ))]
             Error::FAILED_RDRAND => "RDRAND: failed multiple times: CPU issue likely",
             #[cfg(any(
                 getrandom_backend = "rdrand",
-                all(target_arch = "x86_64", any(target_os = "motor", any())),
+                all(target_arch = "x86_64", any(target_os = "motor", all(target_env = "sgx", not(feature = "rattle")))),
             ))]
             Error::NO_RDRAND => "RDRAND: instruction not supported",
 
@@ -250,14 +251,14 @@ impl Error {
     /// RDRAND instruction failed due to a hardware issue.
     #[cfg(any(
         getrandom_backend = "rdrand",
-        all(target_arch = "x86_64", any(target_os = "motor", any())),
+        all(target_arch = "x86_64", any(target_os = "motor", all(target_env = "sgx", not(feature = "rattle")))),
     ))]
     pub(crate) const FAILED_RDRAND: Error = Self::new_internal(14);
 
     /// RDRAND instruction unsupported on this target.
     #[cfg(any(
         getrandom_backend = "rdrand",
-        all(target_arch = "x86_64", any(target_os = "motor", any())),
+        all(target_arch = "x86_64", any(target_os = "motor", all(target_env = "sgx", not(feature = "rattle")))),
     ))]
     pub(crate) const NO_RDRAND: Error = Self::new_internal(15);
 

@@ -113,7 +113,8 @@ where
 /// It is equivalent to the trait sum <code>[Rng] + [TryCryptoRng]</code>.
 pub trait CryptoRng: Rng + TryCryptoRng<Error = Infallible> {}
 
-impl<R> CryptoRng for R where R: TryCryptoRng<Error = Infallible> + ?Sized {}
+impl<R> CryptoRng for R where R: TryCryptoRng<Error = Infallible> + ?Sized,
+    R: Rng {}
 
 /// Base trait for random number generators and random data sources
 ///
@@ -209,7 +210,10 @@ pub trait TryRng {
     /// The type returned in the event of a RNG error.
     ///
     /// Use type [`Infallible`] (re-exported by `rand_core`) for infallible implementations.
+    #[cfg(not(feature = "r2r_kanit"))]
     type Error: core::error::Error;
+    #[cfg(feature = "r2r_kanit")]
+    type Error: ::core::fmt::Debug + ::core::fmt::Display;
 
     /// Return the next random `u32`.
     fn try_next_u32(&mut self) -> Result<u32, Self::Error>;
@@ -228,17 +232,17 @@ where
 
     #[inline]
     fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
-        self.deref_mut().try_next_u32()
+        (&mut **self).try_next_u32()
     }
 
     #[inline]
     fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
-        self.deref_mut().try_next_u64()
+        (&mut **self).try_next_u64()
     }
 
     #[inline]
     fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), Self::Error> {
-        self.deref_mut().try_fill_bytes(dst)
+        (&mut **self).try_fill_bytes(dst)
     }
 }
 
@@ -315,7 +319,8 @@ impl<R2rT: ?Sized + TryRng> TryRng for ::__r2r_std::boxed::Box<R2rT> {
 pub trait TryCryptoRng: TryRng {}
 
 #[cfg(any(not(feature = "rattle"), r2r_rustc))] // rattle-tr: göstericiye genel impl Rattle'da tek tek yazılır (rust2rattle)
-impl<R: DerefMut> TryCryptoRng for R where R::Target: TryCryptoRng {}
+impl<R: DerefMut> TryCryptoRng for R where R::Target: TryCryptoRng,
+    R: TryRng {}
 
 #[cfg(all(feature = "rattle", not(r2r_rustc)))]
 
@@ -343,7 +348,10 @@ impl<R: Rng> RngCore for R {}
 #[deprecated(since = "0.10.0", note = "use `TryRng` instead")]
 pub trait TryRngCore: TryRng {
     /// Error type.
+    #[cfg(not(feature = "r2r_kanit"))]
     type Error: core::error::Error;
+    #[cfg(feature = "r2r_kanit")]
+    type Error: ::core::fmt::Debug + ::core::fmt::Display;
 }
 #[allow(deprecated)]
 impl<R: TryRng> TryRngCore for R {

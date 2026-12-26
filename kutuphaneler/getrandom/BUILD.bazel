@@ -8,6 +8,7 @@ rattle_library(
     name = "getrandom",
     const_eval = True,
     crate_features = ["rattle", "std", "sys_rng"],
+    crate_env = {"CARGO_PKG_VERSION": "0.4.4"},
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
@@ -18,4 +19,18 @@ rattle_library(
     ],
 )
 
-# Kanıtlı hedef yok: crate'te `unsafe` kod var, Rattle'ın kanıtı elle kanıt (proofs/) ister.
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+# Adı noktalı: Rattle crate adını noktadan önceki kısımdan alır, bağlı crate'ler aynı adla `use` eder.
+rattle_library(
+    name = "getrandom.kanitli",
+    const_eval = True,
+    crate_features = ["rattle", "r2r_kanit", "std", "sys_rng"],
+    crate_env = {"CARGO_PKG_VERSION": "0.4.4"},
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//cfg-if:cfg_if.kanitli",
+        "//rand_core:rand_core.kanitli",
+    ],
+)

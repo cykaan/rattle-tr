@@ -1,5 +1,6 @@
 use core::mem::MaybeUninit;
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Unpoisons `buf` if MSAN support is enabled.
 ///
 /// Most backends do not need to unpoison their output. Rust language- and

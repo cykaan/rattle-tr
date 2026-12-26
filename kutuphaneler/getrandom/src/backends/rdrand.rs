@@ -2,20 +2,20 @@
 use crate::{Error, util::slice_as_uninit};
 use core::mem::{MaybeUninit, size_of};
 
-#[cfg(not(any(target_arch = "x86_64", target_arch = "x86")))]
+#[cfg(not(any(all(target_arch = "x86_64", not(feature = "rattle")), all(target_arch = "x86", not(feature = "rattle")))))]
 compile_error!("`rdrand` backend can be enabled only for x86 and x86-64 targets!");
 
-        #[cfg(target_arch = "x86_64")]
+        #[cfg(all (target_arch = "x86_64" , not (feature = "rattle")))]
         use core::arch::x86_64 as arch;
-        #[cfg(target_arch = "x86_64")]
+        #[cfg(all (target_arch = "x86_64" , not (feature = "rattle")))]
         use arch::_rdrand64_step as rdrand_step;
-        #[cfg(target_arch = "x86_64")]
+        #[cfg(all (target_arch = "x86_64" , not (feature = "rattle")))]
         type Word = u64;
-        #[cfg(all(target_arch = "x86", not(any(target_arch = "x86_64"))))]
+        #[cfg(all(all (target_arch = "x86" , not (feature = "rattle")), not(any(all (target_arch = "x86_64" , not (feature = "rattle"))))))]
         use core::arch::x86 as arch;
-        #[cfg(all(target_arch = "x86", not(any(target_arch = "x86_64"))))]
+        #[cfg(all(all (target_arch = "x86" , not (feature = "rattle")), not(any(all (target_arch = "x86_64" , not (feature = "rattle"))))))]
         use arch::_rdrand32_step as rdrand_step;
-        #[cfg(all(target_arch = "x86", not(any(target_arch = "x86_64"))))]
+        #[cfg(all(all (target_arch = "x86" , not (feature = "rattle")), not(any(all (target_arch = "x86_64" , not (feature = "rattle"))))))]
         type Word = u32;
 
 // Recommendation from "Intel® Digital Random Number Generator (DRNG) Software
@@ -45,7 +45,7 @@ fn rdrand() -> Option<Word> {
 }
 
 // "rdrand" target feature requires "+rdrand" flag, see https://github.com/rust-lang/rust/issues/49653.
-#[cfg(all(any(), not(any())))]
+#[cfg(all(all(target_env = "sgx", not(feature = "rattle")), not(all(target_feature = "rdrand", not(feature = "rattle")))))]
 compile_error!(
     "SGX targets require 'rdrand' target feature. Enable by using -C target-feature=+rdrand."
 );
@@ -71,7 +71,7 @@ fn self_test() -> bool {
 #[cold]
 #[inline(never)]
 fn init() -> bool {
-    #[cfg(not(any()))]
+    #[cfg(not(all(target_feature = "rdrand", not(feature = "rattle"))))]
     {
         // SAFETY: All Rust x86 targets are new enough to have CPUID, and we
         // check that leaf 1 is supported before using it.
@@ -141,25 +141,25 @@ fn rdrand_exact(dest: &mut [MaybeUninit<u8>]) -> Option<()> {
     Some(())
 }
 
-#[cfg(target_arch = "x86_64")]
+#[cfg(all(target_arch = "x86_64", not(feature = "rattle")))]
 #[target_feature(enable = "rdrand")]
 fn rdrand_u32() -> Option<u32> {
     rdrand().map(crate::util::truncate)
 }
 
-#[cfg(target_arch = "x86_64")]
+#[cfg(all(target_arch = "x86_64", not(feature = "rattle")))]
 #[target_feature(enable = "rdrand")]
 fn rdrand_u64() -> Option<u64> {
     rdrand()
 }
 
-#[cfg(target_arch = "x86")]
+#[cfg(all(target_arch = "x86", not(feature = "rattle")))]
 #[target_feature(enable = "rdrand")]
 fn rdrand_u32() -> Option<u32> {
     rdrand()
 }
 
-#[cfg(target_arch = "x86")]
+#[cfg(all(target_arch = "x86", not(feature = "rattle")))]
 #[target_feature(enable = "rdrand")]
 fn rdrand_u64() -> Option<u64> {
     let a = rdrand()?;

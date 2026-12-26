@@ -9,7 +9,7 @@ use crate::{
 use core::arch::asm;
 use core::mem::{MaybeUninit, size_of};
 
-#[cfg(not(target_arch = "aarch64"))]
+#[cfg(not(all(target_arch = "aarch64", not(feature = "rattle"))))]
 compile_error!("the `rndr` backend can be enabled only for AArch64 targets!");
 
 const RETRY_LIMIT: usize = 5;
@@ -62,12 +62,12 @@ unsafe fn rndr_fill(dest: &mut [MaybeUninit<u8>]) -> Option<()> {
     Some(())
 }
 
-#[cfg(any())]
+#[cfg(all(target_feature = "rand", not(feature = "rattle")))]
 fn is_rndr_available() -> bool {
     true
 }
 
-#[cfg(not(any()))]
+#[cfg(not(all(target_feature = "rand", not(feature = "rattle"))))]
 fn is_rndr_available() -> bool {
     #[path = "../utils/lazy_bool.rs"]
     mod lazy;
