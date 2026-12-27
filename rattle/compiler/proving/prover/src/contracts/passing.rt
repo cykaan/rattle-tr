@@ -3,8 +3,9 @@
 
 //! What a crate passes on of the contracts below it, so that a crate reads only its direct dependencies'.
 //!
-//! That is the part about the items in its interface, the order of thread locals, and all of their crates'
-//! values and specs. It leaves out the standard library's crates, whose contracts every step is given whole.
+//! That is the part about the items in its interface, what bounds say of methods, the order of thread locals, and
+//! all of their crates' values and specs. It leaves out the standard library's crates, whose contracts every step
+//! is given whole.
 //! An author can't import the specs that are only passed on.
 
 ghost { from Rattle.antt.specs.Panics use AnttMayPanic };
@@ -20,7 +21,7 @@ use antt::{Module, Project};
 use base::{IdVec, ItemId, ItemPath, Name};
 use codegen::{Named, Unit};
 use pool::Pool;
-use statements::{Library, name_of};
+use statements::{Library, is_of_bound, name_of};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A definition's name, with the id of the item that it is about, and whether it is a description.
@@ -79,7 +80,8 @@ fn passing_module(passer: &str, krate: &str, kind: Kind) -> ItemPath {
         .child(kind.name())
 }
 
-/// A definition is about the item with the longest name that its own starts with.
+/// A definition is about the item with the longest name that its own starts with. What a bound says of a method is
+/// about none, so it has its key instead.
 #[never_panics]
 pub(crate) fn list_definitions(
     headers: &Headers,
@@ -95,7 +97,12 @@ pub(crate) fn list_definitions(
     }
 
     for definition in generated.take_definitions() {
-        if let Some(id) = owner(&ids, definition.name.as_str()) {
+        let id = if is_of_bound(definition.name.as_str()) {
+            Some(Kind::Contracts.key(headers.definitions.krate(), &definition.name))
+        } else {
+            owner(&ids, definition.name.as_str())
+        };
+        if let Some(id) = id {
             owned.push(Named::new(id, definition.name.clone(), is_description));
         }
         generated.add(definition);
@@ -123,8 +130,9 @@ pub(crate) fn pass_on(
 ) -> Vec<Contracts>
     panics_only_if { AnttMayPanic }
 {
-    let kept = reached(headers, own, below, pool);
+    let mut kept = reached(headers, own, below, pool);
     let summarized = with_used(&kept, headers, below);
+    add_bounds(below, &mut kept);
 
     let mut passed = Vec::new();
     for contracts in below {
@@ -178,6 +186,18 @@ fn with_used(kept: &BTreeSet<ItemId>, headers: &Headers, below: &[Contracts]) ->
         all.extend(headers.summaries.used_by(user).iter().map(|it| it.id()));
     }
     all
+}
+
+/// Adds all that bounds say of methods. Any contract or proof may cite it, and no item leads to it.
+#[never_panics]
+fn add_bounds(below: &[Contracts], kept: &mut BTreeSet<ItemId>) {
+    for contracts in below {
+        for it in contracts.definitions.as_slice() {
+            if is_of_bound(it.name().as_str()) {
+                kept.insert(it.id());
+            }
+        }
+    }
 }
 
 #[never_panics]

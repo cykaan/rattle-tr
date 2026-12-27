@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! A trait whose generic method has a bound.
+
+pub trait Level {
+    fn level(&self) -> u32;
+}
+
+pub trait Fault {
+    fn custom<T: Level>(cause: T) -> Self;
+}
+
+impl Level for u8 {
+    fn level(&self) -> u32 {
+        7
+    }
+}

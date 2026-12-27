@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//! Proofs cite what a trait's bound says of its generic method, from the contracts of the trait's own crate. This
+//! crate doesn't depend on that one directly, so `between` has to pass the definition on.
+
+use between::Fault;
+
+pub fn by_path<E: Fault>(found: Result<(), u8>) -> Result<(), E> {
+    found.map_err(E::custom)
+}
+
+pub fn by_closure<E: Fault>(found: Result<(), u8>) -> Result<(), E> {
+    found.map_err(|cause| E::custom(cause))
+}

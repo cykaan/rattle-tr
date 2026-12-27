@@ -66,7 +66,7 @@ pub use callable::{
     has_traits_spec, is_drop, is_of_owner, is_raised, is_supplied, trait_of_method,
 };
 pub use callable::sharing::{
-    OfBound, constraints_of_bounds, copy_of, own_constraint, replace_variables,
+    OfBound, constraints_of_bounds, copy_of, is_of_bound, own_constraint, replace_variables,
 };
 pub use clauses::FIRST_ENSURES;
 pub use closures::Closure;

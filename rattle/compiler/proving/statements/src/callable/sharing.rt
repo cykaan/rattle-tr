@@ -681,6 +681,11 @@ fn name_of(method: FunctionRef<'_>, is_private: bool) -> String {
     format!("crate-bound-{}-{sort}", method.id().to_bits())
 }
 
+/// Whether this is such a name.
+pub fn is_of_bound(name: &str) -> bool {
+    name.starts_with("crate-bound-")
+}
+
 fn are_all_same(first: &[Term], second: &[Term]) -> bool {
     first.len() == second.len() && first.iter().zip(second).all(|(one, other)| are_same(one, other))
 }
