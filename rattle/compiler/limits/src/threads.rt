@@ -55,6 +55,9 @@ pub const PACKS_PER_THREAD: usize = 8;
 /// How many claims about contracts are proved before their proofs are packed.
 pub const CLAIMS_PER_ROUND: usize = 512;
 
+/// About how many terms those claims may have, since one about a deeply nested type is large.
+pub const TERMS_PER_ROUND: usize = 1 << 22;
+
 /// How many batches are worth handing to another thread, to list what they name.
 pub const BATCHES_PER_TASK: usize = 8;
 

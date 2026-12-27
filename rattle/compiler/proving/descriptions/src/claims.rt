@@ -38,7 +38,7 @@ use crate::traits::{
 };
 use crate::witnesses::DEFAULTS_BELOW;
 use crate::{Error, Written};
-use antt::{Location, Signature, Term};
+use antt::{Location, Packed, Signature, Term};
 use base::{ItemId, Name};
 use pool::Pool;
 use std::collections::{BTreeMap, BTreeSet};
@@ -84,7 +84,10 @@ pub struct Claim<'a> {
     pub item: ItemRef<'a>,
     pub location: Location,
     pub kind: Kind<'a>,
-    pub statement: Term,
+    /// See `antt::Packed`. Of a large crate, all of these at once would take gigabytes as terms.
+    pub statement: Packed,
+    /// Whether that is `IsContractOf` itself.
+    pub is_plain: bool,
 }
 
 /// The crate's theorem has to prove each statement of a function that there is a claim of.
@@ -695,13 +698,23 @@ impl<'a> Described<'a> {
     }
 
     fn claim(&mut self, written: Written<'a>, kind: Kind<'a>, statement: Term) {
+        let statement = for_any_results(written.item, statement);
         self.claims.push(Claim {
             item: written.item,
             location: written.location(),
             kind,
-            statement: for_any_results(written.item, statement),
+            is_plain: is_of_contract(&statement),
+            statement: Packed::of_term(statement),
         });
     }
+}
+
+fn is_of_contract(statement: &Term) -> bool {
+    let mut head = statement;
+    while let Term::Apply(function, _) = head {
+        head = &**function;
+    }
+    matches!(head, Term::Global(_, name) if name.as_str() == "IsContractOf")
 }
 
 fn shown_pick<'a>(written: Written<'a>, opaque: OpaqueRef<'a>) -> Result<Pick<'a>, Error>

@@ -5,7 +5,7 @@
 //!
 //! `unpack` gives back what `pack` took, which is trusted.
 
-use crate::{Definition, Fields, SubtermsMut, Term};
+use crate::{Definition, Fields, Signature, SubtermsMut, Term};
 use base::{ItemId, ItemPath, Name, checked};
 use parallel::Job;
 use std::collections::BTreeMap;
@@ -154,6 +154,32 @@ impl Packed {
             definitions.push(definition);
         }
         definitions
+    }
+
+    #[partial]
+    #[never_panics]
+    pub fn of_term(term: Term) -> Packed {
+        Packed::new(vec![Definition {
+            name: Name::new(""),
+            ty: Term::OwnUniverse,
+            body: term,
+            is_opaque: false,
+            location: None,
+            signature: Signature::plain(),
+        }])
+    }
+
+    /// What `of_term` took.
+    #[partial]
+    #[never_panics]
+    pub fn into_term(self) -> Option<Term> {
+        self.unpack().pop().map(|it| it.body)
+    }
+
+    /// About how many terms it has.
+    #[never_panics]
+    pub fn size(&self) -> usize {
+        self.nodes.len()
     }
 
     #[never_panics]

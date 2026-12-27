@@ -6,6 +6,7 @@
 //! A `draft_*` or `pass_*` method builds the top of one, and leaves those inside it as [`Wanted`].
 
 use crate::Error;
+use crate::shared::View;
 use crate::terms::word;
 use crate::values::{Arguments, Value, Values};
 use antt::Term;
@@ -38,13 +39,15 @@ pub enum After<'a> {
 
     RestoreDepth(u32),
     OrUnusedWitness,
+    /// The term is a part that others may repeat. See `shared.rt`.
+    Keep(View, u64),
     /// The term is the result type of a function pointer with these arguments.
     SignatureWith(Arguments<'a>),
 }
 
 impl<'a> Values<'a> {
     pub fn write(&mut self, whole: Draft<'a>) -> Result<Term, Error> {
-        drafts::write(self, whole)
+        self.write_sharing(whole)
     }
 
     /// A type or a constant.

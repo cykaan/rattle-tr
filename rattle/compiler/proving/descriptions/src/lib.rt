@@ -38,6 +38,7 @@ mod named;
 mod namesakes;
 mod outlives;
 mod positions;
+mod shared;
 mod terms;
 mod traits;
 mod values;

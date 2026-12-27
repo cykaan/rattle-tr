@@ -4,7 +4,7 @@
 //! The two antt modules that a crate's descriptions make.
 
 use crate::claims::{Claim, Definition};
-use crate::terms::signature_of;
+use crate::terms::{signature_of, variable};
 use antt::{Module, Term};
 use base::ItemPath;
 
@@ -40,7 +40,10 @@ pub fn module_of_claims(
             location,
             kind,
             statement,
+            ..
         } = claim;
+        // antt refuses this name, though only a bug in `antt::Packed` would leave no term.
+        let statement = statement.into_term().unwrap_or(variable("no-statement"));
         generated.set_signature(signature_of(item));
         for (name, ty, body, is_proof) in cited {
             if is_proof {

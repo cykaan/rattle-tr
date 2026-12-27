@@ -15,6 +15,7 @@ ghost { from RattleLemmas.Results use IfOk };
 
 use crate::Error;
 use crate::futures::is_of_future;
+use crate::shared::{Closed, Closing, Parts};
 use crate::terms::{call, list, of_mir, quote_level, variable, word};
 use crate::writing::{After, Draft, Wanted, descriptions, draft, draft_list};
 use antt::Term;
@@ -33,6 +34,8 @@ pub use inherited::{bindings, fixed_within};
 #[derive(Clone)]
 pub struct Value<'a> {
     id: u64,
+    /// If it names no parameter and no lifetime, the id of the first that looks like it. See `shared.rt`.
+    closed: Option<u64>,
     node: Arc<Node<'a>>,
 }
 
@@ -55,7 +58,7 @@ impl<'a> Drop for Value<'a> {
 
 impl<'a> std::marker::Model for Value<'a> {
     ghost Value = { Unit };
-    ghost make_Value = { λ _ _. tt };
+    ghost make_Value = { λ _ _ _. tt };
     ghost any = { tt };
 }
 
@@ -81,6 +84,20 @@ impl<'a> Value<'a> {
 
     pub fn id(&self) -> u64 {
         self.id
+    }
+
+    /// Closed values that look alike have one such number, though they differ by `is`.
+    pub fn closed(&self) -> Option<u64> {
+        self.closed
+    }
+
+    /// The same node as another value.
+    pub(crate) fn like(&self, id: u64) -> Value<'a> {
+        Value {
+            id,
+            closed: self.closed,
+            node: self.node.clone(),
+        }
     }
 
     pub fn is_among(&self, others: &[Value<'a>]) -> bool {
@@ -209,6 +226,9 @@ pub struct Values<'a> {
     next_id: u64,
     /// Each witness that has gained a part since it was added, by its id.
     extended: BTreeMap<u64, Node<'a>>,
+    pub(crate) closed: Closed<'a>,
+    /// Of each term that is being written.
+    pub(crate) written: Vec<Parts>,
     /// In a trait's definitions, the name of its own bound, which they don't bind. Otherwise it is empty.
     pub own_bound: String,
     /// The item whose header these are in.
@@ -240,6 +260,8 @@ impl<'a> Values<'a> {
             in_group_of: None,
             next_id: 0,
             extended: BTreeMap::new(),
+            closed: Closed::none(),
+            written: Vec::new(),
             own_bound: String::new(),
             described,
         }
@@ -248,9 +270,22 @@ impl<'a> Values<'a> {
     pub fn add(&mut self, node: Node<'a>) -> Value<'a> {
         let id = self.next_id;
         self.next_id = id.wrapping_add(1);
-        Value {
-            id,
-            node: Arc::new(node),
+        match self.closed.find(&node) {
+            Closing::Open => Value {
+                id,
+                closed: None,
+                node: Arc::new(node),
+            },
+            Closing::Known(alike) => alike.like(id),
+            Closing::New(key) => {
+                let value = Value {
+                    id,
+                    closed: Some(id),
+                    node: Arc::new(node),
+                };
+                self.closed.keep(key, &value);
+                value
+            }
         }
     }
 
@@ -395,14 +430,7 @@ impl<'a> Writer for Values<'a> {
     type Error = Error;
 
     fn draft(&mut self, wanted: Wanted<'a>) -> Draft<'a> {
-        match &wanted {
-            Wanted::Description(value) => draft(self.draft_description(value)),
-            Wanted::InMir(value) => self.draft_in_mir(value),
-            Wanted::Members(witness) => draft(self.draft_members(witness)),
-            Wanted::Dropped(subject, arguments) => self.draft_dropped(subject, arguments),
-            Wanted::Dropping(subject, arguments) => self.draft_dropping(subject, arguments),
-            Wanted::DefaultContract(bound) => self.draft_default_contract(bound),
-        }
+        self.draft_sharing(wanted)
     }
 
     fn resume(&mut self, after: After<'a>, written: Result<Term, Error>) -> Draft<'a> {
@@ -427,7 +455,21 @@ impl<'a> Writer for Values<'a> {
             (After::PassTable(family, table), Ok(term)) => draft(self.pass_table(
                 term, *family, table,
             )),
+            (After::Keep(view, number), Ok(term)) => draft(self.keep_part(*view, *number, term)),
             (After::SignatureWith(arguments), Ok(term)) => arguments.signature_returning(term),
+        }
+    }
+}
+
+impl<'a> Values<'a> {
+    pub fn draft_whole(&mut self, wanted: Wanted<'a>) -> Draft<'a> {
+        match &wanted {
+            Wanted::Description(value) => draft(self.draft_description(value)),
+            Wanted::InMir(value) => self.draft_in_mir(value),
+            Wanted::Members(witness) => draft(self.draft_members(witness)),
+            Wanted::Dropped(subject, arguments) => self.draft_dropped(subject, arguments),
+            Wanted::Dropping(subject, arguments) => self.draft_dropping(subject, arguments),
+            Wanted::DefaultContract(bound) => self.draft_default_contract(bound),
         }
     }
 }

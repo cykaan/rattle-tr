@@ -1,0 +1,207 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Writes a large part that a term has many times only once. A nested type's witness repeats its inner ones, so
+//! without this each level of nesting would multiply the term's size.
+//!
+//! A part is a type or a witness that is closed: it names no parameter and no lifetime. Its term then means the
+//! same wherever it is, so it can be a `let` around the whole term.
+
+use crate::Error;
+use crate::terms::variable;
+use crate::values::{Node, Value, Values};
+use crate::writing::{After, Draft, Wanted, draft};
+use antt::{Subterms, Term};
+use std::collections::{BTreeMap, BTreeSet};
+use types::Head;
+
+/// A smaller part is repeated.
+const LEAST_SHARED_TERMS: usize = 64;
+
+/// The same for a witness's members, if a type around them has to decide a level. A `let` has none.
+const LEAST_SHARED_WITHOUT_LEVEL: usize = 256;
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum View {
+    Description,
+    InMir,
+    Members,
+}
+
+/// The shared parts of a term that is being written. A later one may name an earlier one.
+#[derive(Drop)]
+pub(crate) struct Parts {
+    is_at_root: bool,
+    found: BTreeMap<(u64, View), usize>,
+    terms: Vec<Term>,
+}
+
+/// A closed value's head, by its fingerprint, and the numbers of its arguments.
+type Key = (u32, Vec<u64>);
+
+/// The first of each closed type, constant or witness, so that those that look alike have one number.
+#[derive(Drop)]
+pub(crate) struct Closed<'a> {
+    found: BTreeMap<Key, Vec<Value<'a>>>,
+    /// Those that have a witness at a level that only the type around it decides.
+    without_level: BTreeSet<u64>,
+}
+
+#[derive(Drop)]
+pub(crate) enum Closing<'a> {
+    /// It names a parameter or a lifetime.
+    Open,
+    Known(Value<'a>),
+    New(Key),
+}
+
+fn name_of_part(number: usize) -> Term {
+    variable(&spelling_of_part(number))
+}
+
+fn spelling_of_part(number: usize) -> String {
+    format!("shared-part-{number}")
+}
+
+impl<'a> Closed<'a> {
+    pub(crate) fn none() -> Self {
+        Closed {
+            found: BTreeMap::new(),
+            without_level: BTreeSet::new(),
+        }
+    }
+
+    pub(crate) fn find(&self, node: &Node<'a>) -> Closing<'a> {
+        let Some(key) = key_of(node) else {
+            return Closing::Open;
+        };
+        let known = match self.found.get(&key) {
+            Some(alike) => alike.iter().find(|it| are_at_same_levels(it.as_added(), node)),
+            None => None,
+        };
+        match known {
+            Some(value) => Closing::Known(value.clone()),
+            None => Closing::New(key),
+        }
+    }
+
+    pub(crate) fn keep(&mut self, key: Key, value: &Value<'a>) {
+        if let Some((_, at)) = value.as_added().spelled_out()
+            && (at.levels.iter().any(|it| it.is_none())
+                || at.values.iter().any(|it| self.is_without_level(it.closed())))
+        {
+            self.without_level.insert(value.id());
+        }
+        self.found.entry(key).or_insert(Vec::new()).push(value.clone());
+    }
+
+    fn is_without_level(&self, number: Option<u64>) -> bool {
+        number.is_some_and(|it| self.without_level.contains(&it))
+    }
+}
+
+/// If the node is closed.
+fn key_of(node: &Node<'_>) -> Option<Key> {
+    let (Node::Built(..) | Node::BuiltIn(..)) = node else {
+        return None;
+    };
+    let (head, at) = node.spelled_out()?;
+    let may_be_closed = matches!(
+        head,
+        Head::Named(_) | Head::Impl(_) | Head::BuiltIn(_) | Head::Scalar(_) | Head::Never
+            | Head::Number(_) | Head::Array | Head::MaybeUninit | Head::Tuple
+            | Head::Pointer { .. }
+    );
+    if !may_be_closed || !at.regions.is_empty() || !at.taken.is_empty() {
+        return None;
+    }
+    let mut numbers = Vec::new();
+    for value in &at.values {
+        numbers.push(value.closed()?);
+    }
+    Some((head.fingerprint(), numbers))
+}
+
+impl<'a> Values<'a> {
+    pub(crate) fn write_sharing(&mut self, whole: Draft<'a>) -> Result<Term, Error> {
+        self.written.push(Parts {
+            is_at_root: matches!(whole, Draft::Wanted(_)),
+            found: BTreeMap::new(),
+            terms: Vec::new(),
+        });
+        let term = drafts::write(self, whole);
+        let mut parts = self.written.pop().map(|it| it.terms).unwrap_or_default();
+
+        let mut term = term?;
+        while let Some(part) = parts.pop() {
+            term = Term::let_in(&spelling_of_part(parts.len()), part, term);
+        }
+        Ok(term)
+    }
+
+    pub(crate) fn draft_sharing(&mut self, wanted: Wanted<'a>) -> Draft<'a> {
+        let Some((view, number)) = self.part_wanted(&wanted) else {
+            return self.draft_whole(wanted);
+        };
+        let known = self
+            .written
+            .last()
+            .and_then(|it| it.found.get(&(number, view)).copied());
+        match known {
+            Some(part) => draft(name_of_part(part)),
+            None => self.draft_whole(wanted).then(After::Keep(view, number)),
+        }
+    }
+
+    fn part_wanted(&mut self, wanted: &Wanted<'a>) -> Option<(View, u64)> {
+        if std::mem::replace(&mut self.written.last_mut()?.is_at_root, false) {
+            return None;
+        }
+        let (view, value) = match wanted {
+            Wanted::Description(value) => (View::Description, value),
+            Wanted::InMir(value) => (View::InMir, value),
+            Wanted::Members(value) => (View::Members, value),
+            _ => return None,
+        };
+        value.closed().map(|number| (view, number))
+    }
+
+    pub(crate) fn keep_part(&mut self, view: View, number: u64, term: Term) -> Term {
+        let Some(parts) = self.written.last_mut() else {
+            return term;
+        };
+        let least = if view == View::Members && self.closed.without_level.contains(&number) {
+            LEAST_SHARED_WITHOUT_LEVEL
+        } else {
+            LEAST_SHARED_TERMS
+        };
+        if !has_terms(&term, least) {
+            return term;
+        }
+        let part = parts.terms.len();
+        parts.terms.push(term);
+        parts.found.insert((number, view), part);
+        name_of_part(part)
+    }
+}
+
+/// Whether these have the same head too.
+fn are_at_same_levels(one: &Node<'_>, other: &Node<'_>) -> bool {
+    match (one.spelled_out(), other.spelled_out()) {
+        (Some((head, at)), Some((other_head, other_at))) => {
+            head == other_head && at.levels == other_at.levels
+        }
+        _ => false,
+    }
+}
+
+fn has_terms(whole: &Term, least: usize) -> bool {
+    let mut missing = least;
+    for _ in Subterms::of(whole) {
+        missing = missing.saturating_sub(1);
+        if missing == 0 {
+            return true;
+        }
+    }
+    false
+}

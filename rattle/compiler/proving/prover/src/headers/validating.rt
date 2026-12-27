@@ -14,7 +14,7 @@ use crate::{Contracts, Crate, Error};
 use antt::{Location, Module, Packed, Term};
 use base::{ItemId, Name, Span};
 use descriptions::{Described, Kind, Written};
-use limits::{CLAIMS_PER_ROUND, PACKS_PER_THREAD};
+use limits::{CLAIMS_PER_ROUND, PACKS_PER_THREAD, TERMS_PER_ROUND};
 use pool::Pool;
 use statements::{Located, Marks, Summaries, logic};
 use std::collections::{BTreeMap, BTreeSet};
@@ -269,7 +269,7 @@ pub fn validate<'a>(
     );
     let (mut checked, mut proved) = (Vec::new(), Vec::new());
     let mut lemmas = validation::Lemmas::new(krate);
-    let mut checks = Checks::new(krate);
+    let (mut checks, mut in_round) = (Checks::new(krate), 0usize);
     for (claim, proof) in claims.into_iter().zip(proofs) {
         let (id, mut cited) = (claim.item.id(), Vec::new());
         let (mut proof, mut added) = (proof, Vec::new());
@@ -291,8 +291,10 @@ pub fn validate<'a>(
             proof = by_parts;
         }
         checked.push(id);
+        in_round = in_round.saturating_add(claim.statement.size());
         proved.push((claim, cited, proof));
-        if proved.len() >= CLAIMS_PER_ROUND {
+        if proved.len() >= CLAIMS_PER_ROUND || in_round >= TERMS_PER_ROUND {
+            in_round = 0;
             let round = std::mem::replace(&mut proved, Vec::new());
             checks.add(descriptions::module_of_claims(krate, round), pool);
         }
@@ -329,7 +331,7 @@ fn prove_by_parts(
         return None;
     };
     // The claim may be for any hidden type, and the steps can't be.
-    if !is_of_contract(&claim.statement) {
+    if !claim.is_plain {
         return None;
     }
     let are_split = validation::split(function, summaries).ok()?;
@@ -349,15 +351,6 @@ fn prove_by_parts(
     added.extend(lemmas.add_for(function, summaries));
     let own = (header, contract);
     validation::prove_by_parts(claim.item, summaries, own, &are_split, lemmas).ok()
-}
-
-/// Whether it is `IsContractOf` itself.
-fn is_of_contract(statement: &Term) -> bool {
-    let mut head = statement;
-    while let Term::Apply(function, _) = head {
-        head = &**function;
-    }
-    matches!(head, Term::Global(_, name) if name.as_str() == "IsContractOf")
 }
 
 /// Leaves only the checks of these items, and the lemmas that those share.
