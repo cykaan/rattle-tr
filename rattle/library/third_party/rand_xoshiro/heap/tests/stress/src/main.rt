@@ -573,6 +573,21 @@ fn hold_zeros(run: Run, state: &mut State) {
     }
 }
 
+/// The smaller block may reuse the larger one's pages, but the next larger one still finds those. So a round needs no
+/// new pages.
+fn take_turns(run: Run, state: &mut State) {
+    for round in 0..run.rounds {
+        let smaller = vec![round as u8; 1228800];
+        let larger = vec![round as u8; 1638400];
+        if smaller[1228799] != larger[1638399] {
+            fail(79, none());
+        }
+        drop(smaller);
+        drop(larger);
+        state.allocated += 2867200;
+    }
+}
+
 fn fill(run: Run, state: &mut State, first: usize, count: usize, size: usize) {
     let mut index = first;
     while index < first + count {
@@ -619,6 +634,7 @@ fn work(run: Run, thread: u64) -> u64 {
         21 => leave_late(run, &mut state),
         22 => interleave(run, &mut state),
         23 => keep_late(run, &mut state),
+        24 => take_turns(run, &mut state),
         _ => drift(run, &mut state),
     }
     state.allocated

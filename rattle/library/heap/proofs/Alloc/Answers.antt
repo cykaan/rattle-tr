@@ -69,6 +69,9 @@ alloc-kept-end_slot = record {
   returns = λ it. grind;
 }
 
+pub alloc-kept-search_end : needs.alloc-kept-search_end-needs
+alloc-kept-search_end = record { returns = λ it. grind }
+
 pub alloc-kept-slots_below : needs.alloc-kept-slots_below-needs
 alloc-kept-slots_below = record { returns = λ it. grind }
 

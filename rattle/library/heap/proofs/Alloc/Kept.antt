@@ -21,7 +21,7 @@ use Rattle.heap.crate.goals {𝓁} as goals
 use Rattle.heap.crate.invariants {𝓁} as invariants
 from Rattle.heap.crate.proofs.Alloc.Calls {𝓁} use
     to_end_slot, to_first_slot, to_header_of, to_keep, to_kept_like, to_repay, to_replace,
-    to_reserve, to_room_for, to_room_of, to_settle, to_suits, to_take, to_unmap
+    to_reserve, to_room_for, to_room_of, to_search_end, to_settle, to_suits, to_take, to_unmap
 from Rattle.heap.crate.proofs.Alloc.Laws {𝓁} use
     also_mapped, emptied, mend_mapping, refilled, unmapping
 use Rattle.heap.crate.proofs.Calling.Bodies {𝓁} as Bodies
@@ -434,7 +434,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           _ ← naming_size _ _ G 2 "arguments" refl
           asked ← learn [ "requires" ] (asked_possible _)
           _ ←
-              calling_at directly (to_end_slot G B τ t suits used uses refl like) [] "end" refl
+              calling_at directly (to_search_end G B τ t suits used uses refl like) [] "end" refl
                 itself
           (last, is_last, is_slot) ← obtain "end" itself
           rewriting_latest refl is_last

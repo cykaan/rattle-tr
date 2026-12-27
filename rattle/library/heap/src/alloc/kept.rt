@@ -9,6 +9,7 @@
 use core::marker::Owns;
 use core::operations::{addr, load, swap, unmap_pages, with_addr};
 use super::{END, header_of, lent};
+use crate::size::SEGMENT;
 use crate::{shared, vacant};
 
 const SLOTS: usize = 85;
@@ -21,7 +22,7 @@ pub fn take(size: usize, like: usize, align: usize) -> *mut u8
     requires { specs.IsAlignment align }
     ensures* { specs.kept.taken result size align }
 {
-    let end = end_slot(like);
+    let end = search_end(like);
     let mut slot = first_slot(like);
     while slot < end {
         unsafe {
@@ -123,6 +124,14 @@ fn end_slot(size: usize) -> usize
     ensures { result ≤ specs.kept.slots }
 {
     slots_below(size / FIRST_LIMIT * 2 + 1)
+}
+
+/// The slot after those that a request looks in. A block of 1.5 to 2 MiB has room for over 2 MiB. So once a smaller
+/// one has reused it, it is kept with the next doubling, and each such request would else miss it and map another.
+fn search_end(size: usize) -> usize
+    ensures { result ≤ specs.kept.slots }
+{
+    if size / FIRST_LIMIT == 3 { end_slot(SEGMENT) } else { end_slot(size) }
 }
 
 fn slots_below(units: usize) -> usize

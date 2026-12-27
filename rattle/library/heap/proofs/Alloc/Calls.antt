@@ -191,6 +191,24 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             plain_part G _ _ v
             ⨾ for_each λ h. give (number_of (scalar_model v), (size_by_model typed).0, h.1.lower)
 
+    pub to_search_end :
+        IsCalled private.alloc-kept-search_end-contract
+        → (size : ℕ)
+        → Calls private.alloc-kept-search_end-contract
+            (record {})
+            [ (usize_type, a_usize size) ]
+            emp
+            (a_size λ n. n ≤ slots)
+            usize_type
+    to_search_end it size =
+        by_contract _
+          (callee private.alloc-kept-search_end-contract (record {}) it (tt, tt))
+          (scalars [ a_usize size ]) refl (⊑_static, passed_on B t _ suits, calls_down B 1)
+          ((and_scalar G _ (a_usize size) itself) ⨾ with_plain λ _. asking_fallibly refl B.wanted tt)
+          λ v typed.
+            plain_part G _ _ v
+            ⨾ for_each λ h. give (number_of (scalar_model v), (size_by_model typed).0, h.1.lower)
+
     pub to_take :
         IsCalled contracts.alloc-kept-take-contract
         → (size like align : ℕ) → IsAlignment align
