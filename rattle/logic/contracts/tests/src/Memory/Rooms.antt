@@ -19,7 +19,7 @@ from RattleOwnership.Place {𝓁} use remainder, room
 from RattleOwnership.Values use field_pointer, raw_pointer_type
 from RattleSep.Places.Fields {𝓁} use room_rooms
 from RattleSep.Places.Laws {𝓁} use room_place
-from RattleSep.Places.Structs use raw_pointer_has_size, struct_untagged
+from RattleSep.Places.Structs use struct_untagged
 from RattleSep.Places.Typing use declared_variants
 from RattleSep.Quantifiers use learned
 from RattleSpecs.Proofs.SepQuantifiers use for_each
@@ -54,10 +54,9 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ (declared : D
       let variants = declared_variants declared (to_args [ T ]) refl in
       learned _ (room_place (Node T) p)
       ⨾ for_each λ it.
-        room_rooms p variants
-          (struct_untagged declared refl variants it.has_layout 0 refl raw_pointer_has_size)
+        room_rooms p variants (struct_untagged declared refl variants it.has_layout)
 
--- ---- The default `repr` alone isn't enough
+-- ---- Its variant stays even when it has no values
 
 -- struct Only<T>(T);  enum Never {}
 abbrev with_never : ℕ → Option TypeDefinition
@@ -81,5 +80,5 @@ untagged_at_never id =
 node_keeps_its_variant : untagged_at_never 0 ≡ some (some 0)
 node_keeps_its_variant = refl
 
-only_loses_its_variant : untagged_at_never 1 ≡ some none
-only_loses_its_variant = refl
+only_keeps_its_variant : untagged_at_never 1 ≡ some (some 0)
+only_keeps_its_variant = refl

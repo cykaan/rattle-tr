@@ -6,14 +6,14 @@ from Prim.Native.Nat use max, min, suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, �
 from RattleIntegers.Integer use modulo, negative_part, negsuc, pos, positive_part, ℤ
 from RattleLanguage.Bytes use Range, in_range, range
 from RattleLanguage.Layout.Rules use
-    Case, Plan, best_plan, cases_align, discriminants, fields_end, fits_in, has_no_values, largest,
-    last_best, longest_gap, place_in_order, present, round_up, smallest, tag_size, takes_no_room,
-    takes_the_end, with_no_tag, with_tag_in_front, with_tag_in_niche
-from RattleLanguage.Layout.Scalars use niche
-from RattleLanguage.Options use all, only_if, without
+    Case, Plan, best_plan, cases_align, discriminants, fields_end, first_present, fits_in,
+    has_no_values, largest, last_best, longest_gap, place_in_order, present, round_up, smallest,
+    tag_size, takes_no_room, takes_the_end, with_no_tag, with_tag_in_front, with_tag_in_niche
+from RattleLanguage.Layout.Scalars use niche, no_niche
+from RattleLanguage.Options use all, bind, only_if, without
 from RattleLanguage.Target use int_align, max_type_size, x86_64
 from RattleTableRuntime.Proofs.Shapes.Cases use
-    IsCase, align_is_small, end_grows, first_align, lists_map, size_by_fields
+    IsCase, align_is_small, end_grows, first_align, lists_map, no_room_no_niche, size_by_fields
 from RattleTableRuntime.Proofs.Shapes.Fields use end_after, last_end_is
 from RattleTableRuntime.Proofs.Shapes.Gaps use before_gap, gap_of, longest_gap_is
 from RattleTableRuntime.Proofs.Shapes.Most use
@@ -21,6 +21,7 @@ from RattleTableRuntime.Proofs.Shapes.Most use
     lists_in_order, lists_nothing, lists_without, most, most_at_most, most_of_more, most_of_none,
     smallest_is, where_most, without_all, without_others
 from RattleTables.Proofs.Lists use is_inside
+from RattleTables.Table use or_zero
 from native.Bool use eqb, leb, ltb
 from native.Decide use ℕ_discrete
 from native.List use get_elem?, length
@@ -28,7 +29,7 @@ from native.Nat use mod-lt
 from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
-from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
+from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 pub record IsEnum (least : ℕ) (cases : List Case) (count : ℕ) (at : ℕ → Case) : Type 0 where
   pub has_count : length cases ≡ count
@@ -121,6 +122,29 @@ pub modulo_fits : (n : ℤ) (numbers : ℕ) → 0 < numbers → modulo n numbers
 modulo_fits (pos n) _ positive = mod-lt n positive
 modulo_fits (negsuc _) numbers positive = omega
 
+-- What a table stores for a type with no variant to tell from others.
+abbrev IsPlain : Option Case → Type 0
+IsPlain first =
+    (or_zero (bind first λ case. some case.index) ≡ 0)
+    × (elim first [ some case ↦ case.niche | none ↦ no_niche ] ≡ no_niche)
+
+first_is_plain : (cases : List Case)
+    → present cases ≡ []
+    → ((only : Case)
+        → get_elem? cases 0 ≡ some only
+        → (only.index ≡ 0) × (is_absent only ≡ true → only.niche ≡ no_niche))
+    → IsPlain (first_present cases)
+first_is_plain [] _ _ = (refl, refl)
+first_is_plain [ only ] empty own =
+    let (is_first, has_no_niche) = own only refl in
+    (is_first, has_no_niche (if_absent (is_absent only) empty))
+  where
+    if_absent : (b : Bool) → cond b [] [ only ] ≡ [] → b ≡ true
+    if_absent true _ = refl
+    if_absent false same = absurd (omega only (ap length same))
+first_is_plain (first ∷ second ∷ rest) empty _ =
+    subst⁻¹ (λ (list : List Case). IsPlain (get_elem? list 0)) empty (refl, refl)
+
 mod _ {least count : ℕ} {cases : List Case} {at : ℕ → Case}
     (is_enum : IsEnum least cases count at) where
   lists_cases : Lists cases count (λ _. true) at
@@ -183,6 +207,14 @@ mod _ {least count : ℕ} {cases : List Case} {at : ℕ → Case}
     none_present empty = without_all is_absent cases λ v case found.
         absent_unless (2 ^ 32) v case (is_last ∙ empty) found
           (omega only (is_enum.are_few, (at_index v case found).0))
+
+    pub none_is_plain : last ≡ 0 → IsPlain (first_present cases)
+    none_is_plain empty = first_is_plain cases (none_present empty) λ only found.
+        let (inside, same) = at_index 0 only found in
+        (ap (λ (case : Case). case.index) same ∙ is_enum.has_index 0,
+          λ is_it.
+            no_room_no_niche (subst⁻¹ (IsCase least) same (is_enum.is_case 0 inside))
+              (grind_qf only is_it))
 
     pub one_present :
         ¬ (last ≡ 0)

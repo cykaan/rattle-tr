@@ -6,7 +6,8 @@ from Prim.Native.Nat use max, suc, zero, ℕ, ◌+◌, ◌-◌, ◌∣◌, ◌�
 from RattleLanguage.Bytes use end_of
 from RattleLanguage.Layout.Rules use
     Case, Extent, Slot, best_niche, case_of, cases_align, cases_from, discriminants, fields_end,
-    has_no_values, largest, last_best, place_in_order, present, round_up, takes_no_room
+    first_present, has_no_values, largest, last_best, place_in_order, present, round_up,
+    takes_no_room
 from RattleLanguage.Layout.Scalars use Niche, no_niche
 from RattleLanguage.Options use all, without
 from RattleLanguage.Proofs.Usable.Conditions use Each, In, IsPowerOfTwo, IsProper, IsProperNiche
@@ -20,7 +21,7 @@ from RattleLanguage.Target use Target
 from native.Bool use ltb
 from native.List use get_elem?
 from native.Nat use dvd_trans
-from std.Bool use false, ◌&&◌
+from std.Bool use Bool, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some, some-injective
@@ -186,3 +187,26 @@ mod _ (target : Target) (cases : List Case) where
   has_discriminant case member inhabited =
       in_map (λ (it : Case). it.discriminant) (without has_no_values cases) case
         (in_without has_no_values cases case member inhabited)
+
+pub first_is_in : (target : Target) (cases : List Case) (case : Case)
+    → first_present cases ≡ some case
+    → In case cases
+first_is_in target [] case found = present_at target [] 0 case found
+first_is_in target [ only ] case found = (0, found)
+first_is_in target (first ∷ second ∷ rest) case found =
+    present_at target (first ∷ second ∷ rest) 0 case found
+
+if_there : (is_absent : Bool) (only case : Case)
+    → get_elem? (cond is_absent [] [ only ]) 0 ≡ some case
+    → some only ≡ some case
+if_there true _ _ found = absurd cc
+if_there false _ _ found = found
+
+-- One that has values comes first.
+pub first_stays : (cases : List Case) (case : Case)
+    → get_elem? (present cases) 0 ≡ some case
+    → first_present cases ≡ some case
+first_stays [] _ found = found
+first_stays [ only ] case found =
+    if_there (has_no_values only && all takes_no_room only.extents) only case found
+first_stays (_ ∷ _ ∷ _) _ found = found

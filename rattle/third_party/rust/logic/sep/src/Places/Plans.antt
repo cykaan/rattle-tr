@@ -8,11 +8,12 @@ from RattleIntegers.Integer use modulo
 from RattleLanguage.Bytes use end_of, in_range, range
 from RattleLanguage.Layout.Rules use
     Case, Extent, Plan, best_plan, case_of, cases_align, cases_from, discriminants, fits_in,
-    has_no_values, in_memory, largest, last_best, present, round_up, smallest, tag_size,
-    takes_no_room, takes_the_end, with_no_tag, with_tag_in_front, with_tag_in_niche
+    first_present, has_no_values, in_memory, largest, last_best, present, round_up, smallest,
+    tag_size, takes_no_room, takes_the_end, with_no_tag, with_tag_in_front, with_tag_in_niche
 from RattleLanguage.Layout.Scalars use Niche, niche, no_niche
 from RattleLanguage.Options use all, bind, find, is_some, only_if, traverse, without
 from RattleLanguage.Proofs.Options use All, all_at, find_found, index_in_bounds, traverse_found
+from RattleLanguage.Proofs.Usable.Cases use first_is_in, first_stays
 from RattleLanguage.Syntax use IntTy, Repr
 from RattleLanguage.Target use Target, int_align
 from RattleLanguage.Value use width
@@ -297,16 +298,18 @@ mod _ (target : Target) (cases : List Case) (count : ℕ) where
     no_tag_is_good short = record {
       kind =
           no_tag refl (λ _. refl) refl
-            ((elim (get_elem? (present cases) 0)
+            ((elim (first_present cases)
                 as (λ o.
-                  get_elem? (present cases) 0 ≡ o
+                  first_present cases ≡ o
                   → (no_niche ≡ elim o as (λ _. Niche) [ some case ↦ case.niche | none ↦ no_niche ])
                     ⊎ ((host : ℕ) × (host < count)
                         × (bind o (λ (case : Case). some case.index) ≡ some host))) [
-                          | some case ↦ λ e. inr (case.index,
-                              all_at (λ (it : Case). it.index < count) (present cases) 0 case
-                                (all_without _ is_absent cases numbered) e,
-                              refl)
+                          | some case ↦ λ e.
+                              let (index, found) = first_is_in target cases case e in
+                              inr (case.index,
+                                all_at (λ (it : Case). it.index < count) cases index case numbered
+                                  found,
+                                refl)
                           | none ↦ λ _. inl refl
                         ])
               refl);
@@ -314,7 +317,7 @@ mod _ (target : Target) (cases : List Case) (count : ℕ) where
           let it = is_present case has inhabited in
           inr (
             ap (λ o. bind {B = ℕ} o λ (only : Case). some only.index)
-              (the_first case (present cases) it.0 short it.1));
+              (first_stays cases case (the_first case (present cases) it.0 short it.1)));
     }
 
     guest_in_range : (host case : Case)

@@ -1,54 +1,39 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A struct's one variant needs no tag, at any arguments, as `room_rooms` asks. The exception is a struct that has no
--- values and whose fields take no room, since the layout leaves its variant out.
-from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
+-- A struct's one variant needs no tag, at any arguments, as `room_rooms` asks.
+from Prim.Native.Nat use ℕ
 from RattleLanguage.Layout use Layout, arrange, extent_of, is_supported, layout_within
-from RattleLanguage.Layout.Rules use Case, Extent, Plan, case_of, takes_no_room
+from RattleLanguage.Layout.Rules use Case, Plan, case_of, has_no_values, takes_no_room
 from RattleLanguage.Layout.Scalars use unit_layout
 from RattleLanguage.Layout.Shapes use tags_differ
-from RattleLanguage.Options use all, any, bind, traverse
+from RattleLanguage.Options use all, bind, traverse
 from RattleLanguage.Proofs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use Repr, TypeDefinition
-from RattleLanguage.Target use PointerSize, bits32, bits64, word_bytes
 from RattleLanguage.Types use Concrete, Declarations, GenericArgs, instance_of
 from RattleOwnership.Values use
-    HasLayout, HasVariants, layout_for, layout_if_any, or_else, raw_pointer_type, shape_for,
-    type_size
+    HasLayout, HasVariants, layout_for, layout_if_any, or_else, shape_for
 from RattleSep.Places.Aggregates use arranged
 from RattleSep.Places.Typing use structure_of
 from RattleSep.Places.Variants use deeper
 from native.Bool use leb
-from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from native.List use length
+from std.Bool use Bool, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use none, some, some-injective
-from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
-
-abbrev pub is_left_out : (fields : List Extent) → Bool
-is_left_out fields =
-    any (λ (field : Extent). not field.inhabited) fields && all takes_no_room fields
+from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 only_case : (is_absent : Bool) (case : Case) (plain other : Plan)
-    → plain.untagged ≡ bind
-        (get_elem? (cond is_absent [] [ case ]) 0)
-        (λ (it : Case). some it.index)
-    → (cond (leb (length (cond is_absent [] [ case ])) 1) plain other).untagged
-      ≡ cond is_absent none (some case.index)
-only_case true _ _ _ same = same
-only_case false _ _ _ same = same
+    → (cond (leb (length (cond is_absent [] [ case ])) 1) plain other).untagged ≡ plain.untagged
+only_case true _ _ _ = refl
+only_case false _ _ _ = refl
 
 mod _ ⦃D : Declarations⦄ where
-  abbrev pub extents_for : List Concrete → List Extent
-  extents_for types = map extent_of (map layout_for types)
-
   one_variant : (repr : Repr) (layouts : List Layout)
-      → (arranged (record repr { tag = none }) [ layouts ]).untagged
-        ≡ cond (is_left_out (map extent_of layouts)) none (some 0)
+      → (arranged (record repr { tag = none }) [ layouts ]).untagged ≡ some 0
   one_variant repr layouts =
       let case = case_of (record repr { tag = none }) 0 (map extent_of layouts) in
-      only_case (is_left_out (map extent_of layouts)) case _ _ refl
+      only_case (has_no_values case && all takes_no_room case.extents) case _ _
 
   layouts_found : (types : List Concrete) (layouts : List Layout)
       → traverse (layout_within D D.limits.max_type_depth) types ≡ some layouts
@@ -64,34 +49,13 @@ mod _ ⦃D : Declarations⦄ where
       (λ i. or_else unit_layout (is_first i) ∷ is_rest i)
       ∙ some-injective (first ∷ rest) layouts same
 
-  takes_room : (types : List Concrete) (index : ℕ) (field : Concrete)
-      → get_elem? types index ≡ some field
-      → 0 < type_size field
-      → all takes_no_room (extents_for types) ≡ false
-  takes_room [] _ _ found _ = absurd cc
-  takes_room (c ∷ types) zero field found has_size =
-      let same : type_size c ≡ type_size field = ap type_size (some-injective c field found) in
-      grind_qf only (same, has_size)
-  takes_room (c ∷ types) (suc index) field found has_size =
-      let later = takes_room types index field found has_size in grind_qf only later
-
-  pub raw_pointer_has_size : 0 < type_size raw_pointer_type
-  unfolding layout_for layout_if_any
-  raw_pointer_has_size = by_size D.target.pointer_size
-    where
-      by_size : (size : PointerSize) → 0 < word_bytes (record D.target { pointer_size = size })
-      by_size bits32 = omega
-      by_size bits64 = omega
-
   mod _ {id : ℕ} {definition : TypeDefinition} {arguments : GenericArgs} {hides : Bool}
       {types : List Concrete} (declared : D.types id ≡ some definition)
       (no_tag : definition.repr.tag ≡ none)
       (variants : HasVariants (instance_of id arguments) hides [ types ])
       (has_layout : HasLayout (instance_of id arguments)) where
-    pub struct_untagged_is :
-        (shape_for (instance_of id arguments)).untagged
-        ≡ cond (is_left_out (extents_for types)) none (some 0)
-    struct_untagged_is =
+    pub struct_untagged : (shape_for (instance_of id arguments)).untagged ≡ some 0
+    struct_untagged =
         let within = layout_within D D.limits.max_type_depth in
         let found : bind (traverse (traverse within) [ types ])
               (arrange D definition.repr [ types ])
@@ -114,13 +78,3 @@ mod _ ⦃D : Declarations⦄ where
         (λ i. (sym is_shape i).untagged)
         ∙ (λ i. (arranged (record definition.repr { tag = no_tag i }) (sym are i)).untagged)
         ∙ one_variant definition.repr (map layout_for types)
-
-    -- One field that has a size is enough.
-    pub struct_untagged : {field : Concrete} (index : ℕ)
-        → get_elem? types index ≡ some field
-        → 0 < type_size field
-        → (shape_for (instance_of id arguments)).untagged ≡ some 0
-    struct_untagged {field} index found has_size =
-        let some_room = takes_room types index field found has_size in
-        let is_present : is_left_out (extents_for types) ≡ false = grind_qf only some_room in
-        struct_untagged_is ∙ λ i. cond (is_present i) none (some 0)

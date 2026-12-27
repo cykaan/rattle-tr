@@ -9,6 +9,7 @@ from RattleLanguage.Layout.Rules use
     place_in_order, round_up, takes_no_room
 from RattleLanguage.Layout.Scalars use Niche, moved_niche, no_niche
 from RattleLanguage.Options use all, find, only_if, traverse, without
+from RattleLanguage.Proofs.Usable.Lists use all_at
 from RattleLanguage.Target use max_type_size, x86_64
 from RattleTableRuntime.Proofs.Shapes.Fields use
     IsBounded, IsNiche, IsOrder, end_after, end_after_more, end_after_none, ends_ascend, field_at,
@@ -28,7 +29,7 @@ from std.Bool use Bool, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
-from std.Path use ap, ap₂, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
+from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 -- `least` is the type's least alignment.
 pub record IsCase (least : ℕ) (case : Case) : Type 0 where
@@ -379,6 +380,24 @@ mod _ {least : ℕ} {case : Case} (is_case : IsCase least case) where
             λ k within has_count. grind_qf only (has_count,
               at_most_most (from_end case count) n k within,
               at_most_most (from_start case count) n k within))
+
+  -- Fields that take no room have no niche either.
+  pub no_room_no_niche : all takes_no_room case.extents ≡ true → case.niche ≡ no_niche
+  no_room_no_niche empty =
+      has_no_niche _ refl (
+        omega only (
+          most_at_most (niche_count case) (length case.extents) 0 λ k inside.
+            let is_empty =
+              all_at takes_no_room case.extents empty (field_of case k)
+                (get_or case.order k k,
+                  field_is_at case.order case.extents is_case.is_order k inside) in
+            let own = (is_case.is_bounded k inside).has_niche in
+            let no_size : (field_of case k).size ≡ 0 = grind_qf only is_empty in
+            let no_bytes : (field_of case k).niche.bytes.size ≡ 0 =
+              omega only (own.is_inside, no_size) in
+            omega only (
+              subst (λ n. (field_of case k).niche.numbers.size < 256 ^ n) no_bytes
+                own.leaves_one)))
 
   pub case_has_niche : IsNiche case.size case.niche
   case_has_niche =

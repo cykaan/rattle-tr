@@ -142,6 +142,11 @@ takes_no_room extent = eqb extent.size 0 && eqb extent.align 1
 abbrev pub present : List Case → List Case
 present = without λ (case : Case). has_no_values case && all takes_no_room case.extents
 
+-- A type's only variant stays even if it has no values, so a struct never loses its own.
+abbrev pub first_present : List Case → Option Case
+first_present [ case ] = some case
+first_present cases = get_elem? (present cases) 0
+
 -- ---- Tags
 
 abbrev pub fits_in : (size : ℕ) → List ℤ → Bool
@@ -195,7 +200,7 @@ mod _ (target : Target) (cases : List Case) where
   -- At most one variant is present, as in a struct.
   abbrev pub with_no_tag : Plan
   with_no_tag =
-      let only = get_elem? (present cases) 0 in
+      let only = first_present cases in
       record {
         size = round_up (largest (λ (case : Case). case.size) cases) cases_align;
         align = cases_align;

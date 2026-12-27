@@ -9,7 +9,7 @@ ghost {
 };
 ghost {
   from Rattle.layout.specs.Internal.Variants use
-    AreArranged, CarriesOut, IsFirstOf, IsPlaced, IsPrepared, as_case, as_plan, beats, cases_in,
+    AreArranged, CarriesOut, IsFirst, IsPlaced, IsPrepared, as_case, as_plan, beats, cases_in,
     end_of_variant, first_align_in, fits_beside, fits_between, guest_indices, guests_of,
     hosted_plan, narrowest_of, tags_in_front
 };
@@ -18,8 +18,8 @@ ghost { from RattleIntegers.Integer use negative_part, positive_part };
 ghost { from RattleLanguage.Bytes use range };
 ghost {
   from RattleLanguage.Layout.Rules use
-    Case, best_plan, cases_align, discriminants, in_memory, largest, last_best, present, round_up,
-    smallest, tag_size, with_no_tag, with_tag_in_front, with_tag_in_niche
+    Case, best_plan, cases_align, discriminants, first_present, in_memory, largest, last_best,
+    present, round_up, smallest, tag_size, with_no_tag, with_tag_in_front, with_tag_in_niche
 };
 ghost { from RattleLanguage.Options use all };
 ghost { from RattleLanguage.Target use x86_64 };
@@ -155,12 +155,16 @@ fn largest_size(variants: &[Variant]) -> u64
     size
 }
 
-/// Its index and its niche.
+/// Its index and its niche. A type's only variant stays even if it has no values, so that a
+/// struct always has its own.
 #[inline]
 fn first_present(variants: &[Variant]) -> (Option<u32>, Niche)
     requires { Each IsPrepared variants.now }
-    ensures { IsFirstOf (present (cases_in variants.now)) result }
+    ensures { IsFirst (first_present (cases_in variants.now)) result }
 {
+    if let [only] = variants {
+        return (Some(only.index), only.layout.niche);
+    }
     for variant in variants {
         if !variant.is_absent {
             return (Some(variant.index), variant.layout.niche);

@@ -9,7 +9,7 @@ from Rattle.layout.specs.Handles use Meaning, value_of
 from Rattle.layout.specs.Internal.Composite use
     IsInstanceOfShape, extents_in, field_extents, instance_layout
 from Rattle.layout.specs.Internal.Variants use
-    AreArranged, HasOwnTags, IsFirstOf, IsMoved, IsPlaced, IsPlanFor, IsPrepared, IsPreparedAs,
+    AreArranged, HasOwnTags, IsFirst, IsMoved, IsPlaced, IsPlanFor, IsPrepared, IsPreparedAs,
     IsRestricted, IsTaggedBy, IsTooLarge, as_case, as_plan, as_slot, beats, bytes_by, case_with,
     cases_in, end_of_variant, field_types, guests_of, plan_by_tag, plan_with, start_by, tag_by,
     untagged_by
@@ -35,8 +35,8 @@ from RattleLanguage.Layout use arrange, can_restrict, extent_of, if_small, is_su
 use RattleLanguage.Layout.Rules
 from RattleLanguage.Layout.Rules use
     Case, Extent, Slot, arrangement_of, best_plan, case_of, cases_align, cases_from, discriminants,
-    fields_end, has_no_values, largest, last_best, place_in_order, present, round_up, tag_size,
-    with_no_tag, with_tag_in_front, with_tag_in_niche
+    fields_end, first_present, has_no_values, largest, last_best, place_in_order, present, round_up,
+    tag_size, with_no_tag, with_tag_in_front, with_tag_in_niche
 use RattleLanguage.Layout.Scalars
 from RattleLanguage.Layout.Scalars use no_niche, restricted, unit_layout
 use RattleLanguage.Layout.Shapes
@@ -45,7 +45,7 @@ from RattleLanguage.Options use all, bind, only_if, pair_up, without
 from RattleLanguage.Proofs.Options use bind_found, only_if_found
 from RattleLanguage.Proofs.Usable.Arrangements use
     accepted_on, chosen_plan, chosen_plan_fits, of_chosen, shape_extent, shape_on
-from RattleLanguage.Proofs.Usable.Cases use are_cases, cases_found, placed, present_at
+from RattleLanguage.Proofs.Usable.Cases use are_cases, cases_found, first_is_in, placed
 from RattleLanguage.Proofs.Usable.Fields use placed_extents
 from RattleLanguage.Proofs.Usable.Inputs use restriction_fits
 from RattleLanguage.Proofs.Usable.Layouts use hidden_is_proper, restricted_is_proper
@@ -205,21 +205,20 @@ mod _ {it : Variant} (prepared : IsPrepared it) (rest : List Variant) where
       ap (guests_among host) (present_keeps (grind_qf only kept)) ∙ rw other
 
 pub plan_with_no_tag : (cases : List Case) (size align : ℕ) (found : Option ℕ × Niche)
-    → IsFirstOf (present cases) found
+    → IsFirst (first_present cases) found
     → align ≡ cases_align x86_64 cases
     → size ≡ round_up (largest (λ (case : Case). case.size) cases) (cases_align x86_64 cases)
     → plan_with size align (niche_of found.1) (Tagging-variants.Absent found.0)
       ≡ with_no_tag x86_64 cases
 plan_with_no_tag cases size align found is at_align at_size =
     let parts =
-      (elim (present cases)
-          as (λ list.
-            IsFirstOf list found
-            → (to_maybe found.0 ≡ bind (get_elem? list 0) λ case. some case.index)
-              × (niche_of found.1
-                  ≡ elim (get_elem? list 0) [ some case ↦ case.niche | none ↦ no_niche ])) [
-                    | [] ↦ λ it. it
-                    | _ ∷ _ ↦ λ it. it
+      (elim (first_present cases)
+          as (λ first.
+            IsFirst first found
+            → (to_maybe found.0 ≡ bind first λ case. some case.index)
+              × (niche_of found.1 ≡ elim first [ some case ↦ case.niche | none ↦ no_niche ])) [
+                    | none ↦ λ it. it
+                    | some _ ↦ λ it. it
                   ])
         is in
     λ i. record (with_no_tag x86_64 cases) {
@@ -676,9 +675,9 @@ mod _ (repr : Syntax.Repr) (variants : List (List Extent)) where
       of_chosen x86_64 repr variants
         (λ plan. plan.untagged ≡ some variant → variant < length all_cases)
         (λ is.
-          let (sole, found, same) = bind_found (get_elem? (present all_cases) 0) _ is in
+          let (sole, found, same) = bind_found (first_present all_cases) _ is in
           rw (← maybe.some-injective _ _ same)
-            (case_is_below sole (present_at x86_64 all_cases 0 sole found)))
+            (case_is_below sole (first_is_in x86_64 all_cases sole found)))
         (λ other found is.
           let (host, is_host, chosen) =
             bind_found (last_best (λ (case : Case). case.size) all_cases) _ found in

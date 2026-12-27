@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ, ◌+◌, ◌/◌, ◌<◌, ◌≤◌
 from RattleLanguage.Bytes use is_inside
 from RattleLanguage.Layout use Layout, extent_of
 use RattleLanguage.Layout.Rules
-from RattleLanguage.Options use bind, pair_up, without
+from RattleLanguage.Options use all, bind, pair_up, without
 from RattleLanguage.Proofs.Options use All
 use RattleLanguage.Syntax
 from RattleLanguage.Target use Target
@@ -73,6 +73,17 @@ mod _ (target : Target) (count : ℕ) (cases : List Rules.Case)
   first_is_counted [] _ = tt
   first_is_counted (_ ∷ _) holds = holds.0
 
+  present_is_counted : (list : List Rules.Case)
+      → All (λ (it : Rules.Case). it.index < count) list
+      → IsAmong count (bind (Rules.first_present list) λ (it : Rules.Case). some it.index)
+  present_is_counted [] _ = tt
+  present_is_counted [ _ ] holds = holds.0
+  present_is_counted (first ∷ second ∷ rest) holds =
+      first_is_counted (Rules.present (first ∷ second ∷ rest))
+        (all_without (λ (it : Rules.Case). it.index < count)
+          (λ (it : Rules.Case). Rules.has_no_values it && all Rules.takes_no_room it.extents)
+          (first ∷ second ∷ rest) holds)
+
   with_host : (found : Option Rules.Case) (f : Rules.Case → Option Rules.Plan)
       → IfFound (λ (it : Rules.Case). it.index < count) found
       → ((host : Rules.Case) → host.index < count → IfFound Counts (f host))
@@ -83,7 +94,7 @@ mod _ (target : Target) (count : ℕ) (cases : List Rules.Case)
   best_plan_counts : Counts (Rules.best_plan target cases)
   best_plan_counts =
       either_way Counts (leb (length (Rules.present cases)) 1) (Rules.with_no_tag target cases) _
-        (first_is_counted (Rules.present cases) (all_without _ _ cases are_counted))
+        (present_is_counted cases are_counted)
         (by_niche (Rules.with_tag_in_niche target cases) (
           with_host (Rules.last_best (λ (it : Rules.Case). it.size) cases) _
             (best_is_one _ _ cases are_counted)

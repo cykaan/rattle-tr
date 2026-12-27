@@ -7,10 +7,11 @@ from Prim.Native.Nat use max, min, suc, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌,
 from RattleIntegers.Integer use modulo
 from RattleLanguage.Bytes use Range, range
 from RattleLanguage.Layout.Rules use
-    Case, Plan, cases_align, has_no_values, largest, present, round_up, tag_size, takes_the_end,
-    with_no_tag, with_tag_in_front, with_tag_in_niche
-from RattleLanguage.Layout.Scalars use Niche, niche
+    Case, Plan, cases_align, first_present, has_no_values, largest, present, round_up, tag_size,
+    takes_the_end, with_no_tag, with_tag_in_front, with_tag_in_niche
+from RattleLanguage.Layout.Scalars use Niche, niche, no_niche
 from RattleLanguage.Options use only_if
+from RattleLanguage.Proofs.Usable.Cases use first_stays
 from RattleLanguage.Target use max_type_size, x86_64
 from RattleTableRuntime.Language use
     best_present, choose_plan, guest_end, guest_start, largest_align, largest_size, last_guest_end,
@@ -26,8 +27,8 @@ from RattleTableRuntime.Proofs.Shapes.Drafts use
     is_scratch, untagged_plan, with_words, ◌&◌
 from RattleTableRuntime.Proofs.Shapes.Enums use
     HasGuest, better_of, cases_align_is, end_beside, end_from, front_gap, gap_of_no_tags,
-    gap_of_tags, host_is, largest_case_is, last_byte_is, niche_plan, niche_plan_is, none_present,
-    one_present, plan_of, present_rank, size_rank, start_beside, two_present
+    gap_of_tags, host_is, largest_case_is, last_byte_is, niche_plan, niche_plan_is, none_is_plain,
+    none_present, one_present, plan_of, present_rank, size_rank, start_beside, two_present
 from RattleTableRuntime.Proofs.Shapes.Fields use IsNiche, round_up_is_capped
 from RattleTableRuntime.Proofs.Shapes.Most use
     at_most_most, flag, most, most_at_most, most_of_more, most_of_none
@@ -99,7 +100,7 @@ mod _ {caller : Caller} (tables : Tables) {table : ℕ} {enum : Enum} (frames : 
                     (omega only (it.2, it.3)))))
 
   no_tag_draft : (words : Words) (one : Option Case)
-      → get_elem? (present enum.cases) 0 ≡ one
+      → first_present enum.cases ≡ one
       → words size_slot
         ≡ round_up (most (λ v. (enum.at v).size) enum.count) (cases_align x86_64 enum.cases)
       → words align_slot ≡ cases_align x86_64 enum.cases
@@ -136,6 +137,23 @@ mod _ {caller : Caller} (tables : Tables) {table : ℕ} {enum : Enum} (frames : 
           };
         })
 
+  no_tag_draft_if_none : (words : Words) (last : ℕ)
+      → most (present_rank enum.at (2 ^ 32) 0) enum.count ≡ last
+      → last ≡ 0
+      → words size_slot
+        ≡ round_up (most (λ v. (enum.at v).size) enum.count) (cases_align x86_64 enum.cases)
+      → words align_slot ≡ cases_align x86_64 enum.cases
+      → HoldsNiche words niche_offset_slot no_niche
+      → (words tag_offset_slot ≡ 0) × (words tag_size_slot ≡ 0) × (words untagged_slot ≡ 0)
+      → words plan_word ≡ no_tag
+      → words untagged_slot < max 1 enum.count
+      → IsDraft enum.count words (with_no_tag x86_64 enum.cases)
+  no_tag_draft_if_none words last is_last empty size align has_niche tag =
+      let (is_first, has_no_niche) = none_is_plain enum.is_enum last is_last empty in
+      no_tag_draft words (first_present enum.cases) refl size align
+        (subst⁻¹ (HoldsNiche words niche_offset_slot) has_no_niche has_niche)
+        (tag.0, tag.1, tag.2 ∙ sym is_first)
+
   plan_no_tag_spec : {words : Words} (framed : frames_in words ≡ frames) {room : ℕ} (last : ℕ)
       → 7 < room
       → most (present_rank enum.at (2 ^ 32) 0) enum.count ≡ last
@@ -164,10 +182,8 @@ mod _ {caller : Caller} (tables : Tables) {table : ℕ} {enum : Enum} (frames : 
                             & in_room refl
                             & in_room refl
                             & done _ refl (
-                                no_tag_draft _ none
-                                  (ap (λ (list : List Case). get_elem? list 0)
-                                    (none_present enum.is_enum last is_last empty))
-                                  refl refl (refl, refl, refl, refl) (refl, refl, empty) refl
+                                no_tag_draft_if_none _ last is_last empty refl refl
+                                  (refl, refl, refl, refl) (refl, refl, empty) refl
                                   (omega only empty)))))),
               λ positive.
                 let (inside, is_one) = one_present enum.is_enum last is_last positive alone in
@@ -185,7 +201,9 @@ mod _ {caller : Caller} (tables : Tables) {table : ℕ} {enum : Enum} (frames : 
                               & in_room refl
                               & done _ refl (
                                   no_tag_draft _ (some (enum.at (last - 1)))
-                                    (ap (λ (list : List Case). get_elem? list 0) is_one) refl refl
+                                    (first_stays enum.cases _
+                                      (ap (λ (list : List Case). get_elem? list 0) is_one))
+                                    refl refl
                                     (refl, refl, refl, refl)
                                     (refl, refl, sym (enum.is_enum.has_index (last - 1))) refl
                                     (omega only inside))))))))))

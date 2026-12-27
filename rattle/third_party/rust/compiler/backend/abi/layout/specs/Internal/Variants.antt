@@ -268,9 +268,10 @@ beats other plain =
     ltb other.size plain.size
     || eqb other.size plain.size && ltb plain.niche.numbers.size other.niche.numbers.size
 
-abbrev pub IsFirstOf : List Case → Option ℕ × Niche → Type 0
-IsFirstOf [] found = (to_maybe found.0 ≡ none) × (niche_of found.1 ≡ no_niche)
-IsFirstOf (case ∷ _) found = (to_maybe found.0 ≡ some case.index) × (niche_of found.1 ≡ case.niche)
+abbrev pub IsFirst : maybe.Option Case → Option ℕ × Niche → Type 0
+IsFirst none found = (to_maybe found.0 ≡ none) × (niche_of found.1 ≡ no_niche)
+IsFirst (some case) found =
+    (to_maybe found.0 ≡ some case.index) × (niche_of found.1 ≡ case.niche)
 
 abbrev pub narrowest_of : (fits : ℕ → Bool) → ℕ
 narrowest_of fits = smallest (λ size. size) 8 (without (λ size. not (fits size)) [ 1, 2, 4 ])

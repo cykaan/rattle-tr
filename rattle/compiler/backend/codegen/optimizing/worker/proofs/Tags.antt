@@ -12,6 +12,7 @@ from RattleLanguage.Layout.Rules use
     takes_no_room, with_no_tag, with_tag_in_front, with_tag_in_niche
 from RattleLanguage.Layout.Shapes use Field, Shape, index_of_tag, is_number, variant_of_tag
 from RattleLanguage.Options use all, bind, only_if, pair_up
+from RattleLanguage.Proofs.Usable.Cases use first_stays
 from RattleLanguage.Syntax use Repr
 from RattleLanguage.Target use Endianness, Target, big_endian, little_endian
 from RattleLanguage.Value use byte, no_provenance, width
@@ -133,13 +134,13 @@ mod _ (target : Target) (first : Case) (rest : List Case) (has_values : has_no_v
 
   with_none : ReadsZero (first ∷ rest) (with_no_tag target (first ∷ rest))
   with_none =
-      let is_first : (with_no_tag target (first ∷ rest)).untagged ≡ some first.index = λ i.
-        bind
-          (get_elem?
-            (cond (has_values i && all takes_no_room first.extents) (present rest)
-              (first ∷ present rest))
-            0)
-          λ (case : Case). some case.index in
+      let is_first : (with_no_tag target (first ∷ rest)).untagged ≡ some first.index =
+        ap (λ it. bind it λ (case : Case). some case.index)
+          (first_stays (first ∷ rest) first λ i.
+            get_elem?
+              (cond (has_values i && all takes_no_room first.extents) (present rest)
+                (first ∷ present rest))
+              0) in
       by_untagged (first ∷ rest) (with_no_tag target (first ∷ rest))
         (subst (IsBelow (length (first ∷ rest))) (sym is_first) numbered.0)
 
