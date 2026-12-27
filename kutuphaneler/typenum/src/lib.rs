@@ -158,7 +158,11 @@ mod sealed {
     impl Sealed for B1 {}
 
     impl Sealed for UTerm {}
+    #[cfg(not(feature = "rattle"))]
     impl<U: Unsigned, B: Bit> Sealed for UInt<U, B> {}
+
+    #[cfg(feature = "rattle")]
+    impl<U: Sealed, B: Sealed> Sealed for UInt<U, B> {}
 
     impl Sealed for Z0 {}
     impl<U: Unsigned + NonZero> Sealed for PInt<U> {}
