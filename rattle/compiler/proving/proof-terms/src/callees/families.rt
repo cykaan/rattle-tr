@@ -440,7 +440,7 @@ impl<'a> Builder<'a> {
         arguments: &[Expr<'a>],
         span: Span<'a>,
     ) -> Result<Expr<'a>, Unsupported> {
-        let (x, Span::Throughout(shorter)) = (self.exprs, span) else {
+        let Span::Throughout(_) = span else {
             return Ok(self.exprs.call("method_of_family", arguments));
         };
         if self.openings.current().is_some() {
@@ -448,12 +448,7 @@ impl<'a> Builder<'a> {
                 "lending a generic associated type's bound in a call that opens a `dyn`",
             );
         }
-        let Ok(within) = self.span_bound(shorter, self.bounds_lifetime()) else {
-            return self.unsupported(
-                "a generic associated type's bound that has to outlast the call",
-            );
-        };
-        Ok(x.apply(x.call("family_throughout", arguments), &[within]))
+        Ok(self.exprs.call("family_throughout", arguments))
     }
 
     /// Its `CalleeMeaning`.

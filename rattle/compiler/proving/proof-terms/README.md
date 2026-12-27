@@ -114,6 +114,7 @@ The limits that we expect programs to meet most come first. Each line has a case
 - Giving a bound like `K: Borrow<Q>` to a function that writes `K: 'a`, if `Q` ends before `'a`. Leave out the `K: 'a` where a reference implies it.
 - A call that needs `T: 'a`, where the caller has `I: Iterator<Item = T>` and the callee only `I: Iterator`. It needs that if `I` has to outlive `'a`, or for a trait with type arguments, the last of those. Write `T: 'a`, or use `I::Item`. A generic method's own bound counts as one that fixes its types. A `#[derive(Drop)]` under `I: Iterator<Item = T>` has no proof either, if a field that takes `I` has a `drop` with no body. Write `fn drop(&mut self);` in place of the derive.
 - Keeping an associated type for `'a` only because several arguments of its trait outlive that. It is fine if a bound on that type returns a borrow of `self`. Otherwise write `A::Output: 'a`.
+- Lending an `&'a S::Of<u8>` to a generic function, unless `S: 'a` or the trait says `'static`.
 - Giving a bound like `F: Fn(&T) -> &u8` to a trait's generic method. Write `T: 'static`.
 - A trait's method that needs `T: 'a`, where both are its own and one of its bounds names `'a`. Write `T: 'static`.
 - An `async` block that outlives a type parameter, even if it doesn't use it. Write `T: 'static`.

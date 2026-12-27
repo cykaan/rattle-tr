@@ -1,0 +1,53 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A generic associated type that takes types, lent to generic functions. Its bound holds as long as its trait's.
+
+pub trait Size {
+    type Of<T: Drop>: Drop;
+
+    fn items<T: Drop>(all: &Self::Of<T>) -> &[T];
+    fn items_mut<T: Drop>(all: &mut Self::Of<T>) -> &mut [T];
+}
+
+#[derive(Drop)]
+#[partial]
+pub struct Array<T: Drop, N: Size>(pub N::Of<T>);
+
+pub fn same<'a, X: Drop>(it: &'a X) -> &'a X {
+    it
+}
+
+pub fn same_mut<'a, X: Drop>(it: &'a mut X) -> &'a mut X {
+    it
+}
+
+pub fn array<'a, T: Drop, N: Size + Drop>(it: &'a Array<T, N>) -> &'a Array<T, N> {
+    same(it)
+}
+
+pub fn array_mut<'a, T: Drop, N: Size + Drop>(it: &'a mut Array<T, N>) -> &'a mut Array<T, N> {
+    same_mut(it)
+}
+
+pub fn field<'a, T: Drop, N: Size>(it: &'a Array<T, N>) -> &'a N::Of<T> {
+    same(&it.0)
+}
+
+/// `&'a N::Of<u8>` doesn't imply `N: 'a`.
+pub fn bytes<'a, N: Size + 'a>(it: &'a N::Of<u8>) -> &'a N::Of<u8> {
+    same(it)
+}
+
+pub fn first<'a, T: Drop, N: Size>(all: &'a [Array<T, N>]) -> Option<&'a Array<T, N>> {
+    all.first()
+}
+
+/// The reference's lifetime is in the header once, so `T` outlives no named one.
+pub fn count<T: Drop, N: Size>(it: &Array<T, N>) -> usize {
+    N::items(&it.0).len()
+}
+
+pub fn items_mut<'a, T: Drop, N: Size>(it: &'a mut Array<T, N>) -> &'a mut [T] {
+    N::items_mut(&mut it.0)
+}

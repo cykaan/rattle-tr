@@ -271,8 +271,10 @@ impl<'a> Terms<'a> {
                     self.scope.follow(&slot.path, at)?,
                     self.picked_for(callee, &span, at)?,
                 );
-                if has_family(&given) && self.may_end_first(self.the_call, &picked) {
-                    limits.push((*last, self.the_call));
+                for end in self.ends_of_families(&given)? {
+                    if self.may_end_first(end, &picked) {
+                        limits.push((*last, end));
+                    }
                 }
                 for (witness, end) in &brief {
                     if has_part(&given, witness) && self.may_end_first(*end, &picked) {
@@ -282,6 +284,22 @@ impl<'a> Terms<'a> {
             }
         }
         Ok(limits)
+    }
+
+    /// What an associated type that takes types declares holds as long as its trait's bound, or else for the call.
+    fn ends_of_families(&mut self, witness: &Value<'a>) -> Result<Vec<Region>, Error> {
+        let (mut parts, mut slots, mut ends) = (witness.within(), Vec::new(), Vec::new());
+        while let Some(part) = parts.next() {
+            if let Form::Variable(slot) = part.form()
+                && slot.sort == Sort::Family
+            {
+                slots.push(slot.index);
+            }
+        }
+        for slot in slots {
+            ends.append(&mut self.scope.lives_of_type_family(slot)?.unwrap_or(vec![self.the_call]));
+        }
+        Ok(ends)
     }
 
     /// A closure has its function's bounds, but asks only for those that it uses.
@@ -338,17 +356,6 @@ impl<'a> Terms<'a> {
         }
         Ok(brief)
     }
-}
-
-/// What an associated type that takes types declares holds only for the call.
-fn has_family(witness: &Value<'_>) -> bool {
-    let mut parts = witness.within();
-    while let Some(part) = parts.next() {
-        if matches!(part.form(), Form::Variable(slot) if slot.sort == Sort::Family) {
-            return true;
-        }
-    }
-    false
 }
 
 fn has_part(outer: &Value<'_>, wanted: &Value<'_>) -> bool {

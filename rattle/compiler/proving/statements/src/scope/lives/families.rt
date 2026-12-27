@@ -62,6 +62,29 @@ impl<'a> Scope<'a> {
         Some(self.lives.families.iter().find(|it| it.0 == variable)?.1)
     }
 
+    /// How long the bound of an associated type that takes types holds, by its slot: as long as its trait's.
+    /// Its arguments' lifetimes are apart from that.
+    pub(crate) fn lives_of_type_family(
+        &mut self,
+        slot: usize,
+    ) -> Result<Option<Vec<Region>>, Error> {
+        let path = match self.slots().get(slot) {
+            Some(it) if it.sort == Sort::Family => it.path.clone(),
+            _ => return Ok(None),
+        };
+        let [first, rest @ ..] = path.as_slice() else {
+            return Ok(None);
+        };
+        let mut owner = self.own.value(*first as usize)?;
+        for index in rest {
+            if self.type_family(&owner, *index).is_some() {
+                break;
+            }
+            owner = self.part(&owner, *index)?;
+        }
+        Ok(self.lives_of_bound(&owner))
+    }
+
     /// Like `lives_of_bound`, for a bound that mentions such a type or is for all lifetimes.
     pub(crate) fn lives_with_families(&self, witness: &Value<'a>) -> Option<Vec<Region>> {
         let mut found = Components::of_bound(witness);

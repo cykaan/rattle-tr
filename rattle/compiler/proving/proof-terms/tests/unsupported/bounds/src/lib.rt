@@ -472,6 +472,22 @@ pub mod outlives_by_several {
     }
 }
 
+// Limit: Lending an `&'a S::Of<u8>` to a generic function, unless `S: 'a` or the trait says `'static`.
+// Error: a bound between lifetimes which the function's trait doesn't have
+pub mod lends_a_family {
+    pub trait Size {
+        type Of<T>: Clone;
+    }
+
+    fn same<X: Clone>(it: &X) -> &X {
+        it
+    }
+
+    pub fn case<S: Size>(it: &S::Of<u8>) -> &S::Of<u8> {
+        same(it)
+    }
+}
+
 // Limit: Giving a bound like `F: Fn(&T) -> &u8` to a trait's generic method.
 // Error: a bound between lifetimes which the function's trait doesn't have
 pub mod lends_in_a_generic_method {

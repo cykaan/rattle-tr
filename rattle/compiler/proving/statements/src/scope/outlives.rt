@@ -485,17 +485,22 @@ impl<'a> Terms<'a> {
         let takes_types = found.add_family_arguments(&ty);
         let mut all = found.regions.clone();
         all.append(&mut self.scope.lives_in(&found, false));
-        // The bounds of a generic associated type with no lifetime hold as long as the function's.
+        // The bounds of a generic associated type with no lifetime hold as long as its trait's, or as the function's.
         let is_family = takes_types || found.has_others && matches!(ty.shape(), Shape::Variable(_));
         if (is_family || !found.given.is_empty()) && self.the_call != Region::Static {
             all.extend_from_slice(&found.given);
             for variable in &found.others {
-                let life = self
-                    .scope
-                    .life_of_family(*variable)
-                    .unwrap_or(self.the_call);
-                if life != Region::Static && !all.contains(&life) {
-                    all.push(life);
+                let lives = match self.scope.life_of_family(*variable) {
+                    Some(life) => vec![life],
+                    None => self
+                        .scope
+                        .lives_of_type_family(*variable)?
+                        .unwrap_or(vec![self.the_call]),
+                };
+                for life in lives {
+                    if life != Region::Static && !all.contains(&life) {
+                        all.push(life);
+                    }
                 }
             }
         }

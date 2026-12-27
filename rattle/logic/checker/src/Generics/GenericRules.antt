@@ -193,86 +193,93 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 tt);
         }
 
-    mod _ (it : GenericMethod) (count : (picked : Picked) → it.Ghosts picked → ℕ)
-        (given : (picked : Picked) → it.Ghosts picked → ℕ → Constraint) (picked : Picked)
-        (ghosts : it.Ghosts picked) (all : List Constraint)
-        (is_all : nth_constraint all ≡ given picked ghosts) (is_needed : false ≡ it.is_given)
-        (shown : Shown G α (generic_method_is it count given ∷ all)) where
-      abbrev MayEnd : Type 0
-      MayEnd = (it.may_end ≡ true) × ((n : ℕ) → IsFirstOrder (given picked ghosts n))
+  -- Its bounds are met at a floor, whichever caller has that.
+  mod _ {basics : Basics} {may_be_total : Bool} {floor : Floor} (it : GenericMethod)
+      (count : (picked : Picked) → it.Ghosts picked → ℕ)
+      (given : (picked : Picked) → it.Ghosts picked → ℕ → Constraint) (picked : Picked)
+      (ghosts : it.Ghosts picked) (all : List Constraint)
+      (is_all : nth_constraint all ≡ given picked ghosts) (is_needed : false ≡ it.is_given)
+      (met : AreMet basics may_be_total floor (generic_method_is it count given ∷ all)) where
+    abbrev MayEnd : Type 0
+    MayEnd = (it.may_end ≡ true) × ((n : ℕ) → IsFirstOrder (given picked ghosts n))
 
-      -- Its bounds are met at `own`.
-      found_above : (wanted : Wanted) (own : Floor) (measure : Measure)
-          → let floor = floor_at G α shown.height in
-            IsBelow floor own
-            → (wanted.is_total ≡ true → IsWantedTotal G × MayEnd)
-            → floor.generic own.measure ⪯ measure
-            → Declared
-                (callee_for S.declarations it (in_mir picked))
-                (row_at (it.callable picked ghosts) wanted (record own { measure = measure }))
-      found_above wanted own measure above is_allowed is_enough =
-          let is_total = wanted.is_total in
-          let met =
-            all_met_for_less {less = is_total} G.basics own all (λ e. (is_allowed e).0)
-              (all_met_above G.basics G.budget.wanted.is_total all above shown.met.1) in
-          let each = λ (n : ℕ). bound_at G.basics.markers is_total own (given picked ghosts n) in
-          let holds = each_bound each λ n.
-            (subst (λ (of : ℕ → Constraint). IsMet G.basics is_total own (of n)) is_all
-              (nth_met G.basics is_total own all met n)).satisfied in
-          by_bound (all_bounds each)
+    -- Its bounds are met at `own`.
+    found_above : (wanted : Wanted) (own : Floor) (measure : Measure)
+        → IsBelow floor own
+        → (wanted.is_total ≡ true → (may_be_total ≡ true) × MayEnd)
+        → floor.generic own.measure ⪯ measure
+        → Declared
+            (callee_for S.declarations it (in_mir picked))
             (row_at (it.callable picked ghosts) wanted (record own { measure = measure }))
-            (shown.met.0.satisfied.each ((packed picked).0,
-              record {
-                is_needed = is_needed;
-                beside = (packed picked).1;
-                ghosts = ghosts;
-                wanted = wanted;
-                is_allowed = is_allowed;
-                given = own;
-                is_above = above;
-                measure = measure;
-                is_enough = is_enough;
-              }))
-            holds.fact holds.each holds.unpins
+    found_above wanted own measure above is_allowed is_enough =
+        let is_total = wanted.is_total in
+        let met_here =
+          all_met_for_less {less = is_total} basics own all (λ e. (is_allowed e).0)
+            (all_met_above basics may_be_total all above met.1) in
+        let each = λ (n : ℕ). bound_at basics.markers is_total own (given picked ghosts n) in
+        let holds = each_bound each λ n.
+          (subst (λ (of : ℕ → Constraint). IsMet basics is_total own (of n)) is_all
+            (nth_met basics is_total own all met_here n)).satisfied in
+        by_bound (all_bounds each)
+          (row_at (it.callable picked ghosts) wanted (record own { measure = measure }))
+          (met.0.satisfied.each ((packed picked).0,
+            record {
+              is_needed = is_needed;
+              beside = (packed picked).1;
+              ghosts = ghosts;
+              wanted = wanted;
+              is_allowed = is_allowed;
+              given = own;
+              is_above = above;
+              measure = measure;
+              is_enough = is_enough;
+            }))
+          holds.fact holds.each holds.unpins
 
-      pub at_picked : (is_total : Bool) (may : Builtin → Bool) (own : Floor)
-          → IsBelow (first_order (floor_at G α shown.height)) own
-          → (is_total ≡ true → ⊥)
-          → Found
-              (method_for S.declarations it (in_mir picked))
-              (row_at (it.callable picked ghosts) (record { is_total = is_total; may = may }) own)
-      at_picked true _ _ _ never = absurd (never refl)
-      at_picked false may own above _ =
-          let cost = (floor_at G α shown.height).generic in
-          record {
-            callee = callee_for S.declarations it (in_mir picked);
-            found = shown.met.0.satisfied.fact.lower is_needed (in_mir picked);
-            declared =
-                found_above (partially may) (record own { generic = cost }) (cost own.measure)
-                  (at_any_cost cost above) (λ e. absurd (cc only e)) same_measure;
-          }
+    pub at_picked : (is_total : Bool) (may : Builtin → Bool) (own : Floor)
+        → IsBelow (first_order floor) own
+        → (is_total ≡ true → ⊥)
+        → Found
+            (method_for S.declarations it (in_mir picked))
+            (row_at (it.callable picked ghosts) (record { is_total = is_total; may = may }) own)
+    at_picked true _ _ _ never = absurd (never refl)
+    at_picked false may own above _ =
+        let cost = floor.generic in
+        record {
+          callee = callee_for S.declarations it (in_mir picked);
+          found = met.0.satisfied.fact.lower is_needed (in_mir picked);
+          declared =
+              found_above (partially may) (record own { generic = cost }) (cost own.measure)
+                (at_any_cost cost above) (λ e. absurd (cc only e)) same_measure;
+        }
 
-      pub a_generic_method : (Ends : Type 0)
-          → (Ends → MayEnd)
-          → let mir = stand_ins (in_mir picked) in
-            Reachable G α
-              (CallTarget.a_method (it.witness mir) it.trait it.index (it.generic_args mir))
-              (it.callable picked ghosts)
-              λ _ _. Ends
-      a_generic_method Ends may_end =
-          let floor = floor_at G α shown.height in
-          record {
-            callee = callee_for S.declarations it (in_mir picked);
-            resolves = by_witness (shown.met.0.satisfied.fact.lower is_needed (in_mir picked));
-            height = suc shown.height;
-            HasTriple = IsWantedTotal G → Ends;
-            IsTotal = λ g. ((it.callable picked ghosts).stated g).IsTotal;
-            declared = λ ends.
-                found_above G.budget.wanted floor (floor_at G α (suc shown.height)).measure
-                  (same_floor floor) (λ e. (e, may_end (ends e)))
-                  (rank_covers G.budget.callees floor.generic floor.measure);
-            suffices = λ _ _ _ h. (λ is_total. (h is_total).1, λ is_total. (h is_total).0);
-          }
+  mod _ {G : Givens} {α : Lifetime} (it : GenericMethod)
+      (count : (picked : Picked) → it.Ghosts picked → ℕ)
+      (given : (picked : Picked) → it.Ghosts picked → ℕ → Constraint) (picked : Picked)
+      (ghosts : it.Ghosts picked) (all : List Constraint)
+      (is_all : nth_constraint all ≡ given picked ghosts) (is_needed : false ≡ it.is_given)
+      (shown : Shown G α (generic_method_is it count given ∷ all)) where
+    pub a_generic_method : (Ends : Type 0)
+        → (Ends → MayEnd it count given picked ghosts all is_all is_needed shown.met)
+        → let mir = stand_ins (in_mir picked) in
+          Reachable G α
+            (CallTarget.a_method (it.witness mir) it.trait it.index (it.generic_args mir))
+            (it.callable picked ghosts)
+            λ _ _. Ends
+    a_generic_method Ends may_end =
+        let floor = floor_at G α shown.height in
+        record {
+          callee = callee_for S.declarations it (in_mir picked);
+          resolves = by_witness (shown.met.0.satisfied.fact.lower is_needed (in_mir picked));
+          height = suc shown.height;
+          HasTriple = IsWantedTotal G → Ends;
+          IsTotal = λ g. ((it.callable picked ghosts).stated g).IsTotal;
+          declared = λ ends.
+              found_above it count given picked ghosts all is_all is_needed shown.met G.budget.wanted floor (floor_at G α (suc shown.height)).measure
+                (same_floor floor) (λ e. (e, may_end (ends e)))
+                (rank_covers G.budget.callees floor.generic floor.measure);
+          suffices = λ _ _ _ h. (λ is_total. (h is_total).1, λ is_total. (h is_total).0);
+        }
 
   -- ---- Showing one of a generic associated type's. `GenericImpls` has a trait's own.
 

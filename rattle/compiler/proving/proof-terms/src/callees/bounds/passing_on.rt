@@ -9,6 +9,7 @@
 use crate::Unsupported;
 use crate::builder::Builder;
 use crate::callees::relaxed::{Span, says_it_lasts};
+use crate::handles::{Callee, Statement};
 use crate::items::Member;
 use crate::terms::expr::{Expr, count};
 use crate::terms::instances::Type;
@@ -45,6 +46,15 @@ impl<'a> Builder<'a> {
             if let goals::Use::Calls(id, ..) = *it
                 && let Some(callee) = self.own.item().items().find(id)
                 && self.has_lives(callee)
+            {
+                return true;
+            }
+        }
+        // A method of a bound isn't among those uses. It may keep what its own parameters have.
+        for point in self.function.body().points() {
+            if let Statement::Call(_, callee, _) = self.function.statement(point)
+                && let Callee::Method { member, .. } = self.function.callee(callee)
+                && !member.declared.outliving_parameters().is_empty()
             {
                 return true;
             }

@@ -17,7 +17,8 @@ from RattleDescriptions.Function {𝓁} use
 from RattleDescriptions.Generics.Family {𝓁} use FamilyMethod, IsGiven, WhenGiven, family_method
 from RattleDescriptions.Generics.GenericMethod {𝓁} use GenericMethod
 from RattleDescriptions.Generics.Picked {𝓁} use Picked, in_mir, stand_ins
-from RattleDescriptions.Mode {𝓁} use IsBelow, throughout
+from RattleDescriptions.Mode {𝓁} use throughout
+from RattleDescriptions.Use {𝓁} use Basics
 from RattleLanguage.Types use Concrete, Declarations
 from RattleOwnership.Builtin {𝓁} use HasBuiltins
 from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
@@ -25,30 +26,14 @@ from RattleOwnership.Setting {𝓁} use Setting, the_base, the_declarations
 from RattleSep.Statements.Symbolic use CallTarget
 from RattleSpecs.Forms.Facts use fact_bound
 from RattleSpecs.Tables use PartIs
-from RattleStatements.Goal {𝓁} use IsMet
-from RattleStatements.Proofs.Calls {𝓁} use all_met_above, met_above
-from RattleStatements.Proofs.Floors {𝓁} use same_floor
-from RattleTypes.Lifetime use meet_left, ⊑_meet, ⊑_refl
+from RattleStatements.Goal {𝓁} use AreMet, IsMet
 from RattleTyping.Entry {𝓁} use Premises, Subject, own_bound
 from RattleTyping.Givens {𝓁} use
     AnySize, Givens, IsWantedTotal, Shown, a_method_of, constraint_at, floor_at, instance_at
 from RattleTyping.Relaxed {𝓁} use all_met_inside
-from std.Bool use false, true
+from std.Bool use Bool, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Path use refl, subst, sym, ◌≡◌
-
-for_less_time : {shorter : Lifetime} (floor : Floor)
-    → shorter ⊑ floor.during
-    → IsBelow floor (record floor { during = shorter })
-for_less_time floor within =
-    let same = same_floor floor in
-    record {
-      measure = same.measure;
-      generic = same.generic;
-      during = within;
-      alive = same.alive;
-      depth = same.depth;
-    }
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   -- ---- Parts
@@ -77,7 +62,37 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → Callable
   callable_of_family {at} _ picked = (at S.declarations picked).callable
 
-  -- For a caller that never claims to end.
+  -- Where a family's method and what it is given are met, for a caller that never claims to end.
+  family_met : (basics : Basics) (is_total : Bool) (floor : Floor) {trait index : ℕ}
+      {at : Declarations → Picked → FamilyMethod}
+      (law : IsGiven trait index at) (picked : Picked)
+      → let it = at S.declarations picked in
+        (is_total ≡ true → ⊥)
+        → (at S.declarations (stand_ins (in_mir picked))).witness ≡ it.witness
+        → AreMet basics is_total floor (family_method S.declarations law ∷ it.given)
+        → IsMet basics is_total floor (method_is it.witness trait index it.callable)
+  family_met basics is_total floor {trait} {index} {at} law picked never erases met =
+      let it = at S.declarations picked in
+      let Met = IsMet basics is_total floor in
+      let generic = generic_in (family_method S.declarations law) in
+      let result =
+        elim law.is_given
+          as (λ b. b ≡ law.is_given → Met (method_is it.witness trait index it.callable)) [
+            | true ↦ λ e.
+                subst Met
+                  (subst (WhenGiven trait index at law.position) (sym e) law.holds S.declarations
+                    picked)
+                  (nth_met basics is_total floor it.given met.1 law.position)
+            | false ↦ λ e.
+                subst (λ w. Met (method_is w trait index it.callable)) erases
+                  (as_method is_total floor (record {
+                    rows = λ i.
+                        at_picked generic.0 generic.1 generic.2 picked tt it.given refl e met
+                          i.0.is_total i.0.may i.1 i.2 λ wanted. never (i.3 wanted);
+                  }))
+          ] in
+      result refl
+
   pub method_of_family :
       {G : Givens} {α : Lifetime} {trait index : ℕ} {at : Declarations → Picked → FamilyMethod}
       (law : IsGiven trait index at) (picked : Picked)
@@ -86,58 +101,34 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → (at S.declarations (stand_ins (in_mir picked))).witness ≡ it.witness
         → Shown G α (family_method S.declarations law ∷ it.given)
         → Shown G α [ method_is it.witness trait index it.callable ]
-  method_of_family {G} {α} {trait} {index} {at} law picked never erases shown =
-      let it = at S.declarations picked in
-      let is_total = G.budget.wanted.is_total in
-      let floor = floor_at G α shown.height in
-      let Met = IsMet G.basics is_total floor in
-      let generic = generic_in (family_method S.declarations law) in
-      let met =
-        elim law.is_given
-          as (λ b. b ≡ law.is_given → Met (method_is it.witness trait index it.callable)) [
-            | true ↦ λ e.
-                subst Met
-                  (subst (WhenGiven trait index at law.position) (sym e) law.holds S.declarations
-                    picked)
-                  (nth_met G.basics is_total floor it.given shown.met.1 law.position)
-            | false ↦ λ e.
-                subst (λ w. Met (method_is w trait index it.callable)) erases
-                  (as_method is_total floor (record {
-                    rows = λ i.
-                        at_picked generic.0 generic.1 generic.2 picked tt it.given refl e shown
-                          i.0.is_total i.0.may i.1 i.2 λ wanted. never (i.3 wanted);
-                  }))
-          ] in
-      record { height = shown.height; met = (met refl, tt) }
+  method_of_family {G} {α} law picked never erases shown = record {
+    height = shown.height;
+    met =
+        (family_met G.basics G.budget.wanted.is_total (floor_at G α shown.height) law picked never
+            erases shown.met,
+          tt);
+  }
 
-  -- The same throughout β, which ends before the function's own bounds do.
+  -- The same throughout β, which may be longer than the call.
   pub family_throughout :
       {G : Givens} {α β : Lifetime} {trait index : ℕ} {at : Declarations → Picked → FamilyMethod}
       (law : IsGiven trait index at) (picked : Picked)
       → let it = at S.declarations picked in
         (IsWantedTotal G → ⊥)
         → (at S.declarations (stand_ins (in_mir picked))).witness ≡ it.witness
-        → β ⊑ G.budget.witnesses.during
         → Shown G α (map (relaxed (throughout β)) (family_method S.declarations law ∷ it.given))
         → Shown G α [ relaxed (throughout β) (method_is it.witness trait index it.callable) ]
-  family_throughout {G} {α} {β} {at} law picked never erases within shown =
+  family_throughout {G} {α} {β} {at} law picked never erases shown =
       let is_total = G.budget.wanted.is_total in
+      let floor = floor_at G α shown.height in
       let all = family_method S.declarations law ∷ (at S.declarations picked).given in
-      let whole = λ (height : ℕ). record (floor_at G α height) { during = β } in
-      let shorter : IsBelow (whole shown.height) (floor_at G β shown.height) =
-        for_less_time (whole shown.height) (meet_left β G.budget.witnesses.during) in
-      let inside = method_of_family {G = G} {α = β} law picked never erases (record {
-        height = shown.height;
-        met = all_met_above G.basics is_total all shorter (
-            all_met_inside G.basics is_total (relaxed (throughout β) (lasts_the_call [])) all
-              (floor_at G α shown.height) shown.met);
-      }) in
-      let longer : IsBelow (floor_at G β inside.height) (whole inside.height) =
-        for_less_time (floor_at G β inside.height) (⊑_meet ⊑_refl within) in
+      let inside =
+        family_met G.basics is_total (record floor { during = β }) law picked never erases
+          (all_met_inside G.basics is_total (relaxed (throughout β) (lasts_the_call [])) all floor
+            shown.met) in
       record {
-        height = inside.height;
-        met = (record { satisfied = (met_above G.basics is_total _ longer inside.met.0).satisfied },
-            tt);
+        height = shown.height;
+        met = (record { satisfied = inside.satisfied }, tt);
       }
 
   abbrev pub family_callee :
