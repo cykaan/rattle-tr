@@ -156,7 +156,7 @@ impl<'a> Builder<'a> {
             let rule = self.own_part_rule(position, &need);
             return Ok(fold.value(x.call(rule, &[premises, position, x.refl()])));
         }
-        if self.root_of(&part.witness).is_none() {
+        if self.root_of(&part.witness).is_none() || self.is_of_impl(&part.witness) {
             return Ok(fold.value(x.call(
                 "impl_part",
                 &[premises, self.concrete(&part.witness), in_mir, x.refl()],
@@ -175,6 +175,17 @@ impl<'a> Builder<'a> {
             });
         }
         Ok(fold.after(parts, Waiting::OfRoot(of_root)))
+    }
+
+    /// Whether it comes from an impl's generic associated type at some types, which computes.
+    fn is_of_impl(&self, witness: &Type<'a>) -> bool {
+        match &self.root_of(witness) {
+            Some(root) => match root.form() {
+                Form::Apply(_, outer) => matches!(outer.head, Head::Impl(_)),
+                _ => false,
+            },
+            None => false,
+        }
     }
 
     fn proof_among(&self, given: &[Assumed<'a>], wanted: &Need<'a>) -> Option<Expr<'a>> {

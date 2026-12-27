@@ -76,3 +76,12 @@ pub fn first(reader: &Reader<Two>) -> u8 {
 pub fn open<T: Drop, N: Size>(array: Array<T, N>) -> N::Of<T> {
     array.0
 }
+
+/// At a known size, the family's bound is one of its impl.
+pub fn whole<T: Drop>(array: Array<T, Two>) -> [T; 2] {
+    array.0
+}
+
+pub fn made<T: Drop>(both: [T; 2]) -> Array<T, Two> {
+    Array(both)
+}
