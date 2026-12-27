@@ -4,7 +4,7 @@
 from RattleGenerated.Prelude use ThisTarget
 mod Carried {𝓁} ⦃this_target : ThisTarget⦄ where
 pub mod Shared
-from Prim.Native.Nat use ◌-◌, ◌≤◌
+from Prim.Native.Nat use ◌-◌, ◌<◌, ◌≤◌
 use Rattle.goal_lemmas.specs.Loops as loops
 from Rattle.mid.specs.Grown use Sized
 from Rattle.mid.specs.TheConstants use BLOCKS
@@ -33,6 +33,14 @@ motion-carried-impl-Plans-clear_from = record {
         λ b-at. length now.self.old.of ≡ BLOCKS;
 }
 
+abbrev pub motion-carried-is_below : goal.motion-carried-is_below-given {0}
+motion-carried-is_below = record {
+  loop-counter = λ now.
+      loops.Ranged now.counter-initial
+        (λ at. now.counter-initial ≤ now.counter-end → at ≤ now.counter-end) now.counter
+        λ counter-at. now.at < BLOCKS;
+}
+
 abbrev pub motion-carried-is_short_copy : goal.motion-carried-is_short_copy-given {0}
 motion-carried-is_short_copy = record {
   loop-k = λ now.
@@ -45,6 +53,13 @@ motion-carried-is_stored = record {
   loop-k = λ now.
       loops.Ranged now.k-initial (λ at. now.k-initial ≤ now.k-end → at ≤ now.k-end) now.k
         λ k-at. Unit;
+}
+
+abbrev pub motion-carried-is_stored_after : goal.motion-carried-is_stored_after-given {0}
+motion-carried-is_stored_after = record {
+  loop-b = λ now.
+      loops.Ranged now.b-initial (λ at. now.b-initial ≤ now.b-end → at ≤ now.b-end) now.b
+        λ b-at. Unit;
 }
 
 abbrev pub motion-carried-kept_before : goal.motion-carried-kept_before-given {0}

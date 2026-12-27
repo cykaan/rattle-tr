@@ -18,6 +18,7 @@ pub mod shared;
 use crate::analyses::Analyses;
 use crate::edit;
 use crate::edit::Written;
+use crate::walk::memory::carrying::are_apart;
 use ids::{Class, Label, Run};
 use machine::{Size, Width};
 use mid::{Addr, BLOCKS, Base, BinOp, Func, INSTS, Index, Inst, Operand, Reg, Term};
@@ -260,16 +261,46 @@ fn is_stored(f: &Func, insts: Run, width: Width, at: Addr) -> bool
     false
 }
 
-/// Whether the block above the join holds the word, and the join's rows write it again, as the
-/// length in a `push` after its test for room.
-fn is_updated(f: &Func, a: &Analyses, join: Label, insts: Run, width: Width, at: Addr) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+/// How far below a join a store of the word is looked for, in the tree of dominators.
+const MAX_DEPTH: u32 = 4;
+
+/// Whether each way to the block goes through the join, a few steps up.
+fn is_below(a: &Analyses, join: Label, b: usize) -> bool
+    requires { b < BLOCKS }
+{
+    let mut at = b;
+    for counter in 0..MAX_DEPTH {
+        if at == join.id as usize {
+            return true;
+        }
+        at = a.dom.idom[at].id as usize % BLOCKS;
+    }
+    false
+}
+
+/// Whether the join stores the word, or a block below it, as where a loop between them copies.
+fn is_stored_after(f: &Func, a: &Analyses, join: Label, width: Width, at: Addr) -> bool
+    requires { Good f.now }
+{
+    for b in 0..f.nblocks {
+        if is_below(a, join, b) && is_stored(f, f.blocks[b].insts, width, at) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Whether the block above the join holds the word, and the join or a block below it writes it
+/// again, as the length in a `push` after its test for room.
+fn is_updated(f: &Func, a: &Analyses, join: Label, width: Width, at: Addr) -> bool
+    requires { Good f.now }
 {
     let above = a.dom.idom[join.id as usize % BLOCKS];
     if above.id as usize >= f.nblocks {
         return false;
     }
-    ends_with(f, f.blocks[above.id as usize].insts, width, at) && is_stored(f, insts, width, at)
+    ends_with(f, f.blocks[above.id as usize].insts, width, at)
+        && is_stored_after(f, a, join, width, at)
 }
 
 /// Which loads are looked for.
@@ -295,12 +326,19 @@ fn writes(inst: &Inst, slot: Option<Reg>) -> bool {
     }
 }
 
-/// Whether none of the first `rows` rows writes a register of the place.
-fn stands(f: &Func, insts: Run, rows: u32, place: Place) -> bool
+/// Whether none of the first `rows` rows writes a register of the address, or stores where the word
+/// may lie.
+fn stands(f: &Func, insts: Run, rows: u32, width: Width, addr: Addr) -> bool
     requires { Good f.now × Within_ insts f.now.ninsts × (rows ≤ insts.len) }
 {
+    let place = place_of(addr);
     for k in 0..rows {
         let inst = &f.insts[(insts.first + k) as usize];
+        if let Inst::Store { w, addr: at, .. } = *inst {
+            if !are_apart(w, at, width, addr) {
+                return false;
+            }
+        }
         if writes(inst, place.base) || writes(inst, place.index) {
             return false;
         }
@@ -385,7 +423,7 @@ fn is_held(
 {
     match kind {
         Carrying::Turns | Carrying::Copies => some_way_stores(f, a, head, width, place_of(at)),
-        Carrying::Updates => is_updated(f, a, head, insts, width, at),
+        Carrying::Updates => is_updated(f, a, head, width, at),
         Carrying::Shared => shared::is_shared(f, &a.graph, head, width, at),
     }
 }
@@ -399,7 +437,7 @@ fn load_in(f: &Func, a: &Analyses, head: Label, insts: Run, kind: Carrying) -> O
     while row < insts.len && row < MAX_ROWS {
         match f.insts[(insts.first + row) as usize] {
             Inst::Load { w, dst, addr } => {
-                if stands(f, insts, row, place_of(addr))
+                if stands(f, insts, row, w, addr)
                     && is_held(f, a, head, insts, kind, w, addr)
                 {
                     return Some(Load {
@@ -412,9 +450,7 @@ fn load_in(f: &Func, a: &Analyses, head: Label, insts: Run, kind: Carrying) -> O
                     });
                 }
             }
-            Inst::Store { .. } | Inst::Call { .. } | Inst::Copy { .. } | Inst::Bulk { .. } => {
-                return None;
-            }
+            Inst::Call { .. } | Inst::Copy { .. } | Inst::Bulk { .. } => return None,
             _ => {}
         }
         row += 1;

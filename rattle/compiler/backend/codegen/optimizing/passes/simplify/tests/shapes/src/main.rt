@@ -224,6 +224,7 @@ fn main() {
     numbers::copied::cases(r);
     numbers::crowded::cases(r);
     looping::steady::cases(r);
+    looping::pushed::cases(r);
     looping::unset::cases(r);
     choosing::thirds::cases(r);
     choosing::keys::cases(r);

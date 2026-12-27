@@ -26,6 +26,7 @@ pub mod paces;
 pub mod paired;
 pub mod periods;
 pub mod pivots;
+pub mod pushed;
 pub mod rings;
 pub mod rows;
 pub mod scans;

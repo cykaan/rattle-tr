@@ -1,0 +1,76 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! A loop that appends to a vector in memory. Its length stays in a register, and is loaded again
+//! only after the call that makes room.
+
+use crate::lines::{at, bin, branch, done, jump, load, local, loop_loads, open, set, store, words};
+use crate::{Run, zeroed};
+use ids::FnId;
+use machine::Width;
+use mid::{BinOp, Cond, Func, Inst, Reg};
+use mid_flow::dom::Dom;
+use mid_flow::graph::Graph;
+use mid_flow::loops::Loops;
+use mid_func::build;
+use mid_func::operand::{imm, reg};
+
+/// The vector's pointer, room and length, and then the byte that is appended.
+const PLACE: Reg = Reg { id: 0 };
+
+const TURNS: Reg = Reg { id: 1 };
+
+const LENGTH: i32 = 16;
+
+const BYTE: i32 = 24;
+
+/// Appends one of two bytes, by the pointer's lowest bit.
+fn appends(f: &mut Func) {
+    let entry = open(f, 2);
+    let (left, len, room, low) = (local(f), local(f), local(f), local(f));
+    let (count, start, end, byte) = (local(f), local(f), local(f), local(f));
+    let (head, full, join) = (build::label(f), build::label(f), build::label(f));
+    let (odd, even, next) = (build::label(f), build::label(f), build::label(f));
+    let after = build::label(f);
+    set(f, left, reg(TURNS));
+    jump(f, entry, head);
+    build::start(f, head);
+    store(f, Width::W8, at(PLACE, BYTE), reg(left));
+    load(f, Width::W64, len, at(PLACE, LENGTH));
+    load(f, Width::W64, room, at(PLACE, 8));
+    branch(f, head, words(Cond::Eq, len, reg(room)), full, join);
+    build::start(f, full);
+    let grow = Inst::Call {
+        callee: FnId { id: 1 },
+        args: support::run::EMPTY,
+        results: support::run::EMPTY,
+    };
+    build::push(f, grow);
+    jump(f, full, join);
+    build::start(f, join);
+    load(f, Width::W64, count, at(PLACE, LENGTH));
+    load(f, Width::W64, start, at(PLACE, 0));
+    bin(f, BinOp::Add, end, reg(start), reg(count));
+    bin(f, BinOp::And, low, reg(start), imm(1));
+    branch(f, join, words(Cond::Ne, low, imm(0)), odd, even);
+    build::start(f, odd);
+    load(f, Width::W8, byte, at(PLACE, BYTE));
+    store(f, Width::W8, at(end, 0), reg(byte));
+    jump(f, odd, next);
+    build::start(f, even);
+    store(f, Width::W8, at(end, 0), imm(7));
+    jump(f, even, next);
+    build::start(f, next);
+    bin(f, BinOp::Add, count, reg(count), imm(1));
+    store(f, Width::W64, at(PLACE, LENGTH), reg(count));
+    bin(f, BinOp::Sub, left, reg(left), imm(1));
+    branch(f, next, words(Cond::Ne, left, imm(0)), head, after);
+    build::start(f, after);
+    done(f, after);
+}
+
+pub fn cases(r: &mut Run) {
+    let (mut g, mut d, mut l) = (zeroed::<Graph>(), zeroed::<Dom>(), zeroed::<Loops>());
+    appends(&mut r.f);
+    assert!(loop_loads(r.simplified(false), &mut g, &mut d, &mut l, LENGTH) == 1);
+}
