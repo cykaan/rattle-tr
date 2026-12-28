@@ -174,7 +174,8 @@ pub from Rattle.simplify.crate.invariants.Mates {𝓁} use
     mates-write-write_block, mates-write-write_plain
 pub from Rattle.simplify.crate.invariants.Motion {𝓁} use
     motion-carried-ends_with, motion-carried-impl-Plans-clear, motion-carried-impl-Plans-clear_from,
-    motion-carried-is_short_copy, motion-carried-is_stored, motion-carried-kept_before,
+    motion-carried-is_below, motion-carried-is_short_copy, motion-carried-is_stored,
+    motion-carried-is_stored_after, motion-carried-kept_before,
     motion-carried-load_in, motion-carried-move_loads, motion-carried-shared-follows_part,
     motion-carried-shared-joins_arms, motion-carried-shared-loads, motion-carried-shared-loads_part,
     motion-carried-some_way_stores, motion-carried-stands, motion-carried-stores_in,
