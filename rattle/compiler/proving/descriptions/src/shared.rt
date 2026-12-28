@@ -175,7 +175,7 @@ impl<'a> Values<'a> {
         } else {
             LEAST_SHARED_TERMS
         };
-        if !has_terms(&term, least) {
+        if needs_type(&term) || !has_terms(&term, least) {
             return term;
         }
         let part = parts.terms.len();
@@ -193,6 +193,14 @@ fn are_at_same_levels(one: &Node<'_>, other: &Node<'_>) -> bool {
         }
         _ => false,
     }
+}
+
+/// Whether it is a literal, whose type only what is around it says.
+fn needs_type(mut term: &Term) -> bool {
+    while let Term::Let(_, _, body) = term {
+        term = &**body;
+    }
+    matches!(term, Term::Record(_) | Term::Pair(_, _) | Term::Lambda(_, _))
 }
 
 fn has_terms(whole: &Term, least: usize) -> bool {

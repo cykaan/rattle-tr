@@ -296,6 +296,16 @@ impl Module {
         self.definitions = concat(run_all(pool, jobs));
     }
 
+    /// A large part that a type or a body has many times becomes a `let` in it.
+    #[partial]
+    #[never_panics]
+    pub fn write_repeats_once(&mut self) {
+        for definition in &mut self.definitions {
+            definition.ty.write_repeats_once();
+            definition.body.write_repeats_once();
+        }
+    }
+
     /// Takes all of the definitions, in order.
     #[partial]
     #[never_panics]

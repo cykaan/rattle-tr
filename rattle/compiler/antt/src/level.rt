@@ -6,7 +6,7 @@
 use base::Name;
 
 /// The greatest of a number, and of some levels with a number added to each.
-#[derive(Clone, Drop)]
+#[derive(Clone, Drop, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Level {
     is_blank: bool,
     constant: u32,

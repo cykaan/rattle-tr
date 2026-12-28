@@ -10,6 +10,7 @@ ghost {
 };
 ghost { from RattleLemmas.Lists use sum_by };
 
+mod repeats;
 mod walks;
 
 use crate::{Level, Snippet};

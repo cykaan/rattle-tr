@@ -1,0 +1,286 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Writes each large part that a term has many times only once. A nested type's witness repeats its inner ones, so a
+//! contract about one would grow by a factor with each level of nesting.
+//!
+//! A part is made of modules' items, of the variables around the body, and of what applies and projects them. So its
+//! `let` can be around the whole body. It starts with an item that has no implicit parameters but levels, since those
+//! could be other ones at each place.
+
+use super::walks::Children;
+use crate::{Fields, Level, Subterms, SubtermsMut, Term};
+use base::{ItemId, ItemPath, Name};
+use std::collections::BTreeMap;
+use std::mem::replace;
+
+/// A smaller part is repeated.
+const LEAST_PART: usize = 64;
+
+/// A smaller body is left as it is.
+const LEAST_BODY: usize = 4096;
+
+#[derive(PartialEq, Eq, PartialOrd, Ord, Drop)]
+enum Key {
+    Global(ItemId, Name),
+    GlobalAt(ItemId, Name, Vec<Level>),
+    Number(u64),
+    /// A variable that is in scope in the whole body.
+    Local(usize),
+    Project(usize, Name),
+    Apply(usize, usize),
+}
+
+/// What is known of a subterm. Equal parts have one number, and one that is no part has none.
+#[derive(Clone, Copy)]
+struct Found {
+    number: Option<usize>,
+    size: usize,
+    /// Whether its item takes all of its parameters explicitly.
+    is_explicit: bool,
+}
+
+#[derive(Drop)]
+struct Parts {
+    /// How many variables are in scope in the whole body.
+    outside: usize,
+    numbers: BTreeMap<Key, usize>,
+    /// How often each part is written, if those around it are written once.
+    uses: Vec<usize>,
+    /// Of each subterm of the body, before its children.
+    found: Vec<Found>,
+    /// The parts that are written once. One that still has others inside it isn't there yet.
+    written: BTreeMap<usize, Option<Term>>,
+}
+
+/// A part that is taken out, and its place in `found`.
+#[derive(Drop)]
+struct Taken {
+    number: usize,
+    term: Term,
+    place: usize,
+}
+
+impl Parts {
+    #[partial]
+    #[never_panics]
+    fn of(body: &Term, outside: usize) -> Parts {
+        let mut parts = Parts {
+            outside,
+            numbers: BTreeMap::new(),
+            uses: Vec::new(),
+            found: Vec::new(),
+            written: BTreeMap::new(),
+        };
+        let mut nodes = Vec::new();
+        for it in Subterms::of(body) {
+            nodes.push(it);
+        }
+        if nodes.len() < LEAST_BODY {
+            return parts;
+        }
+
+        // Backwards, each node's children are ready before it, with the first on top.
+        let (mut ready, mut all) = (Vec::new(), Vec::new());
+        while let Some(node) = nodes.pop() {
+            let found = parts.find(node, &mut ready);
+            ready.push(found);
+            all.push(found);
+        }
+        while let Some(found) = all.pop() {
+            parts.found.push(found);
+        }
+        parts
+    }
+
+    #[partial]
+    #[never_panics]
+    fn find(&mut self, node: &Term, ready: &mut Vec<Found>) -> Found {
+        let (mut size, mut children, mut is_explicit) = (1usize, Vec::new(), false);
+        for _ in 0..count_children(node) {
+            if let Some(child) = ready.pop() {
+                size = size.saturating_add(child.size);
+                // The function comes first.
+                if children.is_empty() {
+                    is_explicit = child.is_explicit && matches!(node, Term::Apply(_, _));
+                }
+                children.push(child.number);
+            }
+        }
+
+        if let Term::Global(path, name) | Term::GlobalAt(path, name, _) = node {
+            is_explicit = takes_all_explicitly(path, name);
+        }
+
+        let key = match node {
+            Term::Global(path, name) => Some(Key::Global(path.id(), name.clone())),
+            Term::GlobalAt(path, name, levels) => Some(Key::GlobalAt(
+                path.id(), name.clone(), (**levels).clone(),
+            )),
+            Term::Number(value) => Some(Key::Number(*value)),
+            Term::Local(level) if *level < self.outside => Some(Key::Local(*level)),
+            Term::Project(_, name) => match children.as_slice() {
+                [Some(whole)] => Some(Key::Project(*whole, name.clone())),
+                _ => None,
+            },
+            Term::Apply(_, _) => match children.as_slice() {
+                [Some(function), Some(argument)] => Some(Key::Apply(*function, *argument)),
+                _ => None,
+            },
+            _ => None,
+        };
+        let known = match &key {
+            Some(key) => self.numbers.get(key).copied(),
+            None => None,
+        };
+        if known.is_some() {
+            return Found {
+                number: known,
+                size,
+                is_explicit,
+            };
+        }
+
+        for child in &children {
+            if let Some(number) = child
+                && let Some(uses) = self.uses.get_mut(*number)
+            {
+                *uses = uses.saturating_add(1);
+            }
+        }
+        let number = key.map(|key| {
+            let number = self.uses.len();
+            self.uses.push(0);
+            self.numbers.insert(key, number);
+            number
+        });
+        Found {
+            number,
+            size,
+            is_explicit,
+        }
+    }
+
+    /// Puts variables for the parts inside a term, and leaves the first of each in `waiting`.
+    #[partial]
+    #[never_panics]
+    fn take_out(&mut self, whole: &mut Term, mut place: usize, waiting: &mut Vec<Taken>) {
+        let (mut subterms, mut is_root) = (SubtermsMut::of(whole), true);
+        while let Some(next) = subterms.next() {
+            let found = self.found.get(place).copied();
+            if !is_root
+                && let Some(Found { number: Some(number), size, is_explicit: true }) = found
+                && size >= LEAST_PART
+                && self.uses.get(number).is_some_and(|it| *it > 1)
+            {
+                let term = replace(next, Term::Variable(name_of(number)));
+                if !self.written.contains_key(&number) {
+                    self.written.insert(number, None);
+                    waiting.push(Taken { number, term, place });
+                }
+                place = place.saturating_add(size);
+            } else {
+                place = place.saturating_add(1);
+                subterms.enter(next);
+            }
+            is_root = false;
+        }
+    }
+}
+
+impl Term {
+    #[partial]
+    #[never_panics]
+    pub(crate) fn write_repeats_once(&mut self) {
+        // The variables of a record's λs are only in scope in their field.
+        let mut bodies = vec![(self, 0usize)];
+        while let Some((mut body, mut outside)) = bodies.pop() {
+            let is_under_more = matches!(body, Term::Lambda(_, _));
+            while let Term::Lambda(_, inner) = body {
+                body = &mut **inner;
+                outside = outside.saturating_add(1);
+            }
+            if is_under_more || !matches!(body, Term::Record(_)) {
+                share_parts(body, outside);
+            } else if let Term::Record(fields) = body {
+                let mut fields = &mut **fields;
+                while let Fields::Field(_, field, rest) = fields {
+                    bodies.push((&mut **field, outside));
+                    fields = &mut **rest;
+                }
+            }
+        }
+    }
+}
+
+/// The body is under so many variables.
+#[partial]
+#[never_panics]
+fn share_parts(body: &mut Term, outside: usize) {
+    // The first three are only ever a definition's whole body. The next counts binders from inside.
+    if matches!(body, Term::Data(_) | Term::Declared(_) | Term::Cases(_, _))
+        || Subterms::of(body).any(|it| matches!(it, Term::Innermost(_)))
+    {
+        return;
+    }
+
+    let (mut parts, mut waiting) = (Parts::of(body, outside), Vec::new());
+    if parts.found.is_empty() {
+        return;
+    }
+    parts.take_out(body, 0, &mut waiting);
+    while let Some(Taken { number, mut term, place }) = waiting.pop() {
+        parts.take_out(&mut term, place, &mut waiting);
+        parts.written.insert(number, Some(term));
+    }
+
+    move_in(body, outside, parts.written.len());
+    // A part's number is greater than those of the parts inside it.
+    let mut whole = replace(body, Term::OwnUniverse);
+    while let Some((number, part)) = parts.written.pop_last() {
+        let part = part.unwrap_or(Term::OwnUniverse);
+        whole = Term::Let(name_of(number), Box::new(part), Box::new(whole));
+    }
+    *body = whole;
+}
+
+/// A crate's own items do.
+fn takes_all_explicitly(path: &ItemPath, name: &Name) -> bool {
+    matches!(path.names(), [first, ..] if first.as_str() == "Rattle")
+        || ["concrete_of", "to_args", "witness_of"].contains(&name.as_str())
+}
+
+#[partial]
+#[never_panics]
+fn count_children(term: &Term) -> usize {
+    match term.children() {
+        Children::None => 0,
+        Children::One(_) => 1,
+        Children::Two(_, _) => 2,
+        Children::Fields(mut fields) => {
+            let mut count = 0usize;
+            while let Fields::Field(_, _, rest) = fields {
+                count = count.saturating_add(1);
+                fields = &**rest;
+            }
+            count
+        }
+    }
+}
+
+/// Moves the variables from `first` on so much further in.
+#[partial]
+#[never_panics]
+fn move_in(term: &mut Term, first: usize, by: usize) {
+    let mut subterms = SubtermsMut::of(term);
+    while let Some(next) = subterms.next() {
+        match next {
+            Term::Local(level) if *level >= first => *level = level.saturating_add(by),
+            _ => subterms.enter(next),
+        }
+    }
+}
+
+fn name_of(number: usize) -> Name {
+    Name::from_string(format!("repeated-part-{number}"))
+}

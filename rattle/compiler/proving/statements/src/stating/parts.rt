@@ -62,6 +62,8 @@ fn state_round<'a>(
                 shared.forget_uncited();
             }
             part.of_traits = OfTraits::new();
+            part.contracts.write_repeats_once();
+            part.private_contracts.write_repeats_once();
             part
         },
     );
