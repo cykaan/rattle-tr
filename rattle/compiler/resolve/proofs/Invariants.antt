@@ -141,6 +141,7 @@ pub from Rattle.resolve.crate.invariants.Inferred {𝓁} use
     inferred-field_types, inferred-ids_at, inferred-impl-Unvisited-among,
     inferred-impl-Unvisited-take_first, inferred-in_dependency_order, inferred-push_in_order,
     inferred-with_answers
+pub from Rattle.resolve.crate.invariants.Inferred.Given {𝓁} use inferred-given-given_to_families
 pub from Rattle.resolve.crate.invariants.Inferred.Ghosts {𝓁} use inferred-ghosts-parameters_of
 pub from Rattle.resolve.crate.invariants.Inferred.Known {𝓁} use
     inferred-known-impl-FactTable-a-insert_all

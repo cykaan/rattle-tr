@@ -297,27 +297,6 @@ definition-impl-Encode-for-Definition-decode-returns-in_err-decode-8 known =
                           grind_qf))))))),
           refl))
 
-pub definition-impl-Encode-for-Definition-decode-returns-in_err-decode-9 :
-    goal.definition-impl-Encode-for-Definition-decode-returns-in_err-decode-9-goal
-definition-impl-Encode-for-Definition-decode-returns-in_err-decode-9 known =
-    bridge.but known.args.input.new (
-      simp known.end-input
-        (Reads-bind _
-            (rw known.in_ok-decode.is at (
-              (simp known.end-input at
-                (bridge.beside known.args.input.new known.decode.ensures.value)).0))
-            (Reads-bind _ (rw known.in_ok-decode-2.is at known.decode-2.ensures.value) (
-              Reads-bind _ (rw known.in_ok-decode-3.is at known.decode-3.ensures.value) (
-                Reads-bind _ (rw known.in_ok-decode-4.is at known.decode-4.ensures.value) (
-                  Reads-bind _ (rw known.in_ok-decode-5.is at known.decode-5.ensures.value) (
-                    Reads-bind _ (rw known.in_ok-decode-6.is at known.decode-6.ensures.value) (
-                      Reads-bind _ (rw known.in_ok-decode-7.is at known.decode-7.ensures.value) (
-                        Reads-bind _ (rw known.in_ok-decode-8.is at known.decode-8.ensures.value) (
-                          Reads-bind_fails _
-                            (rw known.in_err-decode-9.is at known.decode-9.ensures.value)
-                            grind_qf)))))))),
-          refl))
-
 pub definition-impl-Encode-for-Definition-decode-returns :
     goal.definition-impl-Encode-for-Definition-decode-returns-goal
 definition-impl-Encode-for-Definition-decode-returns known =
@@ -329,280 +308,121 @@ definition-impl-Encode-for-Definition-decode-returns known =
               Reads-bind _ (rw known.in_ok-decode-6.is at known.decode-6.ensures.value) (
                 Reads-bind _ (rw known.in_ok-decode-7.is at known.decode-7.ensures.value) (
                   Reads-bind _ (rw known.in_ok-decode-8.is at known.decode-8.ensures.value) (
-                    Reads-bind _ (rw known.in_ok-decode-9.is at known.decode-9.ensures.value)
-                      (elim known.after-try-decode-2.branch [
-                        | inl way_2 ↦
-                            rw (way_2.value-6-is, way_2.end-input)
-                              (Reads-bind_fails _
-                                (rw way_2.in_err-decode-10.is at known.decode-10.ensures.value)
-                                refl)
-                        | inr (inl way_2) ↦
-                            rw (way_2.value-6-is, way_2.end-input)
-                              (Reads-bind _
-                                (rw way_2.in_ok-decode-10.is at known.decode-10.ensures.value)
-                                (Reads-bind_fails _
-                                  (rw way_2.in_err-decode-11.is at way_2.decode-11.ensures.value)
-                                  refl))
-                        | inr (inr way_2) ↦ rw way_2.value-6-is (
-                            Reads-bind _
-                              (rw way_2.in_ok-decode-10.is at known.decode-10.ensures.value)
-                              (Reads-bind _
-                                (rw way_2.in_ok-decode-11.is at way_2.decode-11.ensures.value)
-                                (elim way_2.after-try-decode-3.branch [
-                                  | inl way_3 ↦
-                                      rw (way_3.value-5-is, way_3.end-input)
-                                        (Reads-bind_fails _
-                                          (rw way_3.in_err-decode-12.is at
-                                            way_2.decode-12.ensures.value)
-                                          refl)
-                                  | inr way_3 ↦ rw way_3.value-5-is (
-                                      Reads-bind _
-                                        (rw way_3.in_ok-decode-12.is at
-                                          way_2.decode-12.ensures.value)
-                                        (elim way_3.after-try-decode-4.branch [
-                                          | inl way_4 ↦
-                                              rw (way_4.value-4-is, way_4.end-input)
-                                                (Reads-bind_fails _
-                                                  (rw way_4.in_err-decode-13.is at
-                                                    way_3.decode-13.ensures.value)
-                                                  refl)
-                                          | inr (inl way_4) ↦
-                                              rw (way_4.value-4-is, way_4.end-input)
-                                                (Reads-bind _
-                                                  (rw way_4.in_ok-decode-13.is at
-                                                    way_3.decode-13.ensures.value)
-                                                  (Reads-bind_fails _
-                                                    (rw way_4.in_err-decode-14.is at
-                                                      way_4.decode-14.ensures.value)
-                                                    refl))
-                                          | inr (inr way_4) ↦ rw way_4.value-4-is (
-                                              Reads-bind _
-                                                (rw way_4.in_ok-decode-13.is at
-                                                  way_3.decode-13.ensures.value)
-                                                (Reads-bind _
-                                                  (rw way_4.in_ok-decode-14.is at
-                                                    way_4.decode-14.ensures.value)
-                                                  (elim way_4.after-try-decode-5.branch [
-                                                    | inl way_5 ↦
-                                                        rw (way_5.value-3-is, way_5.end-input)
-                                                          (Reads-bind_fails _
-                                                            (rw way_5.in_err-decode-15.is at
-                                                            way_4.decode-15.ensures.value)
-                                                            refl)
-                                                    | inr (inl way_5) ↦
-                                                        rw (way_5.value-3-is, way_5.end-input)
-                                                          (Reads-bind _
-                                                            (rw way_5.in_ok-decode-15.is at
-                                                            way_4.decode-15.ensures.value)
-                                                            (Reads-bind_fails _
-                                                            (rw way_5.in_err-decode-16.is at
-                                                            way_5.decode-16.ensures.value)
-                                                            refl))
-                                                    | inr (inr way_5) ↦ rw way_5.value-3-is (
-                                                        Reads-bind _
-                                                          (rw way_5.in_ok-decode-15.is at
-                                                            way_4.decode-15.ensures.value)
-                                                          (Reads-bind _
-                                                            (rw way_5.in_ok-decode-16.is at
-                                                            way_5.decode-16.ensures.value)
-                                                            (elim way_5.after-try-decode-6.branch [
-                                                              | inl way_6 ↦
-                                                                rw
-                                                                (way_6.value-2-is, way_6.end-input)
-                                                                (Reads-bind_fails _
-                                                                (rw way_6.in_err-decode-17.is at
-                                                                way_5.decode-17.ensures.value)
-                                                                refl)
-                                                              | inr way_6 ↦ rw way_6.value-2-is (
-                                                                Reads-bind _
-                                                                (rw way_6.in_ok-decode-17.is at
-                                                                way_5.decode-17.ensures.value)
-                                                                (elim way_6.after-try-decode-7.branch [
-                                                                  | inl way_7 ↦
-                                                                    rw (way_7.value-is,
-                                                                    way_7.end-input)
-                                                                    (Reads-bind_fails _
-                                                                    (rw way_7.in_err-decode-18.is at
-                                                                    way_6.decode-18.ensures.value)
-                                                                    refl)
-                                                                  | inr (inl way_7) ↦
-                                                                    rw (way_7.value-is,
-                                                                    way_7.end-input)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-18.is at
-                                                                    way_6.decode-18.ensures.value)
-                                                                    (Reads-bind_fails _
-                                                                    (rw way_7.in_err-decode-19.is at
-                                                                    way_7.decode-19.ensures.value)
-                                                                    refl))
-                                                                  | inr (inr (inl way_7)) ↦
-                                                                    rw (way_7.value-is,
-                                                                    way_7.end-input)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-18.is at
-                                                                    way_6.decode-18.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-19.is at
-                                                                    way_7.decode-19.ensures.value)
-                                                                    (Reads-bind_fails _
-                                                                    (rw way_7.in_err-decode-20.is at
-                                                                    way_7.decode-20.ensures.value)
-                                                                    refl)))
-                                                                  | inr (inr (inr (inl way_7))) ↦
-                                                                    rw (way_7.value-is,
-                                                                    way_7.end-input)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-18.is at
-                                                                    way_6.decode-18.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-19.is at
-                                                                    way_7.decode-19.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-20.is at
-                                                                    way_7.decode-20.ensures.value)
-                                                                    (Reads-bind_fails _
-                                                                    (rw way_7.in_err-decode-21.is at
-                                                                    way_7.decode-21.ensures.value)
-                                                                    refl))))
-                                                                  | inr
-                                                                    (inr (inr (inr (inl way_7)))) ↦
-                                                                    rw (way_7.value-is,
-                                                                    way_7.end-input)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-18.is at
-                                                                    way_6.decode-18.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-19.is at
-                                                                    way_7.decode-19.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-20.is at
-                                                                    way_7.decode-20.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-21.is at
-                                                                    way_7.decode-21.ensures.value)
-                                                                    (Reads-bind_fails _
-                                                                    (rw way_7.in_err-decode-22.is at
-                                                                    way_7.decode-22.ensures.value)
-                                                                    refl)))))
-                                                                  | inr
-                                                                    (inr (inr (inr (inr
-                                                                    (inl way_7))))) ↦
-                                                                    rw (way_7.value-is,
-                                                                    way_7.end-input)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-18.is at
-                                                                    way_6.decode-18.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-19.is at
-                                                                    way_7.decode-19.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-20.is at
-                                                                    way_7.decode-20.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-21.is at
-                                                                    way_7.decode-21.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-22.is at
-                                                                    way_7.decode-22.ensures.value)
-                                                                    (Reads-bind_fails _
-                                                                    (rw way_7.in_err-decode-23.is at
-                                                                    way_7.decode-23.ensures.value)
-                                                                    refl))))))
-                                                                  | inr
-                                                                    (inr (inr (inr (inr (inr
-                                                                    (inl way_7)))))) ↦
-                                                                    rw (way_7.value-is,
-                                                                    way_7.end-input)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-18.is at
-                                                                    way_6.decode-18.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-19.is at
-                                                                    way_7.decode-19.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-20.is at
-                                                                    way_7.decode-20.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-21.is at
-                                                                    way_7.decode-21.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-22.is at
-                                                                    way_7.decode-22.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-23.is at
-                                                                    way_7.decode-23.ensures.value)
-                                                                    (Reads-bind_fails _
-                                                                    (rw way_7.in_err-decode-24.is at
-                                                                    way_7.decode-24.ensures.value)
-                                                                    refl)))))))
-                                                                  | inr
-                                                                    (inr (inr (inr (inr (inr (inr
-                                                                    (inl way_7))))))) ↦
-                                                                    rw (way_7.value-is,
-                                                                    way_7.end-input)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-18.is at
-                                                                    way_6.decode-18.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-19.is at
-                                                                    way_7.decode-19.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-20.is at
-                                                                    way_7.decode-20.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-21.is at
-                                                                    way_7.decode-21.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-22.is at
-                                                                    way_7.decode-22.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-23.is at
-                                                                    way_7.decode-23.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-24.is at
-                                                                    way_7.decode-24.ensures.value)
-                                                                    (Reads-bind_fails _
-                                                                    (rw way_7.in_err-decode-25.is at
-                                                                    way_7.decode-25.ensures.value)
-                                                                    refl))))))))
-                                                                  | inr
-                                                                    (inr (inr (inr (inr (inr (inr
-                                                                    (inr way_7))))))) ↦
-                                                                    rw way_7.value-is (
-                                                                    Reads-bind _
-                                                                    (rw way_7.in_ok-decode-18.is at
-                                                                    way_6.decode-18.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-19.is at
-                                                                    way_7.decode-19.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-20.is at
-                                                                    way_7.decode-20.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-21.is at
-                                                                    way_7.decode-21.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-22.is at
-                                                                    way_7.decode-22.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-23.is at
-                                                                    way_7.decode-23.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-24.is at
-                                                                    way_7.decode-24.ensures.value)
-                                                                    (Reads-bind _
-                                                                    (rw way_7.in_ok-decode-25.is at
-                                                                    way_7.decode-25.ensures.value)
-                                                                    (Reads-bind_fails _
-                                                                    (rw way_7.in_err-decode-26.is at
-                                                                    way_7.decode-26.ensures.value)
-                                                                    refl)))))))))
-                                                                ]))
-                                                            ])))
-                                                  ])))
-                                        ]))
-                                ])))
-                      ])))))))))
+                    elim known.after-try-decode-2.branch [
+                      | inl way_2 ↦ rw (way_2.value-7-is, way_2.end-input) (
+                          Reads-bind_fails _ (rw way_2.in_err-decode-9.is at known.decode-9.ensures.value) refl)
+                      | inr way_2 ↦ rw way_2.value-7-is (
+                          Reads-bind _ (rw way_2.in_ok-decode-9.is at known.decode-9.ensures.value) (
+                            elim way_2.after-try-decode-3.branch [
+                              | inl way_3 ↦ rw (way_3.value-6-is, way_3.end-input) (
+                                  Reads-bind_fails _ (rw way_3.in_err-decode-10.is at way_2.decode-10.ensures.value) refl)
+                              | inr (inl way_3) ↦ rw (way_3.value-6-is, way_3.end-input) (
+                                  Reads-bind _ (rw way_3.in_ok-decode-10.is at way_2.decode-10.ensures.value) (
+                                    Reads-bind_fails _ (rw way_3.in_err-decode-11.is at way_3.decode-11.ensures.value) refl))
+                              | inr (inr way_3) ↦ rw way_3.value-6-is (
+                                  Reads-bind _ (rw way_3.in_ok-decode-10.is at way_2.decode-10.ensures.value) (
+                                    Reads-bind _ (rw way_3.in_ok-decode-11.is at way_3.decode-11.ensures.value) (
+                                      elim way_3.after-try-decode-4.branch [
+                                        | inl way_4 ↦ rw (way_4.value-5-is, way_4.end-input) (
+                                            Reads-bind_fails _ (rw way_4.in_err-decode-12.is at way_3.decode-12.ensures.value) refl)
+                                        | inr way_4 ↦ rw way_4.value-5-is (
+                                            Reads-bind _ (rw way_4.in_ok-decode-12.is at way_3.decode-12.ensures.value) (
+                                              elim way_4.after-try-decode-5.branch [
+                                                | inl way_5 ↦ rw (way_5.value-4-is, way_5.end-input) (
+                                                    Reads-bind_fails _ (rw way_5.in_err-decode-13.is at way_4.decode-13.ensures.value) refl)
+                                                | inr (inl way_5) ↦ rw (way_5.value-4-is, way_5.end-input) (
+                                                    Reads-bind _ (rw way_5.in_ok-decode-13.is at way_4.decode-13.ensures.value) (
+                                                      Reads-bind_fails _ (rw way_5.in_err-decode-14.is at way_5.decode-14.ensures.value) refl))
+                                                | inr (inr way_5) ↦ rw way_5.value-4-is (
+                                                    Reads-bind _ (rw way_5.in_ok-decode-13.is at way_4.decode-13.ensures.value) (
+                                                      Reads-bind _ (rw way_5.in_ok-decode-14.is at way_5.decode-14.ensures.value) (
+                                                        elim way_5.after-try-decode-6.branch [
+                                                          | inl way_6 ↦ rw (way_6.value-3-is, way_6.end-input) (
+                                                              Reads-bind_fails _ (rw way_6.in_err-decode-15.is at way_5.decode-15.ensures.value) refl)
+                                                          | inr (inl way_6) ↦ rw (way_6.value-3-is, way_6.end-input) (
+                                                              Reads-bind _ (rw way_6.in_ok-decode-15.is at way_5.decode-15.ensures.value) (
+                                                                Reads-bind_fails _ (rw way_6.in_err-decode-16.is at way_6.decode-16.ensures.value) refl))
+                                                          | inr (inr way_6) ↦ rw way_6.value-3-is (
+                                                              Reads-bind _ (rw way_6.in_ok-decode-15.is at way_5.decode-15.ensures.value) (
+                                                                Reads-bind _ (rw way_6.in_ok-decode-16.is at way_6.decode-16.ensures.value) (
+                                                                  elim way_6.after-try-decode-7.branch [
+                                                                    | inl way_7 ↦ rw (way_7.value-2-is, way_7.end-input) (
+                                                                        Reads-bind_fails _ (rw way_7.in_err-decode-17.is at way_6.decode-17.ensures.value) refl)
+                                                                    | inr way_7 ↦ rw way_7.value-2-is (
+                                                                        Reads-bind _ (rw way_7.in_ok-decode-17.is at way_6.decode-17.ensures.value) (
+                                                                          elim way_7.after-try-decode-8.branch [
+                                                                            | inl way_8 ↦ rw (way_8.value-is, way_8.end-input) (
+                                                                                Reads-bind_fails _ (rw way_8.in_err-decode-18.is at way_7.decode-18.ensures.value) refl)
+                                                                            | inr (inl way_8) ↦ rw (way_8.value-is, way_8.end-input) (
+                                                                                Reads-bind _ (rw way_8.in_ok-decode-18.is at way_7.decode-18.ensures.value) (
+                                                                                  Reads-bind_fails _ (rw way_8.in_err-decode-19.is at way_8.decode-19.ensures.value) refl))
+                                                                            | inr (inr (inl way_8)) ↦ rw (way_8.value-is, way_8.end-input) (
+                                                                                Reads-bind _ (rw way_8.in_ok-decode-18.is at way_7.decode-18.ensures.value) (
+                                                                                  Reads-bind _ (rw way_8.in_ok-decode-19.is at way_8.decode-19.ensures.value) (
+                                                                                    Reads-bind_fails _ (rw way_8.in_err-decode-20.is at way_8.decode-20.ensures.value) refl)))
+                                                                            | inr (inr (inr (inl way_8))) ↦ rw (way_8.value-is, way_8.end-input) (
+                                                                                Reads-bind _ (rw way_8.in_ok-decode-18.is at way_7.decode-18.ensures.value) (
+                                                                                  Reads-bind _ (rw way_8.in_ok-decode-19.is at way_8.decode-19.ensures.value) (
+                                                                                    Reads-bind _ (rw way_8.in_ok-decode-20.is at way_8.decode-20.ensures.value) (
+                                                                                      Reads-bind_fails _ (rw way_8.in_err-decode-21.is at way_8.decode-21.ensures.value) refl))))
+                                                                            | inr (inr (inr (inr (inl way_8)))) ↦ rw (way_8.value-is, way_8.end-input) (
+                                                                                Reads-bind _ (rw way_8.in_ok-decode-18.is at way_7.decode-18.ensures.value) (
+                                                                                  Reads-bind _ (rw way_8.in_ok-decode-19.is at way_8.decode-19.ensures.value) (
+                                                                                    Reads-bind _ (rw way_8.in_ok-decode-20.is at way_8.decode-20.ensures.value) (
+                                                                                      Reads-bind _ (rw way_8.in_ok-decode-21.is at way_8.decode-21.ensures.value) (
+                                                                                        Reads-bind_fails _ (rw way_8.in_err-decode-22.is at way_8.decode-22.ensures.value) refl)))))
+                                                                            | inr (inr (inr (inr (inr (inl way_8))))) ↦ rw (way_8.value-is, way_8.end-input) (
+                                                                                Reads-bind _ (rw way_8.in_ok-decode-18.is at way_7.decode-18.ensures.value) (
+                                                                                  Reads-bind _ (rw way_8.in_ok-decode-19.is at way_8.decode-19.ensures.value) (
+                                                                                    Reads-bind _ (rw way_8.in_ok-decode-20.is at way_8.decode-20.ensures.value) (
+                                                                                      Reads-bind _ (rw way_8.in_ok-decode-21.is at way_8.decode-21.ensures.value) (
+                                                                                        Reads-bind _ (rw way_8.in_ok-decode-22.is at way_8.decode-22.ensures.value) (
+                                                                                          Reads-bind_fails _ (rw way_8.in_err-decode-23.is at way_8.decode-23.ensures.value) refl))))))
+                                                                            | inr (inr (inr (inr (inr (inr (inl way_8)))))) ↦ rw (way_8.value-is, way_8.end-input) (
+                                                                                Reads-bind _ (rw way_8.in_ok-decode-18.is at way_7.decode-18.ensures.value) (
+                                                                                  Reads-bind _ (rw way_8.in_ok-decode-19.is at way_8.decode-19.ensures.value) (
+                                                                                    Reads-bind _ (rw way_8.in_ok-decode-20.is at way_8.decode-20.ensures.value) (
+                                                                                      Reads-bind _ (rw way_8.in_ok-decode-21.is at way_8.decode-21.ensures.value) (
+                                                                                        Reads-bind _ (rw way_8.in_ok-decode-22.is at way_8.decode-22.ensures.value) (
+                                                                                          Reads-bind _ (rw way_8.in_ok-decode-23.is at way_8.decode-23.ensures.value) (
+                                                                                            Reads-bind_fails _ (rw way_8.in_err-decode-24.is at way_8.decode-24.ensures.value) refl)))))))
+                                                                            | inr (inr (inr (inr (inr (inr (inr (inl way_8))))))) ↦ rw (way_8.value-is, way_8.end-input) (
+                                                                                Reads-bind _ (rw way_8.in_ok-decode-18.is at way_7.decode-18.ensures.value) (
+                                                                                  Reads-bind _ (rw way_8.in_ok-decode-19.is at way_8.decode-19.ensures.value) (
+                                                                                    Reads-bind _ (rw way_8.in_ok-decode-20.is at way_8.decode-20.ensures.value) (
+                                                                                      Reads-bind _ (rw way_8.in_ok-decode-21.is at way_8.decode-21.ensures.value) (
+                                                                                        Reads-bind _ (rw way_8.in_ok-decode-22.is at way_8.decode-22.ensures.value) (
+                                                                                          Reads-bind _ (rw way_8.in_ok-decode-23.is at way_8.decode-23.ensures.value) (
+                                                                                            Reads-bind _ (rw way_8.in_ok-decode-24.is at way_8.decode-24.ensures.value) (
+                                                                                              Reads-bind_fails _ (rw way_8.in_err-decode-25.is at way_8.decode-25.ensures.value) refl))))))))
+                                                                            | inr (inr (inr (inr (inr (inr (inr (inr (inl way_8)))))))) ↦ rw (way_8.value-is, way_8.end-input) (
+                                                                                Reads-bind _ (rw way_8.in_ok-decode-18.is at way_7.decode-18.ensures.value) (
+                                                                                  Reads-bind _ (rw way_8.in_ok-decode-19.is at way_8.decode-19.ensures.value) (
+                                                                                    Reads-bind _ (rw way_8.in_ok-decode-20.is at way_8.decode-20.ensures.value) (
+                                                                                      Reads-bind _ (rw way_8.in_ok-decode-21.is at way_8.decode-21.ensures.value) (
+                                                                                        Reads-bind _ (rw way_8.in_ok-decode-22.is at way_8.decode-22.ensures.value) (
+                                                                                          Reads-bind _ (rw way_8.in_ok-decode-23.is at way_8.decode-23.ensures.value) (
+                                                                                            Reads-bind _ (rw way_8.in_ok-decode-24.is at way_8.decode-24.ensures.value) (
+                                                                                              Reads-bind _ (rw way_8.in_ok-decode-25.is at way_8.decode-25.ensures.value) (
+                                                                                                Reads-bind_fails _ (rw way_8.in_err-decode-26.is at way_8.decode-26.ensures.value) refl)))))))))
+                                                                            | inr (inr (inr (inr (inr (inr (inr (inr (inr way_8)))))))) ↦ rw way_8.value-is (
+                                                                                Reads-bind _ (rw way_8.in_ok-decode-18.is at way_7.decode-18.ensures.value) (
+                                                                                  Reads-bind _ (rw way_8.in_ok-decode-19.is at way_8.decode-19.ensures.value) (
+                                                                                    Reads-bind _ (rw way_8.in_ok-decode-20.is at way_8.decode-20.ensures.value) (
+                                                                                      Reads-bind _ (rw way_8.in_ok-decode-21.is at way_8.decode-21.ensures.value) (
+                                                                                        Reads-bind _ (rw way_8.in_ok-decode-22.is at way_8.decode-22.ensures.value) (
+                                                                                          Reads-bind _ (rw way_8.in_ok-decode-23.is at way_8.decode-23.ensures.value) (
+                                                                                            Reads-bind _ (rw way_8.in_ok-decode-24.is at way_8.decode-24.ensures.value) (
+                                                                                              Reads-bind _ (rw way_8.in_ok-decode-25.is at way_8.decode-25.ensures.value) (
+                                                                                                Reads-bind _ (rw way_8.in_ok-decode-26.is at way_8.decode-26.ensures.value) (
+                                                                                                  Reads-bind_fails _ (rw way_8.in_err-decode-27.is at way_8.decode-27.ensures.value) refl))))))))))
+                                                                          ]))
+                                                                  ])))
+                                                        ])))
+                                              ]))
+                                      ])))
+                            ]))
+                    ]))))))))
 
 pub definition-impl-Encode-for-Definition-decode-returns-2 :
     goal.definition-impl-Encode-for-Definition-decode-returns-2-goal
@@ -657,8 +477,11 @@ definition-impl-Encode-for-Definition-decode-returns-2 known =
                                                       (Reads-bind _
                                                         (rw known.in_ok-decode-26.is at
                                                           known.decode-26.ensures.value)
-                                                        (Reads-return _ refl
-                                                          refl))))))))))))))))))))))))))
+                                                        (Reads-bind _
+                                                          (rw known.in_ok-decode-27.is at
+                                                            known.decode-27.ensures.value)
+                                                          (Reads-return _ refl
+                                                            refl)))))))))))))))))))))))))))
 
 pub definition-impl-Encode-for-Definition-encode-returns :
     goal.definition-impl-Encode-for-Definition-encode-returns-goal
@@ -689,8 +512,10 @@ definition-impl-Encode-for-Definition-encode-returns known =
                                                   Writes-bind _ known.encode-24.ensures.value (
                                                     Writes-bind _ known.encode-25.ensures.value (
                                                       Writes-bind _ known.encode-26.ensures.value (
-                                                        Writes-return _ refl
-                                                          refl))))))))))))))))))))))))))
+                                                        Writes-bind _
+                                                          known.encode-27.ensures.value (
+                                                          Writes-return _ refl
+                                                            refl)))))))))))))))))))))))))))
 
 pub definition-impl-Encode-for-DropUse-decode-returns-in_err-decode :
     goal.definition-impl-Encode-for-DropUse-decode-returns-in_err-decode-goal

@@ -9,15 +9,6 @@ use Rattle.types.crate.needs {𝓁} as goal
 from std.List use ◌∷◌
 from std.Path use ◌≡◌
 
-pub handles-inner-list_parts-loop-lifetime-preserved :
-    goal.handles-inner-list_parts-loop-lifetime-preserved-goal
-handles-inner-list_parts-loop-lifetime-preserved known =
-    let lifetime-loop = known.loop-lifetime.invariant in
-    let lifetime-steps : known.loop-lifetime.lifetime-iterator ≡ known.in-Some-next-2.field-0.now
-          ∷ known.borrow-next-then-takes_one_lifetime.new =
-      rw known.in-Some-next-2.is at known.next-then-takes_one_lifetime.ensures.value.lower in
-    loops.counted_step lifetime-loop lifetime-steps grind_qf
-
 pub handles-inner-unused_name-loop-part-preserved :
     goal.handles-inner-unused_name-loop-part-preserved-goal
 handles-inner-unused_name-loop-part-preserved known =

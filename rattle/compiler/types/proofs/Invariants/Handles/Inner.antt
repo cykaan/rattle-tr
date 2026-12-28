@@ -22,8 +22,7 @@ abbrev pub handles-inner-list_parts : goal.handles-inner-list_parts-given {0}
 handles-inner-list_parts = record {
   loop-pending = λ now. Unit;
   loop-index = λ now. Unit;
-  loop-lifetime = λ now.
-      loops.Counted now.lifetime-iterator-initial now.lifetime-iterator λ lifetime-index. Unit;
+  loop-given = λ now. Unit;
 }
 
 abbrev pub handles-inner-unused_name : goal.handles-inner-unused_name-given {0}
