@@ -25,6 +25,63 @@ macro_rules! impl_array_sizes {
             // We ensure this property holds by having the macro write a test for that below.
             unsafe impl ArraySize for $ty {
                 type ArrayType<T> = [T; $len];
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn r2r_len() -> usize {
+        $len
+    }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn r2r_of_ref<T>(part: &[T]) -> Option<&[T; $len]> {
+        part.as_array()
+    }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn r2r_of_mut<T>(part: &mut [T]) -> Option<&mut [T; $len]> {
+        part.as_mut_array()
+    }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn r2r_flat<T>(all: &[[T; $len]]) -> &[T] {
+        all.as_flattened()
+    }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn r2r_flat_mut<T>(all: &mut [[T; $len]]) -> &mut [T] {
+        all.as_flattened_mut()
+    }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn r2r_chunks<T>(all: &[T]) -> (&[[T; $len]], &[T]) {
+        all.as_chunks::<{ $len }>()
+    }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn r2r_chunks_mut<T>(all: &mut [T]) -> (&mut [[T; $len]], &mut [T]) {
+        all.as_chunks_mut::<{ $len }>()
+    }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn r2r_from_fn<T, F: FnMut(usize) -> T>(f: F) -> [T; $len] {
+        core::array::from_fn(f)
+    }
+    #[cfg(feature = "rattle")]
+    type R2rIter<T> = <[T; $len] as IntoIterator>::IntoIter;
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn r2r_into_iter<T>(all: [T; $len]) -> <[T; $len] as IntoIterator>::IntoIter {
+        IntoIterator::into_iter(all)
+    }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn r2r_as_ref<T>(all: &[T; $len]) -> &[T] {
+        all
+    }
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn r2r_as_mut<T>(all: &mut [T; $len]) -> &mut [T] {
+        all
+    }
             }
 
             impl<T> AssocArraySize for [T; $len] {
@@ -151,6 +208,7 @@ macro_rules! impl_array_sizes_with_import {
      };
 }
 
+#[cfg(not(feature = "rattle"))]
 impl_array_sizes_with_import! {
     base,
     0 => U0,
@@ -702,6 +760,159 @@ impl_array_sizes_with_import! {
     976 => U976,
     992 => U992,
     1008 => U1008,
+    1024 => U1024,
+    2048 => U2048,
+    4096 => U4096,
+    8192 => U8192,
+}
+
+// rattle-tr: Rattle'da tanımlı boylar (`arac/boylar.py`).
+#[cfg(feature = "rattle")]
+impl_array_sizes_with_import! {
+    base,
+    0 => U0,
+    1 => U1,
+    2 => U2,
+    3 => U3,
+    4 => U4,
+    5 => U5,
+    6 => U6,
+    7 => U7,
+    8 => U8,
+    9 => U9,
+    10 => U10,
+    11 => U11,
+    12 => U12,
+    13 => U13,
+    14 => U14,
+    15 => U15,
+    16 => U16,
+    17 => U17,
+    18 => U18,
+    19 => U19,
+    20 => U20,
+    21 => U21,
+    22 => U22,
+    23 => U23,
+    24 => U24,
+    25 => U25,
+    26 => U26,
+    27 => U27,
+    28 => U28,
+    29 => U29,
+    30 => U30,
+    31 => U31,
+    32 => U32,
+    33 => U33,
+    34 => U34,
+    35 => U35,
+    36 => U36,
+    37 => U37,
+    38 => U38,
+    39 => U39,
+    40 => U40,
+    41 => U41,
+    42 => U42,
+    43 => U43,
+    44 => U44,
+    45 => U45,
+    46 => U46,
+    47 => U47,
+    48 => U48,
+    49 => U49,
+    50 => U50,
+    51 => U51,
+    52 => U52,
+    53 => U53,
+    54 => U54,
+    55 => U55,
+    56 => U56,
+    57 => U57,
+    58 => U58,
+    59 => U59,
+    60 => U60,
+    61 => U61,
+    62 => U62,
+    63 => U63,
+    64 => U64,
+    65 => U65,
+    66 => U66,
+    67 => U67,
+    68 => U68,
+    69 => U69,
+    70 => U70,
+    71 => U71,
+    72 => U72,
+    73 => U73,
+    74 => U74,
+    75 => U75,
+    76 => U76,
+    77 => U77,
+    78 => U78,
+    79 => U79,
+    80 => U80,
+    81 => U81,
+    82 => U82,
+    83 => U83,
+    84 => U84,
+    85 => U85,
+    86 => U86,
+    87 => U87,
+    88 => U88,
+    89 => U89,
+    90 => U90,
+    91 => U91,
+    92 => U92,
+    93 => U93,
+    94 => U94,
+    95 => U95,
+    96 => U96,
+    97 => U97,
+    98 => U98,
+    99 => U99,
+    100 => U100,
+    101 => U101,
+    102 => U102,
+    103 => U103,
+    104 => U104,
+    105 => U105,
+    106 => U106,
+    107 => U107,
+    108 => U108,
+    109 => U109,
+    110 => U110,
+    111 => U111,
+    112 => U112,
+    113 => U113,
+    114 => U114,
+    115 => U115,
+    116 => U116,
+    117 => U117,
+    118 => U118,
+    119 => U119,
+    120 => U120,
+    121 => U121,
+    122 => U122,
+    123 => U123,
+    124 => U124,
+    125 => U125,
+    126 => U126,
+    127 => U127,
+    128 => U128,
+    136 => U136,
+    144 => U144,
+    160 => U160,
+    168 => U168,
+    192 => U192,
+    200 => U200,
+    208 => U208,
+    224 => U224,
+    256 => U256,
+    384 => U384,
+    448 => U448,
+    512 => U512,
+    768 => U768,
+    896 => U896,
     1024 => U1024,
     2048 => U2048,
     4096 => U4096,

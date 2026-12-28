@@ -11,6 +11,7 @@ impl<T, U> Array<T, U>
 where
     U: ArraySize,
 {
+    #[cfg(not(feature = "rattle"))]
     /// Create array where each array element `T` is returned by the `f` call.
     #[inline]
     pub fn from_fn(mut f: impl FnMut(usize) -> T) -> Self {
@@ -18,6 +19,14 @@ where
         ret
     }
 
+    #[cfg(feature = "rattle")]
+    /// Create array where each array element `T` is returned by the `f` call.
+    #[inline]
+    pub fn from_fn(f: impl FnMut(usize) -> T) -> Self {
+        Array(U::r2r_from_fn(f))
+    }
+
+    #[cfg(not(feature = "rattle"))]
     /// Create array fallibly where each array element `T` is returned by the `f` call, or return
     /// an error if any are encountered.
     ///
@@ -31,8 +40,40 @@ where
         // SAFETY: if we got here, every element of the array was initialized
         Ok(unsafe { array.assume_init() })
     }
+
+    #[cfg(feature = "rattle")]
+    /// Create array fallibly where each array element `T` is returned by the `f` call, or return
+    /// an error if any are encountered.
+    ///
+    /// # Errors
+    ///
+    /// Propagates the `E` type returned from the provided `F` in the event of error.
+    pub fn try_from_fn<E>(f: impl FnMut(usize) -> Result<T, E>) -> Result<Self, E> {
+        let mut f = f;
+        let mut failed = None;
+        let made = U::r2r_from_fn(|i| {
+            if failed.is_some() {
+                return None;
+            }
+            match f(i) {
+                Ok(item) => Some(item),
+                Err(e) => {
+                    failed = Some(e);
+                    None
+                }
+            }
+        });
+        match failed {
+            Some(e) => Err(e),
+            None => {
+                let mut made = U::r2r_into_iter(made);
+                Ok(Array::from_fn(|_| made.next().unwrap().unwrap()))
+            }
+        }
+    }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 /// Fills a `MaybeUninit` slice using the given fallible generator function.
 ///
 /// Using a slice avoids monomorphizing for each array size.
@@ -69,6 +110,7 @@ struct Guard<'a, T> {
     initialized: usize,
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> Guard<'_, T> {
     /// Push an item onto the guard, writing to its `MaybeUninit` slot and incrementing the
     /// counter of the number of initialized items.
@@ -90,6 +132,7 @@ impl<T> Guard<'_, T> {
     }
 }
 
+#[cfg(not(feature = "r2r_kanit"))]
 impl<T> Drop for Guard<'_, T> {
     fn drop(&mut self) {
         debug_assert!(self.initialized <= self.array_mut.len());

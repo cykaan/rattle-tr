@@ -40,6 +40,7 @@ repository = "https://github.com/RustCrypto/hybrid-array"
 all-features = true
 
 [features]
+r2r_kanit = []
 # rattle-tr: Rattle derlemesi; desteklenmeyen sınırlı impl'ler kapalı.
 rattle = []
 alloc = []

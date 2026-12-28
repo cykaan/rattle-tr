@@ -62,6 +62,7 @@ where
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 impl<T, U> IntoIterator for Array<T, U>
 where
     U: ArraySize,
@@ -77,6 +78,44 @@ where
     #[inline]
     fn into_iter(self) -> Self::IntoIter {
         self.0.into_iter()
+    }
+}
+
+#[cfg(feature = "rattle")]
+impl<T, U> IntoIterator for Array<T, U>
+where
+    U: ArraySize,
+{
+    type Item = T;
+    type IntoIter = R2rIntoIter<T, U>;
+
+    /// Creates a consuming iterator, that is, one that moves each value out of the array (from
+    /// start to end).
+    ///
+    /// The array cannot be used after calling this unless `T` implements `Copy`, so the whole
+    /// array is copied.
+    #[inline]
+    fn into_iter(self) -> Self::IntoIter {
+        R2rIntoIter(U::r2r_into_iter(self.0))
+    }
+}
+
+/// rust2rattle: yineleyicinin sarmalayıcısı.
+#[cfg(feature = "rattle")]
+pub struct R2rIntoIter<T, U: ArraySize>(U::R2rIter<T>);
+
+#[cfg(feature = "rattle")]
+impl<T, U: ArraySize> Iterator for R2rIntoIter<T, U> {
+    type Item = T;
+
+    #[inline]
+    fn next(&mut self) -> Option<T> {
+        self.0.next()
+    }
+
+    #[inline]
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        self.0.size_hint()
     }
 }
 

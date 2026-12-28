@@ -185,9 +185,7 @@ where
     /// Returns a slice containing the entire array. Equivalent to `&s[..]`.
     #[inline]
     pub fn as_slice(&self) -> &[T] {
-        // SAFETY: `[T]` is layout-identical to `Array<T, U>`, which is a `repr(transparent)`
-        // newtype for `[T; N]`.
-        unsafe { slice::from_raw_parts(self.as_ptr(), U::to_usize()) }
+        U::r2r_as_ref(&self.0)
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -203,9 +201,7 @@ where
     /// Returns a mutable slice containing the entire array. Equivalent to `&mut s[..]`.
     #[inline]
     pub fn as_mut_slice(&mut self) -> &mut [T] {
-        // SAFETY: `[T]` is layout-identical to `Array<T, U>`, which is a `repr(transparent)`
-        // newtype for `[T; N]`.
-        unsafe { slice::from_raw_parts_mut(self.as_mut_ptr(), U::to_usize()) }
+        U::r2r_as_mut(&mut self.0)
     }
 
     /// Returns a pointer to the start of the array.
@@ -224,10 +220,18 @@ where
         self.as_slice().iter()
     }
 
+    #[cfg(not(feature = "rattle"))]
     /// Returns an iterator that allows modifying each value.
     #[inline]
     pub fn iter_mut(&mut self) -> IterMut<'_, T> {
         self.0.as_mut().iter_mut()
+    }
+
+    #[cfg(feature = "rattle")]
+    /// Returns an iterator that allows modifying each value.
+    #[inline]
+    pub fn iter_mut(&mut self) -> IterMut<'_, T> {
+        self.as_mut_slice().iter_mut()
     }
 
     /// Returns an array of the same size as `self`, with function `f` applied to each element in
@@ -239,6 +243,7 @@ where
         self.into_iter().map(f).collect()
     }
 
+    #[cfg(not(feature = "rattle"))]
     /// Concatenates `self` with `other`.
     #[inline]
     pub fn concat<N>(self, other: Array<T, N>) -> Array<T, Sum<U, N>>
@@ -259,6 +264,20 @@ where
         unsafe { c.assume_init() }
     }
 
+    #[cfg(feature = "rattle")]
+    /// Concatenates `self` with `other`.
+    #[inline]
+    pub fn concat<N>(self, other: Array<T, N>) -> Array<T, Sum<U, N>>
+    where
+        N: ArraySize,
+        U: Add<N>,
+        Sum<U, N>: ArraySize,
+    {
+        let mut items = self.into_iter().chain(other);
+        Array::from_fn(|_| items.next().unwrap())
+    }
+
+    #[cfg(not(feature = "rattle"))]
     /// Splits `self` at index `N` in two arrays.
     ///
     /// New arrays hold the original memory from `self`.
@@ -277,6 +296,24 @@ where
         }
     }
 
+    #[cfg(feature = "rattle")]
+    /// Splits `self` at index `N` in two arrays.
+    ///
+    /// New arrays hold the original memory from `self`.
+    #[inline]
+    pub fn split<N>(self) -> SplitResult<T, U, N>
+    where
+        U: Sub<N>,
+        N: ArraySize,
+        Diff<U, N>: ArraySize,
+    {
+        let mut items = self.into_iter();
+        let head = Array::from_fn(|_| items.next().unwrap());
+        let tail = Array::from_fn(|_| items.next().unwrap());
+        (head, tail)
+    }
+
+    #[cfg(not(feature = "rattle"))]
     /// Splits `&self` at index `N` in two array references.
     #[inline]
     pub fn split_ref<N>(&self) -> SplitRefResult<'_, T, U, N>
@@ -293,6 +330,20 @@ where
         }
     }
 
+    #[cfg(feature = "rattle")]
+    /// Splits `&self` at index `N` in two array references.
+    #[inline]
+    pub fn split_ref<N>(&self) -> SplitRefResult<'_, T, U, N>
+    where
+        U: Sub<N>,
+        N: ArraySize,
+        Diff<U, N>: ArraySize,
+    {
+        let (head, tail) = self.as_slice().split_at(N::r2r_len());
+        (Array::slice_as_array(head).unwrap(), Array::slice_as_array(tail).unwrap())
+    }
+
+    #[cfg(not(feature = "rattle"))]
     /// Splits `&mut self` at index `N` in two mutable array references.
     #[inline]
     pub fn split_ref_mut<N>(&mut self) -> SplitRefMutResult<'_, T, U, N>
@@ -307,6 +358,19 @@ where
             let tail = &mut *array_ptr.add(N::to_usize()).cast();
             (head, tail)
         }
+    }
+
+    #[cfg(feature = "rattle")]
+    /// Splits `&mut self` at index `N` in two mutable array references.
+    #[inline]
+    pub fn split_ref_mut<N>(&mut self) -> SplitRefMutResult<'_, T, U, N>
+    where
+        U: Sub<N>,
+        N: ArraySize,
+        Diff<U, N>: ArraySize,
+    {
+        let (head, tail) = self.as_mut_slice().split_at_mut(N::r2r_len());
+        (Array::slice_as_mut_array(head).unwrap(), Array::slice_as_mut_array(tail).unwrap())
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -333,13 +397,9 @@ where
     #[inline]
     #[must_use]
     pub fn slice_as_array(slice: &[T]) -> Option<&Self> {
-        if slice.len() == U::to_usize() {
-            // SAFETY: `Self` is ensured to be layout-identical to `[T; U::USIZE]`, and immediately
-            // above we validated that `slice` is also layout-identical to `[T; U::USIZE]`,
-            // therefore the cast is valid.
-            unsafe { Some(&*slice.as_ptr().cast()) }
-        } else {
-            None
+        match U::r2r_of_ref(slice) {
+            Some(all) => Some(Self::cast_from_core(all)),
+            None => None,
         }
     }
 
@@ -369,13 +429,9 @@ where
     #[inline]
     #[must_use]
     pub fn slice_as_mut_array(slice: &mut [T]) -> Option<&mut Self> {
-        if slice.len() == U::to_usize() {
-            // SAFETY: `Self` is ensured to be layout-identical to `[T; U::USIZE]`, and immediately
-            // above we validated that `slice` is also layout-identical to `[T; U::USIZE]`,
-            // therefore the cast is valid.
-            unsafe { Some(&mut *slice.as_mut_ptr().cast()) }
-        } else {
-            None
+        match U::r2r_of_mut(slice) {
+            Some(all) => Some(Self::cast_from_core_mut(all)),
+            None => None,
         }
     }
 
@@ -413,18 +469,8 @@ where
     #[inline]
     pub fn slice_as_chunks(buf: &[T]) -> (&[Self], &[T]) {
         assert!(U::to_usize() != 0, "chunk size must be non-zero");
-        // Arithmetic safety: we have checked that `N::USIZE` is not zero, thus
-        // division always returns correct result. `tail_pos` can not be bigger than `buf.len()`,
-        // thus overflow on multiplication and underflow on substraction are impossible.
-        let chunks_len = buf.len() / U::to_usize();
-        let tail_pos = U::to_usize() * chunks_len;
-        let tail_len = buf.len() - tail_pos;
-        unsafe {
-            let ptr = buf.as_ptr();
-            let chunks = slice::from_raw_parts(ptr.cast(), chunks_len);
-            let tail = slice::from_raw_parts(ptr.add(tail_pos), tail_len);
-            (chunks, tail)
-        }
+        let (whole, rest) = U::r2r_chunks(buf);
+        (Self::cast_slice_from_core(whole), rest)
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -461,18 +507,8 @@ where
     #[inline]
     pub fn slice_as_chunks_mut(buf: &mut [T]) -> (&mut [Self], &mut [T]) {
         assert!(U::to_usize() != 0, "chunk size must be non-zero");
-        // Arithmetic safety: we have checked that `N::USIZE` is not zero, thus
-        // division always returns correct result. `tail_pos` can not be bigger than `buf.len()`,
-        // thus overflow on multiplication and underflow on substraction are impossible.
-        let chunks_len = buf.len() / U::to_usize();
-        let tail_pos = U::to_usize() * chunks_len;
-        let tail_len = buf.len() - tail_pos;
-        unsafe {
-            let ptr = buf.as_mut_ptr();
-            let chunks = slice::from_raw_parts_mut(ptr.cast(), chunks_len);
-            let tail = slice::from_raw_parts_mut(ptr.add(tail_pos), tail_len);
-            (chunks, tail)
-        }
+        let (whole, rest) = U::r2r_chunks_mut(buf);
+        (Self::cast_slice_from_core_mut(whole), rest)
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -500,14 +536,7 @@ where
     /// - if the length calculation for the flattened slice overflows
     #[inline]
     pub fn slice_as_flattened(slice: &[Self]) -> &[T] {
-        let len = slice
-            .len()
-            .checked_mul(U::to_usize())
-            .expect("slice len overflow");
-
-        // SAFETY: `[T]` is layout-identical to `Array<T, U>`, which is a `repr(transparent)`
-        // newtype for `[T; N]`.
-        unsafe { slice::from_raw_parts(slice.as_ptr().cast(), len) }
+        U::r2r_flat(Self::cast_slice_to_core(slice))
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -535,14 +564,7 @@ where
     /// - if the length calculation for the flattened slice overflows
     #[inline]
     pub fn slice_as_flattened_mut(slice: &mut [Self]) -> &mut [T] {
-        let len = slice
-            .len()
-            .checked_mul(U::to_usize())
-            .expect("slice len overflow");
-
-        // SAFETY: `[T]` is layout-identical to `Array<T, U>`, which is a `repr(transparent)`
-        // newtype for `[T; N]`.
-        unsafe { slice::from_raw_parts_mut(slice.as_mut_ptr().cast(), len) }
+        U::r2r_flat_mut(Self::cast_slice_to_core_mut(slice))
     }
 }
 
@@ -773,43 +795,58 @@ where
     /// Cast a reference to a core array to an [`Array`] reference.
     #[inline]
     pub const fn cast_from_core(array_ref: &U::ArrayType<T>) -> &Self {
-        // SAFETY: `Self` is a `repr(transparent)` newtype for `[T; N]`
-        unsafe { &*(array_ref as *const U::ArrayType<T>).cast() }
+        // sarma: wrap
+        let _r2r_empty: [Array<T,U>; 0];
+        unsafe { &*(array_ref as *const U::ArrayType<T> as *const Array<T,U>) }
     }
 
     /// Cast a mutable reference to a core array to an [`Array`] reference.
     #[inline]
     pub const fn cast_from_core_mut(array_ref: &mut U::ArrayType<T>) -> &mut Self {
-        // SAFETY: `Self` is a `repr(transparent)` newtype for `[T; N]`
-        unsafe { &mut *(array_ref as *mut U::ArrayType<T>).cast() }
+        // sarma: wrap_mut
+        let _r2r_empty: [Array<T,U>; 0];
+        unsafe { &mut *(array_ref as *mut U::ArrayType<T> as *mut Array<T,U>) }
     }
 
     /// Transform slice to slice of core array type.
     #[inline]
     pub const fn cast_slice_from_core(slice: &[U::ArrayType<T>]) -> &[Self] {
-        // SAFETY: `Self` is a `repr(transparent)` newtype for `[T; N]`
-        unsafe { slice::from_raw_parts(slice.as_ptr().cast(), slice.len()) }
+        // sarma: wrap_all
+        let _r2r_empty: [Array<T,U>; 0];
+        let len = slice.len();
+        let start = slice.as_ptr();
+        unsafe { core::slice::from_raw_parts(start as *const Array<T,U>, len) }
     }
 
     /// Transform mutable slice to mutable slice of core array type.
     #[inline]
     pub const fn cast_slice_from_core_mut(slice: &mut [U::ArrayType<T>]) -> &mut [Self] {
-        // SAFETY: `Self` is a `repr(transparent)` newtype for `[T; N]`
-        unsafe { slice::from_raw_parts_mut(slice.as_mut_ptr().cast(), slice.len()) }
+        // sarma: wrap_all_mut
+        let _r2r_empty: [Array<T,U>; 0];
+        let len = slice.len();
+        let start = slice.as_mut_ptr();
+        unsafe { core::slice::from_raw_parts_mut(start as *mut Array<T,U>, len) }
     }
 
     /// Transform slice to slice of core array type.
     #[inline]
     pub const fn cast_slice_to_core(slice: &[Self]) -> &[U::ArrayType<T>] {
-        // SAFETY: `Self` is a `repr(transparent)` newtype for `[T; N]`
-        unsafe { slice::from_raw_parts(slice.as_ptr().cast(), slice.len()) }
+        // sarma: open_all
+        let _r2r_empty: [Array<T,U>; 0];
+        let len = slice.len();
+        let start = slice.as_ptr();
+        unsafe { core::slice::from_raw_parts(start as *const U::ArrayType<T>, len) }
     }
 
     /// Transform mutable slice to mutable slice of core array type.
     #[inline]
     pub const fn cast_slice_to_core_mut(slice: &mut [Self]) -> &mut [U::ArrayType<T>] {
-        // SAFETY: `Self` is a `repr(transparent)` newtype for `[T; N]`
-        unsafe { slice::from_raw_parts_mut(slice.as_mut_ptr().cast(), slice.len()) }
+        // sarma: open_all_mut
+        let _r2r_empty: [Array<T,U>; 0];
+        let _r2r_empty_part: [U::ArrayType<T>; 0];
+        let len = slice.len();
+        let start = slice.as_mut_ptr();
+        unsafe { core::slice::from_raw_parts_mut(start as *mut U::ArrayType<T>, len) }
     }
 }
 
@@ -817,6 +854,7 @@ impl<T, U> Array<MaybeUninit<T>, U>
 where
     U: ArraySize,
 {
+    #[cfg(not(feature = "rattle"))]
     /// Create an uninitialized array of [`MaybeUninit`]s for the given type.
     #[must_use]
     pub const fn uninit() -> Array<MaybeUninit<T>, U> {
@@ -832,6 +870,14 @@ where
         Self(unsafe { MaybeUninit::uninit().assume_init() })
     }
 
+    #[cfg(feature = "rattle")]
+    /// Create an uninitialized array of [`MaybeUninit`]s for the given type.
+    #[must_use]
+    pub fn uninit() -> Array<MaybeUninit<T>, U> {
+        Array::from_fn(|_| MaybeUninit::uninit())
+    }
+
+    #[cfg(not(all(feature = "rattle", feature = "r2r_kanit")))]
     /// Extract the values from an array of `MaybeUninit` containers.
     ///
     /// # Safety
@@ -879,9 +925,16 @@ impl<T, U> AsRef<[T]> for Array<T, U>
 where
     U: ArraySize,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn as_ref(&self) -> &[T] {
         self.0.as_ref()
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn as_ref(&self) -> &[T] {
+        self.as_slice()
     }
 }
 
@@ -910,9 +963,16 @@ impl<T, U> AsMut<[T]> for Array<T, U>
 where
     U: ArraySize,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn as_mut(&mut self) -> &mut [T] {
         self.0.as_mut()
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn as_mut(&mut self) -> &mut [T] {
+        self.as_mut_slice()
     }
 }
 
@@ -931,9 +991,16 @@ impl<T, U> Borrow<[T]> for Array<T, U>
 where
     U: ArraySize,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn borrow(&self) -> &[T] {
         self.0.as_ref()
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn borrow(&self) -> &[T] {
+        self.as_slice()
     }
 }
 
@@ -952,9 +1019,16 @@ impl<T, U> BorrowMut<[T]> for Array<T, U>
 where
     U: ArraySize,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn borrow_mut(&mut self) -> &mut [T] {
         self.0.as_mut()
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn borrow_mut(&mut self) -> &mut [T] {
+        self.as_mut_slice()
     }
 }
 
@@ -974,9 +1048,16 @@ where
     T: Clone,
     U: ArraySize,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn clone(&self) -> Self {
         Self::from_fn(|n| self.0.as_ref()[n].clone())
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn clone(&self) -> Self {
+        Self::from_fn(|n| self.as_slice()[n].clone())
     }
 }
 
@@ -993,8 +1074,14 @@ where
     T: Debug,
     U: ArraySize,
 {
+    #[cfg(not(feature = "rattle"))]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_tuple("Array").field(&self.0.as_ref()).finish()
+    }
+
+    #[cfg(feature = "rattle")]
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("Array").field(&self.as_slice()).finish()
     }
 }
 
@@ -1015,9 +1102,16 @@ where
 {
     type Target = [T];
 
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn deref(&self) -> &[T] {
         self.0.as_ref()
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn deref(&self) -> &[T] {
+        self.as_slice()
     }
 }
 
@@ -1025,9 +1119,16 @@ impl<T, U> DerefMut for Array<T, U>
 where
     U: ArraySize,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn deref_mut(&mut self) -> &mut [T] {
         self.0.as_mut()
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn deref_mut(&mut self) -> &mut [T] {
+        self.as_mut_slice()
     }
 }
 
@@ -1155,9 +1256,16 @@ where
     T: Hash,
     U: ArraySize,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn hash<H: Hasher>(&self, state: &mut H) {
         self.0.as_ref().hash(state);
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.as_slice().hash(state);
     }
 }
 
@@ -1192,9 +1300,16 @@ where
     T: PartialEq,
     U: ArraySize,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn eq(&self, other: &Self) -> bool {
         self.0.as_ref().eq(other.0.as_ref())
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn eq(&self, other: &Self) -> bool {
+        self.as_slice().eq(other.as_slice())
     }
 }
 
@@ -1227,9 +1342,16 @@ where
     T: PartialOrd,
     U: ArraySize,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         self.0.as_ref().partial_cmp(other.0.as_ref())
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        self.as_slice().partial_cmp(other.as_slice())
     }
 }
 
@@ -1238,19 +1360,38 @@ where
     T: Ord,
     U: ArraySize,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn cmp(&self, other: &Self) -> Ordering {
         self.0.as_ref().cmp(other.0.as_ref())
     }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.as_slice().cmp(other.as_slice())
+    }
 }
 
+#[cfg(not(feature = "rattle"))]
 /// SAFETY: `Array` is a `repr(transparent)` newtype for `[T; N]`, so as long as `T: Send` it should
 /// also be `Send`.
 unsafe impl<T, U: ArraySize> Send for Array<T, U> where T: Send {}
 
+#[cfg(feature = "rattle")]
+/// SAFETY: `Array` is a `repr(transparent)` newtype for `[T; N]`, so as long as `T: Send` it should
+/// also be `Send`.
+unsafe impl<T, U: ArraySize> Send for Array<T, U> where T: Send, U::ArrayType<T>: Send {}
+
+#[cfg(not(feature = "rattle"))]
 /// SAFETY: `Array` is a `repr(transparent)` newtype for `[T; N]`, so as long as `T: Sync` it should
 /// also be `Sync`.
 unsafe impl<T, U: ArraySize> Sync for Array<T, U> where T: Sync {}
+
+#[cfg(feature = "rattle")]
+/// SAFETY: `Array` is a `repr(transparent)` newtype for `[T; N]`, so as long as `T: Sync` it should
+/// also be `Sync`.
+unsafe impl<T, U: ArraySize> Sync for Array<T, U> where T: Sync, U::ArrayType<T>: Sync {}
 
 impl<'a, T, U> TryFrom<&'a [T]> for &'a Array<T, U>
 where
@@ -1258,6 +1399,7 @@ where
 {
     type Error = TryFromSliceError;
 
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn try_from(slice: &'a [T]) -> Result<Self, TryFromSliceError> {
         check_slice_length::<T, U>(slice)?;
@@ -1265,6 +1407,13 @@ where
         // SAFETY: `Array<T, U>` is a `repr(transparent)` newtype for a core
         // array with length checked above.
         Ok(unsafe { &*slice.as_ptr().cast() })
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn try_from(slice: &'a [T]) -> Result<Self, TryFromSliceError> {
+        check_slice_length :: < T , U > (slice)?;
+        Ok(Array::slice_as_array(slice).unwrap())
     }
 }
 
@@ -1274,6 +1423,7 @@ where
 {
     type Error = TryFromSliceError;
 
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn try_from(slice: &'a mut [T]) -> Result<Self, TryFromSliceError> {
         check_slice_length::<T, U>(slice)?;
@@ -1281,6 +1431,13 @@ where
         // SAFETY: `Array<T, U>` is a `repr(transparent)` newtype for a core
         // array with length checked above.
         Ok(unsafe { &mut *slice.as_mut_ptr().cast() })
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn try_from(slice: &'a mut [T]) -> Result<Self, TryFromSliceError> {
+        check_slice_length :: < T , U > (slice)?;
+        Ok(Array::slice_as_mut_array(slice).unwrap())
     }
 }
 
@@ -1500,9 +1657,16 @@ where
     T: Zeroize,
     U: ArraySize,
 {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn zeroize(&mut self) {
         self.0.as_mut().iter_mut().zeroize();
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn zeroize(&mut self) {
+        self.as_mut_slice().iter_mut().zeroize();
     }
 }
 

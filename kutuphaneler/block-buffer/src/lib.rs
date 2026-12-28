@@ -90,13 +90,22 @@ impl fmt::Display for Error {
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 /// Buffer for block processing of data.
 pub struct BlockBuffer<BS: BlockSizes, K: BufferKind> {
     buffer: MaybeUninit<Array<u8, BS>>,
     pos: K::Pos,
 }
 
+#[cfg(feature = "rattle")]
+/// Buffer for block processing of data.
+pub struct BlockBuffer<BS: BlockSizes + hybrid_array::ArraySize, K: BufferKind> {
+    buffer: Array<u8, BS>,
+    pos: K::Pos,
+}
+
 impl<BS: BlockSizes, K: BufferKind> Default for BlockBuffer<BS, K> {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn default() -> Self {
         let mut buffer = MaybeUninit::uninit();
@@ -104,14 +113,32 @@ impl<BS: BlockSizes, K: BufferKind> Default for BlockBuffer<BS, K> {
         K::set_pos(&mut buffer, &mut pos, 0);
         Self { buffer, pos }
     }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn default() -> Self {
+        let mut buffer = <Array<u8, BS>>::default();
+        let mut pos = Default::default();
+        K::set_pos::<BS>(&mut buffer, &mut pos, 0);
+        Self { buffer, pos }
+    }
 }
 
 impl<BS: BlockSizes, K: BufferKind> Clone for BlockBuffer<BS, K> {
+    #[cfg(not(feature = "rattle"))]
     #[inline]
     fn clone(&self) -> Self {
         // SAFETY: `BlockBuffer` does not implement `Drop` (i.e. it could be a `Copy` type),
         // so we can safely clone it using `ptr::read`.
         unsafe { ptr::read(self) }
+    }
+
+    #[cfg(feature = "rattle")]
+    #[inline]
+    fn clone(&self) -> Self {
+        // SAFETY: `BlockBuffer` does not implement `Drop` (i.e. it could be a `Copy` type),
+        // so we can safely clone it using `ptr::read`.
+        unsafe { Self { buffer: self.buffer.clone(), pos: self.pos.clone() } }
     }
 }
 
@@ -154,6 +181,7 @@ impl<BS: BlockSizes, K: BufferKind> BlockBuffer<BS, K> {
         Ok(res)
     }
 
+    #[cfg(not(feature = "rattle"))]
     /// Digest data in `input` in blocks of size `BlockSize` using
     /// the `compress` function, which accepts slice of blocks.
     #[inline]
@@ -212,6 +240,63 @@ impl<BS: BlockSizes, K: BufferKind> BlockBuffer<BS, K> {
         }
     }
 
+    #[cfg(feature = "rattle")]
+    /// Digest data in `input` in blocks of size `BlockSize` using
+    /// the `compress` function, which accepts slice of blocks.
+    #[inline]
+    pub fn digest_blocks(&mut self, mut input: &[u8], mut compress: impl FnMut(&[Array<u8, BS>])) {
+        let pos = self.get_pos();
+        // using `self.remaining()` for some reason
+        // prevents panic elimination
+        let rem = self.size() - pos;
+        let n = input.len();
+        // Note that checking condition `pos + n < BlockSize` is
+        // equivalent to checking `n < rem`, where `rem` is equal
+        // to `BlockSize - pos`. Using the latter allows us to work
+        // around compiler accounting for possible overflow of
+        // `pos + n` which results in it inserting unreachable
+        // panic branches. Using `unreachable_unchecked` in `get_pos`
+        // we convince compiler that `BlockSize - pos` never underflows.
+        if K::invariant(n, rem) {
+            // SAFETY: we have checked that length of `input` is smaller than
+            // number of remaining bytes in `buffer`, so we can safely write data
+            // into them and update cursor position.
+            unsafe {
+                self.buffer[pos..][..input.len()].copy_from_slice(&input[..]);
+                self.set_pos_unchecked(pos + input.len());
+            }
+            return;
+        }
+        if pos != 0 {
+            let (left, right) = input.split_at(rem);
+            input = right;
+
+            let g = ResetGuard(self);
+            let buf = &mut g.0.buffer;
+            // SAFETY: length of `left` is equal to number of remaining bytes in `buffer`,
+            // so we can copy data into it and process `buffer` as fully initialized block.
+            // Note that this code can temporarily break the eager buffer invariant,
+            // but we reset the buffer immediately after `compress` using `Drop` impl of
+            // `ResetGuard`, so this code is safe even if `compress` panics.
+            let block = unsafe {
+                buf[pos..][..left.len()].copy_from_slice(&left[..]);
+                &*buf
+            };
+            compress(slice::from_ref(block));
+        }
+
+        let (blocks, leftover) = K::split_blocks::<BS>(input);
+        if !blocks.is_empty() {
+            compress(blocks);
+        }
+
+        // SAFETY: `leftover` is always smaller than block size,
+        // so it satisfies the method's safety requirements for all buffer kinds
+        unsafe {
+            self.set_data_unchecked(leftover);
+        }
+    }
+
     /// Reset buffer by setting cursor position to zero.
     #[inline(always)]
     pub fn reset(&mut self) {
@@ -231,6 +316,7 @@ impl<BS: BlockSizes, K: BufferKind> BlockBuffer<BS, K> {
         res
     }
 
+    #[cfg(not(feature = "rattle"))]
     /// Return current cursor position.
     #[inline(always)]
     pub fn get_pos(&self) -> usize {
@@ -247,6 +333,24 @@ impl<BS: BlockSizes, K: BufferKind> BlockBuffer<BS, K> {
         pos
     }
 
+    #[cfg(feature = "rattle")]
+    /// Return current cursor position.
+    #[inline(always)]
+    pub fn get_pos(&self) -> usize {
+        // SAFETY: lazy buffers read `self.pos` which is always safe, while eager buffers
+        // read last byte of `self.buffer` which is properly initialized at this point
+        let pos = unsafe { K::get_pos::<BS>(&self.buffer, &self.pos) };
+        if !K::invariant(pos, BS::to_usize()) {
+            debug_assert!(false);
+            // SAFETY: `pos` never breaks the invariant
+            unsafe {
+                unreachable!();
+            }
+        }
+        pos
+    }
+
+    #[cfg(not(feature = "rattle"))]
     /// Return slice of data stored inside the buffer.
     #[inline(always)]
     pub fn get_data(&self) -> &[u8] {
@@ -255,6 +359,16 @@ impl<BS: BlockSizes, K: BufferKind> BlockBuffer<BS, K> {
         unsafe { slice::from_raw_parts(self.buffer.as_ptr().cast(), self.get_pos()) }
     }
 
+    #[cfg(feature = "rattle")]
+    /// Return slice of data stored inside the buffer.
+    #[inline(always)]
+    pub fn get_data(&self) -> &[u8] {
+        // SAFETY: the `buffer` field is properly initialized up to `self.get_pos()`.
+        // `get_pos` never returns position bigger than buffer size.
+        unsafe { &self.buffer[..self.get_pos()] }
+    }
+
+    #[cfg(not(feature = "rattle"))]
     /// Set buffer content and cursor position.
     ///
     /// # Panics
@@ -263,6 +377,22 @@ impl<BS: BlockSizes, K: BufferKind> BlockBuffer<BS, K> {
     pub fn set(&mut self, buf: Array<u8, BS>, pos: usize) {
         assert!(K::invariant(pos, BS::to_usize()));
         self.buffer = MaybeUninit::new(buf);
+        // SAFETY: we have asserted that `pos` satisfies the invariant and
+        // the `buffer` field is fully initialized
+        unsafe {
+            self.set_pos_unchecked(pos);
+        }
+    }
+
+    #[cfg(feature = "rattle")]
+    /// Set buffer content and cursor position.
+    ///
+    /// # Panics
+    /// If `pos` is bigger or equal to block size.
+    #[inline]
+    pub fn set(&mut self, buf: Array<u8, BS>, pos: usize) {
+        assert!(K::invariant(pos, BS::to_usize()));
+        self.buffer = buf;
         // SAFETY: we have asserted that `pos` satisfies the invariant and
         // the `buffer` field is fully initialized
         unsafe {
@@ -282,6 +412,7 @@ impl<BS: BlockSizes, K: BufferKind> BlockBuffer<BS, K> {
         self.size() - self.get_pos()
     }
 
+    #[cfg(not(feature = "rattle"))]
     /// Set buffer position.
     ///
     /// # Safety
@@ -296,6 +427,22 @@ impl<BS: BlockSizes, K: BufferKind> BlockBuffer<BS, K> {
         K::set_pos(&mut self.buffer, &mut self.pos, pos);
     }
 
+    #[cfg(feature = "rattle")]
+    /// Set buffer position.
+    ///
+    /// # Safety
+    /// Bytes in the range of `0..pos` in the `buffer` field must be properly initialized.
+    ///
+    /// `pos` must satisfy invariant of buffer kind, i.e. for eager hashes it must be
+    /// strictly smaller than block size and for lazy hashes it must be smaller or equal
+    /// to block size.
+    #[inline(always)]
+    unsafe fn set_pos_unchecked(&mut self, pos: usize) {
+        debug_assert!(K::invariant(pos, BS::to_usize()));
+        K::set_pos::<BS>(&mut self.buffer, &mut self.pos, pos);
+    }
+
+    #[cfg(not(feature = "rattle"))]
     /// Set buffer data.
     ///
     /// # Safety
@@ -308,6 +455,21 @@ impl<BS: BlockSizes, K: BufferKind> BlockBuffer<BS, K> {
             self.set_pos_unchecked(buf.len());
             let dst_ptr: *mut u8 = self.buffer.as_mut_ptr().cast();
             ptr::copy_nonoverlapping(buf.as_ptr(), dst_ptr, buf.len());
+        }
+    }
+
+    #[cfg(feature = "rattle")]
+    /// Set buffer data.
+    ///
+    /// # Safety
+    /// Length of `buf` must satisfy invariant of buffer kind, i.e. for eager hashes it must be
+    /// strictly smaller than block size and for lazy hashes it must be smaller or equal
+    /// to block size.
+    #[inline(always)]
+    unsafe fn set_data_unchecked(&mut self, buf: &[u8]) {
+        unsafe {
+            self.set_pos_unchecked(buf.len());
+            self.buffer[..buf.len()].copy_from_slice(&buf[..]);
         }
     }
 }
@@ -358,6 +520,7 @@ where
 }
 
 impl<BS: BlockSizes> BlockBuffer<BS, Eager> {
+    #[cfg(not(feature = "rattle"))]
     /// Compress remaining data after padding it with `delim`, zeros and
     /// the `suffix` bytes. If there is not enough unused space, `compress`
     /// will be called twice.
@@ -390,6 +553,49 @@ impl<BS: BlockSizes> BlockBuffer<BS, Eager> {
             ptr::write(p, delim);
             ptr::write_bytes(p.add(1), 0, pad_len);
             g.0.buffer.assume_init_mut()
+        };
+
+        if pad_len < suffix.len() {
+            compress(buf);
+            buf.fill(0);
+        }
+
+        buf[suffix_dst_pos..].copy_from_slice(suffix);
+        compress(buf);
+    }
+
+    #[cfg(feature = "rattle")]
+    /// Compress remaining data after padding it with `delim`, zeros and
+    /// the `suffix` bytes. If there is not enough unused space, `compress`
+    /// will be called twice.
+    ///
+    /// # Panics
+    /// If suffix length is bigger than block size.
+    #[inline(always)]
+    pub fn digest_pad(
+        &mut self,
+        delim: u8,
+        suffix: &[u8],
+        mut compress: impl FnMut(&Array<u8, BS>),
+    ) {
+        let pos = self.get_pos();
+        let size = self.size();
+        // Number of bytes remaining in the buffer after `delim` is written to it
+        // This never underflows since for eager buffers `size` is always greater than `pos`.
+        let pad_len = size - pos - 1;
+
+        let suffix_dst_pos = size
+            .checked_sub(suffix.len())
+            .expect("suffix must be smaller than buffer block size");
+
+        let g = ResetGuard(self);
+        // SAFETY: we fully initialize the buffer. Note that we may temporarily break
+        // the buffer invariant, but we restore it using `ResetGuard`,
+        // which works even if `compress` panics.
+        let buf = unsafe {
+            g.0.buffer[pos] = delim;
+            g.0.buffer[pos + 1..][..pad_len].fill(0);
+            &mut g.0.buffer
         };
 
         if pad_len < suffix.len() {
@@ -443,8 +649,13 @@ impl<BS: BlockSizes, K: BufferKind> Drop for BlockBuffer<BS, K> {
 #[cfg(feature = "zeroize")]
 impl<BS: BlockSizes, K: BufferKind> ZeroizeOnDrop for BlockBuffer<BS, K> {}
 
+#[cfg(not(feature = "rattle"))]
 /// Resets the referenced buffer on drop.
 struct ResetGuard<'a, BS: BlockSizes, K: BufferKind>(&'a mut BlockBuffer<BS, K>);
+
+#[cfg(feature = "rattle")]
+/// Resets the referenced buffer on drop.
+struct ResetGuard<'a, BS: BlockSizes + hybrid_array::ArraySize, K: BufferKind>(&'a mut BlockBuffer<BS, K>);
 
 impl<BS: BlockSizes, K: BufferKind> Drop for ResetGuard<'_, BS, K> {
     fn drop(&mut self) {

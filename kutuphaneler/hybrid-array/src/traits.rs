@@ -47,16 +47,31 @@ pub unsafe trait ArraySize: Unsigned + Debug {
     ///
     /// This is always defined to be `[T; N]` where `N` is the same as
     /// [`ArraySize::USIZE`][`typenum::Unsigned::USIZE`].
-    type ArrayType<T>: AssocArraySize<Size = Self>
-        + AsRef<[T]>
-        + AsMut<[T]>
-        + Borrow<[T]>
-        + BorrowMut<[T]>
-        + From<Array<T, Self>>
-        + Index<usize>
-        + IndexMut<usize>
-        + Into<Array<T, Self>>
-        + IntoIterator<Item = T>;
+    type ArrayType<T>;
+    #[doc(hidden)]
+    type R2rIter<T>: Iterator<Item = T>;
+    #[doc(hidden)]
+    fn r2r_into_iter<T>(all: Self::ArrayType<T>) -> Self::R2rIter<T>;
+    #[doc(hidden)]
+    fn r2r_as_ref<T>(all: &Self::ArrayType<T>) -> &[T];
+    #[doc(hidden)]
+    fn r2r_as_mut<T>(all: &mut Self::ArrayType<T>) -> &mut [T];
+    #[doc(hidden)]
+    fn r2r_len() -> usize;
+    #[doc(hidden)]
+    fn r2r_of_ref<T>(part: &[T]) -> Option<&Self::ArrayType<T>>;
+    #[doc(hidden)]
+    fn r2r_of_mut<T>(part: &mut [T]) -> Option<&mut Self::ArrayType<T>>;
+    #[doc(hidden)]
+    fn r2r_flat<T>(all: &[Self::ArrayType<T>]) -> &[T];
+    #[doc(hidden)]
+    fn r2r_flat_mut<T>(all: &mut [Self::ArrayType<T>]) -> &mut [T];
+    #[doc(hidden)]
+    fn r2r_chunks<T>(all: &[T]) -> (&[Self::ArrayType<T>], &[T]);
+    #[doc(hidden)]
+    fn r2r_chunks_mut<T>(all: &mut [T]) -> (&mut [Self::ArrayType<T>], &mut [T]);
+    #[doc(hidden)]
+    fn r2r_from_fn<T, F: FnMut(usize) -> T>(f: F) -> Self::ArrayType<T>;
 }
 
 /// Associates an [`ArraySize`] with a given type. Can be used to accept `[T; N]` const generic
@@ -170,6 +185,7 @@ where
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 /// Extension trait for `[T]` providing methods for working with [`Array`].
 pub trait SliceExt<T>: sealed::Sealed {
     /// Get a reference to an array from a slice, if the slice is exactly the size of the array.
@@ -198,6 +214,69 @@ pub trait SliceExt<T>: sealed::Sealed {
     fn as_hybrid_chunks_mut<U: ArraySize>(&mut self) -> (&mut [Array<T, U>], &mut [T]);
 }
 
+#[cfg(feature = "rattle")]
+/// Extension trait for `[T]` providing methods for working with [`Array`].
+pub trait SliceExt<T>: sealed::Sealed {
+    /// Get a reference to an array from a slice, if the slice is exactly the size of the array.
+    ///
+    /// Returns `None` if the slice's length is not exactly equal to the array size.
+    fn as_hybrid_array<'r2r, U: R2rSliceExt<'r2r, T>>(&'r2r self) -> Option<&'r2r U::Out>
+    where
+        T: 'r2r;
+    /// Get a mutable reference to an array from a slice, if the slice is exactly the size of the
+    /// array.
+    ///
+    /// Returns `None` if the slice's length is not exactly equal to the array size.
+    fn as_mut_hybrid_array<'r2r, U: R2rSliceExt<'r2r, T>>(&'r2r mut self) -> Option<&'r2r mut U::Out>
+    where
+        T: 'r2r;
+    /// Splits the shared slice into a slice of `U`-element arrays, starting at the beginning
+    /// of the slice, and a remainder slice with length strictly less than `U`.
+    ///
+    /// # Panics
+    /// If `U` is 0.
+    fn as_hybrid_chunks<'r2r, U: R2rSliceExt<'r2r, T>>(&'r2r self) -> (&'r2r [U::Out], &'r2r [T])
+    where
+        T: 'r2r;
+    /// Splits the exclusive slice into a slice of `U`-element arrays, starting at the beginning
+    /// of the slice, and a remainder slice with length strictly less than `U`.
+    ///
+    /// # Panics
+    /// If `U` is 0.
+    fn as_hybrid_chunks_mut<'r2r, U: R2rSliceExt<'r2r, T>>(&'r2r mut self) -> (&'r2r mut [U::Out], &'r2r mut [T])
+    where
+        T: 'r2r;
+}
+
+/// rust2rattle: `SliceExt`'in genel yöntemlerinin gövdeleri.
+#[cfg(feature = "rattle")]
+#[doc(hidden)]
+pub trait R2rSliceExt<'r2r, T: 'r2r> {
+    type Out: 'r2r;
+    fn as_hybrid_array(all: &'r2r [T]) -> Option<&'r2r Self::Out>;
+    fn as_mut_hybrid_array(all: &'r2r mut [T]) -> Option<&'r2r mut Self::Out>;
+    fn as_hybrid_chunks(all: &'r2r [T]) -> (&'r2r [Self::Out], &'r2r [T]);
+    fn as_hybrid_chunks_mut(all: &'r2r mut [T]) -> (&'r2r mut [Self::Out], &'r2r mut [T]);
+}
+
+#[cfg(feature = "rattle")]
+impl<'r2r, T: 'r2r, R2rU: ArraySize + 'r2r> R2rSliceExt<'r2r, T> for R2rU {
+    type Out = Array<T, R2rU>;
+    fn as_hybrid_array(all: &'r2r [T]) -> Option<&'r2r Array<T, R2rU>> {
+        Array::slice_as_array(all)
+    }
+    fn as_mut_hybrid_array(all: &'r2r mut [T]) -> Option<&'r2r mut Array<T, R2rU>> {
+        Array::slice_as_mut_array(all)
+    }
+    fn as_hybrid_chunks(all: &'r2r [T]) -> (&'r2r [Array<T, R2rU>], &'r2r [T]) {
+        Array::slice_as_chunks(all)
+    }
+    fn as_hybrid_chunks_mut(all: &'r2r mut [T]) -> (&'r2r mut [Array<T, R2rU>], &'r2r mut [T]) {
+        Array::slice_as_chunks_mut(all)
+    }
+}
+
+#[cfg(not(feature = "rattle"))]
 impl<T> SliceExt<T> for [T] {
     fn as_hybrid_array<U: ArraySize>(&self) -> Option<&Array<T, U>> {
         Array::slice_as_array(self)
@@ -213,6 +292,34 @@ impl<T> SliceExt<T> for [T] {
 
     fn as_hybrid_chunks_mut<U: ArraySize>(&mut self) -> (&mut [Array<T, U>], &mut [T]) {
         Array::slice_as_chunks_mut(self)
+    }
+}
+
+#[cfg(feature = "rattle")]
+impl<T> SliceExt<T> for [T] {
+    fn as_hybrid_array<'r2r, U: R2rSliceExt<'r2r, T>>(&'r2r self) -> Option<&'r2r U::Out>
+    where
+        T: 'r2r
+    {
+        U::as_hybrid_array(self)
+    }
+    fn as_mut_hybrid_array<'r2r, U: R2rSliceExt<'r2r, T>>(&'r2r mut self) -> Option<&'r2r mut U::Out>
+    where
+        T: 'r2r
+    {
+        U::as_mut_hybrid_array(self)
+    }
+    fn as_hybrid_chunks<'r2r, U: R2rSliceExt<'r2r, T>>(&'r2r self) -> (&'r2r [U::Out], &'r2r [T])
+    where
+        T: 'r2r
+    {
+        U::as_hybrid_chunks(self)
+    }
+    fn as_hybrid_chunks_mut<'r2r, U: R2rSliceExt<'r2r, T>>(&'r2r mut self) -> (&'r2r mut [U::Out], &'r2r mut [T])
+    where
+        T: 'r2r
+    {
+        U::as_hybrid_chunks_mut(self)
     }
 }
 

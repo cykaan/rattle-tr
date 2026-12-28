@@ -1,8 +1,18 @@
 use super::{Array, BlockSizes, Error};
 use core::fmt;
 
+#[cfg(not(feature = "rattle"))]
 /// Buffer for reading block-generated data.
 pub struct ReadBuffer<BS: BlockSizes> {
+    /// The first byte of the block is used as cursor position.
+    /// `&buffer[usize::from(buffer[0])..]` is interpreted as unread bytes.
+    /// The cursor position is always bigger than zero and smaller than or equal to block size.
+    buffer: Array<u8, BS>,
+}
+
+#[cfg(feature = "rattle")]
+/// Buffer for reading block-generated data.
+pub struct ReadBuffer<BS: BlockSizes + hybrid_array::ArraySize> {
     /// The first byte of the block is used as cursor position.
     /// `&buffer[usize::from(buffer[0])..]` is interpreted as unread bytes.
     /// The cursor position is always bigger than zero and smaller than or equal to block size.
@@ -37,6 +47,7 @@ impl<BS: BlockSizes> Clone for ReadBuffer<BS> {
 }
 
 impl<BS: BlockSizes> ReadBuffer<BS> {
+    #[cfg(not(feature = "rattle"))]
     /// Return current cursor position, i.e. how many bytes were read from the buffer.
     #[inline(always)]
     pub fn get_pos(&self) -> usize {
@@ -46,6 +57,21 @@ impl<BS: BlockSizes> ReadBuffer<BS> {
             // SAFETY: `pos` never breaks the invariant
             unsafe {
                 core::hint::unreachable_unchecked();
+            }
+        }
+        pos as usize
+    }
+
+    #[cfg(feature = "rattle")]
+    /// Return current cursor position, i.e. how many bytes were read from the buffer.
+    #[inline(always)]
+    pub fn get_pos(&self) -> usize {
+        let pos = self.buffer[0];
+        if pos == 0 || pos > BS::to_u8() {
+            debug_assert!(false);
+            // SAFETY: `pos` never breaks the invariant
+            unsafe {
+                unreachable!();
             }
         }
         pos as usize
@@ -189,8 +215,13 @@ impl<BS: BlockSizes> Drop for ReadBuffer<BS> {
 #[cfg(feature = "zeroize")]
 impl<BS: BlockSizes> zeroize::ZeroizeOnDrop for ReadBuffer<BS> {}
 
+#[cfg(not(feature = "rattle"))]
 /// Resets the referenced buffer on drop.
 struct ResetGuard<'a, BS: BlockSizes>(&'a mut ReadBuffer<BS>);
+
+#[cfg(feature = "rattle")]
+/// Resets the referenced buffer on drop.
+struct ResetGuard<'a, BS: BlockSizes + hybrid_array::ArraySize>(&'a mut ReadBuffer<BS>);
 
 impl<BS: BlockSizes> Drop for ResetGuard<'_, BS> {
     fn drop(&mut self) {

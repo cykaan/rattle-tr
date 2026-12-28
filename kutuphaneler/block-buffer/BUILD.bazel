@@ -1,11 +1,12 @@
 # block-buffer'nin Rattle derlemesi (bkz. BENIOKU.md). Kriptografi zinciri: typenum → hybrid-array → crypto-common,
-# block-buffer → digest → sha2. Kanıtlı derleme henüz yok.
+# block-buffer → digest → sha2.
 
 load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 
 rattle_library(
     name = "block_buffer",
     const_eval = True,
+    crate_features = ["rattle"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
@@ -15,4 +16,17 @@ rattle_library(
     ],
 )
 
-# Kanıtlı derleme yok (henüz): Rattle'ın kanıt üreticisi hybrid-array'in `Array(U::ArrayType<T>)` alanını (genel ilişkili tip) desteklemiyor.
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez). yerel-rattle.py --kanit ile geçti.
+rattle_library(
+    name = "block_buffer.kanitli",
+    const_eval = True,
+    crate_features = [
+        "rattle",
+    ],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//hybrid-array:hybrid_array.kanitli",
+    ],
+)
