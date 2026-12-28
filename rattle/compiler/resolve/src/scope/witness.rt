@@ -26,8 +26,9 @@ use types::{Goal, Head, Lifetime, Part, Ty, UnknownKind};
 use walk::{Postorder, Preorder, Step};
 
 /// Once normalizing has made so many types, a projection that needs a second impl stays as it is.
-/// The number is fixed, since a header mustn't vary with the search depth.
-const MAX_TYPES_BEFORE_SEARCH: u32 = 1024;
+/// The number is fixed, since a header mustn't vary with the search depth. Comparing numbers that are
+/// types can make thousands, and an alias has to give what the type does when it is written out.
+const MAX_TYPES_BEFORE_SEARCH: u32 = 65536;
 
 /// What normalizing replaces a type by.
 #[derive(Clone, Copy)]
@@ -474,7 +475,6 @@ impl<'a> Scope<'a> {
     {
         if self.is_body
             || !matches!(types.head(witness), Head::Impl(_))
-            || self.assumed_bound(types, witness).is_some()
         {
             return None;
         }
@@ -489,6 +489,10 @@ impl<'a> Scope<'a> {
             .search(types, self.reducing(part.shown()))
             .ok()?
             .unwrap_or(part);
+        // In a method of that impl, it is found as for a type that is written there.
+        if self.assumed_bound(types, witness).is_some() {
+            return Some(self.find_fact(types, reduced.shown()).ok()?.witness);
+        }
         let by_impl = self.part_impl(types, whole, index, reduced.shown())?;
         Some(self.search(types, by_impl).ok()??.witness)
     }
