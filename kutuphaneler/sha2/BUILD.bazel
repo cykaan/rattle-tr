@@ -23,4 +23,24 @@ rattle_test(
     proved = False,
 )
 
-# Kanıtlı derleme yok (henüz): Rattle'ın kanıt üreticisi hybrid-array'in `Array(U::ArrayType<T>)` alanını (genel ilişkili tip) desteklemiyor.
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez). yerel-rattle.py --kanit ile geçti.
+rattle_library(
+    name = "sha2.kanitli",
+    const_eval = True,
+    crate_features = [
+        "rattle",
+    ],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//cfg-if:cfg_if.kanitli",
+        "//digest:digest.kanitli",
+    ],
+)
+
+rattle_test(
+    name = "sha2_kanitli_test",
+    size = "large",
+    crate = ":sha2.kanitli",
+)

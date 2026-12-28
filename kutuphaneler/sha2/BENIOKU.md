@@ -12,4 +12,6 @@
 
 Rust'ta sha2'nin kendi 14 testi `rattle` özelliği açıkken de geçiyor. Rattle'da `rattle_testleri`'nin 4 testi geçiyor.
 
-26 Aralık 2026: sayıların değeri sabitten değil işlevden alınır (`N::USIZE` → `N::to_usize()`, `rust2rattle kural tipsayi`); typenum artık tablosuz ve kanıtlı. Kanıtlı derleme, Rattle'ın kanıt üreticisinde genel ilişkili tipli alanı (`Array(U::ArrayType<T>)`) bekliyor.
+26 Aralık 2026: sayıların değeri sabitten değil işlevden alınır (`N::USIZE` → `N::to_usize()`, `rust2rattle kural tipsayi`); typenum artık tablosuz ve kanıtlı.
+
+**Kanıtlandı** (28 Aralık 2026): `sha2.kanitli`, testleriyle ve altındaki zincirin tamamıyla birlikte, tanımsız davranış olmadığını Rattle'ın ispatlayıcısından geçirir. Bu, özetin doğru hesaplandığının kanıtı değildir; doğruluğu testler sınar.

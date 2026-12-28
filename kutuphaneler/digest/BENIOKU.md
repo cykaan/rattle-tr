@@ -10,4 +10,6 @@ Rust'ta derlenen kod değişmedi; değişiklikler yalnız `rattle` özelliği a�
 - `Digest::new_with_prefix` ve `Digest::digest` içinde `update` çağrısı `Update::update(..)` diye açık yazıldı
   (Rattle'da iki trait'e de uyuyordu; Rust'ta anlam aynı).
 
-26 Aralık 2026: sayıların değeri sabitten değil işlevden alınır (`N::USIZE` → `N::to_usize()`, `rust2rattle kural tipsayi`); typenum artık tablosuz ve kanıtlı. Kanıtlı derleme, Rattle'ın kanıt üreticisinde genel ilişkili tipli alanı (`Array(U::ArrayType<T>)`) bekliyor.
+26 Aralık 2026: sayıların değeri sabitten değil işlevden alınır (`N::USIZE` → `N::to_usize()`, `rust2rattle kural tipsayi`); typenum artık tablosuz ve kanıtlı.
+
+**Kanıtlandı** (28 Aralık 2026): `digest.kanitli`, tanımsız davranış olmadığını Rattle'ın ispatlayıcısından geçirir (iç testi yok).
