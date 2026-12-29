@@ -16,4 +16,3 @@ Bilinen sınırlar:
 - **`Unpin`:** yaşam süresi parametresi olan tipte kararı derleyici verir ve sabit olmayan alanlara da bakar; bazı tipler Rust'ta
   `Unpin` iken Rattle'da olmaz. Parametresiz tipte `#[pin]` alanın tipi yaşam süresi anıyorsa (`Pin<Box<dyn Future>>`)
   derleyici "`Unpin` at only some lifetimes" diyerek reddeder.
-- **`#[pin] a: I` ile `b: I::Item` yan yana:** derlenir ve çalışır, kanıtı derleyicinin bir hatasına takılır.
