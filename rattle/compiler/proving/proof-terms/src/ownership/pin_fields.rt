@@ -227,7 +227,11 @@ impl<'a> Builder<'a> {
             self.description(ty),
             self.type_name(ty),
         ];
-        let law = x.apply(x.call("data_pins_fields", &about), &[x.refl(); 4]);
+        let agrees = self.mir_agrees(about[0], ty);
+        let law = x.apply(
+            x.call("data_pins_fields", &about),
+            &[x.refl(), agrees, x.refl(), x.refl()],
+        );
         (
             x.list(&pins),
             x.pair(x.refl(), x.function(&["regions"], law)),
