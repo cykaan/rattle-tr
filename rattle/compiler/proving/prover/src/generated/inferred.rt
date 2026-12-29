@@ -342,7 +342,7 @@ fn read<'a, 't: 'a>(
         own: &levels.own.items,
         levels: levels.of(id),
         written: written(
-            item, source, id, location, has_given, mentioned, contracts, unread,
+            item, source, id, location, has_given, mentioned, contracts, unread, false,
         ),
         declared: reader.declared,
     };

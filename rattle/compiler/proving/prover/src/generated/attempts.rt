@@ -172,6 +172,7 @@ impl<'a> Generator<'a, '_> {
         for ((id, body), solution) in &solved.bodies {
             for goal in goals_of(self.wanted, *id) {
                 let (mut marks, mut listing) = (gate.marks(), Listing::new());
+                let is_split = self.source.splits(&goal.goal);
                 let attempt = Attempt {
                     plan: self.plan,
                     item,
@@ -191,10 +192,12 @@ impl<'a> Generator<'a, '_> {
                         self.mentioned,
                         closures.contracts,
                         closures.unread,
+                        is_split,
                     ),
                     declared: self.declared,
                 };
-                let is_read = goal.function.id() == *id && !goal.function.is_second();
+                let is_read =
+                    goal.function.id() == *id && !goal.function.is_second() && !is_split;
                 let read = closures.proofs.remove(id).filter(|_| is_read);
                 let (proof, may_advise) = match read.map_or_else(|| attempt.prove(), |it| Ok(it)) {
                     Ok((proof, leaves_statements)) => (Ok(proof), leaves_statements),

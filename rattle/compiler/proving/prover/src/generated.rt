@@ -526,6 +526,7 @@ fn written<'a>(
     declared: &'a [String],
     closures: &'a Contracts,
     unread: Option<Unread<'a>>,
+    is_split: bool,
 ) -> Option<Written<'a>> {
     let start = *location?;
     let file_number = source.file_of_body(id, start);
@@ -541,6 +542,7 @@ fn written<'a>(
         declared,
         closures,
         unread,
+        is_split,
     })
 }
 
@@ -708,13 +710,31 @@ fn blame_generator(errors: Vec<Error>, debts: &[Debt], told: &mut Vec<Name>) -> 
     kept
 }
 
+const PAST_LIMIT: &str =
+    "a function whose proof exceeds antt's step or memory limit; split it into smaller ones";
+
+/// The functions whose proofs met that limit, for another try with [`Crate::split_proofs`]. There are none if
+/// they have had it, or if something else is wrong too.
+#[never_panics]
+pub fn met_step_limit(errors: &[Error], already: &[Name]) -> Vec<Name> {
+    let mut found = Vec::new();
+    for error in errors {
+        match error {
+            Error::Unsupported(_, function, what)
+                if *what == PAST_LIMIT && !already.contains(function) => found.push(
+                function.clone(),
+            ),
+            _ => return Vec::new(),
+        }
+    }
+    found
+}
+
 /// What is unsupported, if antt gave up on a proof and found nothing wrong with it.
 #[never_panics]
 fn limit_in(reason: &str) -> Option<&'static str> {
     if reason.contains("step limit") || reason.contains("outgrew the memory limit") {
-        Some(
-            "a function whose proof exceeds antt's step or memory limit; split it into smaller ones",
-        )
+        Some(PAST_LIMIT)
     } else if reason.contains("deep recursion") {
         Some(
             "a function whose proof nests too deeply for antt, as with a constant index of many millions",

@@ -1,0 +1,154 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! The methods of a large type that names no parameter and no lifetime of the function, as a number in types is.
+//!
+//! What such a method needs is the same at any lifetimes. So it can have one lemma, `NAME-always-N`, that holds for
+//! `'static`, and every bound that needs the method cites that. Otherwise each bound of each impl inside shows it
+//! again, and one call can take more steps than antt allows a definition. The lemmas state large constraints, and
+//! most calls take longer with them, so a function gets them only once antt has stopped at that limit.
+
+use super::Need;
+use super::kept::is_method_of_impl;
+use crate::Role;
+use crate::builder::Builder;
+use crate::callees::relaxed::Span;
+use crate::callees::showing::Goal;
+use crate::items::Member;
+use crate::terms::expr::{Expr, count};
+use crate::terms::findings::free_variables;
+use crate::terms::instances::Type;
+use base::{ItemId, ItemIndex};
+use statements::Constraint;
+
+#[derive(Drop)]
+struct Lemma<'a> {
+    /// A list of one constraint.
+    constraints: Expr<'a>,
+    proof: Expr<'a>,
+}
+
+#[derive(Drop)]
+pub(crate) struct Forever<'a> {
+    lemmas: Vec<Lemma<'a>>,
+    /// Those that have been looked for.
+    asked: ItemIndex,
+    /// Whether each has a lemma. There is none while it is being made.
+    found: Vec<Option<usize>>,
+}
+
+impl Forever<'_> {
+    pub(crate) fn new() -> Self {
+        Forever {
+            lemmas: Vec::new(),
+            asked: ItemIndex::new(),
+            found: Vec::new(),
+        }
+    }
+}
+
+impl<'a> Builder<'a> {
+    /// Cites the lemma for this need, if it should have one.
+    pub(super) fn shown_forever(&mut self, need: &Need<'a>) -> Option<Expr<'a>> {
+        let Need::Method(witness, member) = need else {
+            return None;
+        };
+        let is_split = self.written.is_some_and(|it| it.is_split);
+        if !is_split
+            || !self.reused.is_in_call
+            || !is_method_of_impl(need)
+            || !self.may_cite_earlier(need, Span::TheCall)
+        {
+            return None;
+        }
+
+        let (x, what) = (self.exprs, self.meaning_of_need(witness, *member)?);
+        let key = ItemId::from_bits(what.number() as u64);
+        if let Some(position) = self.reused.forever.asked.get(key) {
+            let number = (*self.reused.forever.found.get(position)?)?;
+            return Some(self.cite_forever(number));
+        }
+
+        if !self.is_closed(&[what]) {
+            return None;
+        }
+
+        let position = self.reused.forever.found.len();
+        self.reused.forever.asked.insert(key, position);
+        self.reused.forever.found.push(None);
+        let lemma = self.prove_forever(witness, *member)?;
+        let number = self.reused.forever.lemmas.len();
+        self.reused.forever.lemmas.push(lemma);
+        *self.reused.forever.found.get_mut(position)? = Some(number);
+        Some(self.cite_forever(number))
+    }
+
+    fn prove_forever(&mut self, witness: &Type<'a>, member: Member<'a>) -> Option<Lemma<'a>> {
+        let x = self.exprs;
+        let (mut terms, value, variables) = self.in_own_scope(witness).ok()?;
+        let asked = Constraint::Method(value, member.index, member.declared);
+        let stated = terms
+            .constraint(self.plan.summaries(), &asked, variables.len())
+            .ok()?;
+        let stated = self.unless_refused(self.import(&stated, &variables))?;
+        let bare = self.logic("RattleTyping.Relaxed", "unrelaxed", &[stated]);
+        let how = self.logic("RattleDescriptions.Mode", "at_any_time", &[]);
+        let relaxed = self.logic("RattleDescriptions.Function", "relaxed", &[how, bare]);
+        let constraints = x.list(&[relaxed]);
+
+        let goal = Goal::Method(witness.clone(), member, Span::Throughout(x.list(&[])));
+        let shown = self.show_goal(goal).ok()?;
+        let proof = self.each_shown(&[shown]);
+        self.is_closed(&[constraints, proof])
+            .then_some(Lemma { constraints, proof })
+    }
+
+    /// Whether these read nothing but the function's entry.
+    fn is_closed(&self, terms: &[Expr<'a>]) -> bool {
+        let (x, usual) = (self.exprs, ["entry", "declarations"]);
+        free_variables(x, terms).is_some_and(|all| all
+            .iter()
+            .all(|it| usual.iter().any(|name| *it == x.common(name))))
+    }
+
+    fn cite_forever(&self, number: usize) -> Expr<'a> {
+        let x = self.exprs;
+        let evidence = [
+            self.cite_inner(&format!("always-{number}")),
+            x.number(count(0)),
+            self.identity(),
+            x.library("within_static"),
+        ];
+        self.by_evidence(x.call("from_kept", &evidence))
+    }
+
+    /// Each cites only earlier ones.
+    pub(crate) fn declare_forever(&mut self) {
+        let (x, lemmas) = (self.exprs, std::mem::take(&mut self.reused.forever.lemmas));
+        let kept = self.logic(
+            "RattleChecker.Generics.Evidence",
+            "Kept",
+            &[self.own_givens()],
+        );
+        for (number, it) in lemmas.iter().enumerate() {
+            let about = [self.own_givens(), x.list(&[]), it.constraints];
+            let lemma = self.declare_unread(
+                &format!("shown-always-{number}"),
+                Role::Lemma,
+                self.logic("RattleTyping.Givens", "Shown", &about),
+                it.proof,
+            );
+            let value = x.value(&[
+                ("during", x.list(&[])),
+                ("constraints", it.constraints),
+                ("shown", lemma),
+            ]);
+            self.declare_unread(
+                &format!("always-{number}"),
+                Role::Abbreviation,
+                kept,
+                value,
+            );
+        }
+    }
+}

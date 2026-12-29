@@ -26,6 +26,8 @@ pub struct Crate<'a> {
     numbers: BTreeMap<ItemId, u32>,
     /// A function whose body calls a macro has a second file, in which those calls are replaced.
     bodies: BTreeMap<ItemId, u32>,
+    /// The functions that met antt's step limit in an earlier try, so that their proofs come in more lemmas.
+    split: Vec<Name>,
     ghost has_bodies: { All (λ number. number < length files) (values (entries bodies)) },
 }
 
@@ -50,7 +52,19 @@ impl<'a> Crate<'a> {
             files: Vec::new(),
             numbers: BTreeMap::new(),
             bodies: BTreeMap::new(),
+            split: Vec::new(),
         }
+    }
+
+    /// See [`met_step_limit`](crate::met_step_limit).
+    #[never_panics]
+    pub fn split_proofs(&mut self, functions: &[Name]) {
+        self.split.extend_from_slice(functions);
+    }
+
+    #[never_panics]
+    pub(crate) fn splits(&self, function: &str) -> bool {
+        self.split.iter().any(|it| it.as_str() == function)
     }
 
     /// The root comes first.

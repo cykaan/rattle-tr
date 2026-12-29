@@ -58,6 +58,11 @@ impl<'a> Sources<'a> {
     }
 
     #[never_panics]
+    pub fn split_proofs(&mut self, functions: &[Name]) {
+        self.krate.split_proofs(functions);
+    }
+
+    #[never_panics]
     pub fn krate(&self) -> &Crate<'a> {
         &self.krate
     }

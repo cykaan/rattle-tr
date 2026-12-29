@@ -241,6 +241,11 @@ impl<'a> Builder<'a> {
                 with_rules.push(position);
             } else if let Some((need, span, 0)) = needs.get(position)
                 && ranked_at(&ranked, position).is_none()
+                && let Some(proof) = self.shown_forever(need)
+            {
+                shown.push((position, proof));
+            } else if let Some((need, span, 0)) = needs.get(position)
+                && ranked_at(&ranked, position).is_none()
                 && let Some(proof) = self.shown_earlier(need, *span, position, &mut methods)
             {
                 shown.push((position, proof));

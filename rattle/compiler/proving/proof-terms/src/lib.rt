@@ -67,6 +67,8 @@ pub struct Written<'a> {
     pub closures: &'a Contracts,
     /// Those that should be among them, but aren't yet.
     pub unread: Option<Unread<'a>>,
+    /// Whether antt stopped at its step limit in a try before this one.
+    pub is_split: bool,
 }
 
 impl Written<'_> {

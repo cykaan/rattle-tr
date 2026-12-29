@@ -135,6 +135,7 @@ impl Extent {
 fn is_inferred(name: &str) -> bool {
     name == "witness_of"
         || name == "copy_of_data"
+        || name == "and_as_asked"
         || name.ends_with("-members")
         || name.ends_with("-source")
         || name.ends_with("-Value")

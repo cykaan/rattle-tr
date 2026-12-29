@@ -7,6 +7,7 @@ mod allowances;
 pub(crate) mod defaults;
 mod erasing;
 mod evidence;
+mod forever;
 pub(crate) mod implied;
 pub(crate) mod kept;
 mod lasting;

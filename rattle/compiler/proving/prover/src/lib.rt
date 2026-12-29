@@ -42,6 +42,7 @@ pub use constants::values::Computed;
 pub use contracts::owed::{Written, path_in_impls};
 pub use contracts::{Contracts, Interfaces, reads_bodies};
 pub use error::Error;
+pub use generated::met_step_limit;
 pub use headers::unstated_twins;
 pub use hiding::{Hiding, Taking, assumed_laws};
 pub use layers::{Chain, Layers, all_layers};

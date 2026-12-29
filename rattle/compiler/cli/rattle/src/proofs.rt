@@ -311,13 +311,37 @@ fn given_twice(krate: &str) -> String {
     format!("error: there are two contracts files for `{krate}`")
 }
 
+/// A function whose proof meets antt's step limit gets one more try, with that proof in more lemmas.
 #[unconfined]
 pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     panics_only_if { AnttMayPanic }
 {
+    let mut split = Vec::new();
+    while let Some(more) = prove_with(arguments, &split, pool)? {
+        for function in &more {
+            disk::note(&format!(
+                "the proof of `{}` met antt's step limit, so it is tried again in more lemmas",
+                function.as_str()
+            ))?;
+        }
+        split.extend_from_slice(&more);
+    }
+    Ok(())
+}
+
+/// Gives the functions to split, if that is all that a theorem lacks.
+#[unconfined]
+fn prove_with(
+    arguments: &Arguments<'_>,
+    split: &[Name],
+    pool: &Pool,
+) -> Result<Option<Vec<Name>>, String>
+    panics_only_if { AnttMayPanic }
+{
     // Every proved build runs this with `--tests` too. With no tests there is no harness to read the output.
     if arguments.tests == Tests::Kept && !crate::testing::has_test_code(arguments, pool)? {
-        return disk::write(arguments.output, &[]);
+        disk::write(arguments.output, &[])?;
+        return Ok(None);
     }
 
     let (prover, known) = start(arguments)?;
@@ -340,6 +364,7 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     let mut computed = Computed::new(&mir, session.built_constants());
     computed.interfaces = session.codegen_interfaces().to_vec();
     let mut sources = Sources::new(arguments.crate_name, &session, computed, expansions);
+    sources.split_proofs(split);
     let specs = sources.read_library(&arguments.spec_files, arguments.tests)?;
     let proofs = sources.read_library(&arguments.antt_files, arguments.tests)?;
     let mut inputs = Inputs::new(arguments, &session, &summed, &sources)?;
@@ -378,27 +403,33 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
             },
             arguments.limits.max_type_depth(),
             pool,
-        )
-        .map_err(
-            |errors|
-                panics_only_if { ⊥ }
-            { sources.render(&errors) },
         );
+    let proved = match proved {
+        Ok(proved) => proved,
+        Err(errors) => {
+            let more = prover::met_step_limit(&errors, split);
+            return if more.is_empty() {
+                Err(sources.render(&errors))
+            } else {
+                Ok(Some(more))
+            };
+        }
+    };
 
     // The process is about to exit, so freeing these would only waste time.
     std::mem::forget(sources);
     std::mem::forget((bodies, mir, batches, session));
-    match proved? {
-        Some((theorem, interface)) => write_theorem(
+    if let Some((theorem, interface)) = proved {
+        write_theorem(
             &known,
             arguments.output,
             inputs,
             Ids::new(),
             theorem,
             &interface,
-        ),
-        None => Ok(()),
+        )?;
     }
+    Ok(None)
 }
 
 #[unconfined]

@@ -413,6 +413,7 @@ impl<'a> Builder<'a> {
         if let Some(outline) = self.outline_definition()? {
             definitions.push(outline);
         }
+        self.declare_forever();
         self.declare_reused_bounds();
         self.declare_own_constraints();
         self.drop_unused();
