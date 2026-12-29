@@ -788,13 +788,37 @@ impl Words4 for u64x4_generic {
 impl u32x4<GenericMachine> for u32x4_generic {}
 impl u64x2<GenericMachine> for u64x2_generic {}
 impl u128x1<GenericMachine> for u128x1_generic {}
+#[cfg(not(feature = "rattle"))]
 impl u32x4x2<GenericMachine> for u32x4x2_generic {}
+
+#[cfg(feature = "rattle")]
+impl u32x4x2<<GenericMachine as Machine>::u32x4> for u32x4x2_generic {}
+#[cfg(not(feature = "rattle"))]
 impl u64x2x2<GenericMachine> for u64x2x2_generic {}
+
+#[cfg(feature = "rattle")]
+impl u64x2x2<<GenericMachine as Machine>::u64x2> for u64x2x2_generic {}
 impl u64x4<GenericMachine> for u64x4_generic {}
+#[cfg(not(feature = "rattle"))]
 impl u128x2<GenericMachine> for u128x2_generic {}
+
+#[cfg(feature = "rattle")]
+impl u128x2<<GenericMachine as Machine>::u128x1> for u128x2_generic {}
+#[cfg(not(feature = "rattle"))]
 impl u32x4x4<GenericMachine> for u32x4x4_generic {}
+
+#[cfg(feature = "rattle")]
+impl u32x4x4<<GenericMachine as Machine>::u32x4> for u32x4x4_generic {}
+#[cfg(not(feature = "rattle"))]
 impl u64x2x4<GenericMachine> for u64x2x4_generic {}
+
+#[cfg(feature = "rattle")]
+impl u64x2x4<<GenericMachine as Machine>::u64x2> for u64x2x4_generic {}
+#[cfg(not(feature = "rattle"))]
 impl u128x4<GenericMachine> for u128x4_generic {}
+
+#[cfg(feature = "rattle")]
+impl u128x4<<GenericMachine as Machine>::u128x1> for u128x4_generic {}
 
 /// Rattle karşılığı: `Machine`'in ilişkili tipleri, bu arka ucun somut tipleriyle. `dispatch!` makroları
 /// `Mach::u32x4` gibi yolları bunlara bağlar; böylece gövdeler `Mach: Machine` üzerinden genel kalmaz

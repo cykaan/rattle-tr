@@ -4,6 +4,7 @@ load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 
 rattle_library(
     name = "ppv_lite86",
+    crate_features = ["rattle"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
@@ -17,5 +18,20 @@ rattle_test(
     proved = False,
 )
 
-# Kanıtlı derleme yok: Rattle'ın kanıtlayıcısı `Machine` trait'inin kendine dönen sınırını
-# (`type u32x4: u32x4<Self>`) henüz kullanamıyor ("leads back to that trait").
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez). yerel-rattle.py --kanit ile geçti.
+rattle_library(
+    name = "ppv_lite86.kanitli",
+    crate_features = [
+        "rattle",
+        "r2r_kanit",
+    ],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "ppv_lite86_kanitli_test",
+    size = "large",
+    crate = ":ppv_lite86.kanitli",
+)

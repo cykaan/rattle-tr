@@ -1,7 +1,7 @@
 # ppv-lite86 (Rattle için karşılık)
 
 crates.io'daki [ppv-lite86 0.2.21](https://github.com/cryptocorrosion/cryptocorrosion)'in kopyası; lisansı
-değişmedi (MIT ya da Apache-2.0). rand_chacha'nın ChaCha çekirdeği bunun üstünde çalışır.
+değişmedi (MIT ya da Apache-2.0). Kayıttaki rand_chacha artık buna bağlanmıyor; dışarıdan kullananlar için duruyor.
 
 Asıl sürüm iki şeye dayanıyor ve ikisi de Rattle'da yok: `union` ve zerocopy kütüphanesi. Bu kopyada:
 
@@ -12,7 +12,14 @@ Asıl sürüm iki şeye dayanıyor ve ikisi de Rattle'da yok: `union` ve zerocop
 - **zerocopy yok.** `read_from_bytes`/`write_to` yerine aynı işi yapan küçük fonksiyonlar var; asıl sürüm gibi
   uzunluk 16 değilse paniğe düşer.
 
-Doğrulama: Rattle'da derleniyor, kendi 2 testi geçiyor; rand_chacha'nın 13 testi de bunun üstünde Rattle'da
-geçiyor. Kanıtlı derleme henüz yok: `Machine` trait'inin kendine dönen sınırı (`type u32x4: u32x4<Self>`)
-Rattle'ın kanıtlayıcısında desteklenmiyor. Ayrıca `dispatch!` makroları gövdeyi somut tiplere bağlar
-(`machine_types` modülü), çünkü Rattle aynı ilişkili tipe iki üst trait yoluyla ulaşmayı henüz desteklemiyor.
+- **Kendine dönen sınır açıldı** (`rust2rattle kural dongu`). `trait u32x4x2<M: Machine>` ile
+  `type u32x4x2: u32x4x2<Self>` birbirini gösteriyordu ve kanıtlayıcı bunu kullanamıyordu. Rattle'da bu trait'ler
+  `Machine`'in kendisini değil, ondan aldıkları tek tipi alır: `type u32x4x2: u32x4x2<Self::u32x4>`. Aynı tipler aynı
+  işlemleri sağlar; Rust'taki yazım olduğu gibi durur.
+- **`Machine`'in dört hazır yöntemi** (`unpack`, `vec`, `read_le`, `read_be`) Rattle'da `types::R2rMachine` üst
+  trait'indedir. `M: Machine` üzerinden aynen çağrılırlar; somut `GenericMachine` üzerinden çağıran dosya
+  `R2rMachine`'i de içe aktarır.
+
+Doğrulama: kütüphane ve kendi 2 testi Rattle'da kanıtlı (sözleşmesiz: tanımsız davranış yok), testler geçiyor.
+`dispatch!` makroları gövdeyi somut tiplere bağlar (`machine_types` modülü), çünkü Rattle aynı ilişkili tipe iki üst
+trait yoluyla ulaşmayı henüz desteklemiyor.

@@ -110,6 +110,7 @@ pub trait Swap64 {
     fn swap64(self) -> Self;
 }
 
+#[cfg(not(feature = "rattle"))]
 pub trait u32x4<M: Machine>:
     BitOps32
     + Store<vec128_storage>
@@ -122,15 +123,44 @@ pub trait u32x4<M: Machine>:
     + Into<vec128_storage>
 {
 }
+
+#[cfg(feature = "rattle")]
+pub trait u32x4<M>:
+    BitOps32
+    + Store<vec128_storage>
+    + ArithOps
+    + Vec4<u32>
+    + Words4
+    + LaneWords4
+    + StoreBytes
+    + MultiLane<[u32; 4]>
+    + Into<vec128_storage>
+{
+}
+#[cfg(not(feature = "rattle"))]
 pub trait u64x2<M: Machine>:
     BitOps64 + Store<vec128_storage> + ArithOps + Vec2<u64> + MultiLane<[u64; 2]> + Into<vec128_storage>
 {
 }
+
+#[cfg(feature = "rattle")]
+pub trait u64x2<M>:
+    BitOps64 + Store<vec128_storage> + ArithOps + Vec2<u64> + MultiLane<[u64; 2]> + Into<vec128_storage>
+{
+}
+#[cfg(not(feature = "rattle"))]
 pub trait u128x1<M: Machine>:
     BitOps128 + Store<vec128_storage> + Swap64 + MultiLane<[u128; 1]> + Into<vec128_storage>
 {
 }
 
+#[cfg(feature = "rattle")]
+pub trait u128x1<M>:
+    BitOps128 + Store<vec128_storage> + Swap64 + MultiLane<[u128; 1]> + Into<vec128_storage>
+{
+}
+
+#[cfg(not(feature = "rattle"))]
 pub trait u32x4x2<M: Machine>:
     BitOps32
     + Store<vec256_storage>
@@ -141,6 +171,19 @@ pub trait u32x4x2<M: Machine>:
     + StoreBytes
 {
 }
+
+#[cfg(feature = "rattle")]
+pub trait u32x4x2<M>:
+    BitOps32
+    + Store<vec256_storage>
+    + Vec2<M>
+    + MultiLane<[M; 2]>
+    + ArithOps
+    + Into<vec256_storage>
+    + StoreBytes
+{
+}
+#[cfg(not(feature = "rattle"))]
 pub trait u64x2x2<M: Machine>:
     BitOps64
     + Store<vec256_storage>
@@ -151,6 +194,19 @@ pub trait u64x2x2<M: Machine>:
     + Into<vec256_storage>
 {
 }
+
+#[cfg(feature = "rattle")]
+pub trait u64x2x2<M>:
+    BitOps64
+    + Store<vec256_storage>
+    + Vec2<M>
+    + MultiLane<[M; 2]>
+    + ArithOps
+    + StoreBytes
+    + Into<vec256_storage>
+{
+}
+#[cfg(not(feature = "rattle"))]
 pub trait u64x4<M: Machine>:
     BitOps64
     + Store<vec256_storage>
@@ -162,6 +218,20 @@ pub trait u64x4<M: Machine>:
     + Into<vec256_storage>
 {
 }
+
+#[cfg(feature = "rattle")]
+pub trait u64x4<M>:
+    BitOps64
+    + Store<vec256_storage>
+    + Vec4<u64>
+    + MultiLane<[u64; 4]>
+    + ArithOps
+    + Words4
+    + StoreBytes
+    + Into<vec256_storage>
+{
+}
+#[cfg(not(feature = "rattle"))]
 pub trait u128x2<M: Machine>:
     BitOps128
     + Store<vec256_storage>
@@ -172,6 +242,18 @@ pub trait u128x2<M: Machine>:
 {
 }
 
+#[cfg(feature = "rattle")]
+pub trait u128x2<M>:
+    BitOps128
+    + Store<vec256_storage>
+    + Vec2<M>
+    + MultiLane<[M; 2]>
+    + Swap64
+    + Into<vec256_storage>
+{
+}
+
+#[cfg(not(feature = "rattle"))]
 pub trait u32x4x4<M: Machine>:
     BitOps32
     + Store<vec512_storage>
@@ -185,6 +267,22 @@ pub trait u32x4x4<M: Machine>:
     + StoreBytes
 {
 }
+
+#[cfg(feature = "rattle")]
+pub trait u32x4x4<M>:
+    BitOps32
+    + Store<vec512_storage>
+    + Vec4<M>
+    + Vec4Ext<M>
+    + Vector<[u32; 16]>
+    + MultiLane<[M; 4]>
+    + ArithOps
+    + LaneWords4
+    + Into<vec512_storage>
+    + StoreBytes
+{
+}
+#[cfg(not(feature = "rattle"))]
 pub trait u64x2x4<M: Machine>:
     BitOps64
     + Store<vec512_storage>
@@ -194,12 +292,35 @@ pub trait u64x2x4<M: Machine>:
     + Into<vec512_storage>
 {
 }
+
+#[cfg(feature = "rattle")]
+pub trait u64x2x4<M>:
+    BitOps64
+    + Store<vec512_storage>
+    + Vec4<M>
+    + MultiLane<[M; 4]>
+    + ArithOps
+    + Into<vec512_storage>
+{
+}
 // TODO: Words4
+#[cfg(not(feature = "rattle"))]
 pub trait u128x4<M: Machine>:
     BitOps128
     + Store<vec512_storage>
     + Vec4<M::u128x1>
     + MultiLane<[M::u128x1; 4]>
+    + Swap64
+    + Into<vec512_storage>
+{
+}
+
+#[cfg(feature = "rattle")]
+pub trait u128x4<M>:
+    BitOps128
+    + Store<vec512_storage>
+    + Vec4<M>
+    + MultiLane<[M; 4]>
     + Swap64
     + Into<vec512_storage>
 {
@@ -228,6 +349,7 @@ where
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 pub trait Machine: Sized + Copy {
     type u32x4: u32x4<Self>;
     type u64x2: u64x2<Self>;
@@ -276,6 +398,67 @@ pub trait Machine: Sized + Copy {
     /// environment.
     unsafe fn instance() -> Self;
 }
+
+#[cfg(feature = "rattle")]
+pub trait Machine: Sized + Copy + R2rMachine {
+    type u32x4: u32x4<Self>;
+    type u64x2: u64x2<Self>;
+    type u128x1: u128x1<Self>;
+
+    type u32x4x2: u32x4x2<Self::u32x4>;
+    type u64x2x2: u64x2x2<Self::u64x2>;
+    type u64x4: u64x4<Self>;
+    type u128x2: u128x2<Self::u128x1>;
+
+    type u32x4x4: u32x4x4<Self::u32x4>;
+    type u64x2x4: u64x2x4<Self::u64x2>;
+    type u128x4: u128x4<Self::u128x1>;
+
+    
+
+    
+
+    
+
+    
+
+    /// # Safety
+    /// Caller must ensure the type of Self is appropriate for the hardware of the execution
+    /// environment.
+    unsafe fn instance() -> Self;
+}
+
+/// rust2rattle: `Machine`'in kendi tiplerini anmayan hazır yöntemleri.
+#[cfg(feature = "rattle")]
+pub trait R2rMachine: Sized {
+    #[inline(always)]
+    fn unpack<S, V: Store<S>>(self, s: S) -> V {
+        unsafe { V::unpack(s) }
+    }
+    #[inline(always)]
+    fn vec<V, A>(self, a: A) -> V
+    where
+        V: MultiLane<A>,
+    {
+        V::from_lanes(a)
+    }
+    #[inline(always)]
+    fn read_le<V>(self, input: &[u8]) -> V
+    where
+        V: StoreBytes,
+    {
+        unsafe { V::unsafe_read_le(input) }
+    }
+    #[inline(always)]
+    fn read_be<V>(self, input: &[u8]) -> V
+    where
+        V: StoreBytes,
+    {
+        unsafe { V::unsafe_read_be(input) }
+    }
+}
+#[cfg(feature = "rattle")]
+impl<R2rT: Sized> R2rMachine for R2rT {}
 
 pub trait Store<S> {
     /// # Safety

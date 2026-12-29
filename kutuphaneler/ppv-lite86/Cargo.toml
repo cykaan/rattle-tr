@@ -39,6 +39,7 @@ name = "ppv_lite86"
 path = "src/lib.rs"
 
 [features]
+rattle = []
 default = ["std"]
 no_simd = []
 simd = []
@@ -46,3 +47,7 @@ std = []
 
 [badges.travis-ci]
 repository = "cryptocorrosion/cryptocorrosion"
+
+# rust2rattle: `r2r_rustc`, Rust'taki denetimlerde açılan işaret (Rattle'da kapalı); bkz. rust2rattle `sistem`.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(r2r_rustc)'] }
