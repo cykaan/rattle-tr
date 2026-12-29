@@ -394,13 +394,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) (
         z ←
             call_with_models {found = [ (non_null_type, ptr p) ]} G Z.typing Γ none rest.token a
               (λ _. a.models)
-              (f.reach κ (all_alive Γ) (all_lasting f.dangling κ lasts) has_bounds
+              (f.reach κ (all_alive Γ)
+                (subst (λ all. (i : ℕ) → all_alive Γ ⊑ without_dangling all κ i) (λ i. (d i).7.0)
+                  lasts)
+                has_bounds
                 (named_in_place (callee Z.tables n) receiver ∙ λ i. (d i).5))
               (is_under now) tt rest.extends
               (λ i. (((is_local ∙ ap some λ j. (d j).1.2) i, (d i).3,
                   bind {B = List Typed} (found i) λ one. some [ one ]),
                 same_types i, from_values (spread (sym parameters i) a.values)))
-              (call_goals now f κ (callee Z.tables n) (λ _. a.models) lasts bounds.0 (λ i. (d i).2)
+              (goals_if_lasting now f κ (callee Z.tables n) (λ _. a.models)
+                (subst (AllLast (all_alive Γ)) (λ i. (d i).7.1)
+                  (all_last (without_dangling (callee Z.tables n).dangling κ) f.positions lasts))
+                bounds.0 (λ i. (d i).2)
                 (subst (λ (own : CallClauses). Shows Γ λ π. own.Requires π a.models) clauses
                   required))
         have [ "call" ] [ "alive", "thread", "place", "_", "facts" ] itself

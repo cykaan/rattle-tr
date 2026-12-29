@@ -12,7 +12,8 @@ from RattleChecker.Steps {0} use
     unpin_emptied, with_pin
 from RattleChecker.Tables {0} use
     Kind, Scheme, Tables, a_value, an_address, an_unpin, data_type, drop_info, kind, mut_type,
-    no_frame, opaque_type, pin_mut_info, pinned_info, pinned_with, scalar_info, scheme, with_pinning
+    no_frame, opaque_type, pin_mut_info, pinned_info, pinned_with, scalar_info, scheme, with_dangling,
+    with_pinning
 from RattleChecker.Tests use one_item, refusal, split_at
 from RattleDescriptions.Calls use in_place
 from RattleDescriptions.Heads use covariant
@@ -135,13 +136,16 @@ lent_for_good = refl
 -- ---- Fields
 
 -- The receiver has these variants, and the first field of the first is a `pin` field.
-abbrev with_variants : (variants : List (List Scheme)) → List Step → Option ℕ
-with_variants variants steps =
+abbrev with_variants_in : Tables → (variants : List (List Scheme)) → List Step → Option ℕ
+with_variants_in Q variants steps =
     let it = data_type (opaque_type Mir.non_null [] false) [] variants false in
-    let P = record (tables false) {
+    let P = record Q {
       types = (tables false).types ++ [ it, with_pinning (pinned_with 5 [ (0, 0) ]) it ];
     } in
     refusal 0 (check_method P (λ _. []) (in_place true) [ kind 6 [] ] (counting 1 steps))
+
+abbrev with_variants : (variants : List (List Scheme)) → List Step → Option ℕ
+with_variants = with_variants_in (tables false)
 
 -- It is a struct of two bytes.
 abbrev in_pieces : List Step → Option ℕ
@@ -173,6 +177,27 @@ pin_field_forgotten = refl
 
 pin_field_dropped_twice : in_pieces [ drop_first, drop_first ] ≡ some 2
 pin_field_dropped_twice = refl
+
+-- The function's own lifetime may have ended. The callee takes it, and `marks` are those of its positions
+-- that needn't last.
+abbrev after_its_end : (marks : List ℕ) → List Step → Option ℕ
+after_its_end marks =
+    let its_drop = drop_info (Mir.function 1 []) (scheme 1 []) (scheme 0 []) in
+    with_variants_in (
+        record (tables false) {
+          callees = [ with_dangling marks its_drop ];
+          lifetime_count = 1;
+          dangling = [ 1 ];
+        })
+      [ [ scheme 1 [], scheme 1 [] ] ]
+
+abbrev drop_ended : Step
+drop_ended = with_pin (drop_pin_field (field 0) (drop_call 2 4 0 [ [ 1 ] ]))
+
+only_if_it_may_have_ended :
+    let steps = [ take 3 a_byte (field 1), drop_ended, give_back ] in
+    (after_its_end [ 1 ] steps ≡ none) × (after_its_end [] steps ≡ some 2)
+only_if_it_may_have_ended = (refl, refl)
 
 -- ---- Variants
 

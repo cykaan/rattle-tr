@@ -28,8 +28,8 @@ from RattleChecker.Proofs.Planting {𝓁} use Bare, Has, as_stored, as_value
 from RattleChecker.Proofs.Regions {𝓁} use
     address_local, alive_means, live_of, mir_is, mut_erases, mut_name_is, pin_mut_erases,
     pin_mut_laws, scheme_name_is, type_laws, value_local, within_means
-from RattleChecker.Proofs.Steps.Calls {𝓁} use all_alive_means, meets_bounds, schemes_mean
-from RattleChecker.Proofs.Steps.Drops {𝓁} use only_kind
+from RattleChecker.Proofs.Steps.Calls {𝓁} use meets_bounds, schemes_mean
+from RattleChecker.Proofs.Steps.Drops {𝓁} use lasting_means, only_kind
 from RattleChecker.Proofs.Steps.Moves {𝓁} use erased, loan_ends
 from RattleChecker.Proofs.Steps.Pins.Drops {𝓁} use
     emptied_is_sound, field_drop_is_sound, field_finish_is_sound
@@ -506,7 +506,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             (Mir.call it.result (callee Z.tables it.callee).name [ Mir.copy it.address ])
             stack
     unpinning_with account x it s around Next stack W is_settled holds ((is_there, is_its),
-            ((takes_it, is_alone), ((is_result, is_free_to_set), ((lasts, (bounds, _)), has_them))))
+            ((takes_it, is_alone), ((is_result, is_free_to_set), ((lasts, bounds), has_them))))
           found goal next =
         record {
           it = λ ended. do
@@ -535,7 +535,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                   (moment_of Z s around others [])
                   (all_variables Z.typing (context_of Z s around others []) ended) W.assigned stack
                   it.result it.address (name_of Z W.atoms plain) (around.slots x) m takes_it
-                  (all_alive_means laws W.atoms s it.regions lasts)
+                  (λ i. lasting_means laws W.atoms s f.dangling 0 it.regions lasts i i omega)
                   (meets_bounds laws W.atoms it.regions f bounds) (ap field_names parameters)
                   (value_local laws it.result f.result.type is_result).0 found
                   (λ π facts.

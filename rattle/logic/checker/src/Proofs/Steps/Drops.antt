@@ -99,7 +99,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
       keeps_spare laws s A ((it.address, (non_null_type, ptr p)) ∷ A) it.result _
         (keeps_spare laws s A A it.address (non_null_type, ptr p) (λ _ _. refl) first) second
 
-  lasting_means :
+  pub lasting_means :
       (atoms : Key → ℕ) (s : State) (dangling : List ℕ) (first : ℕ) (regions : List Region)
       → Passes (are_lasting Z.tables s dangling first regions)
       → (i index : ℕ) → first + i ≡ index

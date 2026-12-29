@@ -541,7 +541,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         (s : Stack) (x address : ℕ) (T : Name) (p : Pointer) (m : Model)
         → let Γ = context_at now in
           takes_pinned f.receiver ≡ true
-          → ((i : ℕ) → all_alive Γ ⊑ κ i)
+          → ((i : ℕ) → all_alive Γ ⊑ without_dangling f.dangling κ i)
           → MeetsBounds f κ
           → field_names [ T ] ≡ field_names (map (scheme_name Z.types κ) f.parameters)
           → local_type Z.typing.frame x ≡ some c
