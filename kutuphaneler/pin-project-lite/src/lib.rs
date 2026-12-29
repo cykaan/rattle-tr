@@ -2135,12 +2135,6 @@ macro_rules! __pin_project_make_unpin_impl {
     (@bounds $head:tt $bounds:tt $krate:tt :: __pin_project_make_unpin_bound!($field_ty:ty) $($rest:tt)*) => {
         $crate::__pin_project_make_unpin_impl! { @bounds $head $bounds $($rest)* }
     };
-    // Yaşam süresi olan tipte derleyici kendi çıkarır: elle yazılan koşul yaşam süresi anamıyor.
-    (
-        []
-        [$vis:vis $ident:ident]
-        [$lifetime:lifetime $($impl_generics:tt)*] $($rest:tt)*
-    ) => {};
     (
         []
         [$vis:vis $ident:ident]
@@ -2267,6 +2261,8 @@ pub mod __private {
 #[cfg(test)]
 #[allow(dead_code, missing_docs, unreachable_pub, unused_imports, clippy::all)]
 mod __r2r_tests {
+extern crate std;
+
 use crate::pin_project;
 use core::pin::Pin;
 use core::marker::PhantomData;
@@ -2497,7 +2493,7 @@ fn unpin<T: Unpin>() {}
 fn proper_unpin() {
     unpin::<Struct<(), PhantomPinned>>();
     unpin::<Enum<(), PhantomPinned>>();
-    unpin::<PinRef<'static, PhantomPinned, u8>>();
+    unpin::<PinRef<'static, PhantomPinned, PhantomPinned>>();
 }
 
 pin_project! {
@@ -2608,5 +2604,18 @@ mod enum_replace {
             assert_eq!(c.get(), 2);
         }
     }
+}
+
+pin_project! {
+    /// `#[pin]` alanın tipi yaşam süresi anıyor, tipin kendisinde yaşam süresi yok.
+    struct Boxed<T> {
+        #[pin]
+        inner: Pin<std::boxed::Box<dyn core::future::Future<Output = T> + Send + 'static>>,
+    }
+}
+
+#[test]
+fn unpin_with_lifetimes() {
+    unpin::<Boxed<PhantomPinned>>();
 }
 }
