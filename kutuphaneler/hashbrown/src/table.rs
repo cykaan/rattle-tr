@@ -552,6 +552,7 @@ where
         self.raw.get_bucket(index)
     }
 
+    #[cfg(not(feature = "rattle"))]
     /// Gets a reference to an entry in the table at the given bucket index,
     /// without checking whether the index is in-bounds or occupied.
     ///
@@ -595,6 +596,50 @@ where
         unsafe { self.raw.bucket(index).as_ref() }
     }
 
+    #[cfg(feature = "rattle")]
+    /// Gets a reference to an entry in the table at the given bucket index,
+    /// without checking whether the index is in-bounds or occupied.
+    ///
+    /// For a safe alternative, see [`get_bucket`](Self::get_bucket).
+    ///
+    /// # Safety
+    ///
+    /// It is *[undefined behavior]* to call this method with an index that is
+    /// out-of-bounds or unoccupied, even if the resulting reference is not used.
+    ///
+    /// [undefined behavior]: https://doc.rust-lang.org/reference/behavior-considered-undefined.html
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # #[cfg(feature = "nightly")]
+    /// # fn test() {
+    /// use hashbrown::{HashTable, DefaultHashBuilder};
+    /// use std::hash::BuildHasher;
+    ///
+    /// let mut table = HashTable::new();
+    /// let hasher = DefaultHashBuilder::default();
+    /// let hasher = |val: &_| hasher.hash_one(val);
+    /// table.insert_unique(hasher(&1), (1, 'a'), |val| hasher(&val.0));
+    /// table.insert_unique(hasher(&2), (2, 'b'), |val| hasher(&val.0));
+    /// table.insert_unique(hasher(&3), (3, 'c'), |val| hasher(&val.0));
+    ///
+    /// let index = table.find_bucket_index(hasher(&2), |val| val.0 == 2).unwrap();
+    /// assert!(std::ptr::eq(
+    ///     table.get_bucket(index).unwrap(),
+    ///     unsafe { table.get_bucket_unchecked(index) },
+    /// ));
+    /// # }
+    /// # fn main() {
+    /// #     #[cfg(feature = "nightly")]
+    /// #     test()
+    /// # }
+    /// ```
+    #[inline]
+    pub unsafe fn get_bucket_unchecked(&self, index: usize) -> &T {
+        self.raw.at(&self.raw.bucket(index))
+    }
+
     /// Gets a mutable reference to an entry in the table at the given bucket index,
     /// or `None` if it is unoccupied or out of bounds.
     ///
@@ -630,6 +675,7 @@ where
         self.raw.get_bucket_mut(index)
     }
 
+    #[cfg(not(feature = "rattle"))]
     /// Gets a mutable reference to an entry in the table at the given bucket index,
     /// without checking whether the index is in-bounds or occupied.
     ///
@@ -671,6 +717,51 @@ where
     #[inline]
     pub unsafe fn get_bucket_unchecked_mut(&mut self, index: usize) -> &mut T {
         unsafe { self.raw.bucket(index).as_mut() }
+    }
+
+    #[cfg(feature = "rattle")]
+    /// Gets a mutable reference to an entry in the table at the given bucket index,
+    /// without checking whether the index is in-bounds or occupied.
+    ///
+    /// For a safe alternative, see [`get_bucket_mut`](Self::get_bucket_mut).
+    ///
+    /// # Safety
+    ///
+    /// It is *[undefined behavior]* to call this method with an index that is
+    /// out-of-bounds or unoccupied, even if the resulting reference is not used.
+    ///
+    /// [undefined behavior]: https://doc.rust-lang.org/reference/behavior-considered-undefined.html
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # #[cfg(feature = "nightly")]
+    /// # fn test() {
+    /// use hashbrown::{HashTable, DefaultHashBuilder};
+    /// use std::hash::BuildHasher;
+    ///
+    /// let mut table = HashTable::new();
+    /// let hasher = DefaultHashBuilder::default();
+    /// let hasher = |val: &_| hasher.hash_one(val);
+    /// table.insert_unique(hasher(&1), (1, 'a'), |val| hasher(&val.0));
+    /// table.insert_unique(hasher(&2), (2, 'b'), |val| hasher(&val.0));
+    /// table.insert_unique(hasher(&3), (3, 'c'), |val| hasher(&val.0));
+    ///
+    /// let index = table.find_bucket_index(hasher(&2), |val| val.0 == 2).unwrap();
+    /// assert!(std::ptr::eq(
+    ///     table.get_bucket_mut(index).unwrap(),
+    ///     unsafe { table.get_bucket_unchecked_mut(index) },
+    /// ));
+    /// # }
+    /// # fn main() {
+    /// #     #[cfg(feature = "nightly")]
+    /// #     test()
+    /// # }
+    /// ```
+    #[inline]
+    pub unsafe fn get_bucket_unchecked_mut(&mut self, index: usize) -> &mut T {
+        let bucket = self.raw.bucket(index);
+        self.raw.at_mut(&bucket)
     }
 
     /// Inserts an element into the `HashTable` with the given hash value, but
@@ -1023,6 +1114,7 @@ where
         }
     }
 
+    #[cfg(not(feature = "rattle"))]
     /// An iterator visiting all elements in arbitrary order,
     /// with mutable references to the elements.
     /// The iterator element type is `&'a mut T`.
@@ -1074,6 +1166,59 @@ where
         }
     }
 
+    #[cfg(feature = "rattle")]
+    /// An iterator visiting all elements in arbitrary order,
+    /// with mutable references to the elements.
+    /// The iterator element type is `&'a mut T`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # #[cfg(feature = "nightly")]
+    /// # fn test() {
+    /// use hashbrown::{HashTable, DefaultHashBuilder};
+    /// use std::hash::BuildHasher;
+    ///
+    /// let mut table = HashTable::new();
+    /// let hasher = DefaultHashBuilder::default();
+    /// let hasher = |val: &_| hasher.hash_one(val);
+    /// table.insert_unique(hasher(&1), 1, hasher);
+    /// table.insert_unique(hasher(&2), 2, hasher);
+    /// table.insert_unique(hasher(&3), 3, hasher);
+    ///
+    /// // Update all values
+    /// for val in table.iter_mut() {
+    ///     *val *= 2;
+    /// }
+    ///
+    /// assert_eq!(table.len(), 3);
+    /// let mut vec: Vec<i32> = Vec::new();
+    ///
+    /// for val in &table {
+    ///     println!("val: {}", val);
+    ///     vec.push(*val);
+    /// }
+    ///
+    /// // The `Iter` iterator produces items in arbitrary order, so the
+    /// // items must be sorted to test them against a sorted array.
+    /// vec.sort_unstable();
+    /// assert_eq!(vec, [2, 4, 6]);
+    ///
+    /// assert_eq!(table.len(), 3);
+    /// # }
+    /// # fn main() {
+    /// #     #[cfg(feature = "nightly")]
+    /// #     test()
+    /// # }
+    /// ```
+    pub fn iter_mut(&mut self) -> IterMut<'_, T> {
+        IterMut {
+            inner: self.raw.iter_mut(),
+            marker: PhantomData,
+        }
+    }
+
+    #[cfg(not(feature = "rattle"))]
     /// An iterator visiting all elements in arbitrary order,
     /// with pointers to the elements.
     /// The iterator element type is `NonNull<T>`.
@@ -1093,6 +1238,30 @@ where
     pub fn unsafe_iter(&mut self) -> UnsafeIter<'_, T> {
         UnsafeIter {
             inner: unsafe { self.raw.iter() },
+            marker: PhantomData,
+        }
+    }
+
+    #[cfg(feature = "rattle")]
+    /// An iterator visiting all elements in arbitrary order,
+    /// with pointers to the elements.
+    /// The iterator element type is `NonNull<T>`.
+    ///
+    /// This iterator is intended for APIs where only part of the elements are
+    /// mutable, with the remainder being immutable. In these cases, wrapping
+    /// the ordinary mutable iterator is incorrect because all components of
+    /// the element type will be [invariant]. A correct implementation will use
+    /// an appropriate [`PhantomData`] marker to make the immutable parts
+    /// [covariant] and the mutable parts invariant.
+    ///
+    /// [invariant]: https://doc.rust-lang.org/stable/reference/subtyping.html#r-subtyping.variance.invariant
+    /// [covariant]: https://doc.rust-lang.org/stable/reference/subtyping.html#r-subtyping.variance.covariant
+    ///
+    /// See the documentation for [`UnsafeIter`] for more information on how
+    /// to correctly use this.
+    pub fn unsafe_iter(&mut self) -> UnsafeIter<'_, T> {
+        UnsafeIter {
+            inner: self.raw.iter_mut(),
             marker: PhantomData,
         }
     }
@@ -1172,6 +1341,7 @@ where
         }
     }
 
+    #[cfg(not(feature = "rattle"))]
     /// A mutable iterator visiting all elements which may match a hash.
     /// The iterator element type is `&'a mut T`.
     ///
@@ -1225,6 +1395,60 @@ where
         }
     }
 
+    #[cfg(feature = "rattle")]
+    /// A mutable iterator visiting all elements which may match a hash.
+    /// The iterator element type is `&'a mut T`.
+    ///
+    /// This iterator may return elements from the table that have a hash value
+    /// different than the one provided. You should always validate the returned
+    /// values before using them.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # #[cfg(feature = "nightly")]
+    /// # fn test() {
+    /// use hashbrown::{HashTable, DefaultHashBuilder};
+    /// use std::hash::BuildHasher;
+    ///
+    /// let mut table = HashTable::new();
+    /// let hasher = DefaultHashBuilder::default();
+    /// let hasher = |val: &_| hasher.hash_one(val);
+    /// table.insert_unique(hasher(&1), 2, hasher);
+    /// table.insert_unique(hasher(&1), 3, hasher);
+    /// table.insert_unique(hasher(&2), 5, hasher);
+    ///
+    /// // Update matching values
+    /// for val in table.iter_hash_mut(hasher(&1)) {
+    ///     *val *= 2;
+    /// }
+    ///
+    /// assert_eq!(table.len(), 3);
+    /// let mut vec: Vec<i32> = Vec::new();
+    ///
+    /// for val in &table {
+    ///     println!("val: {}", val);
+    ///     vec.push(*val);
+    /// }
+    ///
+    /// // The values will contain 4 and 6 and may contain either 5 or 10.
+    /// assert!(vec.contains(&4));
+    /// assert!(vec.contains(&6));
+    ///
+    /// assert_eq!(table.len(), 3);
+    /// # }
+    /// # fn main() {
+    /// #     #[cfg(feature = "nightly")]
+    /// #     test()
+    /// # }
+    /// ```
+    pub fn iter_hash_mut(&mut self, hash: u64) -> IterHashMut<'_, T> {
+        IterHashMut {
+            inner: self.raw.iter_hash_mut(hash),
+            marker: PhantomData,
+        }
+    }
+
     /// An iterator producing the `usize` indices of all buckets which may match a hash.
     ///
     /// This iterator may return indices from the table that have a hash value
@@ -1266,6 +1490,7 @@ where
         }
     }
 
+    #[cfg(not(feature = "rattle"))]
     /// Retains only the elements specified by the predicate.
     ///
     /// In other words, remove all elements `e` such that `f(&e)` returns `false`.
@@ -1300,6 +1525,40 @@ where
                     self.raw.erase(item);
                 }
             }
+        }
+    }
+
+    #[cfg(feature = "rattle")]
+    /// Retains only the elements specified by the predicate.
+    ///
+    /// In other words, remove all elements `e` such that `f(&e)` returns `false`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # #[cfg(feature = "nightly")]
+    /// # fn test() {
+    /// use hashbrown::{HashTable, DefaultHashBuilder};
+    /// use std::hash::BuildHasher;
+    ///
+    /// let mut table = HashTable::new();
+    /// let hasher = DefaultHashBuilder::default();
+    /// let hasher = |val: &_| hasher.hash_one(val);
+    /// for x in 1..=6 {
+    ///     table.insert_unique(hasher(&x), x, hasher);
+    /// }
+    /// table.retain(|&mut x| x % 2 == 0);
+    /// assert_eq!(table.len(), 3);
+    /// # }
+    /// # fn main() {
+    /// #     #[cfg(feature = "nightly")]
+    /// #     test()
+    /// # }
+    /// ```
+    pub fn retain(&mut self, mut f: impl FnMut(&mut T) -> bool) {
+        // Here we only use `iter` as a temporary, preventing use-after-free
+        unsafe {
+            self.raw.retain(|item| f(item));
         }
     }
 
@@ -1339,6 +1598,7 @@ where
         }
     }
 
+    #[cfg(not(feature = "rattle"))]
     /// Drains elements which are true under the given predicate,
     /// and returns an iterator over the removed items.
     ///
@@ -1388,6 +1648,61 @@ where
             f,
             inner: RawExtractIf {
                 iter: unsafe { self.raw.iter() },
+                table: &mut self.raw,
+            },
+        }
+    }
+
+    #[cfg(feature = "rattle")]
+    /// Drains elements which are true under the given predicate,
+    /// and returns an iterator over the removed items.
+    ///
+    /// In other words, move all elements `e` such that `f(&e)` returns `true` out
+    /// into another iterator.
+    ///
+    /// If the returned `ExtractIf` is not exhausted, e.g. because it is dropped without iterating
+    /// or the iteration short-circuits, then the remaining elements will be retained.
+    /// Use [`retain()`] with a negated predicate if you do not need the returned iterator.
+    ///
+    /// [`retain()`]: HashTable::retain
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # #[cfg(feature = "nightly")]
+    /// # fn test() {
+    /// use hashbrown::{HashTable, DefaultHashBuilder};
+    /// use std::hash::BuildHasher;
+    ///
+    /// let mut table = HashTable::new();
+    /// let hasher = DefaultHashBuilder::default();
+    /// let hasher = |val: &_| hasher.hash_one(val);
+    /// for x in 0..8 {
+    ///     table.insert_unique(hasher(&x), x, hasher);
+    /// }
+    /// let drained: Vec<i32> = table.extract_if(|&mut v| v % 2 == 0).collect();
+    ///
+    /// let mut evens = drained.into_iter().collect::<Vec<_>>();
+    /// let mut odds = table.into_iter().collect::<Vec<_>>();
+    /// evens.sort();
+    /// odds.sort();
+    ///
+    /// assert_eq!(evens, vec![0, 2, 4, 6]);
+    /// assert_eq!(odds, vec![1, 3, 5, 7]);
+    /// # }
+    /// # fn main() {
+    /// #     #[cfg(feature = "nightly")]
+    /// #     test()
+    /// # }
+    /// ```
+    pub fn extract_if<F>(&mut self, f: F) -> ExtractIf<'_, T, F, A>
+    where
+        F: FnMut(&mut T) -> bool,
+    {
+        ExtractIf {
+            f,
+            inner: RawExtractIf {
+                iter: self.raw.start(),
                 table: &mut self.raw,
             },
         }
@@ -2016,12 +2331,14 @@ where
     table: &'a mut HashTable<T, A>,
 }
 
+#[cfg(not(feature = "rattle"))]
 unsafe impl<T, A> Send for OccupiedEntry<'_, T, A>
 where
     T: Send,
     A: Send + Allocator,
 {
 }
+#[cfg(not(feature = "rattle"))]
 unsafe impl<T, A> Sync for OccupiedEntry<'_, T, A>
 where
     T: Sync,
@@ -2091,6 +2408,7 @@ where
         )
     }
 
+    #[cfg(not(feature = "rattle"))]
     /// Gets a reference to the value in the entry.
     ///
     /// # Examples
@@ -2122,6 +2440,39 @@ where
         unsafe { self.bucket.as_ref() }
     }
 
+    #[cfg(feature = "rattle")]
+    /// Gets a reference to the value in the entry.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # #[cfg(feature = "nightly")]
+    /// # fn test() {
+    /// use hashbrown::hash_table::Entry;
+    /// use hashbrown::{HashTable, DefaultHashBuilder};
+    /// use std::hash::BuildHasher;
+    ///
+    /// let mut table: HashTable<&str> = HashTable::new();
+    /// let hasher = DefaultHashBuilder::default();
+    /// let hasher = |val: &_| hasher.hash_one(val);
+    /// table.insert_unique(hasher(&"poneyland"), "poneyland", hasher);
+    ///
+    /// match table.entry(hasher(&"poneyland"), |&x| x == "poneyland", hasher) {
+    ///     Entry::Vacant(_) => panic!(),
+    ///     Entry::Occupied(entry) => assert_eq!(entry.get(), &"poneyland"),
+    /// }
+    /// # }
+    /// # fn main() {
+    /// #     #[cfg(feature = "nightly")]
+    /// #     test()
+    /// # }
+    /// ```
+    #[inline]
+    pub fn get(&self) -> &T {
+        self.table.raw.at(&self.bucket)
+    }
+
+    #[cfg(not(feature = "rattle"))]
     /// Gets a mutable reference to the value in the entry.
     ///
     /// If you need a reference to the `OccupiedEntry` which may outlive the
@@ -2175,6 +2526,61 @@ where
         unsafe { self.bucket.as_mut() }
     }
 
+    #[cfg(feature = "rattle")]
+    /// Gets a mutable reference to the value in the entry.
+    ///
+    /// If you need a reference to the `OccupiedEntry` which may outlive the
+    /// destruction of the `Entry` value, see [`into_mut`].
+    ///
+    /// [`into_mut`]: #method.into_mut
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # #[cfg(feature = "nightly")]
+    /// # fn test() {
+    /// use hashbrown::hash_table::Entry;
+    /// use hashbrown::{HashTable, DefaultHashBuilder};
+    /// use std::hash::BuildHasher;
+    ///
+    /// let mut table: HashTable<(&str, u32)> = HashTable::new();
+    /// let hasher = DefaultHashBuilder::default();
+    /// let hasher = |val: &_| hasher.hash_one(val);
+    /// table.insert_unique(hasher(&"poneyland"), ("poneyland", 12), |(k, _)| hasher(&k));
+    ///
+    /// assert_eq!(
+    ///     table.find(hasher(&"poneyland"), |&(x, _)| x == "poneyland",),
+    ///     Some(&("poneyland", 12))
+    /// );
+    ///
+    /// if let Entry::Occupied(mut o) = table.entry(
+    ///     hasher(&"poneyland"),
+    ///     |&(x, _)| x == "poneyland",
+    ///     |(k, _)| hasher(&k),
+    /// ) {
+    ///     o.get_mut().1 += 10;
+    ///     assert_eq!(o.get().1, 22);
+    ///
+    ///     // We can use the same Entry multiple times.
+    ///     o.get_mut().1 += 2;
+    /// }
+    ///
+    /// assert_eq!(
+    ///     table.find(hasher(&"poneyland"), |&(x, _)| x == "poneyland",),
+    ///     Some(&("poneyland", 24))
+    /// );
+    /// # }
+    /// # fn main() {
+    /// #     #[cfg(feature = "nightly")]
+    /// #     test()
+    /// # }
+    /// ```
+    #[inline]
+    pub fn get_mut(&mut self) -> &mut T {
+        self.table.raw.at_mut(&self.bucket)
+    }
+
+    #[cfg(not(feature = "rattle"))]
     /// Converts the `OccupiedEntry` into a mutable reference to the value in the entry
     /// with a lifetime bound to the table itself.
     ///
@@ -2224,6 +2630,58 @@ where
     /// ```
     pub fn into_mut(self) -> &'a mut T {
         unsafe { self.bucket.as_mut() }
+    }
+
+    #[cfg(feature = "rattle")]
+    /// Converts the `OccupiedEntry` into a mutable reference to the value in the entry
+    /// with a lifetime bound to the table itself.
+    ///
+    /// If you need multiple references to the `OccupiedEntry`, see [`get_mut`].
+    ///
+    /// [`get_mut`]: #method.get_mut
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # #[cfg(feature = "nightly")]
+    /// # fn test() {
+    /// use hashbrown::hash_table::Entry;
+    /// use hashbrown::{HashTable, DefaultHashBuilder};
+    /// use std::hash::BuildHasher;
+    ///
+    /// let mut table: HashTable<(&str, u32)> = HashTable::new();
+    /// let hasher = DefaultHashBuilder::default();
+    /// let hasher = |val: &_| hasher.hash_one(val);
+    /// table.insert_unique(hasher(&"poneyland"), ("poneyland", 12), |(k, _)| hasher(&k));
+    ///
+    /// assert_eq!(
+    ///     table.find(hasher(&"poneyland"), |&(x, _)| x == "poneyland",),
+    ///     Some(&("poneyland", 12))
+    /// );
+    ///
+    /// let value: &mut (&str, u32);
+    /// match table.entry(
+    ///     hasher(&"poneyland"),
+    ///     |&(x, _)| x == "poneyland",
+    ///     |(k, _)| hasher(&k),
+    /// ) {
+    ///     Entry::Occupied(entry) => value = entry.into_mut(),
+    ///     Entry::Vacant(_) => panic!(),
+    /// }
+    /// value.1 += 10;
+    ///
+    /// assert_eq!(
+    ///     table.find(hasher(&"poneyland"), |&(x, _)| x == "poneyland",),
+    ///     Some(&("poneyland", 22))
+    /// );
+    /// # }
+    /// # fn main() {
+    /// #     #[cfg(feature = "nightly")]
+    /// #     test()
+    /// # }
+    /// ```
+    pub fn into_mut(self) -> &'a mut T {
+        self.table.raw.at_mut(&self.bucket)
     }
 
     /// Converts the `OccupiedEntry` into a mutable reference to the underlying
@@ -2526,6 +2984,7 @@ where
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 /// An iterator over the entries of a `HashTable` in arbitrary order.
 /// The iterator element type is `&'a T`.
 ///
@@ -2535,6 +2994,19 @@ where
 /// [`iter`]: HashTable::iter
 pub struct Iter<'a, T> {
     inner: RawIter<T>,
+    marker: PhantomData<&'a T>,
+}
+
+#[cfg(feature = "rattle")]
+/// An iterator over the entries of a `HashTable` in arbitrary order.
+/// The iterator element type is `&'a T`.
+///
+/// This `struct` is created by the [`iter`] method on [`HashTable`]. See its
+/// documentation for more.
+///
+/// [`iter`]: HashTable::iter
+pub struct Iter<'a, T> {
+    inner: RawIter<'a, T>,
     marker: PhantomData<&'a T>,
 }
 
@@ -2599,6 +3071,7 @@ impl<T: fmt::Debug> fmt::Debug for Iter<'_, T> {
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 /// A mutable iterator over the entries of a `HashTable` in arbitrary order.
 /// The iterator element type is `&'a mut T`.
 ///
@@ -2610,12 +3083,36 @@ pub struct IterMut<'a, T> {
     inner: RawIter<T>,
     marker: PhantomData<&'a mut T>,
 }
+
+#[cfg(feature = "rattle")]
+/// A mutable iterator over the entries of a `HashTable` in arbitrary order.
+/// The iterator element type is `&'a mut T`.
+///
+/// This `struct` is created by the [`iter_mut`] method on [`HashTable`]. See its
+/// documentation for more.
+///
+/// [`iter_mut`]: HashTable::iter_mut
+pub struct IterMut<'a, T> {
+    inner: crate::raw::RawIterMut<'a, T>,
+    marker: PhantomData<&'a mut T>,
+}
 impl<T> IterMut<'_, T> {
+    #[cfg(not(feature = "rattle"))]
     /// Returns a iterator of references over the remaining items.
     #[cfg_attr(feature = "inline-more", inline)]
     pub fn iter(&self) -> Iter<'_, T> {
         Iter {
             inner: self.inner.clone(),
+            marker: PhantomData,
+        }
+    }
+
+    #[cfg(feature = "rattle")]
+    /// Returns a iterator of references over the remaining items.
+    #[cfg_attr(feature = "inline-more", inline)]
+    pub fn iter(&self) -> Iter<'_, T> {
+        Iter {
+            inner: self.inner.iter(),
             marker: PhantomData,
         }
     }
@@ -2673,6 +3170,7 @@ where
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 /// An unsafe iterator over the entries of a `HashTable` in arbitrary order.
 /// The iterator element type is `NonNull<T>`.
 ///
@@ -2728,12 +3226,80 @@ pub struct UnsafeIter<'a, T> {
     inner: RawIter<T>,
     marker: PhantomData<&'a ()>,
 }
+
+#[cfg(feature = "rattle")]
+/// An unsafe iterator over the entries of a `HashTable` in arbitrary order.
+/// The iterator element type is `NonNull<T>`.
+///
+/// This `struct` is created by the [`unsafe_iter`] method on [`HashTable`].
+///
+/// This is used for implementations of iterators with "mixed" mutability on
+/// the iterated elements. For example, a mutable iterator for a map may return
+/// an immutable key alongside a mutable value, even though these are both
+/// stored inside the table.
+///
+/// If you have no idea what any of this means, you probably should be using
+/// [`IterMut`] instead, as it does not have any safety requirements.
+///
+/// # Safety
+///
+/// In order to correctly use this iterator, it should be wrapped in a safe
+/// iterator struct with the appropriate [`PhantomData`] marker to indicate the
+/// correct [variance].
+///
+/// For example, below is a simplified [`hash_map::IterMut`] implementation
+/// that correctly returns a [covariant] key, and an [invariant] value:
+///
+/// [variance]: https://doc.rust-lang.org/stable/reference/subtyping.html#r-subtyping.variance
+/// [covariant]: https://doc.rust-lang.org/stable/reference/subtyping.html#r-subtyping.variance.covariant
+/// [invariant]: https://doc.rust-lang.org/stable/reference/subtyping.html#r-subtyping.variance.invariant
+/// [`hash_map::IterMut`]: crate::hash_map::IterMut
+/// [`unsafe_iter`]: HashTable::unsafe_iter
+///
+/// ```rust
+/// use core::marker::PhantomData;
+/// use hashbrown::hash_table;
+///
+/// pub struct IterMut<'a, K, V> {
+///     inner: hash_table::UnsafeIter<'a, (K, V)>,
+///     // Covariant over keys, invariant over values
+///     marker: PhantomData<(&'a K, &'a mut V)>,
+/// }
+/// impl<'a, K, V> Iterator for IterMut<'a, K, V> {
+///     // Immutable keys, mutable values
+///     type Item = (&'a K, &'a mut V);
+///
+///     fn next(&mut self) -> Option<Self::Item> {
+///         // SAFETY: The lifetime of the dereferenced pointer is derived from
+///         // the lifetime of its iterator, ensuring that it's always valid.
+///         // Additionally, we match the mutability in `self.marker` to ensure
+///         // the correct variance.
+///         let &mut (ref key, ref mut val) = unsafe { self.inner.next()?.as_mut() };
+///         Some((key, val))
+///     }
+/// }
+/// ```
+pub struct UnsafeIter<'a, T> {
+    inner: crate::raw::RawIterMut<'a, T>,
+    marker: PhantomData<&'a ()>,
+}
 impl<T> UnsafeIter<'_, T> {
+    #[cfg(not(feature = "rattle"))]
     /// Returns a iterator of references over the remaining items.
     #[cfg_attr(feature = "inline-more", inline)]
     pub fn iter(&self) -> Iter<'_, T> {
         Iter {
             inner: self.inner.clone(),
+            marker: PhantomData,
+        }
+    }
+
+    #[cfg(feature = "rattle")]
+    /// Returns a iterator of references over the remaining items.
+    #[cfg_attr(feature = "inline-more", inline)]
+    pub fn iter(&self) -> Iter<'_, T> {
+        Iter {
+            inner: self.inner.iter(),
             marker: PhantomData,
         }
     }
@@ -2751,6 +3317,7 @@ impl<T> Default for UnsafeIter<'_, T> {
 impl<T> Iterator for UnsafeIter<'_, T> {
     type Item = NonNull<T>;
 
+    #[cfg(not(feature = "rattle"))]
     fn next(&mut self) -> Option<Self::Item> {
         // Avoid `Option::map` because it bloats LLVM IR.
         match self.inner.next() {
@@ -2759,11 +3326,20 @@ impl<T> Iterator for UnsafeIter<'_, T> {
         }
     }
 
+    #[cfg(feature = "rattle")]
+    fn next(&mut self) -> Option<Self::Item> {
+        // Avoid `Option::map` because it bloats LLVM IR.
+        match self.inner.next() {
+            Some(bucket) => Some(unsafe { NonNull::from(bucket.as_mut()) }),
+            None => None,
+        }
+    }
+
     fn size_hint(&self) -> (usize, Option<usize>) {
         self.inner.size_hint()
     }
 
-    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
+    #[cfg(not(feature = "rattle"))]
     fn fold<B, F>(self, init: B, mut f: F) -> B
     where
         Self: Sized,
@@ -2771,6 +3347,18 @@ impl<T> Iterator for UnsafeIter<'_, T> {
     {
         self.inner.fold(init, |acc, bucket| unsafe {
             f(acc, NonNull::new_unchecked(bucket.as_ptr()))
+        })
+    }
+
+    #[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da `Iterator::fold` final; trait'inki aynı sonucu verir
+    #[cfg(feature = "rattle")]
+    fn fold<B, F>(self, init: B, mut f: F) -> B
+    where
+        Self: Sized,
+        F: FnMut(B, Self::Item) -> B,
+    {
+        self.inner.fold(init, |acc, bucket| unsafe {
+            f(acc, NonNull::from(bucket.as_mut()))
         })
     }
 }
@@ -2792,6 +3380,7 @@ where
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 /// An iterator producing the `usize` indices of all occupied buckets,
 /// within the range `0..table.num_buckets()`.
 ///
@@ -2802,6 +3391,20 @@ where
 /// documentation for more.
 pub struct IterBuckets<'a, T> {
     inner: FullBucketsIndices,
+    marker: PhantomData<&'a T>,
+}
+
+#[cfg(feature = "rattle")]
+/// An iterator producing the `usize` indices of all occupied buckets,
+/// within the range `0..table.num_buckets()`.
+///
+/// The order in which the iterator yields indices is unspecified
+/// and may change in the future.
+///
+/// This `struct` is created by the [`HashTable::iter_buckets`] method. See its
+/// documentation for more.
+pub struct IterBuckets<'a, T> {
+    inner: FullBucketsIndices<'a>,
     marker: PhantomData<&'a T>,
 }
 
@@ -2854,6 +3457,7 @@ impl<T> fmt::Debug for IterBuckets<'_, T> {
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 /// An iterator over the entries of a `HashTable` that could match a given hash.
 /// The iterator element type is `&'a T`.
 ///
@@ -2863,6 +3467,19 @@ impl<T> fmt::Debug for IterBuckets<'_, T> {
 /// [`iter_hash`]: HashTable::iter_hash
 pub struct IterHash<'a, T> {
     inner: RawIterHash<T>,
+    marker: PhantomData<&'a T>,
+}
+
+#[cfg(feature = "rattle")]
+/// An iterator over the entries of a `HashTable` that could match a given hash.
+/// The iterator element type is `&'a T`.
+///
+/// This `struct` is created by the [`iter_hash`] method on [`HashTable`]. See its
+/// documentation for more.
+///
+/// [`iter_hash`]: HashTable::iter_hash
+pub struct IterHash<'a, T> {
+    inner: RawIterHash<'a, T>,
     marker: PhantomData<&'a T>,
 }
 
@@ -2920,6 +3537,7 @@ where
     }
 }
 
+#[cfg(not(feature = "rattle"))]
 /// A mutable iterator over the entries of a `HashTable` that could match a given hash.
 /// The iterator element type is `&'a mut T`.
 ///
@@ -2929,6 +3547,19 @@ where
 /// [`iter_hash_mut`]: HashTable::iter_hash_mut
 pub struct IterHashMut<'a, T> {
     inner: RawIterHash<T>,
+    marker: PhantomData<&'a mut T>,
+}
+
+#[cfg(feature = "rattle")]
+/// A mutable iterator over the entries of a `HashTable` that could match a given hash.
+/// The iterator element type is `&'a mut T`.
+///
+/// This `struct` is created by the [`iter_hash_mut`] method on [`HashTable`]. See its
+/// documentation for more.
+///
+/// [`iter_hash_mut`]: HashTable::iter_hash_mut
+pub struct IterHashMut<'a, T> {
+    inner: crate::raw::RawIterHashMut<'a, T>,
     marker: PhantomData<&'a mut T>,
 }
 
@@ -2970,6 +3601,7 @@ impl<T> fmt::Debug for IterHashMut<'_, T>
 where
     T: fmt::Debug,
 {
+    #[cfg(not(feature = "rattle"))]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_list()
             .entries(IterHash {
@@ -2978,14 +3610,32 @@ where
             })
             .finish()
     }
+
+    #[cfg(feature = "rattle")]
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_list()
+            .entries(self.inner.iter())
+            .finish()
+    }
 }
 
+#[cfg(not(feature = "rattle"))]
 /// An iterator producing the `usize` indices of all buckets which may match a hash.
 ///
 /// This `struct` is created by the [`HashTable::iter_hash_buckets`] method. See its
 /// documentation for more.
 pub struct IterHashBuckets<'a, T> {
     inner: RawIterHashIndices,
+    marker: PhantomData<&'a T>,
+}
+
+#[cfg(feature = "rattle")]
+/// An iterator producing the `usize` indices of all buckets which may match a hash.
+///
+/// This `struct` is created by the [`HashTable::iter_hash_buckets`] method. See its
+/// documentation for more.
+pub struct IterHashBuckets<'a, T> {
+    inner: RawIterHashIndices<'a>,
     marker: PhantomData<&'a T>,
 }
 

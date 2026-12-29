@@ -25,4 +25,29 @@ rattle_test(
     proved = False,
 )
 
-# Kanıtlı hedef yok: crate'te `unsafe` kod var, Rattle'ın kanıtı elle kanıt (proofs/) ister.
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez). yerel-rattle.py --kanit ile geçti.
+rattle_library(
+    name = "hashbrown.kanitli",
+    const_eval = True,
+    crate_features = [
+        "rattle",
+        "default-hasher",
+        "equivalent",
+        "inline-more",
+        "raw-entry",
+        "r2r_kanit",
+    ],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//equivalent:equivalent.kanitli",
+        "//foldhash:foldhash.kanitli",
+    ],
+)
+
+rattle_test(
+    name = "hashbrown_kanitli_test",
+    size = "large",
+    crate = ":hashbrown.kanitli",
+)

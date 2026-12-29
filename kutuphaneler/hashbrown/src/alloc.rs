@@ -1,7 +1,11 @@
-#[cfg(not(feature = "rattle"))] // rattle-tr: test öğesi Rattle'ın özellikleriyle derlenmiyor
+#[cfg(not(feature = "rattle"))]
 #[cfg(test)]
 pub(crate) use self::inner::AllocError;
+#[cfg(not(feature = "rattle"))]
 pub(crate) use self::inner::{Allocator, Global, do_alloc};
+
+#[cfg(feature = "rattle")]
+pub(crate) use self::inner::{Allocator, Global};
 
 // Nightly-case.
 // Use unstable `allocator_api` feature.
@@ -15,7 +19,7 @@ mod inner {
     pub(crate) use stdalloc::alloc::AllocError;
     pub(crate) use stdalloc::alloc::{Allocator, Global};
 
-    pub(crate) fn do_alloc<A: Allocator>(alloc: &A, layout: Layout) -> Result<crate::__r2r_bytes::Bytes, ()> {
+    pub(crate) fn do_alloc<A: Allocator>(alloc: &A, layout: Layout) -> Result<NonNull<[u8]>, ()> {
         match alloc.allocate(layout) {
             Ok(ptr) => Ok(ptr),
             Err(_) => Err(()),
@@ -37,7 +41,7 @@ mod inner {
     use core::alloc::Layout;
     use core::ptr::NonNull;
 
-    pub(crate) fn do_alloc<A: Allocator>(alloc: &A, layout: Layout) -> Result<crate::__r2r_bytes::Bytes, ()> {
+    pub(crate) fn do_alloc<A: Allocator>(alloc: &A, layout: Layout) -> Result<NonNull<[u8]>, ()> {
         match alloc.allocate(layout) {
             Ok(ptr) => Ok(ptr),
             Err(_) => Err(()),
@@ -53,6 +57,7 @@ mod inner {
 // in this crate.
 // Any crate in build-tree can enable `allocator-api2`,
 // or `nightly` without disturbing users that don't want to use it.
+#[cfg(not(feature = "rattle"))]
 #[cfg(not(any(feature = "nightly", feature = "allocator-api2")))]
 mod inner {
     use core::alloc::Layout;
@@ -61,7 +66,7 @@ mod inner {
 
     #[expect(clippy::missing_safety_doc)] // not exposed outside of this crate
     pub unsafe trait Allocator {
-        fn allocate(&self, layout: Layout) -> Result<crate::__r2r_bytes::Bytes, ()>;
+        fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, ()>;
         unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout);
     }
 
@@ -70,15 +75,15 @@ mod inner {
 
     unsafe impl Allocator for Global {
         #[inline]
-        fn allocate(&self, layout: Layout) -> Result<crate::__r2r_bytes::Bytes, ()> {
+        fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, ()> {
             match unsafe { NonNull::new(alloc(layout)) } {
                 Some(data) => {
                     // SAFETY: this is NonNull::slice_from_raw_parts.
                     Ok(unsafe {
-                        <crate::__r2r_bytes::Bytes as crate::__r2r_bytes::New>::from_raw_len(
+                        NonNull::new_unchecked(core::ptr::slice_from_raw_parts_mut(
                             data.as_ptr(),
                             layout.size(),
-                        )
+                        ))
                     })
                 }
                 None => Err(()),
@@ -99,7 +104,26 @@ mod inner {
         }
     }
 
-    pub(crate) fn do_alloc<A: Allocator>(alloc: &A, layout: Layout) -> Result<crate::__r2r_bytes::Bytes, ()> {
+    pub(crate) fn do_alloc<A: Allocator>(alloc: &A, layout: Layout) -> Result<NonNull<[u8]>, ()> {
         alloc.allocate(layout)
+    }
+}
+
+#[cfg(feature = "rattle")]
+#[cfg(not(any(feature = "nightly", feature = "allocator-api2")))]
+mod inner {
+    #[expect(clippy::missing_safety_doc)] // not exposed outside of this crate
+    pub unsafe trait Allocator {}
+
+    #[derive(Copy, Clone)]
+    pub struct Global;
+
+    unsafe impl Allocator for Global {}
+
+    impl Default for Global {
+        #[inline]
+        fn default() -> Self {
+            Global
+        }
     }
 }
