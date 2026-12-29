@@ -26,6 +26,7 @@ from RattleChecker.Places.Pinned {𝓁} use
     has_room_again, have_room_again, is_emptied, is_only_choice, marking_dropped, may_stay_pinned,
     may_visit_pinned
 from RattleChecker.Proofs.Access {𝓁} use after_path, defining, evaluated, models_after, pushing
+from RattleChecker.Proofs.Contracts {𝓁} use all_lasting
 from RattleChecker.Proofs.Invariant {𝓁} use
     holds_kept, holds_without_model, keeps_spare, standing, this_local
 from RattleChecker.Proofs.Invariant.Stored {𝓁} use
@@ -322,7 +323,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
                               (moment_of Z now around V operands) others
                               ((it.address, pointer) ∷ W.assigned) (before_body store stack)
                               it.result it.address T p m takes_it
-                              (all_alive_means laws W.atoms now it.regions lasts)
+                              (all_lasting f.dangling (lifetimes_of Z W.atoms it.regions)
+                                (all_alive_means laws W.atoms now it.regions lasts))
                               (meets_bounds laws W.atoms it.regions f bounds)
                               (ap field_names parameters)
                               (value_local laws it.result f.result.type is_result).0

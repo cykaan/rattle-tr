@@ -15,8 +15,8 @@ from RattleChecker.Places {𝓁} use
 from RattleChecker.Places.Pinned {𝓁} use
     from_pinned_root, is_emptied, is_only_choice, is_or_pins, marking_dropped, may_visit_pinned
 from RattleChecker.Rules {𝓁} use
-    Rule, access_rule, and_then, argument_rule, arguments_rule, behind_slice, breaking, define_rule,
-    end_rule, ends_with, from_seen, guarding, has_fields_as, has_no_guard, has_release, has_tag,
+    Rule, access_rule, and_then, are_lasting, argument_rule, arguments_rule, behind_slice, breaking,
+    define_rule, end_rule, ends_with, fits_bounds, from_seen, guarding, has_fields_as, has_no_guard, has_release, has_tag,
     in_each_covariant, is_loaded_into, is_only, is_open_mut, is_pinning, is_planted, is_spared,
     is_whole, is_whole_or_moved, lending_access, may_call, may_construct, may_drop, may_lend,
     may_load_pointer, may_reborrow_pinned, may_refill, may_release, may_seal, may_share, may_store,
@@ -151,7 +151,7 @@ mod _ (P : Tables) where
           & (is (takes_pinned f.receiver)
               & is_only (map (applied_to it.regions) f.parameters) (dropped_kind it))
           & (holds_value P it.result f.result.type & is_spare P s it.result)
-          & may_call P s f it.regions (applied_to it.regions f.result)
+          & (are_lasting P s f.dangling 0 it.regions & fits_bounds P f it.regions)
           & may_read_account P s
           & has_debts P (forgetting x s))
         (becoming x (dropped_kind it) moved_out s)
@@ -167,7 +167,7 @@ mod _ (P : Tables) where
               & is_only (map (applied_to it.regions) f.parameters) (spot_of P s w).kind)
           & (holds_address P it.address & holds_value P it.result f.result.type)
           & for_every (is_spare P (accessed marking_dropped w now)) [ it.address, it.result ]
-          & may_call P s f it.regions (applied_to it.regions f.result)
+          & (are_lasting P s f.dangling 0 it.regions & fits_bounds P f it.regions)
           & may_read_account P s
           & has_debts P now)
         (accessed marking_dropped w now)

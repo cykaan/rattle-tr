@@ -18,6 +18,8 @@ use crate::resources::unlocking::Release;
 use crate::terms::expr::{Expr, plus};
 use types::{LangItem, Scalar};
 
+const HAS_ENDED: &str = "this drop of a value whose lifetime has ended";
+
 #[derive(Drop)]
 struct Dropping<'a> {
     called: Called<'a>,
@@ -89,6 +91,13 @@ impl<'a> Builder<'a> {
         self.check_not_repinned(place)?;
         let (ty, (argument, value)) = (self.type_of(place), self.argument(operand)?);
         self.break_above(place)?;
+        if self.is_pinned_place(place) {
+            for region in &self.lifetimes_in(&ty) {
+                if self.has_ended(*region) {
+                    return self.unsupported(HAS_ENDED);
+                }
+            }
+        }
         let (found, kind, it) = (
             self.reach_pinned(place)?,
             self.kind(&ty),
@@ -116,18 +125,17 @@ impl<'a> Builder<'a> {
     /// For a drop after some lifetimes in its type have ended.
     fn dangling_row(
         &mut self,
-        place: Place<'a>,
         info: Expr<'a>,
         called: &Called<'a>,
         dangling: Expr<'a>,
     ) -> Result<CalleeRow<'a>, Unsupported> {
         let x = self.exprs;
         let (generics, needs) = (self.limited_generics(called), self.show_needs(called)?);
-        let is_plain = self.calling.described.bounds.is_empty() && !self.is_pinned_place(place);
+        let is_plain = self.calling.described.bounds.is_empty();
         let rule = match self.reach_of(called.function) {
             Ok(Reached::Lower) if is_plain => x.library("lower_dangling"),
             Ok(Reached::Partial) if is_plain => x.library("partial_dangling"),
-            _ => return self.unsupported("this drop of a value whose lifetime has ended"),
+            _ => return self.unsupported(HAS_ENDED),
         };
 
         let arguments = [
@@ -199,7 +207,7 @@ impl<'a> Builder<'a> {
         let mut row = if dangling.is_empty() {
             CalleeRow { info, meaning }
         } else {
-            self.dangling_row(place, info, &called, x.list(&dangling))?
+            self.dangling_row(info, &called, x.list(&dangling))?
         };
 
         let release = if runs && dangling.is_empty() {

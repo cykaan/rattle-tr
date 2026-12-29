@@ -35,8 +35,8 @@ from RattleChecker.Proofs.Planting.Pinned {𝓁} use
     field_bare, fields_bare, pinned_bare, pinned_struct, pinned_tree, plain_field_cell,
     struct_fields, struct_is_declared, variant_is
 from RattleChecker.Proofs.Regions {𝓁} use address_local, live_of, type_laws, value_local
-from RattleChecker.Proofs.Steps.Calls {𝓁} use all_alive_means, meets_bounds, schemes_mean
-from RattleChecker.Proofs.Steps.Drops {𝓁} use only_kind
+from RattleChecker.Proofs.Steps.Calls {𝓁} use meets_bounds, schemes_mean
+from RattleChecker.Proofs.Steps.Drops {𝓁} use lasting_means, only_kind
 from RattleChecker.Proofs.Steps.Moves {𝓁} use erased
 from RattleChecker.Proofs.Steps.Pins.Fields {𝓁} use
     addressed, coded_spot, is_coded, visiting_pinned, world_with
@@ -186,7 +186,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
       → Derivation Z.typing (context_of Z s around W []) (W.assigned,
           ahead n to_go_on (before_body (pin_code Z.tables (drop_pin_field w it) rest) stack))
   dropping_field account w it s around Next n rest stack W is_settled holds ((may_take, may_mark),
-          ((takes_it, is_alone), ((is_address, is_result), (spare, ((lasts, (bounds, _)), (_,
+          ((takes_it, is_alone), ((is_address, is_result), (spare, ((lasts, bounds), (_,
           has_them))))))
         goal next =
       let access = marking is_free λ _. moved_out in
@@ -239,7 +239,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
                             (moment_of Z now around V [])
                             (all_variables Z.typing (context_of Z now around V []) later) A
                             (before_body rest stack) it.result it.address there.name there.pointer m
-                            takes_it (all_alive_means laws W.atoms s it.regions lasts)
+                            takes_it (λ i.
+                              lasting_means laws W.atoms s f.dangling 0 it.regions lasts i i omega)
                             (meets_bounds laws W.atoms it.regions f bounds)
                             (ap field_names parameters)
                             (value_local laws it.result f.result.type is_result).0
