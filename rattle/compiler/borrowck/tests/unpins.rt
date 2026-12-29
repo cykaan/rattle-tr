@@ -1,0 +1,33 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+#![dialect(Rust)]
+
+// An impl of `Unpin` needs that the `pin` fields are too, at every lifetime that it allows. One for a type
+// that is named `Bad` is refused.
+
+pub struct Ref<'a, T> { pub pin value: T, pub other: &'a u8 }
+
+pub struct Same<'a, 'b, T> { pub first: u8, pub pin held: Ref<'a, T>, pub last: &'b u8 }
+impl<'a, 'b, T> Unpin for Same<'a, 'b, T> where Ref<'a, T>: Unpin {}
+pub struct BadSame<'a, 'b, T> { pub first: u8, pub pin held: Ref<'a, T>, pub last: &'b u8 }
+impl<'a, 'b, T> Unpin for BadSame<'a, 'b, T> where Ref<'b, T>: Unpin {}
+
+pub enum Either<'a, 'b, T> { Left { first: u8, pin held: Ref<'a, T> }, Right { pin held: Ref<'a, T>, last: &'b u8 }, Neither }
+impl<'a, 'b, T> Unpin for Either<'a, 'b, T> where Ref<'a, T>: Unpin {}
+pub enum BadEither<'a, 'b, T> { Left { first: u8, pin held: Ref<'a, T> }, Right { pin held: Ref<'b, T>, last: u8 }, Neither }
+impl<'a, 'b, T> Unpin for BadEither<'a, 'b, T> where Ref<'a, T>: Unpin {}
+
+pub struct Lasting<'a> { pub pin value: &'a u8 }
+impl Unpin for Lasting<'static> {}
+pub struct Keeps<'a> { pub first: u8, pub pin held: Lasting<'a> }
+impl Unpin for Keeps<'static> {}
+pub struct BadKeeps<'a> { pub first: u8, pub pin held: Lasting<'a> }
+impl<'a> Unpin for BadKeeps<'a> {}
+
+pub struct Pair<'a, 'b> { pub pin first: &'a u8, pub second: &'b u8 }
+impl<'a> Unpin for Pair<'a, 'a> {}
+pub struct Twice<'a, 'b> { pub first: u8, pub pin held: Pair<'a, 'b> }
+impl<'a> Unpin for Twice<'a, 'a> {}
+pub struct BadTwice<'a, 'b> { pub first: u8, pub pin held: Pair<'a, 'b> }
+impl<'a, 'b> Unpin for BadTwice<'a, 'b> {}

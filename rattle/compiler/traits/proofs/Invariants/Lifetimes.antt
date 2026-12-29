@@ -37,6 +37,7 @@ lifetimes-impl-Solver-a-field_witnesses = record {
   loop-field = λ now. loops.Counted now.field-iterator-initial now.field-iterator λ field-index.
       Keeps now.self.now.items.now now.inference-initial.old now.inference.old
       × HasAll now.inference.old.table now.witnesses;
+  loop-witnesses = λ now. HasAll now.inference.old.table now.witnesses;
 }
 
 abbrev pub lifetimes-is_narrow : goal.lifetimes-is_narrow-given {0}

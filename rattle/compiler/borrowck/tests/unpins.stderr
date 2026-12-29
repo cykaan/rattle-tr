@@ -1,0 +1,25 @@
+error: this has to work for every lifetime, and doesn't
+  --> unpins.rt:14:1
+   |
+14 | impl<'a, 'b, T> Unpin for BadSame<'a, 'b, T> where Ref<'b, T>: Unpin {}
+   | ^
+
+error: this has to work for every lifetime, and doesn't
+  --> unpins.rt:19:1
+   |
+19 | impl<'a, 'b, T> Unpin for BadEither<'a, 'b, T> where Ref<'a, T>: Unpin {}
+   | ^
+
+error: this has to work for every lifetime, and doesn't
+  --> unpins.rt:26:1
+   |
+26 | impl<'a> Unpin for BadKeeps<'a> {}
+   | ^
+
+error: this has to work for every lifetime, and doesn't
+  --> unpins.rt:33:1
+   |
+33 | impl<'a, 'b> Unpin for BadTwice<'a, 'b> {}
+   | ^
+
+found 4 errors

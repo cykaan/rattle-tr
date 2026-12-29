@@ -45,7 +45,9 @@ use crate::witnesses::{Written, check_part, own_impl_evidence};
 use crate::{Error, Scratch};
 use base::ItemId;
 use known::Marks;
-use types::{Field, Head, Impl, Item, ItemKind, Origin, Tested, Ty, parameter_count, trait_in};
+use types::{
+    Field, Head, Impl, Item, ItemKind, LangItem, Origin, Tested, Ty, parameter_count, trait_in,
+};
 
 impl Scratch {
     /// Gives each error with the impl or the method that has it. The impl must already fit its trait
@@ -122,8 +124,8 @@ pub fn witnesses_fit_self(tested: &mut Tested<'_>, holder: &Item) -> Result<bool
     verdict(&mut relations, &scope)
 }
 
-/// Whether a type's fields are `Copy` at every lifetime that its impl of `Copy` allows. `extended`
-/// is that impl, with a further witness for each field.
+/// Whether a type's fields are `Copy` at every lifetime that its impl of `Copy` allows, or its `pin` fields
+/// `Unpin` for one of `Unpin`. `extended` is that impl, with a further witness for each field.
 pub fn copies_fields(tested: &mut Tested<'_>, extended: &Item) -> Result<bool, Error>
     ensures items { tested.new.items.now ≡ tested.old.items.now }
 {
@@ -140,6 +142,10 @@ pub fn copies_fields(tested: &mut Tested<'_>, extended: &Item) -> Result<bool, E
         unreachable!()
     };
     let item = scope.named(ty, id);
+    let only_pins = match (it.implements(), scope.items.lang(LangItem::Unpin)) {
+        (Some(bound), Some(unpin)) => trait_in(extended.table(), bound) == Some(unpin),
+        _ => false,
+    };
     let (ItemKind::Type(definition), ItemKind::Impl(original)) = (
         item.kind(),
         scope.items.find(extended.id()).unwrap().kind(),
@@ -163,6 +169,7 @@ pub fn copies_fields(tested: &mut Tested<'_>, extended: &Item) -> Result<bool, E
             fields,
             witnesses,
             next,
+            only_pins,
         );
         next += fields.len();
     }
@@ -342,7 +349,8 @@ pub fn instantiate_named(
     relations.instantiate(scope, item, Instance::none(), &written)
 }
 
-/// The witnesses from `first` on are about the fields, in order.
+/// The witnesses from `first` on are about the fields, in order. With `only_pins`, those of other fields
+/// don't count.
 fn require_witnesses_for(
     relations: &mut Relations,
     scope: &Scope<'_>,
@@ -351,6 +359,7 @@ fn require_witnesses_for(
     fields: &[Field],
     witnesses: &[(u32, Ty)],
     first: usize,
+    only_pins: bool,
 )
     requires serves { Serves scope.now relations.old.tables }
     requires item { IsUsable (reach scope.now) item.now }
@@ -364,6 +373,9 @@ fn require_witnesses_for(
 {
     let home = scope.home_of(item);
     for index in 0..fields.len() {
+        if only_pins && !fields[index].is_pinned() {
+            continue;
+        }
         let regions = relations.regions_of(scope, home, fields[index].ty(), &instance);
         require_witness_for(relations, scope, witnesses[first + index].1, regions);
     }

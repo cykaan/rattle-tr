@@ -160,17 +160,17 @@ pub impls-copies_fields-require_witnesses_for-requires-clause-fields :
 impls-copies_fields-require_witnesses_for-requires-clause-fields known =
     let variant-same : known.into_iter.result ≡ known.variants.result.now = grind_qf in
     let variant-loop = known.loop-variant.invariant in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some-next.field-0.now
           ∷ known.borrow-next.new =
-      rw known.in-Some.is at known.next.ensures.value.lower in
+      rw known.in-Some-next.is at known.next.ensures.value.lower in
     let variant-test = loops.counted_inside variant-loop variant-same variant-steps in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
+      loops.counted_item variant-loop variant-same variant-steps known.in-Some-next.field-0.now in
     bridge.but known.len-next.result (
       simp known.len-next.ensures.value
         (grind (
             has_its_fields _ _ known.named-item.ensures.found.1 variant-loop.index
-              known.in-Some.field-0.now),
+              known.in-Some-next.field-0.now),
           refl))
 
 pub impls-copies_fields-require_witnesses_for-requires-clause-enough :
@@ -185,11 +185,11 @@ pub impls-copies_fields-loop-variant-preserved :
 impls-copies_fields-loop-variant-preserved known =
     let variant-same : known.into_iter.result ≡ known.variants.result.now = grind_qf in
     let variant-loop = known.loop-variant.invariant in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some-next.field-0.now
           ∷ known.borrow-next.new =
-      rw known.in-Some.is at known.next.ensures.value.lower in
+      rw known.in-Some-next.is at known.next.ensures.value.lower in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
+      loops.counted_item variant-loop variant-same variant-steps known.in-Some-next.field-0.now in
     loops.counted_step variant-loop variant-steps (grind (usual, common_steps))
 
 pub impls-declared_signature-trait_at_impl-known-requires-clause-inside :

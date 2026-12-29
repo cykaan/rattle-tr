@@ -21,8 +21,9 @@ use types::proved::Inference;
 use types::{Head, Impl, Item, ItemKind, Items, LangItem, Lifetime, Origin, Parameter, Table, Ty};
 use walk::{Preorder, Seen};
 
-/// For an impl of `Copy` that passed `check_item`: the impl with more witnesses, one for each field
-/// in order. It is `None` if no field's depends on a lifetime.
+/// For an impl of `Copy` that passed `check_item`, or a written one of `Unpin`: the impl with more
+/// witnesses, one for each field in order. It is `None` if no field's depends on a lifetime. `Unpin` asks
+/// nothing of a field that isn't `pin`, so that one only repeats another's.
 pub fn with_field_witnesses(
     items: &Items,
     impls: &Impls,
@@ -32,17 +33,18 @@ pub fn with_field_witnesses(
     requires { IsItem items.now id }
 {
     let item = items.known(id);
-    let (ItemKind::Impl(written), Some((copy, header))) = (item.kind(), implemented(item)) else {
+    let (ItemKind::Impl(written), Some((of, header))) = (item.kind(), implemented(item)) else {
         return None;
     };
-    if items.known_lang(LangItem::Copy) != Some(copy) {
+    let is_unpin = items.lang(LangItem::Unpin) == Some(of) && written.origin() == Origin::Written;
+    if !is_unpin && items.known_lang(LangItem::Copy) != Some(of) {
         return None;
     }
 
     inference.clear();
     let solver = Solver::new(items, impls, inference, id);
     let ty = self_type(&solver, inference, item, header)?;
-    let witnesses = solver.field_witnesses(inference, copy, ty)?;
+    let witnesses = solver.field_witnesses(inference, of, ty, is_unpin)?;
     if !solver.any_depends_on_lifetimes(inference, &witnesses) {
         return None;
     }
@@ -144,6 +146,7 @@ impl<'a> Solver<'a> {
         inference: &mut Inference,
         trait_id: ItemId,
         ty: Ty,
+        only_pins: bool,
     ) -> Option<Vec<Ty>>
         requires ready { IsReady self.now inference.old }
         requires has { Has inference.old.table ty }
@@ -155,9 +158,16 @@ impl<'a> Solver<'a> {
             return None;
         };
         let arguments = SmallVec::from_slice(children);
-        let mut witnesses = Vec::new();
+        let (mut witnesses, mut waiting) = (Vec::new(), 0usize);
         for variant in self.items().known_definition(id).variants() {
             for field in variant.fields() {
+                if only_pins && !field.is_pinned() {
+                    match witnesses.last() {
+                        Some(&latest) => witnesses.push(latest),
+                        None => waiting = waiting.saturating_add(1),
+                    }
+                    continue;
+                }
                 let mut goals = inference.take_goals();
                 let field_ty = inference.instantiate(
                     self.items().known(id).table(),
@@ -166,7 +176,12 @@ impl<'a> Solver<'a> {
                     &mut goals,
                 );
                 self.solve_fully(inference, goals);
-                witnesses.push(self.witness(inference, trait_id, field_ty)?);
+                let witness = self.witness(inference, trait_id, field_ty)?;
+                for _ in 0..waiting {
+                    witnesses.push(witness);
+                }
+                waiting = 0;
+                witnesses.push(witness);
             }
         }
         Some(witnesses)

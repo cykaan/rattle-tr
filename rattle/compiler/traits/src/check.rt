@@ -606,6 +606,7 @@ fn check_fields(
         return Err(Error::Orphan);
     }
 
+    let is_written = matches!(item.kind(), ItemKind::Impl(it) if it.origin() == Origin::Written);
     let is_inferred = matches!(item.kind(), ItemKind::Impl(it) if it.origin() == Origin::Derived);
     let variants = items.known_definition(id).variants();
     for variant in 0..variants.len() {
@@ -630,10 +631,14 @@ fn check_fields(
                 });
             };
 
-            // The impl has no body, so the borrow checker would never see this witness. An inferred impl may
-            // ask for the whole field, which each use shows.
+            // `with_field_witnesses` gives those of a written impl to the borrow checker. An inferred impl
+            // may ask for the whole field, which each use shows.
             let is_asked = is_inferred && matches!(inference.head(witness), Head::Parameter(_));
-            if is_unpin && !is_asked && solver.depends_on_lifetimes(inference, witness) {
+            if is_unpin
+                && !is_written
+                && !is_asked
+                && solver.depends_on_lifetimes(inference, witness)
+            {
                 return Err(Error::UnpinAtSomeLifetimes);
             }
         }
