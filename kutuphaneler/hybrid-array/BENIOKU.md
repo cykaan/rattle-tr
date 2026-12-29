@@ -17,8 +17,7 @@ Rust'ta (`rattle` açık) 69 testinin hepsi ve sha2'nin 16 testi geçiyor.
 
 26 Aralık 2026: sayıların değeri sabitten değil işlevden alınır (`N::USIZE` → `N::to_usize()`, `rust2rattle kural tipsayi`); typenum artık tablosuz ve kanıtlı.
 
-**Kanıtlandı** (28 Aralık 2026): `hybrid_array.kanitli`, testleriyle birlikte, tanımsız davranış olmadığını Rattle'ın ispatlayıcısından geçirir (yaklaşık 40 dakika, 8 GB bellek + takas).
+**Kanıtlandı** (29 Aralık 2026): `hybrid_array.kanitli`, testleriyle birlikte, tanımsız davranış olmadığını Rattle'ın ispatlayıcısından geçirir (testleriyle yaklaşık 50 dakika, 8 GB bellek + takas).
 
 - **Rattle'da 147 boy var, 553 değil:** 0-128, 136, 144, 160, 168, 192, 200, 208, 224, 256, 384, 448, 512, 768, 896, 1024, 2048, 4096, 8192. 553 boyun kanıtı antt'in terim sınırını aşıyor. Başka bir boy gerekirse `arac/boylar.py`'deki listeye eklenir ve kanıt yinelenir. Rust'ta 553 boyun hepsi durur.
 - Bellek düzenine güvenen 27 gövde Rattle'da `ArraySize`'ın kendi işlevlerinden geçer (`rust2rattle kural boylu`); `Array` ile içindeki dizi arasındaki altı dönüşümün kanıtını `rust2rattle`'ın `scripts/sarma-kaniti.py`'si yazdı (`proofs/Lib.antt`).
-- Kanıtlı hedefte `flatten` testinin `U10 / U2` bölmesini yapan iki `unflatten` çağrısı yok: kanıtları antt'in adım sınırını aşıyor. Bu iki çağrı öbür hedefte ve Rust'ta sınanır.

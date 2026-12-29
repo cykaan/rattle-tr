@@ -132,43 +132,6 @@ mod test {
         sizes::{U2, U5},
     };
 
-    // rattle-tr: `flatten`'in kanıtlı hedefteki hâli. `U10 / U2` bölmesini tip düzeyinde yapan iki `unflatten` çağrısının
-    // kanıtı antt'in adım sınırını aşıyor, onlar yalnız `flatten`'de; gerisi iki parça.
-    #[cfg(all(feature = "rattle", feature = "r2r_kanit"))]
-    #[test]
-    fn flatten_ikiserli() {
-        let flat: Array<u8, _> = Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-        let unflat2: Array<Array<u8, U2>, U5> = Array([
-            Array([1, 2]),
-            Array([3, 4]),
-            Array([5, 6]),
-            Array([7, 8]),
-            Array([9, 10]),
-        ]);
-
-        let actual = unflat2.flatten();
-        assert_eq!(flat, actual);
-
-        let actual: Array<Array<u8, U2>, U5> = flat.unflatten();
-        assert_eq!(unflat2, actual);
-
-        let actual: Array<&Array<u8, U2>, U5> = (&flat).unflatten();
-        for (i, part) in actual.iter().enumerate() {
-            assert_eq!(&unflat2[i], *part);
-        }
-    }
-
-    #[cfg(all(feature = "rattle", feature = "r2r_kanit"))]
-    #[test]
-    fn flatten_beserli() {
-        let flat: Array<u8, _> = Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-        let unflat5: Array<Array<u8, U5>, U2> = Array([Array([1, 2, 3, 4, 5]), Array([6, 7, 8, 9, 10])]);
-
-        let actual = unflat5.flatten();
-        assert_eq!(flat, actual);
-    }
-
-    #[cfg(not(all(feature = "rattle", feature = "r2r_kanit")))]
     #[test]
     fn flatten() {
         let flat: Array<u8, _> = Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
