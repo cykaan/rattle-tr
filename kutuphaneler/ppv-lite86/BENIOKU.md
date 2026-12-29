@@ -16,7 +16,7 @@ Asıl sürüm iki şeye dayanıyor ve ikisi de Rattle'da yok: `union` ve zerocop
   `type u32x4x2: u32x4x2<Self>` birbirini gösteriyordu ve kanıtlayıcı bunu kullanamıyordu. Rattle'da bu trait'ler
   `Machine`'in kendisini değil, ondan aldıkları tek tipi alır: `type u32x4x2: u32x4x2<Self::u32x4>`. Aynı tipler aynı
   işlemleri sağlar; Rust'taki yazım olduğu gibi durur.
-- **`Machine`'in dört hazır yöntemi** (`unpack`, `vec`, `read_le`, `read_be`) Rattle'da `types::R2rMachine` üst
+- **`Machine`'in dört hazır yöntemi** (`unpack`, `vec`, `read_le`, `read_be`) Rattle'da `R2rMachine` üst
   trait'indedir. `M: Machine` üzerinden aynen çağrılırlar; somut `GenericMachine` üzerinden çağıran dosya
   `R2rMachine`'i de içe aktarır.
 
