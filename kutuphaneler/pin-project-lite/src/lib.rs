@@ -738,6 +738,7 @@ macro_rules! __pin_project_constant {
     };
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __pin_project_reconstruct {
@@ -1029,6 +1030,7 @@ macro_rules! __pin_project_make_proj_replace_block {
     ([$($proj_path:tt)+]) => { $($proj_path)* };
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __pin_project_struct_make_proj_method {
@@ -1079,6 +1081,7 @@ macro_rules! __pin_project_struct_make_proj_method {
     };
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __pin_project_struct_make_proj_replace_method {
@@ -1102,7 +1105,7 @@ macro_rules! __pin_project_struct_make_proj_replace_method {
             replacement: Self,
         ) -> $proj_ty_ident <$($ty_generics)*> {
             unsafe {
-                let __self_ptr: *mut Self = $crate::__r2r_pin::get_mut(self);
+                let __self_ptr: *mut Self = self.get_unchecked_mut();
 
                 // Destructors will run in reverse order, so next create a guard to overwrite
                 // `self` with the replacement value without calling destructors.
@@ -1124,6 +1127,7 @@ macro_rules! __pin_project_struct_make_proj_replace_method {
     };
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __pin_project_enum_make_proj_method {
@@ -1170,6 +1174,7 @@ macro_rules! __pin_project_enum_make_proj_method {
     };
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __pin_project_enum_make_proj_replace_method {
@@ -1196,7 +1201,7 @@ macro_rules! __pin_project_enum_make_proj_replace_method {
             replacement: Self,
         ) -> $proj_ty_ident <$($ty_generics)*> {
             unsafe {
-                let __self_ptr: *mut Self = $crate::__r2r_pin::get_mut(self);
+                let __self_ptr: *mut Self = self.get_unchecked_mut();
 
                 // Destructors will run in reverse order, so next create a guard to overwrite
                 // `self` with the replacement value without calling destructors.
@@ -1224,6 +1229,7 @@ macro_rules! __pin_project_enum_make_proj_replace_method {
     };
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __pin_project_make_unpin_impl {
@@ -1295,6 +1301,7 @@ macro_rules! __pin_project_make_unpin_impl {
     }
 }
 
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __pin_project_make_drop_impl {
@@ -1411,7 +1418,7 @@ macro_rules! __pin_project_make_drop_impl {
                     // Safety - we're in 'drop', so we know that 'self' will
                     // never move again.
                     let pinned_self: $crate::__private::Pin<&mut Self>
-                        = unsafe { $crate::__r2r_pin::Make::make(self) };
+                        = unsafe { $crate::__private::Pin::new_unchecked(self) };
                     // We call `__drop_inner` only once. Since `__DropInner::__drop_inner`
                     // is not accessible by the users, it is never called again.
                     __drop_inner(pinned_self);
@@ -1458,7 +1465,7 @@ macro_rules! __pin_project_make_unpin_bound {
 #[macro_export]
 macro_rules! __pin_project_make_unsafe_field_proj {
     (#[pin] $field:ident) => {
-        $crate::__r2r_pin::Make::make($field)
+        $crate::__private::Pin::new_unchecked($field)
     };
     ($field:ident) => {
         $field
@@ -1736,6 +1743,7 @@ macro_rules! __pin_project_parse_generics {
 }
 
 // Not public API.
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
 #[doc(hidden)]
 #[allow(missing_debug_implementations)]
 pub mod __private {
@@ -1853,89 +1861,754 @@ pub mod __private {
     }
 }
 
-// rust2rattle: `Pin`'in denetimsiz yöntemleri; Rattle'da `Pin<&mut T>` dilin `&pin mut T`'si, bunlar yok.
+// rust2rattle: makronun Rattle ikizleri. Sabitleme orada dilin parçası, `unsafe` gerekmez.
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
 #[doc(hidden)]
-#[allow(dead_code, missing_docs, clippy::missing_safety_doc)]
-pub mod __r2r_pin {
-    use ::core::pin::Pin;
+#[macro_export]
+macro_rules! __pin_project_reconstruct {
+    (
+        [$(#[$attrs:meta])* $vis:vis struct $ident:ident]
+        [$($def_generics:tt)*] [$($impl_generics:tt)*]
+        [$($ty_generics:tt)*] [$(where $($where_clause:tt)*)?]
+        {
+            $(
+                $(#[$pin:ident])?
+                $field_vis:vis $field:ident: $field_ty:ty
+            ),+ $(,)?
+        }
+    ) => {
+        $(#[$attrs])*
+        $vis struct $ident $($def_generics)*
+        $(where
+            $($where_clause)*)?
+        {
+            $(
+                $field_vis $($pin)? $field: $field_ty
+            ),+
+        }
+    };
+    (
+        [$(#[$attrs:meta])* $vis:vis enum $ident:ident]
+        [$($def_generics:tt)*] [$($impl_generics:tt)*]
+        [$($ty_generics:tt)*] [$(where $($where_clause:tt)*)?]
+        {
+            $(
+                $(#[$variant_attrs:meta])*
+                $variant:ident $({
+                    $(
+                        $(#[$pin:ident])?
+                        $field:ident: $field_ty:ty
+                    ),+ $(,)?
+                })?
+            ),+ $(,)?
+        }
+    ) => {
+        $(#[$attrs])*
+        $vis enum $ident $($def_generics)*
+        $(where
+            $($where_clause)*)?
+        {
+            $(
+                $(#[$variant_attrs])*
+                $variant $({
+                    $(
+                        $($pin)? $field: $field_ty
+                    ),+
+                })?
+            ),+
+        }
+    };
+}
 
-    /// `Pin::new_unchecked`.
-    pub trait Make: Sized {
-        type Pinned;
-        unsafe fn make(self) -> Self::Pinned;
-    }
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __pin_project_struct_make_proj_method {
+    ([] $($variant:tt)*) => {};
+    (
+        [$proj_ty_ident:ident $_ignored_default_arg:ident]
+        [$proj_vis:vis]
+        [$method_ident:ident $get_method:ident $($mut:ident)?]
+        [$($ty_generics:tt)*]
+        $($variant:tt)*
+    ) => {
+        $crate::__pin_project_struct_make_proj_method! {
+            [$proj_ty_ident]
+            [$proj_vis]
+            [$method_ident $get_method $($mut)?]
+            [$($ty_generics)*]
+            $($variant)*
+        }
+    };
+    (
+        [$proj_ty_ident:ident]
+        [$proj_vis:vis]
+        [$method_ident:ident $get_method:ident $($mut:ident)?]
+        [$($ty_generics:tt)*]
+        {
+            $(
+                $(#[$pin:ident])?
+                $field_vis:vis $field:ident
+            ),+
+        }
+    ) => {
+        #[doc(hidden)]
+        #[inline]
+        $proj_vis fn $method_ident<'__pin>(
+            self: $crate::__private::Pin<&'__pin $($mut)? Self>,
+        ) -> $proj_ty_ident <'__pin, $($ty_generics)*> {
+            let Self { $($field),* } = self;
+            $proj_ty_ident { $($field),+ }
+        }
+    };
+}
 
-    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
-    mod with {
-        use super::{Make, Pin};
-        #[inline(always)]
-        pub unsafe fn get_mut<T: ?Sized>(pinned: Pin<&mut T>) -> &mut T {
-            unsafe { pinned.get_unchecked_mut() }
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __pin_project_enum_make_proj_method {
+    ([] $($variant:tt)*) => {};
+    (
+        [$proj_ty_ident:ident]
+        [$proj_vis:vis]
+        [$method_ident:ident $get_method:ident $($mut:ident)?]
+        [$($ty_generics:tt)*]
+        {
+            $(
+                $variant:ident $({
+                    $(
+                        $(#[$pin:ident])?
+                        $field:ident
+                    ),+
+                })?
+            ),+
         }
-        #[inline(always)]
-        pub fn get_unpin<T: ?Sized + Unpin>(pinned: Pin<&mut T>) -> &mut T {
-            pinned.get_mut()
-        }
-        #[inline(always)]
-        pub fn get_ref<T: ?Sized>(pinned: Pin<&T>) -> &T {
-            pinned.get_ref()
-        }
-        #[inline(always)]
-        pub unsafe fn map_mut<'a, T: ?Sized, U: ?Sized, F: FnOnce(&mut T) -> &mut U>(pinned: Pin<&'a mut T>, part: F) -> Pin<&'a mut U> {
-            unsafe { pinned.map_unchecked_mut(part) }
-        }
-        #[inline(always)]
-        pub unsafe fn map<'a, T: ?Sized, U: ?Sized, F: FnOnce(&T) -> &U>(pinned: Pin<&'a T>, part: F) -> Pin<&'a U> {
-            unsafe { pinned.map_unchecked(part) }
-        }
-        impl<P: ::core::ops::Deref> Make for P {
-            type Pinned = Pin<P>;
-            #[inline(always)]
-            unsafe fn make(self) -> Pin<P> {
-                unsafe { Pin::new_unchecked(self) }
+    ) => {
+        #[doc(hidden)]
+        #[inline]
+        $proj_vis fn $method_ident<'__pin>(
+            self: $crate::__private::Pin<&'__pin $($mut)? Self>,
+        ) -> $proj_ty_ident <'__pin, $($ty_generics)*> {
+            match self {
+                $(
+                    Self::$variant $({ $($field),+ })? => {
+                        $proj_ty_ident::$variant $({ $($field),+ })?
+                    }
+                ),+
             }
         }
+    };
+}
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __pin_project_struct_make_proj_replace_method {
+    ([] $($field:tt)*) => {};
+    (
+        [$proj_ty_ident:ident]
+        [$proj_vis:vis]
+        [$_proj_ty_ident:ident]
+        [$($ty_generics:tt)*]
+        {
+            $(
+                $(#[$pin:ident])?
+                $field_vis:vis $field:ident
+            ),+
+        }
+    ) => {
+        #[doc(hidden)]
+        #[inline]
+        $proj_vis fn project_replace(
+            self: $crate::__private::Pin<&mut Self>,
+            replacement: Self,
+        ) -> $proj_ty_ident <$($ty_generics)*> {
+            let Self { $($field),+ } = self;
+            let mut __new = replacement;
+            // Taşınan alanlar önce çıkar, sabit alanlar sonra yerinde düşer: özgün sıra.
+            let result = $proj_ty_ident {
+                $(
+                    $field: $crate::__pin_project_take_field!($(#[$pin])? $field, __new.$field)
+                ),+
+            };
+            $( $crate::__pin_project_set_field!($(#[$pin])? $field, __new.$field); )+
+            result
+        }
+    };
+}
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __pin_project_enum_make_proj_replace_method {
+    ([] $($field:tt)*) => {};
+    (
+        [$proj_ty_ident:ident]
+        [$proj_vis:vis]
+        [$($ty_generics:tt)*]
+        {
+            $(
+                $variant:ident $({
+                    $(
+                        $(#[$pin:ident])?
+                        $field:ident
+                    ),+
+                })?
+            ),+
+        }
+    ) => {
+        #[doc(hidden)]
+        #[inline]
+        $proj_vis fn project_replace(
+            self: $crate::__private::Pin<&mut Self>,
+            replacement: Self,
+        ) -> $proj_ty_ident <$($ty_generics)*> {
+            unsafe {
+                let __self_ptr: *mut Self = ::core::mem::transmute::<$crate::__private::Pin<&mut Self>, &mut Self>(self);
+                let result = match &mut *__self_ptr {
+                    $(
+                        Self::$variant $({ $($field),+ })? => {
+                            let result = $proj_ty_ident::$variant $({
+                                $(
+                                    $field: $crate::__pin_project_make_replace_field_proj!(
+                                        $(#[$pin])? $field
+                                    )
+                                ),+
+                            })?;
+                            $($( $crate::__pin_project_drop_field!($(#[$pin])? $field); )+)?
+                            result
+                        }
+                    ),+
+                };
+                $crate::__private::ptr::write(__self_ptr, replacement);
+                result
+            }
+        }
+    };
+}
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __pin_project_drop_field {
+    (#[pin] $field:ident) => { $crate::__private::ptr::drop_in_place($field) };
+    ($field:ident) => { () };
+}
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __pin_project_take_field {
+    (#[pin] $field:ident, $new:expr) => { $crate::__private::PhantomData };
+    ($field:ident, $new:expr) => { ::core::mem::replace($field, $new) };
+}
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __pin_project_set_field {
+    (#[pin] $field:ident, $new:expr) => {{ let mut __pinned = $field; __pinned.set($new) }};
+    ($field:ident, $new:expr) => { () };
+}
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __pin_project_make_unpin_impl {
+    // Sabit alanların tipleri `Unpin` ister; öbür alanlar istemez.
+    (@bounds [$($head:tt)*] [$($bounds:tt)*]) => {
+        $($head)* where $($bounds)* {}
+    };
+    (@bounds $head:tt $bounds:tt , $($rest:tt)*) => {
+        $crate::__pin_project_make_unpin_impl! { @bounds $head $bounds $($rest)* }
+    };
+    (@bounds $head:tt $bounds:tt $variant:ident: ($($fields:tt)*) $($rest:tt)*) => {
+        $crate::__pin_project_make_unpin_impl! { @bounds $head $bounds $($fields)* , $($rest)* }
+    };
+    (@bounds $head:tt $bounds:tt $field:ident: $($rest:tt)*) => {
+        $crate::__pin_project_make_unpin_impl! { @bounds $head $bounds $($rest)* }
+    };
+    (@bounds $head:tt [$($bounds:tt)*] $krate:tt :: __pin_project_make_unpin_bound!(#[pin] $field_ty:ty) $($rest:tt)*) => {
+        $crate::__pin_project_make_unpin_impl! { @bounds $head [$($bounds)* $field_ty: $crate::__private::Unpin,] $($rest)* }
+    };
+    (@bounds $head:tt $bounds:tt $krate:tt :: __pin_project_make_unpin_bound!($field_ty:ty) $($rest:tt)*) => {
+        $crate::__pin_project_make_unpin_impl! { @bounds $head $bounds $($rest)* }
+    };
+    // Yaşam süresi olan tipte derleyici kendi çıkarır: elle yazılan koşul yaşam süresi anamıyor.
+    (
+        []
+        [$vis:vis $ident:ident]
+        [$lifetime:lifetime $($impl_generics:tt)*] $($rest:tt)*
+    ) => {};
+    (
+        []
+        [$vis:vis $ident:ident]
+        [$($impl_generics:tt)*] [$($ty_generics:tt)*] [$(where $($where_clause:tt)*)?]
+        $($field:tt)*
+    ) => {
+        $crate::__pin_project_make_unpin_impl! {
+            @bounds
+            [impl<$($impl_generics)*> $crate::__private::Unpin for $ident <$($ty_generics)*>]
+            [$($($where_clause)* ,)?]
+            $($field)*
+        }
+    };
+    (
+        [Unpin]
+        [$vis:vis $ident:ident]
+        [$($impl_generics:tt)*] [$($ty_generics:tt)*] [$(where $($where_clause:tt)*)?]
+        $($field:tt)*
+    ) => {
+        impl<$($impl_generics)*> !$crate::__private::Unpin for $ident <$($ty_generics)*>
+        $(where $($where_clause)*)?
+        {
+        }
+    };
+}
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __pin_project_make_drop_impl {
+    (
+        [$ident:ident]
+        [$($impl_generics:tt)*] [$($ty_generics:tt)*] [$(where $($where_clause:tt)*)?]
+        $(#[$drop_impl_attrs:meta])*
+        impl $(<
+            $( $lifetime:lifetime $(: $lifetime_bound:lifetime)? ),* $(,)?
+            $( $generics:ident
+                $(: $generics_bound:path)?
+                $(: ?$generics_unsized_bound:path)?
+                $(: $generics_lifetime_bound:lifetime)?
+            ),*
+        >)? PinnedDrop for $self_ty:ty
+        $(where
+            $( $where_clause_ty:ty
+                $(: $where_clause_bound:path)?
+                $(: ?$where_clause_unsized_bound:path)?
+                $(: $where_clause_lifetime_bound:lifetime)?
+            ),* $(,)?
+        )?
+        {
+            $(#[$drop_fn_attrs:meta])*
+            fn drop($($arg:ident)+: Pin<&mut Self>) {
+                $($tt:tt)*
+            }
+        }
+        [] // PinnedDrop is incompatible with project_replace.
+    ) => {
+        $crate::__pin_project_make_drop_impl! {
+            @pinned
+            [$(#[$drop_impl_attrs])*]
+            [$(<
+                $( $lifetime $(: $lifetime_bound)? ,)*
+                $( $generics
+                    $(: $generics_bound)?
+                    $(: ?$generics_unsized_bound)?
+                    $(: $generics_lifetime_bound)?
+                ),*
+            >)?] [$self_ty]
+            [$(where
+                $( $where_clause_ty
+                    $(: $where_clause_bound)?
+                    $(: ?$where_clause_unsized_bound)?
+                    $(: $where_clause_lifetime_bound)?
+                ),*
+            )?]
+            [$(#[$drop_fn_attrs])*] [$($arg)+] { $($tt)* }
+        }
+    };
+    (
+        @pinned
+        [$(#[$drop_impl_attrs:meta])*] [$($drop_generics:tt)*] [$self_ty:ty]
+        [$($drop_where_clause:tt)*]
+        [$(#[$drop_fn_attrs:meta])*] [$($arg:ident)+] { $($tt:tt)* }
+    ) => {
+        $(#[$drop_impl_attrs])*
+        impl $($drop_generics)* $crate::__private::Drop for $self_ty
+        $($drop_where_clause)*
+        {
+            $(#[$drop_fn_attrs])*
+            fn drop(&pin mut self) {
+                fn __drop_inner $($drop_generics)* (
+                    $($arg)+: $crate::__private::Pin<&mut $self_ty>,
+                )
+                $($drop_where_clause)*
+                {
+                    fn __drop_inner() {}
+                    $($tt)*
+                }
+                __drop_inner(self);
+            }
+        }
+    };
+    (
+        [$ident:ident]
+        [$($impl_generics:tt)*] [$($ty_generics:tt)*] [$($where_clause:tt)*]
+        [$($_proj_replace_ident:ident)?]
+    ) => {};
+}
+
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+#[doc(hidden)]
+#[allow(missing_debug_implementations)]
+pub mod __private {
+    #[doc(hidden)]
+    pub use core::{
+        marker::{PhantomData, PhantomPinned, Unpin},
+        ops::Drop,
+        pin::Pin,
+        ptr,
+    };
+}
+
+// rust2rattle: makronun sınamaları (özgün `tests/`'ten). Aynı sınamalar Rust'ta da koşar.
+#[cfg(test)]
+#[allow(dead_code, missing_docs, unreachable_pub, unused_imports, clippy::all)]
+mod __r2r_tests {
+use crate::pin_project;
+use core::pin::Pin;
+use core::marker::PhantomData;
+
+pin_project! {
+    #[project = StructProj]
+    #[project_ref = StructProjRef]
+    #[project_replace = StructProjReplace]
+    struct Struct<T, U> {
+        #[pin]
+        f1: T,
+        f2: U,
+    }
+}
+pin_project! {
+    struct Plain<T, U> {
+        #[pin]
+        f1: T,
+        pub(crate) f2: U,
+    }
+}
+pin_project! {
+    #[project = EnumProj]
+    #[project_ref = EnumProjRef]
+    enum Enum<C, D> {
+        Struct {
+            #[pin]
+            f1: C,
+            f2: D,
+        },
+        Unit,
+    }
+}
+
+#[test]
+fn projection() {
+    let mut s = Struct { f1: 1, f2: 2 };
+    let mut s = Pin::new(&mut s);
+    {
+        let StructProj { f1, f2 } = s.as_mut().project();
+        let _: Pin<&mut i32> = f1;
+        let _: &mut i32 = f2;
+        *f2 = 5;
+    }
+    {
+        let StructProjRef { f1, f2 } = s.as_ref().project_ref();
+        let _: Pin<&i32> = f1;
+        assert_eq!(*f2, 5);
+    }
+    {
+        let StructProjReplace { f1: PhantomData, f2 } = s.as_mut().project_replace(Struct { f1: 0, f2: 0 });
+        assert_eq!(f2, 5);
+        let StructProj { f1, f2 } = s.project();
+        assert_eq!(*f1, 0);
+        assert_eq!(*f2, 0);
+    }
+}
+
+#[test]
+fn enums() {
+    let mut e = Enum::Struct { f1: 1, f2: 2 };
+    let mut e = Pin::new(&mut e);
+    match e.as_mut().project() {
+        EnumProj::Struct { f1, f2 } => { assert_eq!(*f1, 1); *f2 = 7; }
+        EnumProj::Unit => unreachable!(),
+    }
+    match e.as_ref().project_ref() {
+        EnumProjRef::Struct { f2, .. } => assert_eq!(*f2, 7),
+        EnumProjRef::Unit => unreachable!(),
+    }
+    let mut p = Plain { f1: 1, f2: 2 };
+    let p = Pin::new(&mut p);
+    assert_eq!(*p.project().f2, 2);
+}
+
+use core::cell::Cell;
+use core::marker::PhantomPinned;
+
+struct D<'a>(&'a Cell<usize>, usize);
+impl Drop for D<'_> {
+    fn drop(&mut self) {
+        let old = self.0.replace(self.1);
+        assert_eq!(old, self.1 - 1);
+    }
+}
+pin_project! {
+    #[project_replace = StructPinnedProjReplace]
+    struct StructPinned<'a> {
+        #[pin]
+        f1: D<'a>,
+        #[pin]
+        f2: D<'a>,
+    }
+}
+pin_project! {
+    #[project_replace = StructUnpinnedProjReplace]
+    struct StructUnpinned<'a> {
+        f1: D<'a>,
+        f2: D<'a>,
+    }
+}
+pin_project! {
+    #[project_replace = MixedReplace]
+    struct Mixed<'a> {
+        f1: D<'a>,
+        #[pin]
+        f2: D<'a>,
+    }
+}
+
+/// Özgün `drop_order.rs`.
+#[test]
+fn drop_order() {
+    {
+        let c = Cell::new(0);
+        let mut x = StructPinned { f1: D(&c, 1), f2: D(&c, 2) };
+        let y = Pin::new(&mut x);
+        let _z = y.project_replace(StructPinned { f1: D(&c, 3), f2: D(&c, 4) });
+    }
+    {
+        let c = Cell::new(0);
+        let mut x = StructUnpinned { f1: D(&c, 1), f2: D(&c, 2) };
+        let y = Pin::new(&mut x);
+        let _z = y.project_replace(StructUnpinned { f1: D(&c, 3), f2: D(&c, 4) });
+    }
+    {
+        let c = Cell::new(0);
+        let mut x = Mixed { f1: D(&c, 2), f2: D(&c, 1) };
+        let y = Pin::new(&mut x);
+        let _z = y.project_replace(Mixed { f1: D(&c, 3), f2: D(&c, 4) });
+    }
+}
+
+pin_project! {
+    pub struct Dropped<'a> {
+        was_dropped: &'a mut bool,
+        #[pin]
+        field: u8,
+    }
+    impl PinnedDrop for Dropped<'_> {
+        fn drop(this: Pin<&mut Self>) {
+            **this.project().was_dropped = true;
+        }
+    }
+}
+trait Service<Request> {
+    type Error;
+}
+impl Service<u8> for u16 {
+    type Error = u32;
+}
+pin_project! {
+    struct Dropped3<'a, T, Request>
+    where
+        T: Service<Request>,
+        T::Error: Copy,
+    {
+        was_dropped: &'a mut bool,
+        #[pin]
+        field: T,
+        req: Request,
     }
 
-    // `&pin mut T` ile `&mut T` aynı baytlar.
-    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
-    mod with {
-        use super::{Make, Pin};
-        #[inline(always)]
-        pub unsafe fn get_mut<'a, T>(pinned: Pin<&'a mut T>) -> &'a mut T {
-            unsafe { ::core::mem::transmute::<Pin<&'a mut T>, &'a mut T>(pinned) }
-        }
-        #[inline(always)]
-        pub fn get_unpin<'a, T: Unpin>(pinned: Pin<&'a mut T>) -> &'a mut T {
-            unsafe { ::core::mem::transmute::<Pin<&'a mut T>, &'a mut T>(pinned) }
-        }
-        #[inline(always)]
-        pub fn get_ref<'a, T>(pinned: Pin<&'a T>) -> &'a T {
-            unsafe { ::core::mem::transmute::<Pin<&'a T>, &'a T>(pinned) }
-        }
-        #[inline(always)]
-        pub unsafe fn map_mut<'a, T, U, F: FnOnce(&mut T) -> &mut U>(pinned: Pin<&'a mut T>, part: F) -> Pin<&'a mut U> {
-            unsafe { Make::make(part(get_mut(pinned))) }
-        }
-        #[inline(always)]
-        pub unsafe fn map<'a, T, U, F: FnOnce(&T) -> &U>(pinned: Pin<&'a T>, part: F) -> Pin<&'a U> {
-            unsafe { Make::make(part(get_ref(pinned))) }
-        }
-        impl<'a, T> Make for &'a mut T {
-            type Pinned = Pin<&'a mut T>;
-            #[inline(always)]
-            unsafe fn make(self) -> Pin<&'a mut T> {
-                unsafe { ::core::mem::transmute::<&'a mut T, Pin<&'a mut T>>(self) }
-            }
-        }
-        impl<'a, T> Make for &'a T {
-            type Pinned = Pin<&'a T>;
-            #[inline(always)]
-            unsafe fn make(self) -> Pin<&'a T> {
-                unsafe { ::core::mem::transmute::<&'a T, Pin<&'a T>>(self) }
-            }
+    /// dox1
+    impl<T, Request> PinnedDrop for Dropped3<'_, T, Request>
+    where
+        T: Service<Request>,
+        T::Error: Copy,
+    {
+        /// dox2
+        fn drop(mut this: Pin<&mut Self>) {
+            **this.as_mut().project().was_dropped = true;
         }
     }
-    #[allow(unused_imports)]
-    pub use with::{get_mut, get_ref, get_unpin, map, map_mut};
+}
+pin_project! {
+    /// Sabit alanı olmayan tipin yıkıcısı.
+    struct Loose<'a> {
+        was_dropped: &'a mut bool,
+    }
+    impl PinnedDrop for Loose<'_> {
+        fn drop(this: Pin<&mut Self>) {
+            **this.project().was_dropped = true;
+        }
+    }
+}
+
+#[test]
+fn pinned_drop() {
+    let mut was_dropped = false;
+    drop(Dropped { was_dropped: &mut was_dropped, field: 42 });
+    assert!(was_dropped);
+    let mut was_dropped = false;
+    drop(Dropped3 { was_dropped: &mut was_dropped, field: 42u16, req: 1u8 });
+    assert!(was_dropped);
+    let mut was_dropped = false;
+    drop(Loose { was_dropped: &mut was_dropped });
+    assert!(was_dropped);
+}
+
+pin_project! {
+    #[project(!Unpin)]
+    struct NotUnpin<U> {
+        #[pin]
+        u: U,
+    }
+}
+pin_project! {
+    #[project(!Unpin)]
+    #[project = NotUnpinEnumProj]
+    enum NotUnpinEnum<T, U> {
+        V1 {
+            #[pin] f1: T,
+            f2: U,
+        },
+    }
+}
+pin_project! {
+    struct PinRef<'a, T, U> {
+        #[pin]
+        f1: &'a mut T,
+        f2: U,
+    }
+}
+fn unpin<T: Unpin>() {}
+
+#[test]
+fn proper_unpin() {
+    unpin::<Struct<(), PhantomPinned>>();
+    unpin::<Enum<(), PhantomPinned>>();
+    unpin::<PinRef<'static, PhantomPinned, u8>>();
+}
+
+pin_project! {
+    #[derive(Clone, Copy)]
+    struct Copied<T> {
+        f: T,
+    }
+}
+// Derleyicinin kanıt üretimi `pin` alanla yan yana ilişkili tipte bozuluyor; derlenip çalışıyor, kanıtlı hedefte yok.
+#[cfg(not(feature = "r2r_kanit"))]
+pin_project! {
+    struct Assoc<I>
+    where
+        I: Iterator,
+    {
+        #[pin]
+        f1: I,
+        f2: I::Item,
+    }
+}
+pin_project! {
+    pub struct Bounds<'a, 'b: 'a, T: core::fmt::Debug> {
+        f: &'a mut T,
+        g: &'b u8,
+    }
+}
+pin_project! {
+    pub struct S2<
+        A,
+        B,
+    >
+    where
+        A: Copy,
+        B: Copy,
+    {
+        f: (A, B),
+    }
+}
+impl<T, U> Struct<T, U> {
+    fn get_pin_ref<'a>(self: Pin<&'a Self>) -> Pin<&'a T> {
+        self.project_ref().f1
+    }
+    fn get_pin_mut(self: Pin<&mut Self>) -> Pin<&mut T> {
+        self.project().f1
+    }
+}
+
+#[test]
+fn others() {
+    let x = Copied { f: 3u8 };
+    let y = x;
+    assert_eq!(x.f, y.f);
+    let mut s = Struct { f1: 1u8, f2: 2u8 };
+    let mut s = Pin::new(&mut s);
+    assert_eq!(*s.as_ref().get_pin_ref(), 1);
+    s.as_mut().get_pin_mut().set(9);
+    let f1 = s.project().f1;
+    assert_eq!(*f1, 9);
+}
+pin_project! {
+    pub struct NoGenerics {
+        #[pin]
+        f: PhantomPinned,
+    }
+}
+
+/// Varyantı değişen `project_replace`: `unsafe` kalan tek parça, kanıtlı hedefte yok.
+#[cfg(not(feature = "r2r_kanit"))]
+mod enum_replace {
+    use super::*;
+    pin_project! {
+        #[project_replace = EnumProjReplace]
+        enum Enum<'a> {
+            StructPinned {
+                #[pin]
+                f1: D<'a>,
+                #[pin]
+                f2: D<'a>,
+            },
+            StructUnpinned {
+                f1: D<'a>,
+                f2: D<'a>,
+            },
+            Unit,
+        }
+    }
+    #[test]
+    fn enum_struct() {
+        {
+            let c = Cell::new(0);
+            let mut x = Enum::StructPinned { f1: D(&c, 1), f2: D(&c, 2) };
+            let y = Pin::new(&mut x);
+            let _z = y.project_replace(Enum::StructPinned { f1: D(&c, 3), f2: D(&c, 4) });
+        }
+        {
+            let c = Cell::new(0);
+            let mut x = Enum::StructUnpinned { f1: D(&c, 1), f2: D(&c, 2) };
+            let y = Pin::new(&mut x);
+            let _z = y.project_replace(Enum::StructUnpinned { f1: D(&c, 3), f2: D(&c, 4) });
+        }
+        {
+            let c = Cell::new(0);
+            let mut x = Enum::StructUnpinned { f1: D(&c, 1), f2: D(&c, 2) };
+            let y = Pin::new(&mut x);
+            if let EnumProjReplace::StructUnpinned { f1, f2 } = y.project_replace(Enum::Unit) {
+                assert_eq!(c.get(), 0);
+                drop(f1);
+                drop(f2);
+            }
+            assert_eq!(c.get(), 2);
+        }
+    }
+}
 }
