@@ -65,7 +65,6 @@ pub trait BodyExt: http_body::Body {
     }
     }
 
-    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
     /// Maps this body's frame to a different kind.
     fn map_frame<F, B>(self, f: F) -> MapFrame<Self, F>
     where
@@ -76,20 +75,6 @@ pub trait BodyExt: http_body::Body {
         MapFrame::new(self, f)
     }
 
-    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
-    __r2r_final! {
-    /// Maps this body's frame to a different kind.
-    fn map_frame<F, B>(self, f: F) -> MapFrame<Self, F>
-    where
-        Self: Sized,
-        F: FnMut(http_body::Frame<Self::Data>) -> http_body::Frame<B>,
-        B: bytes::Buf,
-    {
-        MapFrame::new(self, f)
-    }
-    }
-
-    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
     /// A body that calls a function with a reference to each frame before yielding it.
     fn inspect_frame<F>(self, f: F) -> combinators::InspectFrame<Self, F>
     where
@@ -99,19 +84,6 @@ pub trait BodyExt: http_body::Body {
         combinators::InspectFrame::new(self, f)
     }
 
-    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
-    __r2r_final! {
-    /// A body that calls a function with a reference to each frame before yielding it.
-    fn inspect_frame<F>(self, f: F) -> combinators::InspectFrame<Self, F>
-    where
-        Self: Sized,
-        F: FnMut(&http_body::Frame<Self::Data>),
-    {
-        combinators::InspectFrame::new(self, f)
-    }
-    }
-
-    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
     /// Maps this body's error value to a different value.
     fn map_err<F, E>(self, f: F) -> MapErr<Self, F>
     where
@@ -121,19 +93,6 @@ pub trait BodyExt: http_body::Body {
         MapErr::new(self, f)
     }
 
-    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
-    __r2r_final! {
-    /// Maps this body's error value to a different value.
-    fn map_err<F, E>(self, f: F) -> MapErr<Self, F>
-    where
-        Self: Sized,
-        F: FnMut(Self::Error) -> E,
-    {
-        MapErr::new(self, f)
-    }
-    }
-
-    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
     /// A body that calls a function with a reference to an error before yielding it.
     fn inspect_err<F>(self, f: F) -> combinators::InspectErr<Self, F>
     where
@@ -143,19 +102,6 @@ pub trait BodyExt: http_body::Body {
         combinators::InspectErr::new(self, f)
     }
 
-    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
-    __r2r_final! {
-    /// A body that calls a function with a reference to an error before yielding it.
-    fn inspect_err<F>(self, f: F) -> combinators::InspectErr<Self, F>
-    where
-        Self: Sized,
-        F: FnMut(&Self::Error),
-    {
-        combinators::InspectErr::new(self, f)
-    }
-    }
-
-    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
     /// Turn this body into a boxed trait object.
     fn boxed(self) -> BoxBody<Self::Data, Self::Error>
     where
@@ -164,18 +110,6 @@ pub trait BodyExt: http_body::Body {
         BoxBody::new(self)
     }
 
-    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
-    __r2r_final! {
-    /// Turn this body into a boxed trait object.
-    fn boxed(self) -> BoxBody<Self::Data, Self::Error>
-    where
-        Self: Sized + Send + Sync + 'static,
-    {
-        BoxBody::new(self)
-    }
-    }
-
-    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
     /// Turn this body into a boxed trait object that is !Sync.
     fn boxed_unsync(self) -> UnsyncBoxBody<Self::Data, Self::Error>
     where
@@ -184,18 +118,6 @@ pub trait BodyExt: http_body::Body {
         UnsyncBoxBody::new(self)
     }
 
-    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
-    __r2r_final! {
-    /// Turn this body into a boxed trait object that is !Sync.
-    fn boxed_unsync(self) -> UnsyncBoxBody<Self::Data, Self::Error>
-    where
-        Self: Sized + Send + 'static,
-    {
-        UnsyncBoxBody::new(self)
-    }
-    }
-
-    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
     /// Turn this body into [`Collected`] body which will collect all the DATA frames
     /// and trailers.
     fn collect(self) -> combinators::Collect<Self>
@@ -206,21 +128,6 @@ pub trait BodyExt: http_body::Body {
             body: self,
             collected: Some(crate::Collected::default()),
         }
-    }
-
-    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
-    __r2r_final! {
-    /// Turn this body into [`Collected`] body which will collect all the DATA frames
-    /// and trailers.
-    fn collect(self) -> combinators::Collect<Self>
-    where
-        Self: Sized,
-    {
-        combinators::Collect {
-            body: self,
-            collected: Some(crate::Collected::default()),
-        }
-    }
     }
 
     #[cfg(any(not(feature = "rattle"), r2r_rustc))]
@@ -315,7 +222,6 @@ pub trait BodyExt: http_body::Body {
     }
     }
 
-    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
     /// Turn this body into [`BodyStream`].
     fn into_stream(self) -> BodyStream<Self>
     where
@@ -324,18 +230,6 @@ pub trait BodyExt: http_body::Body {
         BodyStream::new(self)
     }
 
-    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
-    __r2r_final! {
-    /// Turn this body into [`BodyStream`].
-    fn into_stream(self) -> BodyStream<Self>
-    where
-        Self: Sized,
-    {
-        BodyStream::new(self)
-    }
-    }
-
-    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
     /// Turn this body into [`BodyDataStream`].
     fn into_data_stream(self) -> BodyDataStream<Self>
     where
@@ -344,18 +238,6 @@ pub trait BodyExt: http_body::Body {
         BodyDataStream::new(self)
     }
 
-    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
-    __r2r_final! {
-    /// Turn this body into [`BodyDataStream`].
-    fn into_data_stream(self) -> BodyDataStream<Self>
-    where
-        Self: Sized,
-    {
-        BodyDataStream::new(self)
-    }
-    }
-
-    #[cfg(any(not(feature = "rattle"), r2r_rustc))]
     /// Creates a "fused" body.
     ///
     /// This [`Body`][http_body::Body] yields `Poll::Ready(None)` forever after the underlying
@@ -367,22 +249,6 @@ pub trait BodyExt: http_body::Body {
         Self: Sized,
     {
         combinators::Fuse::new(self)
-    }
-
-    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
-    __r2r_final! {
-    /// Creates a "fused" body.
-    ///
-    /// This [`Body`][http_body::Body] yields `Poll::Ready(None)` forever after the underlying
-    /// body yields `Poll::Ready(None)`, or an error `Poll::Ready(Some(Err(_)))`, once.
-    ///
-    /// See [`Fuse<B>`][combinators::Fuse] for more information.
-    fn fuse(self) -> combinators::Fuse<Self>
-    where
-        Self: Sized,
-    {
-        combinators::Fuse::new(self)
-    }
     }
 }
 
@@ -524,17 +390,9 @@ pub(crate) mod __r2r_async {
                     Next(self)
                 }
     }
-                #[cfg(any(not(feature = "rattle"), r2r_rustc))]
-    fn chain<B: Stream<Item = Self::Item>>(self, other: B) -> Chain<Self, B> {
+                fn chain<B: Stream<Item = Self::Item>>(self, other: B) -> Chain<Self, B> {
                     Chain(Some(Box::pin(self)), Box::pin(other))
                 }
-
-    #[cfg(all(feature = "rattle", not(r2r_rustc)))]
-    __r2r_final! {
-    fn chain<B: Stream<Item = Self::Item>>(self, other: B) -> Chain<Self, B> {
-                    Chain(Some(Box::pin(self)), Box::pin(other))
-                }
-    }
             }
             impl<S: Stream> StreamExt for S {}
         }

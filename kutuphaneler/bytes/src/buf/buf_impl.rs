@@ -2413,7 +2413,6 @@ pub trait Buf {
         take::new(self, limit)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Creates an adaptor which will chain this buffer with another.
     ///
     /// The returned `Buf` instance will first consume all bytes from `self`.
@@ -2433,11 +2432,6 @@ pub trait Buf {
     where
         Self: Sized,
     {
-        Chain::new(self, next)
-    }
-
-    #[cfg(feature = "r2r_kanit")]
-    fn chain < U > (self , next : U) -> Chain < Self , U > where Self : Sized , {
         Chain::new(self, next)
     }
 

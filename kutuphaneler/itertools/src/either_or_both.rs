@@ -397,9 +397,9 @@ impl<A, B> EitherOrBoth<A, B> {
                 // change the value, and then move back into the reference.
                 unsafe {
                     // SAFETY: We know this pointer is valid for reading since we got it from a reference.
-                    let right = std::ptr::read(right as *mut B);
+                    let right = std::ptr::read(::core::ptr::from_mut(right));
                     // SAFETY: Again, we know the pointer is valid since we got it from a reference.
-                    std::ptr::write(self as *mut EitherOrBoth<A, B>, Both(val, right));
+                    std::ptr::write(::core::ptr::from_mut(self), Both(val, right));
                 }
 
                 if let Both(left, _) = self {
@@ -440,9 +440,9 @@ impl<A, B> EitherOrBoth<A, B> {
                 // change the value, and then move back into the reference.
                 unsafe {
                     // SAFETY: We know this pointer is valid for reading since we got it from a reference.
-                    let left = std::ptr::read(left as *mut A);
+                    let left = std::ptr::read(::core::ptr::from_mut(left));
                     // SAFETY: Again, we know the pointer is valid since we got it from a reference.
-                    std::ptr::write(self as *mut EitherOrBoth<A, B>, Both(left, val));
+                    std::ptr::write(::core::ptr::from_mut(self), Both(left, val));
                 }
                 if let Both(_, right) = self {
                     right

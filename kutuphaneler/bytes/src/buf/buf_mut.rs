@@ -1356,7 +1356,6 @@ cnt -= self.r2r_put_part(&fill[..usize::min(cnt, 64)]);
         writer::new(self)
     }
 
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Creates an adapter which will chain this buffer with another.
     ///
     /// The returned `BufMut` instance will first write to all bytes from
@@ -1382,11 +1381,6 @@ cnt -= self.r2r_put_part(&fill[..usize::min(cnt, 64)]);
     where
         Self: Sized,
     {
-        Chain::new(self, next)
-    }
-
-    #[cfg(feature = "r2r_kanit")]
-    fn chain_mut < U > (self , next : U) -> Chain < Self , U > where Self : Sized , {
         Chain::new(self, next)
     }
 
