@@ -2,7 +2,7 @@
 
 Bu depo, Anthropic'in [anthropics/rattle](https://github.com/anthropics/rattle) projesinin resmî olmayan Türkçe forkudur. Asıl proje bir araştırma önizlemesidir: bakımı yapılmıyor, katkı kabul etmiyor ve güvenlik denetiminden geçmedi. Güvenilmeyen kodu doğrulamak ya da ürün olarak kullanmak için uygun değildir.
 
-Bu forkta asıl dile dokunmuyoruz. Amacımız Rattle'ı Türkçe konuşanlar için anlaşılır kılmak ve çevresine küçük araçlar eklemek.
+Bu fork derleyiciyi, mantığı ve kütüphaneyi de değiştiriyor (yaklaşık 9.500 satır), çünkü birçok Rust kütüphanesi asıl sürümle kanıtlanamıyor. Kanıtları denetleyen çekirdek aynı; güvenilen ön yüz ise değişti. Kanıtlı kütüphaneler [`kutuphaneler/`](kutuphaneler) klasöründe, özgün hâllerinden farkları [burada](https://github.com/cykaan/rust2rattle/blob/main/docs/RESULTS.md).
 
 ## Rattle nedir?
 

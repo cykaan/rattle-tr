@@ -1,5 +1,13 @@
 # Rattle
 
+> [!NOTE]
+> This is an unofficial fork of [anthropics/rattle](https://github.com/anthropics/rattle), not made or endorsed by
+> Anthropic. It changes about 9,500 lines of the compiler, the logic and the library, so that more Rust crates can be
+> proved. The kernel that checks proofs is unchanged; the front end, which is trusted, isn't. The proved crates are in
+> [`kutuphaneler/`](kutuphaneler), and [rust2rattle](https://github.com/cykaan/rust2rattle) is the tool that ports them:
+> its [results page](https://github.com/cykaan/rust2rattle/blob/main/docs/RESULTS.md) says how far each is from the
+> original. The rest of this page is Anthropic's.
+
 Research preview. Not maintained and not accepting contributions.
 
 > [!WARNING]
