@@ -26,6 +26,8 @@ rattle_test(
 # Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez). yerel-rattle.py --kanit ile geçti.
 rattle_library(
     name = "bytes.kanitli",
+    # `http` dilimli; dilimli kütüphanenin altındakiler de dilimli olmalı.
+    sliced = True,
     const_eval = True,
     crate_features = [
         "rattle",

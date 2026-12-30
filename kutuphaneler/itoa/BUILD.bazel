@@ -21,6 +21,8 @@ rattle_test(
 
 rattle_library(
     name = "itoa.kanitli",
+    # `http` dilimli; dilimli kütüphanenin altındakiler de dilimli olmalı.
+    sliced = True,
     const_eval = True,
     root = "src/rattle.rs",
     visibility = ["//visibility:public"],

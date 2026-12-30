@@ -5,6 +5,9 @@
 Doğrulama (30 Aralık 2026, yerel): kütüphane ve testleri Rattle'da kanıtlı. Rattle'da 31 iç test, Rust'ta aynı kaynakla 32 iç
 test ve 3 belge örneği geçiyor. Aradaki tek test (`src/util.rs`) panik sonrasını sınıyor; Rattle'da panik programı bitirir.
 
+Bazel'de kütüphanenin ve testli hâlinin teoremi geçiyor, onu kullanan küçük bir program varsayımsız kanıtlanıyor. Yalnız
+`http_body_util_kanitli_test` karar alamıyor: testler std'nin kanıtsız `dyn Error::downcast_ref`'ini çağırıyor.
+
 Rust'taki kod olduğu gibi durur. Rattle ikizinde değişenler:
 
 - **`BoxBody`, `UnsyncBoxBody`:** Rattle'da `Pin<Box<dyn Body>>` üstünden `size_hint` ve `is_end_stream` çağrılamıyor. Gövde önce

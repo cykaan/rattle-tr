@@ -28,6 +28,8 @@ rattle_test(
 # Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez). yerel-rattle.py --kanit ile geçti.
 rattle_library(
     name = "http.kanitli",
+    # std'nin kanıtsız `Box<dyn Any>::downcast`'ini içerir: onu çağırmayan program karar alabilsin.
+    sliced = True,
     const_eval = True,
     crate_features = [
         "rattle",
