@@ -1,0 +1,55 @@
+# http-body-util: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
+rattle_library(
+    name = "http_body_util",
+    const_eval = True,
+    crate_features = ["rattle"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//bytes:bytes",
+        "//futures-core:futures_core",
+        "//http:http",
+        "//http-body:http_body",
+        "//pin-project-lite:pin_project_lite",
+    ],
+)
+
+rattle_test(
+    name = "http_body_util_test",
+    size = "large",
+    crate = ":http_body_util",
+    proved = False,
+)
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez). yerel-rattle.py --kanit ile geçti.
+rattle_library(
+    name = "http_body_util.kanitli",
+    const_eval = True,
+    crate_features = [
+        "rattle",
+        "r2r_kanit",
+    ],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//bytes:bytes.kanitli",
+        "//futures-core:futures_core.kanitli",
+        "//http:http.kanitli",
+        "//http-body:http_body.kanitli",
+        "//pin-project-lite:pin_project_lite.kanitli",
+    ],
+)
+
+rattle_test(
+    name = "http_body_util_kanitli_test",
+    size = "large",
+    crate = ":http_body_util.kanitli",
+)
