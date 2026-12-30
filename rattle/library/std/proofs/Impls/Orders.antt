@@ -388,10 +388,10 @@ mod _ (K : Type 0) (K-PartialEq : core.cmp-PartialEq-Members K)
 
 mod _ (K S : Type 0) (K-PartialEq : core.cmp-PartialEq-Members K)
     (K-Eq : core.cmp-Eq-Members K K-PartialEq) (K-Hash : core.hash-Hash-Members K K-PartialEq K-Eq)
-    (S-Hasher : Type 0) (S-Hasher-Hasher : core.hash-hasher-Hasher-Members S-Hasher)
-    (S-Hasher-Drop : core.ops-Drop-Members S-Hasher)
-    (S-BuildHasher : core.hash-build-BuildHasher-Members S S-Hasher S-Hasher-Hasher
-      S-Hasher-Drop) where
+    (S-Hasher : Type 0) (S-Hasher-Drop : core.ops-Drop-Members S-Hasher)
+    (S-Hasher-Hasher : core.hash-hasher-Hasher-Members S-Hasher S-Hasher-Drop)
+    (S-BuildHasher : core.hash-build-BuildHasher-Members S S-Hasher S-Hasher-Drop
+      S-Hasher-Hasher) where
   pub hash_set-partly_equal : cmp.IsPartialEquivalence (hashed.set_eq K-PartialEq.eq)
   hash_set-partly_equal = partial_laws.of_equivalence (hashed_laws.sets_equal K-Eq.laws)
 
@@ -401,19 +401,19 @@ mod _ (K S : Type 0) (K-PartialEq : core.cmp-PartialEq-Members K)
 mod _ (K V S : Type 0) (K-PartialEq : core.cmp-PartialEq-Members K)
     (K-Eq : core.cmp-Eq-Members K K-PartialEq) (K-Hash : core.hash-Hash-Members K K-PartialEq K-Eq)
     (V-PartialEq : core.cmp-PartialEq-Members V) (S-Hasher : Type 0)
-    (S-Hasher-Hasher : core.hash-hasher-Hasher-Members S-Hasher)
     (S-Hasher-Drop : core.ops-Drop-Members S-Hasher)
-    (S-BuildHasher : core.hash-build-BuildHasher-Members S S-Hasher S-Hasher-Hasher
-      S-Hasher-Drop) where
+    (S-Hasher-Hasher : core.hash-hasher-Hasher-Members S-Hasher S-Hasher-Drop)
+    (S-BuildHasher : core.hash-build-BuildHasher-Members S S-Hasher S-Hasher-Drop
+      S-Hasher-Hasher) where
   pub hash_map-partly_equal : cmp.IsPartialEquivalence (hashed.map_eq K-PartialEq.eq V-PartialEq.eq)
   hash_map-partly_equal = hashed_laws.maps_partly_equal K-Eq.laws V-PartialEq.laws
 
 mod _ (K V S : Type 0) (K-PartialEq : core.cmp-PartialEq-Members K)
     (K-Eq : core.cmp-Eq-Members K K-PartialEq) (K-Hash : core.hash-Hash-Members K K-PartialEq K-Eq)
     (V-PartialEq : core.cmp-PartialEq-Members V) (V-Eq : core.cmp-Eq-Members V V-PartialEq)
-    (S-Hasher : Type 0) (S-Hasher-Hasher : core.hash-hasher-Hasher-Members S-Hasher)
-    (S-Hasher-Drop : core.ops-Drop-Members S-Hasher)
-    (S-BuildHasher : core.hash-build-BuildHasher-Members S S-Hasher S-Hasher-Hasher
-      S-Hasher-Drop) where
+    (S-Hasher : Type 0) (S-Hasher-Drop : core.ops-Drop-Members S-Hasher)
+    (S-Hasher-Hasher : core.hash-hasher-Hasher-Members S-Hasher S-Hasher-Drop)
+    (S-BuildHasher : core.hash-build-BuildHasher-Members S S-Hasher S-Hasher-Drop
+      S-Hasher-Hasher) where
   pub hash_map-equal : cmp.IsEquivalence (hashed.map_eq K-PartialEq.eq V-PartialEq.eq)
   hash_map-equal = hashed_laws.maps_equal K-Eq.laws V-Eq.laws

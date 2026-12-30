@@ -10,6 +10,7 @@ rattle_library(
     needs_type_depth = 9,
     sliced = True,
     unproved = [
+        "error-unproved",
         "object-unproved",
         "rc-object-counts-unproved",
         "string-unproved",

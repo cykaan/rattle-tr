@@ -1,11 +1,9 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Getting an error's own type back.
+//! Getting an error's own type back from behind a reference.
 
-use core::any::{NotGeneric, UnknownPlace};
-use core::process::abort;
-use crate::boxed::Box;
+use core::any::NotGeneric;
 use super::Error;
 
 pub trait DowncastRef<'a> {
@@ -16,10 +14,6 @@ pub trait DowncastRef<'a> {
 
 pub trait DowncastMut<'a> {
     fn downcast_mut<T: Error + NotGeneric + 'static>(self) -> Option<&'a mut T>;
-}
-
-pub trait Downcast {
-    fn downcast<T: Error + NotGeneric + 'static>(self) -> Result<Box<T>, Self>;
 }
 
 macro_rules! downcasts {
@@ -48,23 +42,6 @@ macro_rules! downcasts {
                 match self.maybe_unknown_mut() {
                     Some(unknown) => unknown.downcast(),
                     None => None,
-                }
-            }
-        }
-
-        impl Downcast for Box<dyn Error $(+ $bound)*> {
-            /// The error moves to a box of its own type.
-            #[inline]
-            #[partial]
-            fn downcast<T: Error + NotGeneric + 'static>(self) -> Result<Box<T>, Self> {
-                if !self.is::<T>() {
-                    return Err(self);
-                }
-                let mut place: Option<T> = None;
-                self.maybe_move_into(UnknownPlace::new(&mut place));
-                match place {
-                    Some(value) => Ok(Box::new(value)),
-                    None => abort(),
                 }
             }
         }

@@ -1,0 +1,38 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Getting an error's own type back from a `Box`. This isn't proved: the box gets its real type back in place, and no
+//! contract says that the type which `is` names is the hidden one.
+
+use core::any::NotGeneric;
+use core::object::unproved::address_of_hidden;
+use crate::boxed::Box;
+use crate::intrinsics;
+use super::Error;
+use super::downcasts::DowncastRef;
+
+pub trait Downcast {
+    fn downcast<T: Error + NotGeneric + 'static>(self) -> Result<Box<T>, Self>;
+}
+
+macro_rules! downcasts {
+    ($($bound:ident)*) => {
+        impl Downcast for Box<dyn Error $(+ $bound)*> {
+            #[inline]
+            #[partial]
+            fn downcast<T: Error + NotGeneric + 'static>(self) -> Result<Box<T>, Self> {
+                if !self.is::<T>() {
+                    return Err(self);
+                }
+                let data = address_of_hidden(&*self);
+                intrinsics::forget(self);
+                Ok(unsafe { Box::from_raw(data.cast()) })
+            }
+        }
+    };
+}
+
+downcasts!();
+downcasts!(Drop);
+downcasts!(Drop Send);
+downcasts!(Drop Send Sync);

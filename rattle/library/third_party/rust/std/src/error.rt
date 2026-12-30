@@ -3,6 +3,7 @@
 //! The trait of errors, and `Box<dyn Error>`, which `?` makes from an error of any type.
 
 pub(crate) mod downcasts;
+pub(crate) mod unproved;
 
 use core::alloc::AllocError;
 use core::alloc::LayoutError;

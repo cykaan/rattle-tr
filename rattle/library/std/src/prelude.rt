@@ -5,7 +5,8 @@
 
 pub use crate::borrow::ToOwned;
 pub use crate::boxed::{Box, IntoString};
-pub use crate::error::downcasts::{Downcast as _, DowncastMut as _, DowncastRef as _};
+pub use crate::error::downcasts::{DowncastMut as _, DowncastRef as _};
+pub use crate::error::unproved::Downcast as _;
 pub use crate::slice::{Concat, JoinSlices, Repeat, Sort, ToAsciiCase, ToVec};
 pub use crate::string::{Join, StrExt, String, ToString};
 pub use crate::task::FromRawWaker as _;

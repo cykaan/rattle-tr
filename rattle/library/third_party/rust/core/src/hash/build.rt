@@ -7,7 +7,7 @@ use crate::marker::PhantomData;
 
 #[default_in_dyn]
 pub trait BuildHasher {
-    type Hasher: Hasher + Drop;
+    type Hasher: Hasher;
 
     /// What holds of every hasher that a value of this type builds.
     ghost starts: { specs.hash.Digest → specs.hash.State → Type 0 } = { λ _. λ _. ⊤ };
@@ -73,7 +73,7 @@ impl<H> Default for BuildHasherDefault<H> {
     }
 }
 
-impl<H: Default + Hasher + Drop> BuildHasher for BuildHasherDefault<H> {
+impl<H: Default + Hasher> BuildHasher for BuildHasherDefault<H> {
     type Hasher = H;
 
     ghost starts = { specs.hash.ByDefault H-Default.is_default H-Hasher.state H-Hasher.digest };
