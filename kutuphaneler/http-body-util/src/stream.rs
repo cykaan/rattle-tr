@@ -193,6 +193,7 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn body_from_stream() {
+        crate::__r2r_async::run(async {
         let chunks: Vec<Result<_, Infallible>> = vec![
             Ok(Frame::data(Bytes::from(vec![1]))),
             Ok(Frame::data(Bytes::from(vec![2]))),
@@ -202,7 +203,8 @@ mod tests {
         let mut body = StreamBody::new(stream);
 
         assert_eq!(
-            crate::__r2r_async::run(body.frame())
+            body.frame()
+                .await
                 .unwrap()
                 .unwrap()
                 .into_data()
@@ -211,7 +213,8 @@ mod tests {
             [1]
         );
         assert_eq!(
-            crate::__r2r_async::run(body.frame())
+            body.frame()
+                .await
                 .unwrap()
                 .unwrap()
                 .into_data()
@@ -220,7 +223,8 @@ mod tests {
             [2]
         );
         assert_eq!(
-            crate::__r2r_async::run(body.frame())
+            body.frame()
+                .await
                 .unwrap()
                 .unwrap()
                 .into_data()
@@ -229,7 +233,8 @@ mod tests {
             [3]
         );
 
-        assert!(crate::__r2r_async::run(body.frame()).is_none());
+        assert!(body.frame().await.is_none());
+    })
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -285,6 +290,7 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn stream_from_body() {
+        crate::__r2r_async::run(async {
         let chunks: Vec<Result<_, Infallible>> = vec![
             Ok(Frame::data(Bytes::from(vec![1]))),
             Ok(Frame::data(Bytes::from(vec![2]))),
@@ -296,8 +302,9 @@ mod tests {
         let mut stream = BodyStream::new(body);
 
         assert_eq!(
-            crate::__r2r_async::run(stream
-                .next())
+            stream
+                .next()
+                .await
                 .unwrap()
                 .unwrap()
                 .into_data()
@@ -306,8 +313,9 @@ mod tests {
             [1]
         );
         assert_eq!(
-            crate::__r2r_async::run(stream
-                .next())
+            stream
+                .next()
+                .await
                 .unwrap()
                 .unwrap()
                 .into_data()
@@ -316,8 +324,9 @@ mod tests {
             [2]
         );
         assert_eq!(
-            crate::__r2r_async::run(stream
-                .next())
+            stream
+                .next()
+                .await
                 .unwrap()
                 .unwrap()
                 .into_data()
@@ -326,6 +335,7 @@ mod tests {
             [3]
         );
 
-        assert!(crate::__r2r_async::run(stream.next()).is_none());
+        assert!(stream.next().await.is_none());
+    })
     }
 }

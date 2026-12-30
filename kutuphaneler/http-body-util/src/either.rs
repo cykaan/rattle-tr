@@ -209,16 +209,18 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn data_left() {
+        crate::__r2r_async::run(async {
         let full = Full::new(&b"hello"[..]);
 
         let mut value: Either<_, Empty<&[u8]>> = Either::Left(full);
 
         assert_eq!(value.size_hint().exact(), Some(b"hello".len() as u64));
         assert_eq!(
-            crate::__r2r_async::run(value.frame()).unwrap().unwrap().into_data().unwrap(),
+            value.frame().await.unwrap().unwrap().into_data().unwrap(),
             &b"hello"[..]
         );
-        assert!(crate::__r2r_async::run(value.frame()).is_none());
+        assert!(value.frame().await.is_none());
+    })
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -239,16 +241,18 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn data_right() {
+        crate::__r2r_async::run(async {
         let full = Full::new(&b"hello!"[..]);
 
         let mut value: Either<Empty<&[u8]>, _> = Either::Right(full);
 
         assert_eq!(value.size_hint().exact(), Some(b"hello!".len() as u64));
         assert_eq!(
-            crate::__r2r_async::run(value.frame()).unwrap().unwrap().into_data().unwrap(),
+            value.frame().await.unwrap().unwrap().into_data().unwrap(),
             &b"hello!"[..]
         );
-        assert!(crate::__r2r_async::run(value.frame()).is_none());
+        assert!(value.frame().await.is_none());
+    })
     }
 
     #[test]

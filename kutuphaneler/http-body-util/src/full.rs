@@ -169,13 +169,15 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn full_returns_some() {
+        crate::__r2r_async::run(async {
         let mut full = Full::new(&b"hello"[..]);
         assert_eq!(full.size_hint().exact(), Some(b"hello".len() as u64));
         assert_eq!(
-            crate::__r2r_async::run(full.frame()).unwrap().unwrap().into_data().unwrap(),
+            full.frame().await.unwrap().unwrap().into_data().unwrap(),
             &b"hello"[..]
         );
-        assert!(crate::__r2r_async::run(full.frame()).is_none());
+        assert!(full.frame().await.is_none());
+    })
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -188,8 +190,10 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn empty_full_returns_none() {
-        assert!(crate::__r2r_async::run(Full::<&[u8]>::default().frame()).is_none());
-        assert!(crate::__r2r_async::run(Full::new(&b""[..]).frame()).is_none());
+        crate::__r2r_async::run(async {
+        assert!(Full::<&[u8]>::default().frame().await.is_none());
+        assert!(Full::new(&b""[..]).frame().await.is_none());
+    })
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -207,6 +211,7 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn full_into_inner_returns_none_before_poll() {
+        crate::__r2r_async::run(async {
         const DATA: &[u8] = b"hello";
         let full = Full::new(DATA);
         assert_eq!(
@@ -214,6 +219,7 @@ mod tests {
             Some(str::as_bytes("hello")),
             "`Full::into_inner()` returns `Some(_)` before poll"
         );
+    })
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -232,13 +238,15 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn full_into_inner_returns_none_after_poll() {
+        crate::__r2r_async::run(async {
         const DATA: &[u8] = b"hello";
         let mut full = Full::new(DATA);
-        crate::__r2r_async::run(full.frame()).expect("a result").expect("a frame");
+        full.frame().await.expect("a result").expect("a frame");
         assert_eq!(
             full.into_inner(),
             None,
             "`Full::into_inner()` returns `None` after poll"
         );
+    })
     }
 }

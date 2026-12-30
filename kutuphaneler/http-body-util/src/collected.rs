@@ -117,13 +117,15 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn full_body() {
+        crate::__r2r_async::run(async {
         let body = Full::new(&b"hello"[..]);
 
-        let buffered = crate::__r2r_async::run(body.collect()).unwrap();
+        let buffered = body.collect().await.unwrap();
 
         let mut buf = buffered.to_bytes();
 
         assert_eq!(&buf.copy_to_bytes(buf.remaining())[..], &b"hello"[..]);
+    })
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -142,14 +144,16 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn segmented_body() {
+        crate::__r2r_async::run(async {
         let bufs = [&b"hello"[..], &b"world"[..], &b"!"[..]];
         let body = StreamBody::new(stream::iter(bufs.map(Frame::data).map(Ok::<_, Infallible>)));
 
-        let buffered = crate::__r2r_async::run(body.collect()).unwrap();
+        let buffered = body.collect().await.unwrap();
 
         let mut buf = buffered.to_bytes();
 
         assert_eq!(&buf.copy_to_bytes(buf.remaining())[..], b"helloworld!");
+    })
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -175,6 +179,7 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn delayed_segments() {
+        crate::__r2r_async::run(async {
         let one = stream::once(async { Ok::<_, Infallible>(Frame::data(&b"hello "[..])) });
         let two = stream::once(async {
             // a yield just so its not ready immediately
@@ -185,11 +190,12 @@ mod tests {
 
         let body = StreamBody::new(stream);
 
-        let buffered = crate::__r2r_async::run(body.collect()).unwrap();
+        let buffered = body.collect().await.unwrap();
 
         let mut buf = buffered.to_bytes();
 
         assert_eq!(&buf.copy_to_bytes(buf.remaining())[..], b"hello world!");
+    })
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -217,6 +223,7 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn trailers() {
+        crate::__r2r_async::run(async {
         let mut trailers = HeaderMap::new();
         trailers.insert("this", "a trailer".try_into().unwrap());
         let bufs = [
@@ -227,13 +234,14 @@ mod tests {
 
         let body = StreamBody::new(stream::iter(bufs.map(Ok::<_, Infallible>)));
 
-        let buffered = crate::__r2r_async::run(body.collect()).unwrap();
+        let buffered = body.collect().await.unwrap();
 
         assert_eq!(&trailers, buffered.trailers().unwrap());
 
         let mut buf = buffered.to_bytes();
 
         assert_eq!(&buf.copy_to_bytes(buf.remaining())[..], b"helloworld!");
+    })
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -252,11 +260,13 @@ mod tests {
     /// Test for issue [#88](https://github.com/hyperium/http-body/issues/88).
     #[test]
     fn empty_frame() {
+        crate::__r2r_async::run(async {
         let bufs: [&[u8]; 1] = [&[]];
 
         let body = StreamBody::new(stream::iter(bufs.map(Frame::data).map(Ok::<_, Infallible>)));
-        let buffered = crate::__r2r_async::run(body.collect()).unwrap();
+        let buffered = body.collect().await.unwrap();
 
         assert_eq!(buffered.to_bytes().len(), 0);
+    })
     }
 }

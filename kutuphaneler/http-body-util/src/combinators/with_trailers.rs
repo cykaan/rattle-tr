@@ -168,6 +168,7 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn works() {
+        crate::__r2r_async::run(async {
         let mut trailers = HeaderMap::new();
         trailers.insert(
             HeaderName::from_static("foo"),
@@ -198,6 +199,7 @@ mod tests {
         assert_eq!(body_trailers, trailers);
 
         assert!(unwrap_ready(body.as_mut().poll_frame(&mut cx)).is_none());
+    })
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -244,6 +246,7 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn merges_trailers() {
+        crate::__r2r_async::run(async {
         let mut trailers_1 = HeaderMap::new();
         trailers_1.insert(
             HeaderName::from_static("foo"),
@@ -280,6 +283,7 @@ mod tests {
         assert_eq!(body_trailers, all_trailers);
 
         assert!(unwrap_ready(body.as_mut().poll_frame(&mut cx)).is_none());
+    })
     }
 
     fn unwrap_ready<T>(poll: Poll<T>) -> T {

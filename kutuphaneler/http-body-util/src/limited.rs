@@ -129,6 +129,7 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn read_for_body_under_limit_returns_data() {
+        crate::__r2r_async::run(async {
         const DATA: &[u8] = b"testing";
         let inner = Full::new(Bytes::from(DATA));
         let body = &mut Limited::new(inner, 8);
@@ -137,12 +138,13 @@ mod tests {
         hint.set_upper(7);
         assert_eq!(body.size_hint().upper(), hint.upper());
 
-        let data = crate::__r2r_async::run(body.frame()).unwrap().unwrap().into_data().unwrap();
+        let data = body.frame().await.unwrap().unwrap().into_data().unwrap();
         assert_eq!(data, DATA);
         hint.set_upper(0);
         assert_eq!(body.size_hint().upper(), hint.upper());
 
-        assert!(crate::__r2r_async::run(body.frame()).is_none());
+        assert!(body.frame().await.is_none());
+    })
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -163,6 +165,7 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn read_for_body_over_limit_returns_error() {
+        crate::__r2r_async::run(async {
         const DATA: &[u8] = b"testing a string that is too long";
         let inner = Full::new(Bytes::from(DATA));
         let body = &mut Limited::new(inner, 8);
@@ -171,8 +174,9 @@ mod tests {
         hint.set_upper(8);
         assert_eq!(body.size_hint().upper(), hint.upper());
 
-        let error = crate::__r2r_async::run(body.frame()).unwrap().unwrap_err();
+        let error = body.frame().await.unwrap().unwrap_err();
         assert!(matches!(error.downcast_ref(), Some(LengthLimitError)));
+    })
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -230,6 +234,7 @@ mod tests {
     #[test]
     fn read_for_chunked_body_around_limit_returns_first_chunk_but_returns_error_on_over_limit_chunk(
     ) {
+        crate::__r2r_async::run(async {
         const DATA: [&[u8]; 2] = [b"testing ", b"a string that is too long"];
         let inner = body_from_iter(DATA);
         let body = &mut Limited::new(inner, 8);
@@ -238,13 +243,14 @@ mod tests {
         hint.set_upper(8);
         assert_eq!(body.size_hint().upper(), hint.upper());
 
-        let data = crate::__r2r_async::run(body.frame()).unwrap().unwrap().into_data().unwrap();
+        let data = body.frame().await.unwrap().unwrap().into_data().unwrap();
         assert_eq!(data, DATA[0]);
         hint.set_upper(0);
         assert_eq!(body.size_hint().upper(), hint.upper());
 
-        let error = crate::__r2r_async::run(body.frame()).unwrap().unwrap_err();
+        let error = body.frame().await.unwrap().unwrap_err();
         assert!(matches!(error.downcast_ref(), Some(LengthLimitError)));
+    })
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -265,6 +271,7 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn read_for_chunked_body_over_limit_on_first_chunk_returns_error() {
+        crate::__r2r_async::run(async {
         const DATA: [&[u8]; 2] = [b"testing a string", b" that is too long"];
         let inner = body_from_iter(DATA);
         let body = &mut Limited::new(inner, 8);
@@ -273,8 +280,9 @@ mod tests {
         hint.set_upper(8);
         assert_eq!(body.size_hint().upper(), hint.upper());
 
-        let error = crate::__r2r_async::run(body.frame()).unwrap().unwrap_err();
+        let error = body.frame().await.unwrap().unwrap_err();
         assert!(matches!(error.downcast_ref(), Some(LengthLimitError)));
+    })
     }
 
     #[cfg(not(feature = "rattle"))]
@@ -304,6 +312,7 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn read_for_chunked_body_under_limit_is_okay() {
+        crate::__r2r_async::run(async {
         const DATA: [&[u8]; 2] = [b"test", b"ing!"];
         let inner = body_from_iter(DATA);
         let body = &mut Limited::new(inner, 8);
@@ -312,17 +321,18 @@ mod tests {
         hint.set_upper(8);
         assert_eq!(body.size_hint().upper(), hint.upper());
 
-        let data = crate::__r2r_async::run(body.frame()).unwrap().unwrap().into_data().unwrap();
+        let data = body.frame().await.unwrap().unwrap().into_data().unwrap();
         assert_eq!(data, DATA[0]);
         hint.set_upper(4);
         assert_eq!(body.size_hint().upper(), hint.upper());
 
-        let data = crate::__r2r_async::run(body.frame()).unwrap().unwrap().into_data().unwrap();
+        let data = body.frame().await.unwrap().unwrap().into_data().unwrap();
         assert_eq!(data, DATA[1]);
         hint.set_upper(0);
         assert_eq!(body.size_hint().upper(), hint.upper());
 
-        assert!(crate::__r2r_async::run(body.frame()).is_none());
+        assert!(body.frame().await.is_none());
+    })
     }
 
     struct SomeTrailers;
@@ -350,9 +360,11 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn read_for_trailers_propagates_inner_trailers() {
+        crate::__r2r_async::run(async {
         let body = &mut Limited::new(SomeTrailers, 8);
-        let frame = crate::__r2r_async::run(body.frame()).unwrap().unwrap();
+        let frame = body.frame().await.unwrap().unwrap();
         assert!(frame.is_trailers());
+    })
     }
 
     #[derive(Debug)]
@@ -391,8 +403,10 @@ mod tests {
     #[cfg(feature = "rattle")]
     #[test]
     fn read_for_body_returning_error_propagates_error() {
+        crate::__r2r_async::run(async {
         let body = &mut Limited::new(ErrorBody, 8);
-        let error = crate::__r2r_async::run(body.frame()).unwrap().unwrap_err();
+        let error = body.frame().await.unwrap().unwrap_err();
         assert!(matches!(error.downcast_ref(), Some(ErrorBodyError)));
+    })
     }
 }
