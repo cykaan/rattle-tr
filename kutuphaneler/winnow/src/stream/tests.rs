@@ -11,6 +11,7 @@ use crate::{
 
 use super::*;
 
+#[cfg(not(feature = "rattle"))] // rattle-tr: Rattle'da olmayan test bağımlılığı
 #[cfg(feature = "std")]
 #[test]
 fn test_fxhashmap_compiles() {

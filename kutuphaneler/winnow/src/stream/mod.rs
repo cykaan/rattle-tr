@@ -49,7 +49,7 @@ mod range;
 #[cfg(feature = "std")]
 mod recoverable;
 mod stateful;
-#[cfg(all(test, not(feature = "rattle")))] // rattle-tr: Rattle'da olmayan test bağımlılığı
+#[cfg(test)]
 mod tests;
 mod token;
 
@@ -232,7 +232,6 @@ pub trait Stream: Offset<<Self as Stream>::Checkpoint> + core::fmt::Debug {
     fn finish(&mut self) -> Self::Slice {
         self.next_slice(self.eof_offset())
     }
-    #[cfg(not(feature = "r2r_kanit"))] // rattle-tr: Rattle derler, kanıtlayamaz; yalnız kanıtlı hedefte kapalı
     /// Advance to the end of the stream
     #[inline(always)]
     fn peek_finish(&self) -> Self::Slice
