@@ -245,6 +245,7 @@ sort_of_lang LangItem.LooseByOrd = Sort.Impl
 sort_of_lang LangItem.LooseByHash = Sort.Impl
 sort_of_lang LangItem.Spelled = Sort.Trait
 sort_of_lang LangItem.NotGeneric = Sort.Trait
+sort_of_lang LangItem.MaybeAny = Sort.Trait
 sort_of_lang LangItem.IsEnum = Sort.Trait
 sort_of_lang LangItem.IntoFuture = Sort.Trait
 sort_of_lang LangItem.LooseBorrow = Sort.Trait

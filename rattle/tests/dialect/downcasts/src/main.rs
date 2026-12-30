@@ -58,4 +58,9 @@ fn main() {
     let boxed: Box<dyn Any> = Box::new(Point { x: 5 });
     describe(&*boxed);
     println!("{} {}", is_point(&Point { x: 0 }), is_point(&light));
+
+    let Err(boxed) = boxed.downcast::<Light>() else { return };
+    if let Ok(point) = boxed.downcast::<Point>() {
+        println!("a box of a point at {}", point.x);
+    }
 }

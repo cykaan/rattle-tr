@@ -1,0 +1,90 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! `Any` for each type of a trait such as `Error`, some of which may be generic or borrow.
+
+use super::spelling::Spelled;
+use super::unknown::{UnknownMut, UnknownPlace, UnknownRef};
+use crate::process::abort;
+
+/// The compiler finds its impl only for a struct or an enum that has no parameter.
+#[lang = "not_generic"]
+pub unsafe trait NotGeneric: Spelled {}
+
+unsafe impl<T: Spelled> NotGeneric for T {}
+
+/// Every type has this. Its methods find something just if the type is `NotGeneric`.
+#[lang = "maybe_any"]
+pub trait MaybeAny {
+    fn maybe_unknown(&self) -> Option<UnknownRef<'_>>;
+
+    fn maybe_unknown_mut(&mut self) -> Option<UnknownMut<'_>>;
+
+    /// It aborts if the place is for another type.
+    fn maybe_move_into(self, place: UnknownPlace<'_>);
+}
+
+/// The compiler picks `C`: `(T,)` if `T` is `NotGeneric`, and otherwise `()`.
+impl<T, C: Choice<T>> MaybeAny for T {
+    #[inline]
+    fn maybe_unknown(&self) -> Option<UnknownRef<'_>> {
+        C::unknown(self)
+    }
+
+    #[inline]
+    fn maybe_unknown_mut(&mut self) -> Option<UnknownMut<'_>> {
+        C::unknown_mut(self)
+    }
+
+    #[inline]
+    fn maybe_move_into(self, place: UnknownPlace<'_>)
+        panics_only_if { ⊤ }
+    {
+        C::move_into(self, place)
+    }
+}
+
+pub trait Choice<T> {
+    fn unknown(value: &T) -> Option<UnknownRef<'_>>;
+
+    fn unknown_mut(value: &mut T) -> Option<UnknownMut<'_>>;
+
+    fn move_into(value: T, place: UnknownPlace<'_>);
+}
+
+impl<T: Spelled> Choice<T> for (T,) {
+    #[inline]
+    fn unknown(value: &T) -> Option<UnknownRef<'_>> {
+        Some(UnknownRef::new(value))
+    }
+
+    #[inline]
+    fn unknown_mut(value: &mut T) -> Option<UnknownMut<'_>> {
+        Some(UnknownMut::new(value))
+    }
+
+    #[inline]
+    fn move_into(value: T, place: UnknownPlace<'_>)
+        panics_only_if { ⊤ }
+    {
+        place.fill(value)
+    }
+}
+
+impl<T> Choice<T> for () {
+    #[inline]
+    fn unknown(_value: &T) -> Option<UnknownRef<'_>> {
+        None
+    }
+
+    #[inline]
+    fn unknown_mut(_value: &mut T) -> Option<UnknownMut<'_>> {
+        None
+    }
+
+    fn move_into(_value: T, _place: UnknownPlace<'_>)
+        panics_only_if { ⊤ }
+    {
+        abort()
+    }
+}

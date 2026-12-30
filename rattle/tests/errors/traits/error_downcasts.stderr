@@ -16,4 +16,10 @@ error: a lifetime may not live long enough
 18 |     error.is::<fmt::Error>()
    |     ^^^^^^^^^^^^^^^^^^^^^^^^
 
-found 3 errors
+error: `Lent` doesn't implement `NotGeneric`
+  --> error_downcasts.rs:33:11
+   |
+33 |     error.is::<Lent<'static>>()
+   |           ^^
+
+found 4 errors

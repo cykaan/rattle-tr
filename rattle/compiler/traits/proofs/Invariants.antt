@@ -137,7 +137,7 @@ pub from Rattle.traits.crate.invariants.Probing {𝓁} use
     probing-impl-Solver-a-may_be_called, probing-is_tied
 pub from Rattle.traits.crate.invariants.Repeats {𝓁} use
     repeats-fixes_types, repeats-has_binding, repeats-is_bare
-pub from Rattle.traits.crate.invariants.Revealing {𝓁} use revealing-stale_spellings
+pub from Rattle.traits.crate.invariants.Revealing {𝓁} use revealing-stale_witnesses
 pub from Rattle.traits.crate.invariants.Routes {𝓁} use
     routes-impl-Solver-a-first_route, routes-impl-Solver-a-fixed_by_any,
     routes-impl-Solver-a-hides_a_value, routes-impl-Solver-a-with_first_witnesses,

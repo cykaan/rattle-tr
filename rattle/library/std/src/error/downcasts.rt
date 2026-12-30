@@ -1,13 +1,12 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Getting an error's own type back. Nothing tells a proof that the hidden type is the only one with its outline.
+//! Getting an error's own type back.
 
-use core::any::NotGeneric;
-use core::object::unproved::address_of_hidden;
+use core::any::{NotGeneric, UnknownPlace};
+use core::process::abort;
 use crate::boxed::Box;
-use crate::intrinsics;
-use super::{Error, Private};
+use super::Error;
 
 pub trait DowncastRef<'a> {
     fn is<T: Error + NotGeneric + 'static>(self) -> bool;
@@ -29,13 +28,16 @@ macro_rules! downcasts {
             #[inline]
             #[partial]
             fn is<T: Error + NotGeneric + 'static>(self) -> bool {
-                self.error_outline(Private).is::<T>()
+                self.downcast_ref::<T>().is_some()
             }
 
             #[inline]
             #[partial]
             fn downcast_ref<T: Error + NotGeneric + 'static>(self) -> Option<&'a T> {
-                if self.is::<T>() { Some(unsafe { &*address_of_hidden(&*self).cast() }) } else { None }
+                match self.maybe_unknown() {
+                    Some(unknown) => unknown.downcast(),
+                    None => None,
+                }
             }
         }
 
@@ -43,20 +45,27 @@ macro_rules! downcasts {
             #[inline]
             #[partial]
             fn downcast_mut<T: Error + NotGeneric + 'static>(self) -> Option<&'a mut T> {
-                if self.is::<T>() { Some(unsafe { &mut *address_of_hidden(&*self).cast() }) } else { None }
+                match self.maybe_unknown_mut() {
+                    Some(unknown) => unknown.downcast(),
+                    None => None,
+                }
             }
         }
 
         impl Downcast for Box<dyn Error $(+ $bound)*> {
+            /// The error moves to a box of its own type.
             #[inline]
             #[partial]
             fn downcast<T: Error + NotGeneric + 'static>(self) -> Result<Box<T>, Self> {
                 if !self.is::<T>() {
                     return Err(self);
                 }
-                let data = address_of_hidden(&*self);
-                intrinsics::forget(self);
-                Ok(unsafe { Box::from_raw(data.cast()) })
+                let mut place: Option<T> = None;
+                self.maybe_move_into(UnknownPlace::new(&mut place));
+                match place {
+                    Some(value) => Ok(Box::new(value)),
+                    None => abort(),
+                }
             }
         }
     };

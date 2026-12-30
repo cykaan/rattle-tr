@@ -14,12 +14,13 @@
 //! `char`, of `&'static str`, and of a struct or an enum that has no parameters.
 //! A function with the bound on a type such as `Vec<T>` has no contract.
 
+mod maybe;
 mod name;
-mod outline;
 mod spelling;
 mod unknown;
 
-pub use outline::{NotGeneric, Outline};
+pub use maybe::{MaybeAny, NotGeneric};
+pub use unknown::UnknownPlace;
 use crate::cmp::Ordering;
 use crate::lang::rust::{LooseOrd, LoosePartialOrd};
 pub(crate) use spelling::Identity;
@@ -33,6 +34,9 @@ pub trait Any: Spelled {
     fn as_unknown(&self) -> UnknownRef<'_>;
 
     fn as_unknown_mut(&mut self) -> UnknownMut<'_>;
+
+    /// For `Box`'s `downcast`. It aborts if the place is for another type.
+    fn move_into_unknown(self, place: UnknownPlace<'_>);
 }
 
 impl<T: Spelled> Any for T {
@@ -49,6 +53,13 @@ impl<T: Spelled> Any for T {
     #[inline]
     fn as_unknown_mut(&mut self) -> UnknownMut<'_> {
         UnknownMut::new(self)
+    }
+
+    #[inline]
+    fn move_into_unknown(self, place: UnknownPlace<'_>)
+        panics_only_if { ⊤ }
+    {
+        place.fill(self)
     }
 }
 

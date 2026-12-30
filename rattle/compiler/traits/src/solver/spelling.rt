@@ -114,6 +114,13 @@ fn may_have_parts(head: Head) -> bool {
     )
 }
 
+/// Whether a named type has no lifetime, type, constant or witness.
+fn has_no_argument(inference: &Inference, ty: Ty) -> bool
+    requires { Has inference.now.table ty }
+{
+    inference.children(ty).is_empty() && inference.lifetimes(ty).is_empty()
+}
+
 impl Solver<'_> {
     pub(super) fn spell(
         &self,
@@ -216,9 +223,54 @@ impl Solver<'_> {
         match inference.head(ty) {
             Head::Unknown(_) => Some(Found::Unsure),
             Head::Named(id) if self.items.is_returned(id) => Some(Found::Nothing),
-            Head::Named(_) if self.type_arguments(inference, ty).is_empty() => None,
+            Head::Named(_) if has_no_argument(inference, ty) => None,
             _ => Some(Found::Nothing),
         }
+    }
+
+    /// `core` has one `impl<T, C: Choice<T>> MaybeAny for T`. `C` is `(T,)` if `T` is `NotGeneric`, and
+    /// otherwise `()`.
+    pub(super) fn choose(
+        &self,
+        inference: &mut Inference,
+        asked: &Asked,
+        next: &mut Vec<Goal>,
+    ) -> Found
+        requires ready { IsReady self.now inference.old }
+        requires asked { HasAsked inference.old.table asked.now }
+        requires is_trait { IsTrait self.now.items.now asked.now.trait_id }
+        ensures keeps { Continues self.now inference.old inference.new }
+        ensures goals { AddsGoals inference.new.table next.old next.new }
+        ensures has { HasFound inference.new.table result }
+    {
+        let ty = asked.self_ty;
+        let is_known = match inference.head(ty) {
+            Head::Unknown(_) => return Found::Unsure,
+            // Each could be either, and has this from a bound if it has it at all.
+            Head::Parameter(_) | Head::Part(_) | Head::Apply(_) => return Found::Nothing,
+            // This stands in until the type is revealed.
+            Head::Named(id) if self.items.is_returned(id) => false,
+            Head::Named(_) => has_no_argument(inference, ty),
+            _ => false,
+        };
+        let listed = self.impls.blanket(asked.trait_id);
+        let blanket = of_trait(self.items, listed, asked.trait_id, 1);
+        let Some(&id) = blanket.as_slice().first() else {
+            return Found::Nothing;
+        };
+        let Some((item, _)) = candidate(self.items, id, asked.trait_id) else {
+            return Found::Nothing;
+        };
+
+        let choice = if is_known { inference.tuple(&[ty]) } else { inference.tuple(&[]) };
+        let witness = inference.fresh(UnknownKind::Any);
+        let arguments: SmallVec<Ty> = SmallVec::from_slice(&[ty, choice, witness]);
+        if arguments.len() != item.generics().parameters().len() {
+            inference.note_flaw();
+            return Found::Nothing;
+        }
+        inference.require_bounds(item, arguments.as_slice(), next);
+        Found::Witness(impl_witness(inference, item, arguments.as_slice()))
     }
 
     /// It gives `None` if `IsEnum`'s impl may apply.

@@ -122,7 +122,7 @@ impl Sort {
             LoosePartialEq | LooseEq | LoosePartialOrd | LooseOrd | LooseHash => Sort::Trait,
             LooseBorrow | LooseEquivalent | LooseComparable => Sort::Trait,
             Spelled | FmtWrite => Sort::Trait,
-            NotGeneric | IsEnum | IntoFuture | FnPtr => Sort::Trait,
+            NotGeneric | MaybeAny | IsEnum | IntoFuture | FnPtr => Sort::Trait,
             LooseByPartialEq | LooseByEq | LooseByPartialOrd | LooseByOrd | LooseByHash =>
                 Sort::Impl,
             DropForCopy | DropForMut | CloneForCopy | CloneForArray => Sort::Impl,

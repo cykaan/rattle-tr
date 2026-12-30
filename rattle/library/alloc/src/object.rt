@@ -4,6 +4,7 @@
 //! A trait object on the heap. `core` has those that are references.
 
 mod calls;
+mod downcasts;
 mod iterators;
 mod unproved;
 

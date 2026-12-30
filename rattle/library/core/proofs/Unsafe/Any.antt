@@ -13,7 +13,8 @@ use Rattle.core.crate.needs {𝓁} as needs
 from Rattle.core.crate.proofs.Shared.Filling {𝓁} use none_in, some_in
 use Rattle.core.crate.src
 use Rattle.core.mir
-from Rattle.core.specs.Objects.Any {𝓁} use IsId, Words, id_definition, unknown_definition
+from Rattle.core.specs.Objects.Any {𝓁} use
+    IsId, Words, id_definition, option_of, unknown_definition
 from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use plain_result, with_plain
 from Rattle.core.specs.Lemmas.Objects.ObjectSteps {𝓁} use past_words
 from Rattle.core.specs.Lemmas.Objects.TypeCodes use code_of, concrete_in, concrete_in_code
@@ -97,6 +98,12 @@ ref_shortens _ _ _ h = sub_elastic (sub_args (sub_region h) (sub_refl _))
 
 mut_shortens : Shortens Mut
 mut_shortens _ _ _ h = sub_elastic (sub_args (sub_region h) (sub_refl _))
+
+abbrev Place : Lifetime → Name → Name
+Place κ T = Mut κ (option_of T)
+
+place_shortens : Shortens Place
+place_shortens _ _ _ h = sub_elastic (sub_args (sub_region h) (sub_refl _))
 
 reads_back : (b : Bool) → eqb (cond b 1 0) 1 ≡ b
 reads_back true = refl
@@ -239,16 +246,6 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               choosing _ (code_of id) (
                 give is_id ⨾ id_in ids _ (arguments_of IdName) (code_of id) _ ⨾ with_plain λ _. tt))
 
-  pub any-outline-table-by_hand : goals.any-outline-table
-  any-outline-table-by_hand G B it uses _ _ =
-      implementing src.any-outline-table [ concrete_of it.T.name ]
-        (goal_contract private.any-outline-table-contract none B it)
-        (known_by G B.callees goals.any-outline-table-uses uses) refl refl
-        λ _ _ _ _ _. do
-          made ← pointing_to_table refl refl
-          returning refl
-          leaving [] refl (plain_result G _ _ (ptr made.0) λ _. tt)
-
   pub any-spelling-impl-IdTable-is_same-by_hand : goals.any-spelling-impl-IdTable-is_same
   any-spelling-impl-IdTable-is_same-by_hand G B it uses met _ =
       let all = goals.any-spelling-impl-IdTable-is_same-uses in
@@ -367,7 +364,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let has = use_among G B.callees all uses in
       implementing src.any-unknown-impl-UnknownRef-a-downcast
         [ concrete_of it.T.name, it.T-Spelled-witness ]
-        (goal_contract private.any-unknown-impl-UnknownRef-a-downcast-contract none B it)
+        (goal_contract contracts.any-unknown-impl-UnknownRef-a-downcast-contract none B it)
         (known_by G B.callees all uses) refl refl
         λ g _ _ _ _. do
           let id = id_of it.T.name it.T-Spelled-witness
@@ -444,7 +441,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let has = use_among G B.callees all uses in
       implementing src.any-unknown-impl-UnknownMut-a-downcast
         [ concrete_of it.T.name, it.T-Spelled-witness ]
-        (goal_contract private.any-unknown-impl-UnknownMut-a-downcast-contract none B it)
+        (goal_contract contracts.any-unknown-impl-UnknownMut-a-downcast-contract none B it)
         (known_by G B.callees all uses) refl refl
         λ g _ _ _ _. do
           let id = id_of it.T.name it.T-Spelled-witness
@@ -474,6 +471,84 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 leaving [ "pre" ] refl (
                     choosing _ _ (
                       along (λ T. own (Mut it.lifetime-a T) m words.data_word) is_its
+                      ⨾ some_in G options U m words.data_word
+                      ⨾ with_plain λ _. tt)))
+              λ _. do
+                past_words refl
+                returning refl
+                leaving [] refl (choosing _ _ (none_in G options U ⨾ with_plain λ _. tt))
+
+  pub any-unknown-impl-UnknownPlace-a-new-by_hand : goals.any-unknown-impl-UnknownPlace-a-new
+  any-unknown-impl-UnknownPlace-a-new-by_hand G B it uses met _ =
+      let all = goals.any-unknown-impl-UnknownPlace-a-new-uses in
+      let has = use_among G B.callees all uses in
+      implementing src.any-unknown-impl-UnknownPlace-a-new
+        [ concrete_of it.T.name, it.T-Spelled-witness ]
+        (goal_contract contracts.any-unknown-impl-UnknownPlace-a-new-contract none B it)
+        (known_by G B.callees all uses) refl refl
+        λ g _ _ _ _. do
+          let id = id_of it.T.name it.T-Spelled-witness
+          let is_any =
+              is_identity G B.callees (has identity_use refl) it.T.name it.T-Spelled-witness
+          let is_plain = same_name _ it.T.name (fact_of met.1.0.satisfied)
+          let defines = has contracts.any-unknown-UnknownPlace-ownership refl
+          let own_id = contracts.any-unknown-UnknownPlace-head.id
+          past_words refl
+          made ← pointing_to_table refl refl
+          past_words refl
+          returning refl
+          let m = left_of g.0.models
+          let data_word = first_value g.0.values
+          leaving [ "pre" ] refl (
+              choosing _ m (
+                first _
+                ⨾ first _
+                ⨾ along (λ T. own (Place it.lifetime-a T) m data_word) (sym is_plain)
+                ⨾ unknown_in own_id Place it.lifetime-a defines m _ (record {
+                  id = id;
+                  data_word = data_word;
+                  table = ptr made.0;
+                  has_value = refl;
+                  is_table = (made.1, is_any);
+                })
+                ⨾ with_plain λ _. tt))
+
+  pub any-unknown-impl-UnknownPlace-a-downcast-by_hand : goals.any-unknown-impl-UnknownPlace-a-downcast
+  any-unknown-impl-UnknownPlace-a-downcast-by_hand G B it uses met _ =
+      let all = goals.any-unknown-impl-UnknownPlace-a-downcast-uses in
+      let has = use_among G B.callees all uses in
+      implementing src.any-unknown-impl-UnknownPlace-a-downcast
+        [ concrete_of it.T.name, it.T-Spelled-witness ]
+        (goal_contract private.any-unknown-impl-UnknownPlace-a-downcast-contract none B it)
+        (known_by G B.callees all uses) refl refl
+        λ g _ _ _ _. do
+          let id = id_of it.T.name it.T-Spelled-witness
+          let is_any =
+              is_identity G B.callees (has identity_use refl) it.T.name it.T-Spelled-witness
+          let is_plain = same_name _ it.T.name (fact_of met.1.0.satisfied)
+          let defines = has contracts.any-unknown-UnknownPlace-ownership refl
+          let own_id = contracts.any-unknown-UnknownPlace-head.id
+          let options = has contracts.option-Option-ownership refl
+          let m = left_of g.0.models
+          let U = Place it.lifetime-a it.T.name
+          words ←
+              obtain "pre"
+                (first _ ⨾ first _ ⨾ unknown_out own_id Place it.lifetime-a defines place_shortens m _)
+          rewriting 0 refl words.has_value
+          past_words refl
+          made ← pointing_to_table refl refl
+          past_words refl
+          comparing_tables refl refl words.is_table (made.1, is_any) refl
+          past_words refl
+          branching refl
+              (λ same. do
+                let is_its =
+                    ap (λ w. plain_name (type_of w)) (same_type_equal words.id id same) ∙ is_plain
+                past_words refl
+                returning refl
+                leaving [ "pre" ] refl (
+                    choosing _ _ (
+                      along (λ T. own (Place it.lifetime-a T) m words.data_word) is_its
                       ⨾ some_in G options U m words.data_word
                       ⨾ with_plain λ _. tt)))
               λ _. do
