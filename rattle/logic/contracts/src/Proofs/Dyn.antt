@@ -17,7 +17,7 @@ from RattleLanguage.Value use Pointer, Value, ptr
 from RattleOwnership.Alive {𝓁} use alive
 from RattleOwnership.Builtin {𝓁} use HasBuiltins, only_fixed
 from RattleOwnership.Formula {𝓁} use Bound, Formula, fown, fpoints, fshared_at, ◌⋆◌
-from RattleOwnership.Formula.Forms {𝓁} use flent_place, fplace
+from RattleOwnership.Formula.Forms {𝓁} use flent_place, fpinned, fplace
 from RattleOwnership.Lifetime use Lifetime, meet, ◌⊑◌
 from RattleOwnership.Marking {𝓁} use Follows, by_rule
 from RattleOwnership.Meaning {𝓁} use defining, mean, own, shared
@@ -55,6 +55,7 @@ from RattleTypes.Builtin.Mutable {𝓁} use included_both
 from RattleTypes.Builtin.Shared {𝓁} use
     borrow_peek, both_included, freeze_bytes, lent_place, place_lent, readable, share_through,
     some_twice, some_twice₁
+from RattleTypes.Builtin.SharedPins {𝓁} use share_pinned
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Pin {𝓁} use never_pinned
 from RattleTypes.Rules.Borrows {𝓁} use borrow_open, fractured_included, fractured_twice, lend_one
@@ -557,6 +558,29 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     lend_one G (mean (may_free T q)) σ boxed (flent_place T whole x q)
                       (⊑_refl {α = β}) (mono (lent_place x q T) itself))
                 update [ "place" ] [ "place" ] (share G β T whole x q)
+                finish [ "place", "alive" ] itself;
+              twice = shared_twice T β x q;
+              shortens = shared_included T ν β x q;
+            })
+            live
+
+      -- What is shared of a pinned value is as good as of any other, since it can't be moved.
+      pub look_pinned_box_dyn : {may_free : Name → Pointer → Formula} {id : ℕ}
+          → IsDynPointer id (by_pinned_box may_free)
+          → ShowsObject id (thin_ref ν)
+      look_pinned_box_dyn {may_free} it =
+          look_object it c m p κ K ν (thin_ref ν) τ
+            (λ _ β _ T x q. record {
+              begins = λ G σ alive_here in_call. by do
+                let boxed = fpinned T x q ⋆ may_free T q
+                begin [ "borrow", "alive" ]
+                update [ "borrow", "alive" ] [ "opened", "place", "rest" ]
+                    (borrow_open G σ boxed alive_here)
+                update [ "opened", "place", "rest" ] [ "place", "_", "alive" ] (
+                    lend_one G (mean (may_free T q)) σ boxed (fpinned T x q) (⊑_refl {α = β})
+                      itself)
+                update [ "place", "alive" ] [ "place", "alive" ]
+                    (share_pinned T x q τ.lifetime β G σ alive_here in_call)
                 finish [ "place", "alive" ] itself;
               twice = shared_twice T β x q;
               shortens = shared_included T ν β x q;

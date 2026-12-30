@@ -5,6 +5,7 @@
 from RattleGenerated.Prelude use ThisTarget
 mod Objects {𝓁} ⦃this_target : ThisTarget⦄ where
 use Rattle.alloc.contracts {𝓁} as contracts
+use Rattle.alloc.crate.contracts {𝓁} as private
 use Rattle.alloc.crate.goals {𝓁} as goals
 from Rattle.alloc.crate.proofs.Pin.Laws {𝓁} use box_of, box_out, pin_onto
 use Rattle.alloc.crate.src
@@ -18,14 +19,17 @@ from Rattle.core.specs.Lemmas.Steps.Invoking use invoking
 from Rattle.core.specs.Lemmas.Objects.ObjectSteps {𝓁} use past_words
 from Rattle.core.specs.Lemmas.Tokens {𝓁} use for_ever
 from Rattle.core.specs.Lemmas.Steps.Unlimited {𝓁} use implementing_plain
-from Rattle.core.specs.Lemmas.Numbers.Widening {𝓁} use ensured, is_pin_dyn, widened, words_of
+from Rattle.core.specs.Lemmas.Numbers.Widening {𝓁} use
+    ensured, is_pin_dyn, is_ref_dyn, widened, words_of
+use Rattle.core.specs.Lemmas.Written
 from Rattle.core.specs.Lemmas.Written use to_clause
 use Rattle.core.types {𝓁} as core_types
 from RattleAssertions.Assertion {𝓁} use Resources, emp, ◌∗◌, ◌⊢◌
 from RattleAssertions.Shares use whole
 from RattleContracts.Objects {𝓁} use pointer_type, with_tag
 from RattleContracts.Proofs.Dyn {𝓁} use
-    IsDynPointer, close_object, open_object, pinned_box_laws, table_of, table_twice
+    IsDynPointer, close_object, look_pinned_box_dyn, open_object, pinned_box_laws, ref_dyn_in,
+    table_of, table_twice
 from RattleContracts.Steps use implementing
 from RattleContracts.Steps {𝓁, 𝓁} use leaving
 from RattleDescriptions.Linking.Builtins {𝓁} use pin_ownership
@@ -33,6 +37,7 @@ from RattleDescriptions.Rows {𝓁} use calls_rows, row_for_index
 from RattleDescriptions.Use {𝓁} use lower_rank
 from RattleLanguage.Value use Pointer, Value, ptr
 from RattleOwnership.Builtin {𝓁} use Mut
+from RattleOwnership.Formula {𝓁} use fpoints
 from RattleOwnership.Meaning {𝓁} use mean, own, place
 from RattleOwnership.Model use Model, left_of, pair
 from RattleOwnership.Name {𝓁} use Name, concrete_of
@@ -51,7 +56,7 @@ from RattleSep.Statements.Effects {𝓁} use known_variant
 from RattleSep.Statements.Steps {𝓁} use returning, rewriting
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Objects {𝓁} use DynPointer, by_pinned_box, wide_pointer
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, first, itself, mono, ◌⨾◌
+from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, first, itself, mono, ◌⨾◌
 from RattleSpecs.Proofs.SepObtaining use obtain
 from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
 from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, obtain₁, update, ◌>>=◌, ◌>>◌
@@ -59,6 +64,7 @@ from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
 from RattleStatements.Proofs.Floors {𝓁} use same_floor
 from RattleStatements.Proofs.Rows {𝓁} use row_declared
 from RattleTypes.Builtin.Mutable {𝓁} use mut_open, mut_shape
+from RattleTypes.Builtin.Shared {𝓁} use read_close, read_open, ref_out
 from RattleTypes.Lifetime use meet_left
 from RattleTyping.Givens {𝓁} use use_among
 from std.List use [], ◌∷◌
@@ -102,6 +108,66 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               widened (ensured promised it B g.0) (has core_contracts.object-Table-ownership refl)
                 (is_pin_box_dyn (has contracts.pin-object-PinBoxDyn-ownership refl)) [] T
                 it.D.name g.0.models z.0 _ λ π. record { lower = (π, x, refl, refl) })
+
+  pub pin-object-impl-PinBoxDyn-D-lend-by_hand : goals.pin-object-impl-PinBoxDyn-D-lend
+  pin-object-impl-PinBoxDyn-D-lend-by_hand G B it uses _ _ =
+      let all = goals.pin-object-impl-PinBoxDyn-D-lend-uses in
+      let has = use_among G B.callees all uses in
+      let K = it.D.name in
+      let known = known_by G B.callees all uses in
+      implementing_plain src.pin-object-impl-PinBoxDyn-D-lend [ concrete_of K ]
+        private.pin-object-impl-PinBoxDyn-D-lend-contract none B it known refl refl
+        λ no_limit g τ t lasts suits. do
+          let instance unlimited = no_limit
+          let instance calm = entered B t suits
+          let κ = g.0.ghost.0 0
+          let m = left_of g.0.models
+          let box = pointer_of (first_value g.0.values)
+          let live = ⊑_trans lasts (meet_left κ _)
+          let c = words_of names.pin-object-PinBoxDyn-head.id K
+          let fields = known_variant {types = [ reference, reference ]} known c 0 refl
+          have [ "pre" ] [ "pre" ] (
+              first _
+              ⨾ first _
+              ⨾ ref_out ⦃B = G.runtime.builtins⦄ κ (PinBoxDyn K) m
+                  (first_value g.0.values))
+          update [ "pre", "alive" ] [ "words", "alive" ] (
+              look_pinned_box_dyn c [] K m κ τ box live
+                (is_pin_box_dyn (has contracts.pin-object-PinBoxDyn-ownership refl)))
+          z ← obtain "words" itself
+          let v = wide_pointer c z.0 z.1
+          have [ "words" ] [ "words", "object" ] itself
+          update [ "words", "alive" ] [ "words" ] (read_open emp τ c box v live)
+          q ← obtain "words" itself
+          have [ "words" ] [ "opened", "data", "table", "rest" ]
+              (mono itself (points_fields q box fields (ptr z.0, (z.1, tt))))
+          loading _ _ "data" refl itself
+          loading _ _ "table" refl itself
+          have [ "data", "table", "rest" ] [ "words" ]
+              (fields_points q box fields (ptr z.0, (z.1, tt)))
+          update [ "opened", "words" ] [ "alive" ] (read_close emp κ τ (fpoints c q box v))
+          have [ "object" ] [ "object" ] (
+              ref_dyn_in (words_of core_types.object-RefDyn-head.id K) κ K m
+                  (is_ref_dyn (has core_contracts.object-RefDyn-ownership refl)) z.0 z.1)
+          _ ←
+              invoking τ t
+                (row_declared G core_contracts.object-impl-RefDyn-a-D-from_parts-contract
+                  core_contracts.object-impl-RefDyn-a-D-from_parts-rows lower_rank
+                  (record { lifetime-a = []; D = it.D; D-lives = [] }) B.wanted
+                  (callee_floor B 0) (callee_floor B 1)
+                  (has
+                    (calls_rows lower_rank core_contracts.object-impl-RefDyn-a-D-from_parts-contract
+                      core_contracts.object-impl-RefDyn-a-D-from_parts-rows)
+                    refl)
+                  (same_floor (callee_floor B 1)) tt (for_ever, (for_ever, tt))
+                  (row_for_index tt))
+                (ptr z.0, z.1) [] "made" refl ⊑_static (passed_on B t _ suits) (calls_down B 1)
+                itself
+          is_made ← obtain "made" itself
+          rewriting_latest refl is_made
+          past_words refl
+          returning refl
+          leaving [ "object" ] refl (choosing _ m (alone ⨾ mono itself (Written.observed_always λ _. refl)))
 
   boxed_again :
       IsDynPointer names.pin-object-PinBoxDyn-head.id (by_pinned_box may_free)

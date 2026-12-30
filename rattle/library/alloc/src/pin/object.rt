@@ -4,11 +4,12 @@
 //! A pinned trait object on the heap.
 
 use core::marker::Owns;
+use core::ops::DerefUnsized;
 use core::ptr::NonNull;
 
 use super::PinBox;
 use crate::intrinsics;
-use crate::object::{DynDrop, FromSized, PinDyn, Table, free};
+use crate::object::{DynDrop, FromSized, PinDyn, RefDyn, Table, free};
 
 /// `Pin<Box<dyn Trait>>`
 #[lang = "pin_box_dyn"]
@@ -33,6 +34,25 @@ impl<D> PinBoxDyn<D> {
         ensures { result ≡ self }
     {
         unsafe { PinDyn::from_parts(self.data, self.table) }
+    }
+
+    /// `&*pinned`. Rust's `as_ref` gives a pinned reference, so this isn't named for it.
+    #[inline]
+    fn lend(&self) -> RefDyn<'_, D>
+        ensures { result.now ≡ self.now }
+    {
+        unsafe { RefDyn::from_parts(self.data, self.table) }
+    }
+}
+
+impl<'a, D> DerefUnsized<'a> for PinBoxDyn<D> {
+    type Ref = RefDyn<'a, D>;
+
+    ghost lends = { λ object lent. lent.now ≡ object };
+
+    #[inline]
+    fn deref(&'a self) -> RefDyn<'a, D> {
+        self.lend()
     }
 }
 

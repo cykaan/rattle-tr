@@ -143,6 +143,6 @@ pub from Rattle.alloc.crate.proofs.Threads {𝓁} use
 pub from Rattle.alloc.crate.proofs.Pin.Dropping use pin-impl-Drop-for-PinBox-T-drop-by_hand
 pub from Rattle.alloc.crate.proofs.Pin.Objects {𝓁} use
     pin-object-impl-FromSized-PinBox-T-for-PinBoxDyn-D-from_sized-by_hand,
-    pin-object-impl-PinBoxDyn-D-as_mut-by_hand
+    pin-object-impl-PinBoxDyn-D-as_mut-by_hand, pin-object-impl-PinBoxDyn-D-lend-by_hand
 pub from Rattle.alloc.crate.proofs.Pin.ObjectDropping use
     pin-object-impl-Drop-for-PinBoxDyn-D-drop-by_hand
