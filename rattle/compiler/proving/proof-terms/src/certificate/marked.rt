@@ -197,8 +197,14 @@ impl<'a> Builder<'a> {
             return self.future_types(data, &ty.parts);
         }
 
-        let mut all = ty.parts.clone();
-        for part in &self.seen(data).inner_parts() {
+        let (inner_parts, mut all) = (self.seen(data).inner_parts(), ty.parts.clone());
+        if inner_parts.is_empty() {
+            return Ok(all);
+        }
+        // An associated type gets its lifetimes from the type's arguments, as a field's does.
+        let (item, levels) = (self.seen(data).item(), ty.decided_levels());
+        self.fit_witnesses(item, &ty.lifetimes, &levels, &mut all);
+        for part in &inner_parts {
             let witness = self.found(all.get(part.owner).cloned(), Flaw::NoArgument)?;
             let inner = self.inner_part_of(ty, &witness, part);
             all.push(self.normalized_part(&inner));
