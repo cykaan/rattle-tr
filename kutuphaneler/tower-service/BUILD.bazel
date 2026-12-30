@@ -1,0 +1,29 @@
+# tower-service: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# Rattle'da, kanıtsız: derlenir (kendi testi yok).
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
+rattle_library(
+    name = "tower_service",
+    const_eval = True,
+    crate_features = ["rattle"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+rattle_library(
+    name = "tower_service.kanitli",
+    const_eval = True,
+    crate_features = ["rattle"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+    ],
+)
