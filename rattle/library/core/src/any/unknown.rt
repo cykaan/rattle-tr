@@ -6,6 +6,8 @@
 use super::spelling::Spelled;
 use crate::intrinsics;
 use crate::marker::Owns;
+use crate::mem;
+use crate::process::abort;
 use crate::ptr::NonNull;
 
 pub struct UnknownRef<'a> {
@@ -27,7 +29,7 @@ impl<'a> UnknownRef<'a> {
     }
 
     #[inline]
-    pub(super) fn downcast<T: Spelled>(self) -> Option<&'a T> {
+    pub fn downcast<T: Spelled>(self) -> Option<&'a T> {
         let UnknownRef { data, table } = self;
         if unsafe { intrinsics::is_same(table, intrinsics::table_of::<T>()) } {
             Some(unsafe { intrinsics::retype(data) })
@@ -56,12 +58,54 @@ impl<'a> UnknownMut<'a> {
     }
 
     #[inline]
-    pub(super) fn downcast<T: Spelled>(self) -> Option<&'a mut T> {
+    pub fn downcast<T: Spelled>(self) -> Option<&'a mut T> {
         let UnknownMut { data, table } = self;
         if unsafe { intrinsics::is_same(table, intrinsics::table_of::<T>()) } {
             Some(unsafe { intrinsics::retype(data) })
         } else {
             None
+        }
+    }
+}
+
+/// Where a value of an unknown type can go: an `Option` of it.
+pub struct UnknownPlace<'a> {
+    data: &'a mut (),
+    table: NonNull<()>,
+}
+
+unsafe impl<'a> Owns for UnknownPlace<'a> {
+    ghost Value = { Unit {0} };
+    ghost decode = { λ _ _. tt };
+    ghost definition = { specs.any.place_definition Self-mir lifetime-a };
+}
+
+impl<'a> UnknownPlace<'a> {
+    #[inline]
+    pub fn new<T: Spelled>(place: &'a mut Option<T>) -> UnknownPlace<'a> {
+        let data = unsafe { intrinsics::retype(place) };
+        UnknownPlace { data, table: intrinsics::table_of::<T>() }
+    }
+
+    #[inline]
+    fn downcast<T: Spelled>(self) -> Option<&'a mut Option<T>> {
+        let UnknownPlace { data, table } = self;
+        if unsafe { intrinsics::is_same(table, intrinsics::table_of::<T>()) } {
+            Some(unsafe { intrinsics::retype(data) })
+        } else {
+            None
+        }
+    }
+
+    /// It aborts if the place is for another type, or is full.
+    #[inline]
+    pub(super) fn fill<T: Spelled>(self, value: T)
+        panics_only_if { ⊤ }
+    {
+        let Some(place) = self.downcast::<T>() else { abort() };
+        match mem::replace(place, Some(value)) {
+            None => {}
+            Some(_full) => abort(),
         }
     }
 }

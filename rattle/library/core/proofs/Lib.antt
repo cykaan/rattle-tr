@@ -821,11 +821,12 @@ pub from Rattle.core.crate.proofs.Numbers.Integers.NonZero.Signed {𝓁} use
     num-nonzero-impl-InnerI128-number-by_hand, num-nonzero-impl-Copy-for-InnerIsize-by_hand,
     num-nonzero-impl-InnerIsize-of-by_hand, num-nonzero-impl-InnerIsize-number-by_hand
 pub from Rattle.core.crate.proofs.Unsafe.Any {𝓁} use
-    any-outline-table-by_hand, any-spelling-impl-Copy-for-IdTable-by_hand,
+    any-spelling-impl-Copy-for-IdTable-by_hand,
     any-spelling-impl-Hash-for-IdTable-hash, any-spelling-impl-PartialEq-for-IdTable-eq,
     any-spelling-impl-IdTable-is_same-by_hand, any-spelling-impl-IdTable-of-by_hand,
     any-spelling-impl-IdTable-pointer-by_hand, any-unknown-impl-UnknownMut-a-downcast-by_hand,
-    any-unknown-impl-UnknownMut-a-new-by_hand, any-unknown-impl-UnknownRef-a-downcast-by_hand,
+    any-unknown-impl-UnknownMut-a-new-by_hand, any-unknown-impl-UnknownPlace-a-downcast-by_hand,
+    any-unknown-impl-UnknownPlace-a-new-by_hand, any-unknown-impl-UnknownRef-a-downcast-by_hand,
     any-unknown-impl-UnknownRef-a-new-by_hand
 pub from Rattle.core.crate.proofs.Sequences.Array.Answers {𝓁} use
     array-from_fn, array-impl-T-N-each_mut, array-impl-T-N-each_ref, array-impl-T-N-map,

@@ -1,7 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Reveals a table's returned types. One that is used as `Any` gets its real type's spelling.
+//! Reveals a table's returned types. One that is used as `Any` gets its real type's spelling, and one
+//! that is used as `MaybeAny` gets its real type's choice.
 
 ghost { from Rattle.traits.specs.Solving use IsReady };
 ghost { from Rattle.types.specs.Closure.Closed use Knows };
@@ -51,15 +52,15 @@ impl<'a> Revealer<'a> {
 
     pub fn table(&self, from: &Table, blank: Lifetime) -> Result<Rewritten, Unrevealed> {
         let revealed = Rewritten::revealing(self.items, from, blank)?;
-        let stale = stale_spellings(self.items, revealed.table());
+        let stale = stale_witnesses(self.items, revealed.table());
         if stale.is_empty() {
             return Ok(revealed);
         }
 
         let (mut spellings, mut pairs) = (revealed.table().clone(), Vec::new());
-        for &(witness, ty) in &stale {
+        for &(witness, is_spelling, ty) in &stale {
             let (alone, subject) = revealed.table().alone(ty).ok_or(Unrevealed::IllFormed)?;
-            let real = self.spell(&alone, subject, &mut spellings)?;
+            let real = self.find_again(&alone, is_spelling, subject, &mut spellings)?;
             pairs.push((witness, real));
         }
         revealed
@@ -67,11 +68,22 @@ impl<'a> Revealer<'a> {
             .ok_or(Unrevealed::IllFormed)
     }
 
-    fn spell(&self, from: &Table, ty: Ty, to: &mut Table) -> Result<Ty, Unrevealed> {
+    fn find_again(
+        &self,
+        from: &Table,
+        is_spelling: bool,
+        ty: Ty,
+        to: &mut Table,
+    ) -> Result<Ty, Unrevealed> {
         let Ok(owner) = find(self.items, self.owner) else {
             return Err(Unrevealed::IllFormed);
         };
-        let Some(spelled) = self.items.known_lang(LangItem::Spelled) else {
+        let listed = if is_spelling {
+            self.items.known_lang(LangItem::Spelled)
+        } else {
+            self.items.known_lang(LangItem::MaybeAny)
+        };
+        let Some(trait_id) = listed else {
             return Err(Unrevealed::IllFormed);
         };
         // The items lack a closure that its function doesn't return.
@@ -85,7 +97,7 @@ impl<'a> Revealer<'a> {
         let witness = find_witness(
             &solver,
             &mut inference,
-            spelled,
+            trait_id,
             from,
             ty,
             parameters.as_slice(),
@@ -121,19 +133,33 @@ fn find_witness(
     }
 }
 
-/// Each witness that spells a type as a hidden one, with that type.
-fn stale_spellings(items: &Items, table: &Table) -> Vec<(Ty, Ty)> {
+/// Each witness that was found for a hidden type, with whether it spells the type, and the type.
+fn stale_witnesses(items: &Items, table: &Table) -> Vec<(Ty, bool, Ty)> {
     let mut found = Vec::new();
     for index in 0..table.len() {
         let witness = Ty::from_index(index);
-        if let (Head::Impl(id), &[ty, hash, ..]) = (
+        let (Head::Impl(id), &[ty, choice, ..]) = (
             table.head_at(witness),
             table.children_at(witness),
-        )
-            && table.head_at(hash) == Head::Number(HIDDEN_HASH)
-            && items.implemented_by(id) == items.lang(LangItem::Spelled)
+        ) else {
+            continue;
+        };
+        let Some(shown) = items.implemented_by(id) else {
+            continue;
+        };
+        if items.lang(LangItem::Spelled) == Some(shown)
+            && table.head_at(choice) == Head::Number(HIDDEN_HASH)
         {
-            found.push((witness, ty));
+            found.push((witness, true, ty));
+        }
+        // No other such type gets `()`.
+        if items.lang(LangItem::MaybeAny) == Some(shown)
+            && matches!(table.head_at(ty), Head::Named(_))
+            && table.children_at(ty).is_empty()
+            && table.lifetimes_at(ty).is_empty()
+            && table.children_at(choice).is_empty()
+        {
+            found.push((witness, false, ty));
         }
     }
     found

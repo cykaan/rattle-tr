@@ -15,7 +15,6 @@ pub mod Named
 pub mod Parts
 pub mod Probing
 pub mod Repeats
-pub mod Revealing
 pub mod Routes
 pub mod Sizes
 pub mod Solver

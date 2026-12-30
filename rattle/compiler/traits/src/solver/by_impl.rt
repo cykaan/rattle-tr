@@ -312,6 +312,9 @@ impl<'a> Solver<'a> {
         if rule == Some(Rule::Spelled) {
             return Outcome::Ready(self.spell(inference, asked, next));
         }
+        if rule == Some(Rule::MaybeAny) {
+            return Outcome::Ready(self.choose(inference, asked, next));
+        }
         if rule == Some(Rule::NotGeneric)
             && let Some(found) = self.refuse_generic(inference, asked.self_ty)
         {

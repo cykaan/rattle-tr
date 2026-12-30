@@ -133,6 +133,7 @@ fn shape(lang: LangItem) -> (Kind, Option<(u8, u8)>) {
         | LangItem::SupportedLaneCount
         | LangItem::Spelled
         | LangItem::NotGeneric
+        | LangItem::MaybeAny
         | LangItem::IsEnum
         | LangItem::FnPtr
         | LangItem::Neg

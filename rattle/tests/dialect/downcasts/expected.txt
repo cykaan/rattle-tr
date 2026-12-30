@@ -7,3 +7,4 @@ a light at 7
 something else, and a u64: false
 a point at 5
 true false
+a box of a point at 5

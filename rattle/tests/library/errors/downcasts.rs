@@ -37,6 +37,21 @@ impl<T> fmt::Display for Wrap<T> {
 
 impl<T: fmt::Debug> Error for Wrap<T> {}
 
+#[derive(Debug)]
+struct Lent<'a>(&'a str);
+
+impl fmt::Display for Lent<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "lent")
+    }
+}
+
+impl Error for Lent<'_> {}
+
+fn hidden() -> impl Error {
+    fmt::Error
+}
+
 fn parse(text: &str) -> Result<u8, Box<dyn Error>> {
     Ok(text.parse()?)
 }
@@ -66,4 +81,5 @@ fn main() {
     let shared: Box<dyn Error + Send + Sync> = io::Error::from(io::ErrorKind::NotFound).into();
     println!("{:?}", shared.downcast_ref::<io::Error>().map(|it| it.kind()));
     println!("{}", Box::<dyn Error>::from("text").is::<Failure>());
+    println!("{:?} {:?}", kinds(&Lent("text")), kinds(&hidden()));
 }

@@ -8,8 +8,6 @@ program_test(
     name = "downcasts",
     srcs = ["downcasts.rs"],
     output = "downcasts.stdout",
-    # It uses the library's unproved modules.
-    proved = False,
     root = "downcasts.rs",
     deps = ["//library/std"],
 )

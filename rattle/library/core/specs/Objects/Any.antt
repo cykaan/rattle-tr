@@ -4,9 +4,11 @@
 -- What a `TypeId` is, and a reference whose type is known only by one.
 
 mod Any {𝓁} where
+use Rattle.core.types {𝓁} as types
 from Rattle.core.specs.Lemmas.Objects.TypeCodes use code_of
 from Rattle.core.specs.Objects.TypeId use Id, type_of
 from RattleDenotation.Expressions use as_witness
+from RattleDescriptions.DataType {𝓁} use type_name
 from RattleDescriptions.Generics.Any {𝓁} use plain_name
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Value, aggregate, to_values
@@ -15,11 +17,14 @@ from RattleOwnership.Formula {𝓁} use Definition, fown, ftrue, ◌⋆◌
 from RattleOwnership.Formula.Binders use fsome, ftruth
 from RattleOwnership.Lifetime use Lifetime
 from RattleOwnership.Model use Model
-from RattleOwnership.Name {𝓁} use Name
+from RattleOwnership.Name {𝓁} use Name, concrete_of
 from RattleOwnership.Values use IsAnyWitness
 from std.List use [], ◌∷◌
 from std.Option use none, some
 from std.Path use ◌≡◌
+
+abbrev pub option_of : Name → Name
+option_of T = type_name types.option-Option-head [ concrete_of T ] [] [ T ]
 
 mod _ ⦃D : Declarations⦄ where
   abbrev pub IsTableOf : Id → Value → Type 0
@@ -60,3 +65,6 @@ mod _ ⦃D : Declarations⦄ where
 
   abbrev pub mut_definition : (Self : Concrete) → Lifetime → Definition
   mut_definition Self κ = unknown_definition (Mut κ) Self
+
+  abbrev pub place_definition : (Self : Concrete) → Lifetime → Definition
+  place_definition Self κ = unknown_definition (λ T. Mut κ (option_of T)) Self

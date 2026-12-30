@@ -42,8 +42,10 @@ pub(crate) enum Rule {
     Unconditional,
     /// Its one impl gets its arguments from `solver/spelling.rt`.
     Spelled,
-    /// Its one impl is only for a struct or an enum that has no type parameter.
+    /// Its one impl is only for a struct or an enum that has no parameter.
     NotGeneric,
+    /// Its one impl's other arguments say whether the type is `NotGeneric`.
+    MaybeAny,
     /// Its one impl is only for an enum.
     IsEnum,
     /// For a named type, these three come from the conditions that its crate infers.
@@ -55,7 +57,7 @@ pub(crate) enum Rule {
 /// Whether a crate may write an impl, of a trait with this rule, for a type with this head.
 pub(crate) fn may_have_impl(rule: Option<Rule>, head: Head) -> bool {
     match rule {
-        None | Some(Rule::Spelled | Rule::NotGeneric | Rule::IsEnum) => true,
+        None | Some(Rule::Spelled | Rule::NotGeneric | Rule::MaybeAny | Rule::IsEnum) => true,
         Some(Rule::DynDrop | Rule::FnPtr | Rule::Unconditional) => false,
         Some(Rule::Call | Rule::Future) => matches!(head, Head::Named(_) | Head::Reference(_)),
         Some(_) => matches!(head, Head::Named(_)),
@@ -75,6 +77,7 @@ pub(crate) fn rules(items: &Items) -> Vec<(ItemId, Rule)> {
         (LangItem::Unconditional, Rule::Unconditional),
         (LangItem::Spelled, Rule::Spelled),
         (LangItem::NotGeneric, Rule::NotGeneric),
+        (LangItem::MaybeAny, Rule::MaybeAny),
         (LangItem::IsEnum, Rule::IsEnum),
         (LangItem::Send, Rule::Send),
         (LangItem::Sync, Rule::Sync),
@@ -248,7 +251,9 @@ impl<'a> Solver<'a> {
             },
             Rule::FnPtr => always_if(matches!(head, Head::Function { .. })),
             Rule::Unconditional => Condition::Always,
-            Rule::Spelled | Rule::NotGeneric | Rule::IsEnum => Condition::Never,
+            Rule::Spelled | Rule::NotGeneric | Rule::MaybeAny | Rule::IsEnum => {
+                Condition::Never
+            },
             Rule::Send | Rule::Sync | Rule::Unpin => self.is_marked(inference, rule, trait_id, ty),
         }
     }

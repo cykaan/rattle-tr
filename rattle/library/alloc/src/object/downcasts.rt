@@ -1,0 +1,38 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Taking the value out of a `Box` of a `dyn Any`. It moves to a box of its own type.
+
+// With `Any` in scope, a call on a box would go to the box's own impl.
+use core::any::{self, UnknownPlace};
+use core::process::abort;
+use crate::boxed::Box;
+
+macro_rules! downcast {
+    ($($bound:ident)*) => {
+        impl Box<dyn any::Any $(+ $bound)*> {
+            #[inline]
+            #[partial]
+            pub fn downcast<T: any::Any>(self) -> Result<Box<T>, Self>
+                panics_only_if { ⊤ }
+            {
+                if !self.is::<T>() {
+                    return Err(self);
+                }
+                let mut place: Option<T> = None;
+                self.move_into_unknown(UnknownPlace::new(&mut place));
+                match place {
+                    Some(value) => Ok(Box::new(value)),
+                    None => abort(),
+                }
+            }
+        }
+    };
+}
+
+downcast!();
+downcast!(Send);
+downcast!(Send Sync);
+downcast!(Drop);
+downcast!(Drop Send);
+downcast!(Drop Send Sync);

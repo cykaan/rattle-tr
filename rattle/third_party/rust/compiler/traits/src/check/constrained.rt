@@ -30,9 +30,9 @@ pub(crate) fn check_constrained(impls: &Impls, item: &Item) -> Result<(), Error>
     let ItemKind::Impl(header) = item.kind() else {
         return Ok(());
     };
-    // The solver picks this one's other arguments.
+    // The solver picks these two's other arguments.
     if let Some((trait_id, _)) = implemented(item)
-        && impls.rule(trait_id) == Some(Rule::Spelled)
+        && matches!(impls.rule(trait_id), Some(Rule::Spelled | Rule::MaybeAny))
     {
         return Ok(());
     }
