@@ -1,0 +1,54 @@
+# tower: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
+rattle_library(
+    name = "tower",
+    const_eval = True,
+    crate_features = ["rattle", "discover", "filter", "futures-core", "futures-util", "load-shed", "pin-project-lite", "steer", "sync_wrapper", "util"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//futures-core:futures_core",
+        "//futures-util:futures_util",
+        "//pin-project-lite:pin_project_lite",
+        "//sync_wrapper:sync_wrapper",
+        "//tower-layer:tower_layer",
+        "//tower-service:tower_service",
+    ],
+)
+
+rattle_test(
+    name = "tower_test",
+    size = "large",
+    crate = ":tower",
+    proved = False,
+)
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+rattle_library(
+    name = "tower.kanitli",
+    const_eval = True,
+    crate_features = ["rattle", "discover", "filter", "futures-core", "futures-util", "load-shed", "pin-project-lite", "steer", "sync_wrapper", "util"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//futures-core:futures_core.kanitli",
+        "//futures-util:futures_util.kanitli",
+        "//pin-project-lite:pin_project_lite.kanitli",
+        "//sync_wrapper:sync_wrapper.kanitli",
+        "//tower-layer:tower_layer.kanitli",
+        "//tower-service:tower_service.kanitli",
+    ],
+)
+
+rattle_test(
+    name = "tower_kanitli_test",
+    size = "large",
+    crate = ":tower.kanitli",
+)
