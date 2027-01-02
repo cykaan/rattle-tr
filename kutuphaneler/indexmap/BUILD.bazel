@@ -1,14 +1,21 @@
-# indexmap'in Rattle için küçük, güvenli karşılığı (bkz. BENIOKU.md).
+# indexmap: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
 
 load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
 
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
 rattle_library(
     name = "indexmap",
-    crate_features = ["std"],
+    const_eval = True,
+    crate_features = ["rattle", "std"],
     proved = False,
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
-    deps = ["@rattle//library/std"],
+    deps = [
+        "@rattle//library/std",
+        "//equivalent:equivalent",
+        "//hashbrown:hashbrown",
+    ],
 )
 
 rattle_test(
@@ -18,11 +25,22 @@ rattle_test(
     proved = False,
 )
 
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
 rattle_library(
     name = "indexmap.kanitli",
     const_eval = True,
-    crate_features = ["std"],
+    crate_features = ["rattle", "r2r_kanit", "std"],
     root = "src/lib.rs",
     visibility = ["//visibility:public"],
-    deps = ["@rattle//library/std"],
+    deps = [
+        "@rattle//library/std",
+        "//equivalent:equivalent.kanitli",
+        "//hashbrown:hashbrown.kanitli",
+    ],
+)
+
+rattle_test(
+    name = "indexmap_kanitli_test",
+    size = "large",
+    crate = ":indexmap.kanitli",
 )
