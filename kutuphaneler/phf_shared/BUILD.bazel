@@ -1,0 +1,44 @@
+# phf_shared: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
+rattle_library(
+    name = "phf_shared",
+    const_eval = True,
+    crate_features = ["rattle", "std"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//siphasher:siphasher",
+    ],
+)
+
+rattle_test(
+    name = "phf_shared_test",
+    size = "large",
+    crate = ":phf_shared",
+    proved = False,
+)
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+rattle_library(
+    name = "phf_shared.kanitli",
+    const_eval = True,
+    crate_features = ["rattle", "std"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//siphasher:siphasher.kanitli",
+    ],
+)
+
+rattle_test(
+    name = "phf_shared_kanitli_test",
+    size = "large",
+    crate = ":phf_shared.kanitli",
+)
