@@ -1,0 +1,50 @@
+# futures-util: Rattle derlemesi (rust2rattle port çıktısı; bkz. BENIOKU.md).
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Rattle'da, kanıtsız: derlenir ve testleri çalışır.
+# const_eval: `thread_local!` gibi sabitler std'nin tiplerini derleme anında ister (fastrand).
+rattle_library(
+    name = "futures_util",
+    const_eval = True,
+    crate_features = ["rattle", "alloc", "async-await", "slab", "std"],
+    proved = False,
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//futures-core:futures_core",
+        "//futures-task:futures_task",
+        "//pin-project-lite:pin_project_lite",
+        "//slab:slab",
+    ],
+)
+
+rattle_test(
+    name = "futures_util_test",
+    size = "large",
+    crate = ":futures_util",
+    proved = False,
+)
+
+# Rattle'da, kanıtlı: tanımsız davranış olmadığı kanıtlanır (sözleşme gerekmez).
+rattle_library(
+    name = "futures_util.kanitli",
+    const_eval = True,
+    crate_features = ["rattle", "r2r_kanit", "alloc", "async-await", "slab", "std"],
+    root = "src/lib.rs",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//futures-core:futures_core.kanitli",
+        "//futures-task:futures_task.kanitli",
+        "//pin-project-lite:pin_project_lite.kanitli",
+        "//slab:slab.kanitli",
+    ],
+)
+
+rattle_test(
+    name = "futures_util_kanitli_test",
+    size = "large",
+    crate = ":futures_util.kanitli",
+)

@@ -1,0 +1,166 @@
+//! Definition of the MaybeDone combinator
+
+use super::assert_future;
+use core::mem;
+use core::pin::Pin;
+use futures_core::future::{FusedFuture, Future};
+use futures_core::ready;
+use futures_core::task::{Context, Poll};
+
+/// A future that may have completed.
+///
+/// This is created by the [`maybe_done()`] function.
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
+#[derive(Debug)]
+pub enum MaybeDone<Fut: Future> {
+    /// A not-yet-completed future
+    Future(/* #[pin] */ Fut),
+    /// The output of the completed future
+    Done(Fut::Output),
+    /// The empty variant after the result of a [`MaybeDone`] has been
+    /// taken using the [`take_output`](MaybeDone::take_output) method.
+    Gone,
+}
+
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
+impl<Fut: Future + Unpin> Unpin for MaybeDone<Fut> {}
+
+/// Wraps a future into a `MaybeDone`
+///
+/// # Examples
+///
+/// ```
+/// # futures::executor::block_on(async {
+/// use core::pin::pin;
+///
+/// use futures::future;
+///
+/// let future = future::maybe_done(async { 5 });
+/// let mut future = pin!(future);
+/// assert_eq!(future.as_mut().take_output(), None);
+/// let () = future.as_mut().await;
+/// assert_eq!(future.as_mut().take_output(), Some(5));
+/// assert_eq!(future.as_mut().take_output(), None);
+/// # });
+/// ```
+pub fn maybe_done<Fut: Future>(future: Fut) -> MaybeDone<Fut> {
+    assert_future::<(), _>(MaybeDone::Future(future))
+}
+
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
+impl<Fut: Future> MaybeDone<Fut> {
+    /// Returns an [`Option`] containing a mutable reference to the output of the future.
+    /// The output of this method will be [`Some`] if and only if the inner
+    /// future has been completed and [`take_output`](MaybeDone::take_output)
+    /// has not yet been called.
+    #[inline]
+    pub fn output_mut(self: Pin<&mut Self>) -> Option<&mut Fut::Output> {
+        unsafe {
+            match crate::__r2r_pin::get_mut(self) {
+                Self::Done(res) => Some(res),
+                _ => None,
+            }
+        }
+    }
+
+    /// Attempt to take the output of a `MaybeDone` without driving it
+    /// towards completion.
+    #[inline]
+    pub fn take_output(self: Pin<&mut Self>) -> Option<Fut::Output> {
+        match &*self {
+            Self::Done(_) => {}
+            Self::Future(_) | Self::Gone => return None,
+        }
+        unsafe {
+            match mem::replace(crate::__r2r_pin::get_mut(self), Self::Gone) {
+                Self::Done(output) => Some(output),
+                _ => unreachable!(),
+            }
+        }
+    }
+}
+
+impl<Fut: Future> FusedFuture for MaybeDone<Fut> {
+    fn is_terminated(&self) -> bool {
+        match self {
+            Self::Future(_) => false,
+            Self::Done(_) | Self::Gone => true,
+        }
+    }
+}
+
+#[cfg(any(not(feature = "rattle"), r2r_rustc))]
+impl<Fut: Future> Future for MaybeDone<Fut> {
+    type Output = ();
+
+    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+        unsafe {
+            match crate::__r2r_pin::get_mut(self.as_mut()) {
+                Self::Future(f) => {
+                    let res = ready!(crate::__r2r_pin::Make::make(f).poll(cx));
+                    self.set(Self::Done(res));
+                }
+                Self::Done(_) => {}
+                Self::Gone => panic!("MaybeDone polled after value taken"),
+            }
+        }
+        Poll::Ready(())
+    }
+}
+
+// rust2rattle: Rattle'da gelecek `pin` alanda durur; sonuç, sabitlenmiş değerin içinden alınabilsin diye `Option` içinde.
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+macro_rules! __r2r_maybe {
+    ($($t:tt)*) => { $($t)* };
+}
+#[cfg(all(feature = "rattle", not(r2r_rustc)))]
+__r2r_maybe! {
+    /// A future that may have completed.
+    #[derive(Debug)]
+    pub enum MaybeDone<Fut: Future> {
+        /// A not-yet-completed future
+        Future(pin Fut),
+        /// The output of the completed future
+        Done(Option<Fut::Output>),
+        /// The empty variant after the result has been taken
+        Gone,
+    }
+
+    impl<Fut: Future> MaybeDone<Fut> {
+        /// The output of the completed future, if it is there.
+        #[inline]
+        pub fn output_mut(self: Pin<&mut Self>) -> Option<&mut Fut::Output> {
+            match self {
+                Self::Done(res) => res.as_mut(),
+                _ => None,
+            }
+        }
+
+        /// Attempt to take the output without driving it towards completion.
+        #[inline]
+        pub fn take_output(mut self: Pin<&mut Self>) -> Option<Fut::Output> {
+            let output = match self.as_mut() {
+                Self::Done(res) => res.take(),
+                _ => return None,
+            };
+            self.set(Self::Gone);
+            output
+        }
+    }
+
+    impl<Fut: Future> Future for MaybeDone<Fut> {
+        type Output = ();
+
+        fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+            match self.as_mut() {
+                Self::Future(f) => {
+                    let res = ready!(f.poll(cx));
+                    self.set(Self::Done(Some(res)));
+                }
+                Self::Done(_) => {}
+                Self::Gone => panic!("MaybeDone polled after value taken"),
+            }
+            Poll::Ready(())
+        }
+    }
+}
