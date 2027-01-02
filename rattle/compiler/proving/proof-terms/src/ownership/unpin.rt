@@ -35,9 +35,9 @@ impl<'a> Builder<'a> {
                 Visit::Leave(Waiting::ForPinFields(ty), proofs) => fold.value(self.by_pin_fields(
                     &ty, &proofs,
                 )),
-                Visit::Leave(Waiting::ForArguments(ty, declared), proofs) => fold.value(Some(
+                Visit::Leave(Waiting::ForArguments(ty, declared), proofs) => fold.value(
                     self.unpinned_by_arguments(&ty, declared, &proofs),
-                )),
+                ),
                 Visit::Done(Some(proof)) => return Ok(proof),
                 Visit::Done(None) => break,
             };
@@ -184,23 +184,38 @@ impl<'a> Builder<'a> {
         ))
     }
 
+    /// There is none if a private `pin` field may hold something that has none itself.
     fn unpinned_by_arguments(
         &mut self,
         ty: &Type<'a>,
         declared: DataRef<'a>,
         proofs: &[Proof<'a>],
-    ) -> Expr<'a> {
+    ) -> Proof<'a> {
+        if self.may_have_own_pinned_state(ty)
+            || self
+                .plan
+                .summaries()
+                .has_pin_source(declared.id(), PinSource::Inside)
+        {
+            return None;
+        }
         let (x, mut positions, mut each) = (self.exprs, Vec::new(), Vec::new());
         let lifetimes = declared.item().generics().lifetimes().len();
         for (index, proof) in proofs.iter().enumerate() {
             if let Some(proof) = proof {
                 positions.push(x.number(count(lifetimes.saturating_add(index))));
                 each.push(*proof);
+            } else if self
+                .plan
+                .summaries()
+                .has_pin_source(declared.id(), PinSource::Parameter(index))
+            {
+                return None;
             }
         }
 
         let description = cite_type(declared, "type", &ty.decided_levels());
-        x.call(
+        Some(x.call(
             "parameters_never_pinned",
             &[
                 self.givens_about(ty),
@@ -211,6 +226,6 @@ impl<'a> Builder<'a> {
                 x.refl(),
                 x.nested(&each, x.unit()),
             ],
-        )
+        ))
     }
 }

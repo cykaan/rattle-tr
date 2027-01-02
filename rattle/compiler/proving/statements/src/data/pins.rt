@@ -15,6 +15,8 @@ pub enum PinSource {
     /// An `impl Owns`, which is its own or that of a type which it pins.
     Owns,
     Parameter(usize),
+    /// A `pin` field whose type isn't just a parameter. The logic can't tell another crate that such a type is `Unpin`.
+    Inside,
 }
 
 /// Notes those of a crate's types.
@@ -44,6 +46,9 @@ fn sources_of(whole: DataRef<'_>, summaries: &Summaries) -> Vec<PinSource> {
     for (_, fields) in whole.variants_with_fields() {
         for &(field, ty) in fields.iter() {
             if field.is_pinned() {
+                if !matches!(ty.head(), Head::Parameter(_)) {
+                    found.push(PinSource::Inside);
+                }
                 pending.push(ty);
             }
         }

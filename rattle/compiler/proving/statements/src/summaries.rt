@@ -34,6 +34,7 @@ fn pin_word(source: PinSource) -> Name {
     match source {
         PinSource::Owns => Name::new("pinned"),
         PinSource::Parameter(index) => Name::new(&format!("pinned-{index}")),
+        PinSource::Inside => Name::new("pinned_inside"),
     }
 }
 

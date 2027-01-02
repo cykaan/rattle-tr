@@ -18,6 +18,9 @@ use types::{
     ProofView, TraitImplRef, TypeRef,
 };
 
+/// How far to look for what a field's drop shows.
+const MOST_TYPES: u32 = 4096;
+
 /// The positions of a variant, and of a field in it.
 pub type FieldAt = (usize, usize);
 
@@ -223,20 +226,63 @@ impl<'a> Drops<'a> {
     }
 
     /// Whether a field's `dropped` has a bound's in it. Dropping the field is then a call, which shows that.
+    ///
+    /// A derived drop passes on only what its fields do. So in `struct Typed<T, R>(T, PhantomData<R>)`, `R` doesn't count.
     fn shows_a_bound(&self, field: TypeRef<'a>, summaries: &Summaries) -> bool {
-        let mut pending = vec![field];
-        while let Some(ty) = pending.pop() {
-            if is_generic(ty) {
-                return true;
-            }
-            let passes_on = match self.impl_for(ty) {
-                Some(it) => has_a_bound(it) && gives_dropped(it, field.item().krate(), summaries),
-                None => matches!(ty.head(), Head::Array | Head::Tuple),
+        // Each derived type that this is inside, and where that is itself. `None` is the impl that has the field.
+        let mut owners: Vec<(TypeRef<'a>, Option<usize>)> = Vec::new();
+        let mut pending: Vec<(TypeRef<'a>, Option<usize>)> = vec![(field, None)];
+        for _ in 0..MOST_TYPES {
+            let Some((ty, inside)) = pending.pop() else {
+                return false;
             };
-            if passes_on {
-                push_types(&mut pending, ty);
+            let owner = match inside {
+                Some(index) => match owners.get(index) {
+                    Some(it) => Some(*it),
+                    None => None,
+                },
+                None => None,
+            };
+            if is_generic(ty) {
+                let Some((whole, outer)) = owner else {
+                    return true;
+                };
+                match ty.head() {
+                    Head::Parameter(index) => {
+                        if let Some(argument) = whole.children().nth(index as usize) {
+                            pending.push((argument, outer));
+                        }
+                    }
+                    _ => push_types_in(&mut pending, ty, inside),
+                }
+                continue;
+            }
+            match self.impl_for(ty) {
+                Some(it) => {
+                    if !has_a_bound(it) || !gives_dropped(it, field.item().krate(), summaries) {
+                        continue;
+                    }
+                    match ty.head_ref() {
+                        HeadRef::Named(data)
+                            if it.implementation.get().origin() == Origin::Derived =>
+                        {
+                            let this = owners.len();
+                            owners.push((ty, inside));
+                            for &(_, own) in &fields_of(data) {
+                                pending.push((own, Some(this)));
+                            }
+                        }
+                        _ => push_types_in(&mut pending, ty, inside),
+                    }
+                }
+                None => {
+                    if matches!(ty.head(), Head::Array | Head::Tuple) {
+                        push_types_in(&mut pending, ty, inside);
+                    }
+                }
             }
         }
+        // Too large to tell. Its drop is then stated as if nothing were known of it.
         false
     }
 
@@ -387,6 +433,18 @@ fn push_types<'a>(pending: &mut Vec<TypeRef<'a>>, ty: TypeRef<'a>) {
         if !is_other {
             pending.push(child);
         }
+    }
+}
+
+fn push_types_in<'a>(
+    pending: &mut Vec<(TypeRef<'a>, Option<usize>)>,
+    ty: TypeRef<'a>,
+    inside: Option<usize>,
+) {
+    let mut types = Vec::new();
+    push_types(&mut types, ty);
+    for it in &types {
+        pending.push((*it, inside));
     }
 }
 
